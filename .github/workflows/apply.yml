@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v1051 (reset card.dataset.g50 on every #g32-pop open and close)
+      - name: Apply v1052 (modern Topup modal redesign + invoice callback + history)
         run: |
           python3 - <<'PY'
           import py_compile
@@ -33,23 +33,336 @@ jobs:
           html_path = Path("index.html")
           h = html_path.read_text(encoding="utf-8")
 
-          old_check = 'if (!pop || pop.style.display !== "flex" || !card || card.dataset.g50 === "1") return;'
-          new_check = (
-              'if (!pop || pop.style.display !== "flex") {\n'
-              '  if (card) card.dataset.g50 = "";\n'
-              "  return;\n"
-              "}\n"
-              'if (!card) return;\n'
-              'const curSig = String((card.querySelector("b") || {}).textContent || "") + "|" + String((card.querySelector(".g32-price") || {}).textContent || "");\n'
-              'if (card.dataset.g50 === curSig) return;'
-          )
-          assert old_check in h, "enhancePopup dataset.g50 guard not found"
-          h = h.replace(old_check, new_check, 1)
+          h = re.sub(r"<!-- @V1052:TOPUP:START -->.*?<!-- @V1052:TOPUP:END -->\n?", "", h, flags=re.S)
 
-          old_set = 'card.dataset.g50 = "1";'
-          new_set = "card.dataset.g50 = curSig;"
-          assert old_set in h, "card.dataset.g50 assignment not found"
-          h = h.replace(old_set, new_set, 1)
+          block = r'''<!-- @V1052:TOPUP:START -->
+          <style id="v1052-tu-css">
+          @keyframes tu52Flow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+          @keyframes tu52Sheen{0%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(230%) skewX(-18deg)}}
+          @keyframes tu52In{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+          #topup{padding:calc(62px + var(--v999-top,env(safe-area-inset-top,0px))) 12px calc(32px + env(safe-area-inset-bottom))!important;gap:0!important;overscroll-behavior:contain}
+          #topup .modal-header{margin:0 0 10px!important;font-size:23px!important;color:#fef08a!important;letter-spacing:-.25px}
+          #topup .modal-sub{display:none!important}
+          #topup-container{width:100%!important;max-width:396px!important;display:flex!important;flex-direction:column!important;gap:10px!important;font-variant-numeric:tabular-nums;animation:tu52In .2s ease both}
+          .tu52-hero{border-radius:21px;padding:13px;border:1.5px solid transparent;background:linear-gradient(155deg,rgba(24,36,72,.97),rgba(8,13,30,.98)) padding-box,linear-gradient(120deg,#fde047,#fb923c,#34f5b5,#38e8ff,#a78bfa,#fde047) border-box;background-size:100% 100%,300% 300%;animation:tu52Flow 6.2s ease infinite;display:flex;flex-direction:column;gap:9px;box-shadow:0 14px 32px rgba(0,0,0,.42)}
+          .tu52-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+          .tu52-kpi{border-radius:12px;padding:7px 4px;background:rgba(6,11,26,.84);border:1px solid rgba(142,182,255,.2);text-align:center}
+          .tu52-kpi b{display:block;font-size:13.5px;color:#fde047;line-height:1.15;white-space:nowrap}
+          .tu52-kpi b.mint{color:#6ee7b7}
+          .tu52-kpi span{display:block;font-size:9.5px;color:#93a8cf;margin-top:2px;font-weight:700}
+          .tu52-bar{width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
+          .tu52-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#fde047,#fb923c,#34f5b5,#38e8ff);background-size:240% 100%;animation:tu52Flow 4.2s linear infinite;transition:width .18s ease}
+          .tu52-card{border-radius:18px;padding:12px;background:linear-gradient(155deg,rgba(19,30,62,.95),rgba(9,14,32,.98));border:1.5px solid rgba(142,182,255,.24);display:flex;flex-direction:column;gap:10px}
+          .tu52-step-row{display:grid;grid-template-columns:42px 38px minmax(0,1fr) 38px 42px;gap:5px;align-items:center}
+          .tu52-sbtn{height:42px;border-radius:11px;border:1px solid rgba(142,182,255,.26);background:#121c3a;color:#fde047;font-size:14px;font-weight:900;padding:0;touch-action:manipulation}
+          .tu52-sbtn:active{transform:scale(.95)}
+          #tu-input{width:100%!important;height:42px!important;border-radius:11px!important;border:1.5px solid rgba(250,204,21,.48)!important;background:#070d1f!important;color:#fff!important;font-size:22px!important;font-weight:900!important;text-align:center!important;padding:0 6px!important;outline:none}
+          #tu-input:focus{border-color:#fde047!important;box-shadow:0 0 0 2px rgba(250,204,21,.22)}
+          #tu52-rng{width:100%;height:6px;accent-color:#facc15;cursor:pointer}
+          .tu52-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+          .tu52-chip{height:34px;border-radius:10px;border:1px solid rgba(142,182,255,.24);background:rgba(13,21,46,.94);color:#cbd5e1;font-size:12px;font-weight:900;touch-action:manipulation}
+          .tu52-chip.on{border-color:#fde047;background:rgba(250,204,21,.2);color:#fef9c3;box-shadow:0 0 12px rgba(250,204,21,.22)}
+          .tu52-chip:active{transform:scale(.96)}
+          .tu52-pay{position:relative;overflow:hidden;width:100%;height:48px;border:0;border-radius:15px;background:linear-gradient(120deg,#fde047,#fb923c,#34f5b5,#38e8ff,#fde047);background-size:280% 280%;animation:tu52Flow 4.2s ease infinite;color:#141004;font-size:15.5px;font-weight:900;box-shadow:0 10px 26px rgba(250,204,21,.3);touch-action:manipulation}
+          .tu52-pay::after{content:"";position:absolute;inset:0;width:44%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);animation:tu52Sheen 3.1s ease-in-out infinite;pointer-events:none}
+          .tu52-pay:active{transform:scale(.97)}
+          .tu52-pay:disabled{opacity:.65}
+          #tu52-msg{min-height:18px;text-align:center;font-size:12.5px;font-weight:800;color:#6ee7b7}
+          #tu52-msg.err{color:#fb7185}
+          .tu52-hist{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}
+          .tu52-hchip{height:26px;padding:0 9px;border-radius:999px;border:1px solid rgba(142,182,255,.22);background:rgba(12,20,44,.9);color:#93c5fd;font-size:11px;font-weight:800;touch-action:manipulation}
+          @media (prefers-reduced-motion:reduce){#topup-container,.tu52-hero,.tu52-bar>i,.tu52-pay,.tu52-pay::after{animation:none!important;transition:none!important}}
+          body.v980-reduce #topup-container,body.v980-reduce .tu52-hero,body.v980-reduce .tu52-bar>i,body.v980-reduce .tu52-pay,body.v980-reduce .tu52-pay::after{animation:none!important;transition:none!important}
+          </style>
+          <script id="v1052-tu-js">
+          (() => {
+            "use strict";
+            if (window.__v1052Topup) return;
+            window.__v1052Topup = 1;
+            const MIN_V = 1;
+            const MAX_V = 500;
+            const LAST_KEY = "tu52Last";
+            const HIST_KEY = "tu52Hist";
+            const PRESETS = Array.of(1, 5, 10, 25, 50, 100, 250, 500);
+            let amount = (() => {
+              try {
+                const n = parseInt(localStorage.getItem(LAST_KEY) || "50", 10);
+                return Number.isFinite(n) ? Math.max(MIN_V, Math.min(MAX_V, n)) : 50;
+              } catch (_) { return 50; }
+            })();
+            let busy = false;
+            let statusTxt = "";
+            let statusErr = false;
+
+            const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+            const balNow = () => (typeof state !== "undefined" && state ? Math.max(0, Math.floor(Number(state.stars) || 0)) : 0);
+            const isMasked = () => {
+              try {
+                const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
+                return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1");
+              } catch (_) { return false; }
+            };
+            const idata = () => {
+              try {
+                return (
+                  (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
+                  (window.tg && window.tg.initData) ||
+                  new URLSearchParams((location.hash || "").replace(/^#/, "")).get("tgWebAppData") ||
+                  ""
+                );
+              } catch (_) { return ""; }
+            };
+            const readHist = () => {
+              try {
+                const arr = JSON.parse(localStorage.getItem(HIST_KEY) || "null");
+                return Array.isArray(arr) ? arr.slice(0, 5) : Array.of();
+              } catch (_) { return Array.of(); }
+            };
+            const pushHist = (n) => {
+              const prev = readHist().filter((x) => Number(x) !== Number(n));
+              prev.unshift(Number(n));
+              try { localStorage.setItem(HIST_KEY, JSON.stringify(prev.slice(0, 5))); } catch (_) {}
+            };
+            const saveAmt = (n) => {
+              amount = Math.max(MIN_V, Math.min(MAX_V, Math.round(Number(n) || MIN_V)));
+              try { localStorage.setItem(LAST_KEY, String(amount)); } catch (_) {}
+            };
+            const buzz = (k) => { try { if (typeof window.haptic === "function") window.haptic(k || "light"); } catch (_) {} };
+
+            function syncDynamic() {
+              const bal = balNow();
+              const mask = isMasked();
+              const kBal = document.getElementById("tu52-k-bal");
+              const kAdd = document.getElementById("tu52-k-add");
+              const kAft = document.getElementById("tu52-k-aft");
+              const pFill = document.getElementById("tu52-pfill");
+              const rng = document.getElementById("tu52-rng");
+              const payBtn = document.getElementById("tu52-pay");
+              const msg = document.getElementById("tu52-msg");
+              if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ⭐");
+              if (kAdd) kAdd.textContent = "+" + fmt(amount) + " ⭐";
+              if (kAft) kAft.textContent = mask ? "•••" : (fmt(bal + amount) + " ⭐");
+              if (pFill) pFill.style.width = ((amount / MAX_V) * 100).toFixed(1) + "%";
+              if (rng && document.activeElement !== rng) rng.value = String(amount);
+              if (payBtn) {
+                payBtn.disabled = busy;
+                payBtn.textContent = busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " ⭐");
+              }
+              if (msg) {
+                msg.className = statusErr ? "err" : "";
+                msg.textContent = statusTxt;
+              }
+              document.querySelectorAll("#topup-container .tu52-chip").forEach((b) => {
+                b.classList.toggle("on", Number(b.dataset.val) === amount);
+              });
+            }
+
+            function renderTopup() {
+              const box = document.getElementById("topup-container");
+              if (!box) return;
+              const hist = readHist();
+              const histHtml = hist.length
+                ? '<div class="tu52-hist">' + hist.map((v) => '<button type="button" class="tu52-hchip" data-hval="' + v + '">↻ ' + v + ' ⭐</button>').join("") + '</div>'
+                : "";
+              box.innerHTML =
+                '<div class="tu52-hero">' +
+                  '<div class="tu52-kpis">' +
+                    '<div class="tu52-kpi"><b id="tu52-k-bal">0 ⭐</b><span>Сейчас</span></div>' +
+                    '<div class="tu52-kpi"><b id="tu52-k-add">+' + amount + ' ⭐</b><span>Сумма</span></div>' +
+                    '<div class="tu52-kpi"><b id="tu52-k-aft" class="mint">' + amount + ' ⭐</b><span>Станет</span></div>' +
+                  '</div>' +
+                  '<div class="tu52-bar"><i id="tu52-pfill"></i></div>' +
+                '</div>' +
+                '<div class="tu52-card">' +
+                  '<div class="tu52-step-row">' +
+                    '<button type="button" class="tu52-sbtn" data-step="-10">−10</button>' +
+                    '<button type="button" class="tu52-sbtn" data-step="-1">−1</button>' +
+                    '<input id="tu-input" type="text" inputmode="numeric" value="' + amount + '" aria-label="Сумма пополнения"/>' +
+                    '<button type="button" class="tu52-sbtn" data-step="1">+1</button>' +
+                    '<button type="button" class="tu52-sbtn" data-step="10">+10</button>' +
+                  '</div>' +
+                  '<input id="tu52-rng" type="range" min="1" max="500" step="1" value="' + amount + '" aria-label="Ползунок суммы"/>' +
+                  '<div class="tu52-grid">' +
+                    PRESETS.map((n) => '<button type="button" class="tu52-chip" data-val="' + n + '">' + n + ' ⭐</button>').join("") +
+                  '</div>' +
+                  histHtml +
+                '</div>' +
+                '<button id="tu52-pay" type="button" class="tu52-pay">Оплатить ' + amount + ' ⭐</button>' +
+                '<div id="tu52-msg" role="status" aria-live="polite"></div>';
+
+              const inp = document.getElementById("tu-input");
+              const rng = document.getElementById("tu52-rng");
+              if (inp) {
+                inp.oninput = () => {
+                  const clean = String(inp.value || "").replace(/\D+/g, "");
+                  if (!clean) return;
+                  saveAmt(parseInt(clean, 10));
+                  statusTxt = "";
+                  syncDynamic();
+                };
+                inp.onblur = () => {
+                  saveAmt(parseInt(inp.value, 10) || MIN_V);
+                  inp.value = String(amount);
+                  syncDynamic();
+                };
+                inp.onkeydown = (e) => {
+                  if (e.key === "Enter") window.doTopup(amount);
+                };
+              }
+              if (rng) {
+                rng.oninput = () => {
+                  saveAmt(parseInt(rng.value, 10) || MIN_V);
+                  if (inp) inp.value = String(amount);
+                  statusTxt = "";
+                  syncDynamic();
+                };
+              }
+              box.querySelectorAll("[data-step]").forEach((b) => {
+                b.onclick = () => {
+                  saveAmt(amount + Number(b.dataset.step));
+                  if (inp) inp.value = String(amount);
+                  statusTxt = "";
+                  buzz("light");
+                  syncDynamic();
+                };
+              });
+              box.querySelectorAll("[data-val]").forEach((b) => {
+                b.onclick = () => {
+                  saveAmt(Number(b.dataset.val));
+                  if (inp) inp.value = String(amount);
+                  statusTxt = "";
+                  buzz("light");
+                  syncDynamic();
+                };
+              });
+              box.querySelectorAll("[data-hval]").forEach((b) => {
+                b.onclick = () => {
+                  saveAmt(Number(b.dataset.hval));
+                  if (inp) inp.value = String(amount);
+                  statusTxt = "";
+                  buzz("light");
+                  syncDynamic();
+                };
+              });
+              const payBtn = document.getElementById("tu52-pay");
+              if (payBtn) payBtn.onclick = () => window.doTopup(amount);
+              syncDynamic();
+            }
+
+            window.tuClamp = function () {
+              const inp = document.getElementById("tu-input");
+              saveAmt(inp ? parseInt(inp.value, 10) : amount);
+              if (inp) inp.value = String(amount);
+              syncDynamic();
+            };
+            window.tuStep = function (d) {
+              saveAmt(amount + Number(d || 0));
+              const inp = document.getElementById("tu-input");
+              if (inp) inp.value = String(amount);
+              buzz("light");
+              syncDynamic();
+            };
+            window.tuSet = function (n) {
+              saveAmt(Number(n));
+              const inp = document.getElementById("tu-input");
+              if (inp) inp.value = String(amount);
+              buzz("light");
+              syncDynamic();
+            };
+            window.topUpStars = function () {
+              buzz("light");
+              statusTxt = "";
+              statusErr = false;
+              const m = document.getElementById("topup");
+              if (m) m.style.display = "flex";
+              renderTopup();
+            };
+            window.doTopup = async function (n) {
+              if (busy) return;
+              const inp = document.getElementById("tu-input");
+              const rawVal = n != null ? Number(n) : (inp ? parseInt(inp.value, 10) : amount);
+              if (!Number.isFinite(rawVal) || rawVal < MIN_V || rawVal > MAX_V) {
+                statusTxt = "От 1 до 500 ⭐ за один платёж";
+                statusErr = true;
+                buzz("heavy");
+                syncDynamic();
+                return;
+              }
+              saveAmt(rawVal);
+              busy = true;
+              statusTxt = "";
+              statusErr = false;
+              syncDynamic();
+              const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+              const tm = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 9000) : 0;
+              try {
+                const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/topup", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
+                  body: JSON.stringify({
+                    initData: idata(),
+                    stars: amount,
+                    reqId: "tu52_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
+                  }),
+                  signal: ctrl ? ctrl.signal : undefined
+                });
+                if (tm) clearTimeout(tm);
+                const r = await res.json().catch(() => null);
+                busy = false;
+                if (r && r.ok && r.invoice) {
+                  pushHist(amount);
+                  const wa = (window.Telegram && window.Telegram.WebApp) || window.tg;
+                  if (wa && typeof wa.openInvoice === "function") {
+                    wa.openInvoice(r.invoice, (st) => {
+                      if (st === "paid") {
+                        statusTxt = "Оплачено: +" + amount + " ⭐";
+                        statusErr = false;
+                        buzz("success");
+                        if (typeof syncToServer === "function") {
+                          setTimeout(() => { Promise.resolve(syncToServer()).then(syncDynamic).catch(() => {}); }, 500);
+                        }
+                      } else if (st === "cancelled") {
+                        statusTxt = "Оплата отменена";
+                        statusErr = false;
+                      } else if (st === "failed") {
+                        statusTxt = "Платёж не прошёл";
+                        statusErr = true;
+                      }
+                      syncDynamic();
+                    });
+                    statusTxt = "Счёт открыт в Telegram";
+                    statusErr = false;
+                    renderTopup();
+                    return;
+                  }
+                }
+                statusTxt = r && r.error === "auth" ? "Перезапусти бота через /start" : "Не удалось создать счёт";
+                statusErr = true;
+                buzz("heavy");
+              } catch (_) {
+                if (tm) clearTimeout(tm);
+                busy = false;
+                statusTxt = "Нет ответа от сервера";
+                statusErr = true;
+                buzz("heavy");
+              }
+              syncDynamic();
+            };
+            document.addEventListener("keydown", (e) => {
+              const m = document.getElementById("topup");
+              if (e.key === "Escape" && m && m.style.display === "flex") m.style.display = "none";
+            });
+          })();
+          </script>
+          <!-- @V1052:TOPUP:END -->
+          '''
+
+          lines = block.splitlines(True)
+          clean = "".join(ln[10:] if ln.startswith("          ") else ln for ln in lines)
+
+          close_body = "</" + "body>"
+          assert close_body in h, "closing body tag not found"
+          h = h.replace(close_body, clean + close_body, 1)
 
           scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", h, flags=re.S | re.I)
           for idx, code in enumerate(scripts):
@@ -65,13 +378,13 @@ jobs:
 
           html_path.write_text(h, encoding="utf-8")
           py_compile.compile("bot.py", doraise=True)
-          print(f"OK | v1051 applied ({len(scripts)} inline scripts verified)")
+          print(f"OK | v1052 Topup applied ({len(scripts)} inline scripts verified)")
           PY
 
-      - name: Commit v1051
+      - name: Commit v1052
         run: |
           git config user.name "github-actions"
           git config user.email "actions@example.com"
           git add index.html
-          git diff --cached --quiet || git commit -m "fix(gifts): v1051 reset #g32-pop metadata on every gift open and close"
+          git diff --cached --quiet || git commit -m "feat(topup): v1052 redesign Topup modal with range slider, balance preview, and invoice callback"
           git push
