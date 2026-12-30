@@ -1,4 +1,4 @@
-name: Apply Patch v831 (Withdraw Sync + Promo Crash Fix)
+name: Apply Patch v832 (Remove Paste + Fix Promo & Withdraw)
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v831 patch to index.html
+      - name: Apply v832 patch to index.html
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -32,273 +32,349 @@ jobs:
 
           html_path = Path("index.html")
           if not html_path.exists():
-              raise SystemExit("index.html not found in repository root")
+              raise SystemExit("index.html not found")
 
           html = html_path.read_text(encoding="utf-8")
 
-          html = re.sub(
-              r"\n?<!-- V830_PROMO_WD_START -->.*?<!-- V830_PROMO_WD_END -->\n?",
-              "\n",
-              html,
-              flags=re.S,
-          )
-          html = re.sub(
-              r"\n?<!-- V831_PROMO_WD_START -->.*?<!-- V831_PROMO_WD_END -->\n?",
-              "\n",
-              html,
-              flags=re.S,
-          )
+          for tag in ("V829_PROMO_WITHDRAW_PATCH", "V830_PROMO_WD", "V831_PROMO_WD", "V832_PROMO_WD"):
+              html = re.sub(
+                  rf"\n?<!-- {tag}_START -->.*?<!-- {tag}_END -->\n?",
+                  "\n",
+                  html,
+                  flags=re.S,
+              )
 
-          block = """<!-- V831_PROMO_WD_START -->
-          <style id="v831-pw-css">
-          #promo-input,#wd-input{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important;touch-action:auto!important}
+          block = """<!-- V832_PROMO_WD_START -->
+          <style id="v832-pw-css">
+          #pr54-paste,.pr54-paste{display:none!important}
+          .pr54-clr{right:10px!important}
+          #promo-input,#wd-input{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important;touch-action:auto!important;pointer-events:auto!important}
+          #pr54-cta,#wd53-cta{pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
           #pr54-len.is-limit{color:#fb923c!important;font-weight:900!important}
           #promo-input.is-limit{border-color:#fb923c!important;box-shadow:0 0 0 2px rgba(251,146,60,.25)!important}
           </style>
-          <script id="v831-pw-js">
+          <script id="v832-pw-js">
           (() => {
             "use strict";
-            if (window.__v831Installed) return;
-            window.__v831Installed = 1;
+            if (window.__v832Installed) return;
+            window.__v832Installed = 1;
 
-            const MAX_LEN = 20;
-            const MIN_W = 50;
-            const MAX_W = 1000;
-            const CLIP_KEY = "v830LastCopied";
-            let syncingPromo = false;
+            const MAX_PROMO = 20;
+            const MIN_WD = 50;
+            const MAX_WD = 1000;
+            let wdArmedAmt = 0;
+            let wdArmExpire = 0;
+            let wdBusy = false;
+            let promoBusy = false;
 
-            const saveClip = (txt) => {
-              const v = String(txt || "").trim();
-              if (!v) return;
-              try { localStorage.setItem(CLIP_KEY, v.slice(0, 120)); } catch (_) {}
+            const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, " ");
+            const balNow = () => (typeof state !== "undefined" && state ? Math.max(0, Math.floor(Number(state.stars) || 0)) : 0);
+            const isMasked = () => {
+              try {
+                const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
+                return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1");
+              } catch (_) { return false; }
+            };
+            const getInitData = () => {
+              try {
+                return (
+                  (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
+                  (window.tg && window.tg.initData) ||
+                  new URLSearchParams((location.hash || "").replace(/^#/, "")).get("tgWebAppData") ||
+                  ""
+                );
+              } catch (_) { return ""; }
+            };
+            const cleanPromo = (raw) => {
+              const s = String(raw || "").toUpperCase().replace(/[^A-Z\\u0410-\\u042f\\u04010-9_-]/g, "");
+              return Array.from(s).slice(0, MAX_PROMO).join("");
             };
 
-            document.addEventListener("copy", () => {
-              try {
-                const s = window.getSelection ? String(window.getSelection()) : "";
-                if (s) saveClip(s);
-              } catch (_) {}
-            }, true);
-
-            document.addEventListener("cut", () => {
-              try {
-                const s = window.getSelection ? String(window.getSelection()) : "";
-                if (s) saveClip(s);
-              } catch (_) {}
-            }, true);
-
-            const cleanCode = (raw) => {
-              const filtered = String(raw || "").toUpperCase().replace(/[^A-Z\\u0410-\\u042f\\u04010-9_-]/g, "");
-              return Array.from(filtered).slice(0, MAX_LEN).join("");
-            };
-
-            const paintPromo = (inp) => {
-              if (!inp || syncingPromo) return;
-              syncingPromo = true;
-              try {
-                if (inp.maxLength !== MAX_LEN) inp.maxLength = MAX_LEN;
-                const fixed = cleanCode(inp.value);
-                if (inp.value !== fixed) inp.value = fixed;
-                const n = Array.from(fixed).length;
-                const full = n >= MAX_LEN;
-                const lbl = document.getElementById("pr54-len");
-                const nextTxt = n + "/" + MAX_LEN;
-                if (lbl) {
-                  if (lbl.textContent !== nextTxt) lbl.textContent = nextTxt;
-                  lbl.classList.toggle("is-limit", full);
-                }
-                const bar = document.getElementById("pr54-pfill");
-                const nextW = Math.min(100, (n / MAX_LEN) * 100).toFixed(1) + "%";
-                if (bar && bar.style.width !== nextW) bar.style.width = nextW;
-                inp.classList.toggle("is-limit", full);
-                const cta = document.getElementById("pr54-cta");
-                if (cta) cta.disabled = n < 3;
-              } finally {
-                syncingPromo = false;
+            const syncPromo = () => {
+              const paste = document.getElementById("pr54-paste");
+              if (paste) paste.remove();
+              const inp = document.getElementById("promo-input");
+              if (!inp) return;
+              inp.maxLength = MAX_PROMO;
+              inp.setAttribute("maxlength", String(MAX_PROMO));
+              const cleaned = cleanPromo(inp.value);
+              if (inp.value !== cleaned) inp.value = cleaned;
+              const len = Array.from(cleaned).length;
+              const full = len >= MAX_PROMO;
+              const lbl = document.getElementById("pr54-len");
+              if (lbl) {
+                lbl.textContent = len + "/" + MAX_PROMO;
+                lbl.classList.toggle("is-limit", full);
+              }
+              const bar = document.getElementById("pr54-pfill");
+              if (bar) bar.style.width = Math.min(100, (len / MAX_PROMO) * 100).toFixed(1) + "%";
+              const clr = document.getElementById("pr54-clr");
+              if (clr) clr.style.display = len > 0 ? "block" : "none";
+              inp.classList.toggle("is-limit", full);
+              inp.classList.toggle("ready", len >= 3 && !full);
+              const cta = document.getElementById("pr54-cta");
+              if (cta) {
+                cta.disabled = promoBusy || len < 3;
+                cta.textContent = promoBusy ? "Проверяю…" : "Активировать";
               }
             };
 
-            const readLastClip = () => new Promise((resolve) => {
-              let done = false;
-              const finish = (val) => {
-                if (done) return;
-                done = true;
-                const s = String(val || "").trim();
-                if (s) { saveClip(s); resolve(s); return; }
-                try { resolve(localStorage.getItem(CLIP_KEY) || ""); } catch (_) { resolve(""); }
-              };
-              const wa = (window.Telegram && window.Telegram.WebApp) || window.tg;
-              const tryNav = () => {
-                try {
-                  if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
-                    navigator.clipboard.readText().then(finish).catch(() => finish(""));
-                    return;
-                  }
-                } catch (_) {}
-                finish("");
-              };
-              if (wa && typeof wa.readTextFromClipboard === "function") {
-                try {
-                  const tm = setTimeout(tryNav, 350);
-                  wa.readTextFromClipboard((c) => {
-                    clearTimeout(tm);
-                    if (c) finish(c);
-                    else tryNav();
-                  });
-                  return;
-                } catch (_) {}
-              }
-              tryNav();
-            });
-
-            const bindPromoDom = () => {
-              try {
-                const inp = document.getElementById("promo-input");
-                if (inp && inp.dataset.v831 !== "1") {
-                  inp.dataset.v831 = "1";
-                  const onEdit = () => paintPromo(inp);
-                  inp.addEventListener("input", onEdit);
-                  inp.addEventListener("change", onEdit);
-                  inp.addEventListener("compositionupdate", onEdit);
-                  inp.addEventListener("compositionend", onEdit);
-                  inp.addEventListener("beforeinput", (ev) => {
-                    if (ev.inputType && ev.inputType.startsWith("delete")) return;
-                    const sel = Math.max(0, (inp.selectionEnd || 0) - (inp.selectionStart || 0));
-                    if (Array.from(cleanCode(inp.value)).length - sel >= MAX_LEN) {
-                      ev.preventDefault();
-                      paintPromo(inp);
-                    }
-                  });
-                  inp.addEventListener("paste", (ev) => {
-                    const clip = (ev.clipboardData && ev.clipboardData.getData("text")) || "";
-                    if (clip) {
-                      ev.preventDefault();
-                      saveClip(clip);
-                      inp.value = cleanCode(clip);
-                      paintPromo(inp);
-                    }
-                  });
-                }
-                const pasteBtn = document.getElementById("pr54-paste");
-                if (pasteBtn && pasteBtn.dataset.v831 !== "1") {
-                  pasteBtn.dataset.v831 = "1";
-                  pasteBtn.onclick = async (ev) => {
-                    ev.preventDefault();
-                    ev.stopPropagation();
-                    const target = document.getElementById("promo-input");
-                    if (!target) return;
-                    const txt = await readLastClip();
-                    if (txt) {
-                      target.value = cleanCode(txt);
-                      paintPromo(target);
-                    } else {
-                      const st = document.getElementById("promo-status");
-                      if (st) {
-                        st.className = "err";
-                        st.textContent = "Буфер пуст — зажми поле и вставь";
-                      }
-                      try { target.focus(); } catch (_) {}
-                    }
-                  };
-                }
-                if (inp) paintPromo(inp);
-              } catch (_) {}
-            };
-
-            const origRenderPromo = window.renderPromo;
-            if (typeof origRenderPromo === "function") {
-              window.renderPromo = function () {
-                try {
-                  const res = origRenderPromo.apply(this, arguments);
-                  setTimeout(bindPromoDom, 0);
-                  return res;
-                } catch (_) {
-                  const m = document.getElementById("promo");
-                  if (m) m.style.display = "flex";
-                  setTimeout(bindPromoDom, 0);
-                }
-              };
-            }
-
-            const origFetch = window.fetch;
-            if (typeof origFetch === "function") {
-              window.fetch = async function (resource, init) {
-                const url = typeof resource === "string" ? resource : (resource && resource.url) || "";
-                const res = await origFetch.apply(this, arguments);
-                if (url.includes("/api/request") || url.includes("/api/promo")) {
-                  try {
-                    const clone = res.clone();
-                    clone.json().then((d) => {
-                      if (d && d.ok && d.stars != null && typeof state !== "undefined" && state) {
-                        state.stars = Math.max(0, Math.floor(Number(d.stars)));
-                        if (typeof saveState === "function") saveState();
-                        if (typeof updateHUD === "function") updateHUD();
-                        const kBal = document.getElementById("wd53-k-bal");
-                        if (kBal && kBal.textContent !== "•••") {
-                          kBal.textContent = String(state.stars).replace(/\\B(?=(\\d{3})+(?!\\d))/g, " ") + " ⭐";
-                        }
-                      }
-                    }).catch(() => {});
-                  } catch (_) {}
-                }
-                return res;
-              };
-            }
-
-            const validateWdInput = () => {
-              const inp = document.getElementById("wd-input");
-              const cta = document.getElementById("wd53-cta");
-              const msg = document.getElementById("wd53-msg");
-              if (!inp || !cta) return;
-              const clean = String(inp.value || "").replace(/\D+/g, "").slice(0, 4);
-              if (inp.value !== clean) inp.value = clean;
-              if (!clean) {
-                cta.disabled = true;
-                cta.className = "wd53-cta lack";
-                cta.textContent = "Введи от 50 до 1 000 ⭐";
-                if (msg) {
-                  msg.className = "err";
-                  msg.textContent = "От 50 до 1 000 ⭐";
-                }
+            const runPromo = async () => {
+              if (promoBusy) return;
+              const inp = document.getElementById("promo-input");
+              const st = document.getElementById("promo-status");
+              const code = cleanPromo(inp ? inp.value : "");
+              if (inp) inp.value = code;
+              if (Array.from(code).length < 3) {
+                if (st) { st.className = "err"; st.textContent = "Минимум 3 символа"; }
+                syncPromo();
                 return;
               }
-              const val = parseInt(clean, 10);
-              if (!Number.isFinite(val) || val < MIN_W || val > MAX_W) {
-                cta.disabled = true;
-                cta.className = "wd53-cta lack";
-                cta.textContent = "Введи от 50 до 1 000 ⭐";
-                if (msg) {
-                  msg.className = "err";
-                  msg.textContent = val < MIN_W ? "Минимум 50 ⭐" : "Максимум 1 000 ⭐";
+              promoBusy = true;
+              if (st) { st.className = ""; st.textContent = "Проверяю…"; }
+              syncPromo();
+              try {
+                const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/promo", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "X-Init-Data": getInitData() },
+                  body: JSON.stringify({
+                    initData: getInitData(),
+                    code,
+                    reqId: "pr832_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
+                  })
+                });
+                const r = await res.json().catch(() => null);
+                promoBusy = false;
+                if (r && r.ok) {
+                  const rew = Math.max(0, Math.floor(Number(r.reward || 0)));
+                  if (typeof state !== "undefined" && state) {
+                    state.stars = r.stars != null
+                      ? Math.max(0, Math.floor(Number(r.stars)))
+                      : Math.max(0, Math.floor(Number(state.stars || 0) + rew));
+                    if (typeof saveState === "function") saveState();
+                  }
+                  if (typeof updateHUD === "function") updateHUD();
+                  if (inp) inp.value = "";
+                  if (st) { st.className = ""; st.textContent = "+" + fmt(rew) + " ⭐ начислено"; }
+                  const kBal = document.getElementById("pr54-k-bal");
+                  if (kBal && !isMasked()) kBal.textContent = fmt(balNow()) + " ⭐";
+                  if (typeof window.haptic === "function") window.haptic("success");
+                } else {
+                  const errMap = {
+                    auth: "Перезапусти бота через /start",
+                    used: "Ты уже активировал этот код",
+                    max: "Активации закончились",
+                    nocode: "Промокод не найден"
+                  };
+                  if (st) {
+                    st.className = "err";
+                    st.textContent = (r && errMap[String(r.error || "")]) || "Промокод не найден";
+                  }
+                  if (typeof window.haptic === "function") window.haptic("heavy");
                 }
+              } catch (_) {
+                promoBusy = false;
+                if (st) { st.className = "err"; st.textContent = "Нет ответа от сервера"; }
               }
+              syncPromo();
             };
 
-            document.addEventListener("input", (ev) => {
-              if (ev.target && ev.target.id === "wd-input") setTimeout(validateWdInput, 0);
-              if (ev.target && ev.target.id === "promo-input") bindPromoDom();
-            }, true);
+            const readWdState = () => {
+              const inp = document.getElementById("wd-input");
+              const raw = inp ? String(inp.value || "").replace(/\\D+/g, "").slice(0, 4) : "";
+              if (inp && inp.value !== raw) inp.value = raw;
+              const num = raw ? parseInt(raw, 10) : NaN;
+              const valid = Number.isFinite(num) && num >= MIN_WD && num <= MAX_WD;
+              return { inp, raw, num, valid };
+            };
 
-            document.addEventListener("focusin", (ev) => {
-              if (ev.target && ev.target.id === "promo-input") bindPromoDom();
-            }, true);
+            const syncWithdraw = () => {
+              const { raw, num, valid } = readWdState();
+              const bal = balNow();
+              const mask = isMasked();
+              const kBal = document.getElementById("wd53-k-bal");
+              const kOut = document.getElementById("wd53-k-out");
+              const kRem = document.getElementById("wd53-k-rem");
+              const pFill = document.getElementById("wd53-pfill");
+              const rng = document.getElementById("wd53-rng");
+              const cta = document.getElementById("wd53-cta");
+              const msg = document.getElementById("wd53-msg");
 
-            const origSubmitWd = window.submitWithdraw;
-            if (typeof origSubmitWd === "function") {
-              window.submitWithdraw = async function () {
-                const inp = document.getElementById("wd-input");
-                const clean = inp ? String(inp.value || "").replace(/\D+/g, "") : "";
-                const val = parseInt(clean, 10);
-                if (!clean || !Number.isFinite(val) || val < MIN_W || val > MAX_W) {
-                  validateWdInput();
-                  return;
+              if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ⭐");
+              if (!valid) {
+                wdArmedAmt = 0;
+                wdArmExpire = 0;
+                if (kOut) kOut.textContent = raw ? ("−" + fmt(num) + " ⭐") : "—";
+                if (kRem) kRem.textContent = mask ? "•••" : "—";
+                if (pFill) pFill.style.width = "0%";
+                if (rng && document.activeElement !== rng) rng.value = String(MIN_WD);
+                if (cta) {
+                  cta.disabled = true;
+                  cta.className = "wd53-cta lack";
+                  cta.textContent = !raw ? "Введи от 50 до 1 000 ⭐" : (num < MIN_WD ? "Минимум 50 ⭐" : "Максимум 1 000 ⭐");
                 }
-                return origSubmitWd.apply(this, arguments);
-              };
-            }
+                if (msg) {
+                  msg.className = "err";
+                  msg.textContent = !raw ? "Допустимо от 50 до 1 000 ⭐" : (num < MIN_WD ? "Минимум для вывода — 50 ⭐" : "Максимум за заявку — 1 000 ⭐");
+                }
+                document.querySelectorAll("#wd53-root [data-wp]").forEach((b) => b.classList.remove("on"));
+                return;
+              }
+
+              const lack = bal < num;
+              if (wdArmedAmt !== num || Date.now() >= wdArmExpire) {
+                wdArmedAmt = 0;
+                wdArmExpire = 0;
+              }
+              const armed = !lack && wdArmedAmt === num && Date.now() < wdArmExpire;
+              if (kOut) kOut.textContent = "−" + fmt(num) + " ⭐";
+              if (kRem) kRem.textContent = mask ? "•••" : (lack ? "Мало" : (fmt(bal - num) + " ⭐"));
+              if (pFill) pFill.style.width = (((num - MIN_WD) / (MAX_WD - MIN_WD)) * 100).toFixed(1) + "%";
+              if (rng && document.activeElement !== rng) rng.value = String(num);
+              if (cta) {
+                cta.disabled = wdBusy || lack;
+                cta.className = "wd53-cta" + (armed ? " arm" : (lack ? " lack" : ""));
+                cta.textContent = wdBusy
+                  ? "Отправляю…"
+                  : (lack
+                    ? ("Не хватает " + fmt(num - bal) + " ⭐")
+                    : (armed ? ("Точно вывести " + fmt(num) + " ⭐?") : ("Отправить заявку · " + fmt(num) + " ⭐")));
+              }
+              if (msg && msg.className === "err" && msg.textContent.includes("50")) {
+                msg.textContent = "";
+                msg.className = "";
+              }
+              document.querySelectorAll("#wd53-root [data-wp]").forEach((b) => {
+                b.classList.toggle("on", Number(b.dataset.wp) === num);
+              });
+            };
+
+            const runWithdraw = async () => {
+              if (wdBusy) return;
+              const { num, valid } = readWdState();
+              const msg = document.getElementById("wd53-msg");
+              if (!valid || balNow() < num) {
+                syncWithdraw();
+                return;
+              }
+              if (wdArmedAmt !== num || Date.now() >= wdArmExpire) {
+                wdArmedAmt = num;
+                wdArmExpire = Date.now() + 4500;
+                if (typeof window.haptic === "function") window.haptic("light");
+                syncWithdraw();
+                setTimeout(syncWithdraw, 4550);
+                return;
+              }
+              wdArmedAmt = 0;
+              wdArmExpire = 0;
+              wdBusy = true;
+              syncWithdraw();
+              try {
+                const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/request", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "X-Init-Data": getInitData() },
+                  body: JSON.stringify({
+                    initData: getInitData(),
+                    req: { type: "stars", n: num },
+                    reqId: "wd832_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
+                  })
+                });
+                const r = await res.json().catch(() => null);
+                wdBusy = false;
+                if (r && r.ok) {
+                  if (typeof state !== "undefined" && state) {
+                    state.stars = r.stars != null
+                      ? Math.max(0, Math.floor(Number(r.stars)))
+                      : Math.max(0, Math.floor(Number(state.stars || 0) - num));
+                    if (typeof saveState === "function") saveState();
+                  }
+                  if (typeof updateHUD === "function") updateHUD();
+                  if (msg) {
+                    msg.className = "";
+                    msg.textContent = "Заявка на " + fmt(num) + " ⭐ отправлена";
+                  }
+                  const href = document.getElementById("wd53-href");
+                  if (href) href.click();
+                  if (typeof window.haptic === "function") window.haptic("success");
+                } else {
+                  const map = {
+                    auth: "Перезапусти бота через /start",
+                    range: "Допустимо от 50 до 1 000 ⭐",
+                    stars: "Не хватает звёзд на сервере",
+                    duplicate: "Заявка уже отправлена"
+                  };
+                  if (msg) {
+                    msg.className = "err";
+                    msg.textContent = (r && map[String(r.error || "")]) || "Не удалось отправить заявку";
+                  }
+                  if (typeof window.haptic === "function") window.haptic("heavy");
+                }
+              } catch (_) {
+                wdBusy = false;
+                if (msg) {
+                  msg.className = "err";
+                  msg.textContent = "Нет ответа от сервера";
+                }
+              }
+              syncWithdraw();
+            };
+
+            window.activatePromo = runPromo;
+            window.submitWithdraw = runWithdraw;
+
+            ["input", "keyup", "change", "compositionend"].forEach((evt) => {
+              document.addEventListener(evt, (ev) => {
+                const id = ev.target && ev.target.id;
+                if (id === "promo-input") syncPromo();
+                if (id === "wd-input" || id === "wd53-rng") {
+                  if (id === "wd53-rng") {
+                    const inp = document.getElementById("wd-input");
+                    if (inp) inp.value = String(ev.target.value);
+                  }
+                  syncWithdraw();
+                }
+              }, true);
+            });
+
+            document.addEventListener("paste", (ev) => {
+              if (ev.target && ev.target.id === "promo-input") {
+                setTimeout(syncPromo, 0);
+              }
+            }, true);
+
+            document.addEventListener("click", (ev) => {
+              const t = ev.target;
+              if (!t || !t.closest) return;
+              if (t.closest("#pr54-cta")) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                runPromo();
+                return;
+              }
+              if (t.closest("#pr54-clr")) {
+                setTimeout(syncPromo, 0);
+                return;
+              }
+              if (t.closest("#wd53-cta")) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                runWithdraw();
+                return;
+              }
+              if (t.closest("#wd53-root [data-ws], #wd53-root [data-wp], #wd53-root [data-wf], #wd53-list .wd53-item")) {
+                setTimeout(syncWithdraw, 0);
+                return;
+              }
+              setTimeout(() => {
+                const pm = document.getElementById("promo");
+                if (pm && pm.style.display === "flex") syncPromo();
+                const wm = document.getElementById("withdraw");
+                if (wm && wm.style.display === "flex") syncWithdraw();
+              }, 20);
+            }, true);
           })();
           </script>
-          <!-- V831_PROMO_WD_END -->"""
+          <!-- V832_PROMO_WD_END -->"""
 
           clean_block = "\n".join(
               line[10:] if line.startswith("          ") else line
@@ -319,8 +395,8 @@ jobs:
           const fs = require("fs");
           const vm = require("vm");
           const html = fs.readFileSync("index.html", "utf8");
-          const m = html.match(/<script id="v831-pw-js">([\s\S]*?)<\/script>/);
-          if (!m) throw new Error("v831 script block missing");
+          const m = html.match(/<script id="v832-pw-js">([\s\S]*?)<\/script>/);
+          if (!m) throw new Error("v832 script block missing");
           new vm.Script(m[1]);
           JS
 
@@ -329,5 +405,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add index.html
-          git diff --cached --quiet || git commit -m "chore: apply v831 withdraw sync and promo crash fix"
+          git diff --cached --quiet || git commit -m "chore: apply v832 remove paste and fix promo/withdraw"
           git push
