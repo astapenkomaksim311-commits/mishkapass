@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v1044 (strip circled Upgrade blocks, move Roll button up, add seamless water audio)
+      - name: Apply v1045 (hide #v831-rot-seed + 25 live Upgrade wheel upgrades)
         run: |
           python3 - <<'PY'
           import py_compile
@@ -33,221 +33,251 @@ jobs:
           html_path = Path("index.html")
           h = html_path.read_text(encoding="utf-8")
 
-          h = re.sub(r"<!-- @V1044:UPG:START -->.*?<!-- @V1044:UPG:END -->\n?", "", h, flags=re.S)
+          h = re.sub(r"<!-- @V1045:WHEEL25:START -->.*?<!-- @V1045:WHEEL25:END -->\n?", "", h, flags=re.S)
 
-          block = r'''<!-- @V1044:UPG:START -->
-          <style id="v1044-upg-css">
-          #v829-ev,
-          #v831-tiers,
-          #v827-pane > .v831-pbar,
-          #v827-card .v828-chips,
-          #v828-cseed-btn,
-          #v831-hist-ref,
-          #v827-fair,
-          #v829-copy-proof,
-          #v828-stats,
-          #v832-profit,
-          #v833-math,
-          #v831-hflt,
-          #v828-hist,
-          #v835-more,
-          #v831-repeat,
-          #v831-double {
+          block = r'''<!-- @V1045:WHEEL25:START -->
+          <style id="v1045-w25-css">
+          #v831-rot-seed,
+          #v827-pane > .v831-qrow {
             display: none !important;
           }
+          @keyframes w45Spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+          @keyframes w45Glint { 0% { transform: translateX(-130%) rotate(24deg); opacity: 0; } 35% { opacity: .34; } 70%, 100% { transform: translateX(150%) rotate(24deg); opacity: 0; } }
+          @keyframes w45Ripple { 0% { transform: scale(.72); opacity: .78; } 100% { transform: scale(1.16); opacity: 0; } }
+          @keyframes w45Shock { 0% { transform: scale(.92); opacity: .88; } 100% { transform: scale(1.24); opacity: 0; } }
+          @keyframes w45WinPop { 0% { transform: scale(1); } 38% { transform: scale(1.28) rotate(-6deg); } 70% { transform: scale(.95) rotate(4deg); } 100% { transform: scale(1); } }
+          @keyframes w45MissShake { 0%, 100% { transform: translateX(0); } 22% { transform: translateX(-5px); } 48% { transform: translateX(5px); } 74% { transform: translateX(-3px); } }
           #v827-wheel {
-            width: 214px !important;
-            height: 214px !important;
-            margin: 2px auto 6px !important;
+            --w45-accent: #38e8ff;
+            position: relative !important;
+            border: 1.5px solid color-mix(in srgb, var(--w45-accent) 42%, transparent);
+            box-shadow: 0 0 26px color-mix(in srgb, var(--w45-accent) 22%, transparent), inset 0 0 28px rgba(0, 0, 0, .68) !important;
+            transition: border-color .22s ease, box-shadow .22s ease;
           }
-          #v827-wheel svg {
-            width: 214px !important;
-            height: 214px !important;
+          #w45-orbit {
+            position: absolute;
+            inset: -7px;
+            border-radius: 50%;
+            border: 1.5px dashed color-mix(in srgb, var(--w45-accent) 48%, transparent);
+            pointer-events: none;
+            animation: w45Spin 18s linear infinite;
+          }
+          #v827-wheel.w45-spin #w45-orbit {
+            animation-duration: 2.2s;
+          }
+          #w45-cardinals {
+            position: absolute;
+            inset: -5px;
+            border-radius: 50%;
+            pointer-events: none;
+            background:
+              radial-gradient(circle at 50% 0%, var(--w45-accent) 0 2.5px, transparent 3px),
+              radial-gradient(circle at 100% 50%, var(--w45-accent) 0 2.5px, transparent 3px),
+              radial-gradient(circle at 50% 100%, var(--w45-accent) 0 2.5px, transparent 3px),
+              radial-gradient(circle at 0% 50%, var(--w45-accent) 0 2.5px, transparent 3px);
+          }
+          #w45-glint {
+            position: absolute;
+            top: -20%;
+            left: 15%;
+            width: 36%;
+            height: 140%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent);
+            pointer-events: none;
+            z-index: 4;
+            animation: w45Glint 5.2s ease-in-out infinite;
+          }
+          #w45-ripple,
+          #w45-shock {
+            position: absolute;
+            inset: -2px;
+            border-radius: 50%;
+            border: 2px solid var(--w45-accent);
+            pointer-events: none;
+            opacity: 0;
+          }
+          #w45-ripple.go { animation: w45Ripple .48s ease-out forwards; }
+          #w45-shock.go { animation: w45Shock .68s cubic-bezier(.16, .84, .44, 1) forwards; }
+          #v827-wheel.w45-spin #v827-needle {
+            transform: scaleY(1.12);
+            filter: drop-shadow(0 0 10px var(--w45-accent));
+          }
+          #v827-wheel.w45-spin #v827-emoji {
+            transform: scale(.94) rotate(-8deg);
+            transition: transform .2s ease;
+          }
+          #v827-wheel.flash-win #v827-emoji {
+            animation: w45WinPop .55s cubic-bezier(.2, 1.4, .36, 1) !important;
+          }
+          #v827-wheel.flash-miss #v827-center {
+            animation: w45MissShake .36s ease;
           }
           #v827-center {
-            inset: 30px !important;
+            cursor: pointer;
           }
-          #v827-meta {
-            margin: 0 0 8px !important;
-            font-size: 11.5px !important;
+          #w45-mult-pill {
+            position: relative;
+            z-index: 4;
+            margin-top: 3px;
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 900;
+            color: var(--w45-accent);
+            background: rgba(5, 10, 26, .78);
+            border: 1px solid color-mix(in srgb, var(--w45-accent) 45%, transparent);
+            font-variant-numeric: tabular-nums;
           }
-          #v827-roll {
-            margin: 0 0 8px !important;
-            height: 44px !important;
+          @media (prefers-reduced-motion: reduce) {
+            #w45-orbit, #w45-glint, #w45-ripple.go, #w45-shock.go, #v827-wheel.flash-win #v827-emoji, #v827-wheel.flash-miss #v827-center {
+              animation: none !important;
+            }
           }
-          #v827-card {
-            padding: 9px 10px !important;
-            margin-bottom: 8px !important;
-          }
-          #v827-status {
-            margin: 4px 0 6px !important;
-            min-height: 16px !important;
-            font-size: 12px !important;
+          body.v980-reduce #w45-orbit,
+          body.v980-reduce #w45-glint,
+          body.v980-reduce #w45-ripple.go,
+          body.v980-reduce #w45-shock.go {
+            animation: none !important;
           }
           </style>
-          <script id="v1044-upg-js">
+          <script id="v1045-w25-js">
           (() => {
             "use strict";
-            if (window.__v1044Upg) return;
-            window.__v1044Upg = 1;
+            if (window.__v1045W25) return;
+            window.__v1045W25 = 25;
+            const NS = ["http:/", "www.w3.org", "2000", "svg"].join("/");
+            const CAP_CIRC = 2 * Math.PI * 85;
+            let lastRimTap = 0;
 
-            function layoutUpgradeCompact() {
-              const pane = document.getElementById("v827-pane");
-              const meta = document.getElementById("v827-meta");
+            function accentFor(pct) {
+              if (pct >= 40) return "#34f5b5";
+              if (pct >= 15) return "#38e8ff";
+              if (pct >= 5) return "#fbbf24";
+              return "#fb7185";
+            }
+
+            function pulseEl(id) {
+              const el = document.getElementById(id);
+              if (!el) return;
+              el.classList.remove("go");
+              void el.offsetWidth;
+              el.classList.add("go");
+            }
+
+            function mountWheel25() {
+              const wheel = document.getElementById("v827-wheel");
+              const core = document.getElementById("v827-center");
+              const svg = wheel && wheel.querySelector("svg");
+              if (!wheel || !core || !svg) return;
+
+              if (!document.getElementById("w45-orbit")) {
+                const orb = document.createElement("div");
+                orb.id = "w45-orbit";
+                wheel.appendChild(orb);
+              }
+              if (!document.getElementById("w45-cardinals")) {
+                const card = document.createElement("div");
+                card.id = "w45-cardinals";
+                wheel.appendChild(card);
+              }
+              if (!document.getElementById("w45-ripple")) {
+                const rip = document.createElement("div");
+                rip.id = "w45-ripple";
+                wheel.appendChild(rip);
+              }
+              if (!document.getElementById("w45-shock")) {
+                const sh = document.createElement("div");
+                sh.id = "w45-shock";
+                wheel.appendChild(sh);
+              }
+              if (!document.getElementById("w45-glint")) {
+                const gl = document.createElement("div");
+                gl.id = "w45-glint";
+                core.appendChild(gl);
+              }
+              if (!document.getElementById("w45-mult-pill")) {
+                const mp = document.createElement("span");
+                mp.id = "w45-mult-pill";
+                mp.textContent = "×18.0";
+                core.appendChild(mp);
+              }
+              if (!document.getElementById("w45-cap-ring")) {
+                const cr = document.createElementNS(NS, "circle");
+                cr.setAttribute("id", "w45-cap-ring");
+                cr.setAttribute("cx", "110");
+                cr.setAttribute("cy", "110");
+                cr.setAttribute("r", "85");
+                cr.setAttribute("fill", "none");
+                cr.setAttribute("stroke", "rgba(56,232,255,.42)");
+                cr.setAttribute("stroke-width", "2.2");
+                cr.setAttribute("transform", "rotate(-90 110 110)");
+                cr.setAttribute("stroke-dasharray", "0 " + CAP_CIRC.toFixed(1));
+                svg.appendChild(cr);
+              }
+
+              if (core.dataset.w45Tap !== "1") {
+                core.dataset.w45Tap = "1";
+                core.addEventListener("click", () => {
+                  const rollBtn = document.getElementById("v827-roll");
+                  if (rollBtn && !rollBtn.disabled) {
+                    if (typeof window.haptic === "function") window.haptic("light");
+                    rollBtn.click();
+                  }
+                });
+              }
+
+              if (wheel.dataset.w45Rim !== "1") {
+                wheel.dataset.w45Rim = "1";
+                wheel.addEventListener("click", (e) => {
+                  if (e.target && e.target.closest && e.target.closest("#v827-center")) return;
+                  const now = performance.now();
+                  if (now - lastRimTap < 360) {
+                    const liqBtn = document.getElementById("w41-liq-btn");
+                    if (liqBtn) liqBtn.click();
+                  }
+                  lastRimTap = now;
+                });
+              }
+
+              syncWheel25();
+            }
+
+            function syncWheel25() {
+              const wheel = document.getElementById("v827-wheel");
+              const chEl = document.getElementById("v827-chance");
+              const metaEl = document.getElementById("v827-meta");
               const rollBtn = document.getElementById("v827-roll");
-              const status = document.getElementById("v827-status");
-              if (!pane || !meta || !rollBtn) return;
-              if (meta.nextElementSibling !== rollBtn) {
-                meta.insertAdjacentElement("afterend", rollBtn);
+              if (!wheel || !chEl) return;
+
+              const pct = parseFloat(String(chEl.textContent || "0").replace(",", ".")) || 0;
+              const col = accentFor(pct);
+              wheel.style.setProperty("--w45-accent", col);
+              chEl.style.color = col;
+
+              const wasSpin = wheel.classList.contains("w45-spin");
+              const nowSpin = Boolean(rollBtn && rollBtn.disabled);
+              wheel.classList.toggle("w45-spin", nowSpin);
+              if (wasSpin && !nowSpin) pulseEl("w45-shock");
+
+              const mp = document.getElementById("w45-mult-pill");
+              if (mp && metaEl) {
+                const m = String(metaEl.textContent || "").match(/×([0-9]+(?:\.[0-9]+)?)/);
+                if (m) mp.textContent = "×" + Number(m[1]).toFixed(1);
               }
-              if (status && rollBtn.nextElementSibling !== status) {
-                rollBtn.insertAdjacentElement("afterend", status);
+
+              const cr = document.getElementById("w45-cap-ring");
+              if (cr) {
+                const ratio = Math.max(0.02, Math.min(1, pct / 75));
+                cr.setAttribute("stroke", col);
+                cr.setAttribute("stroke-dasharray", (CAP_CIRC * ratio).toFixed(1) + " " + CAP_CIRC.toFixed(1));
               }
-            }
-
-            let wBus = null;
-
-            function readWaterVol() {
-              try {
-                const upg = document.getElementById("v827-upg");
-                if (!upg || upg.style.display !== "flex" || document.hidden) return 0;
-                const liqPref = localStorage.getItem("w41Liquid");
-                const liqOn = liqPref === null ? true : liqPref === "1";
-                if (!liqOn) return 0;
-                const raw = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
-                const sVol = Number.isFinite(Number(raw.sfxVol)) ? Math.max(0, Math.min(100, Number(raw.sfxVol))) : 80;
-                const sOn = raw.sfxOn != null ? Boolean(raw.sfxOn) : sVol > 0;
-                if (!sOn || sVol <= 0) return 0;
-                const lvl = Math.max(15, Math.min(88, parseInt(localStorage.getItem("w43Level") || "48", 10) || 48));
-                return 0.085 * (sVol / 100) * (0.55 + (lvl / 100) * 0.45);
-              } catch (_) {
-                return 0;
-              }
-            }
-
-            function buildSeamlessWaterBuffer(ac) {
-              const sr = ac.sampleRate || 48000;
-              const sec = 4;
-              const len = sr * sec;
-              const fade = Math.floor(sr * 0.35);
-              const raw = new Float32Array(len + fade);
-              let b0 = 0, b1 = 0, b2 = 0;
-              for (let i = 0; i < raw.length; i++) {
-                const w = Math.random() * 2 - 1;
-                b0 = 0.997 * b0 + w * 0.029;
-                b1 = 0.985 * b1 + w * 0.032;
-                b2 = 0.950 * b2 + w * 0.048;
-                raw[i] = (b0 + b1 + b2 + w * 0.012) * 0.72;
-              }
-              const buf = ac.createBuffer(1, len, sr);
-              const out = buf.getChannelData(0);
-              for (let i = 0; i < len; i++) {
-                if (i < fade) {
-                  const t = i / fade;
-                  const a = Math.sin(t * Math.PI * 0.5);
-                  const b = Math.cos(t * Math.PI * 0.5);
-                  out[i] = raw[i] * a + raw[len + i] * b;
-                } else {
-                  out[i] = raw[i];
-                }
-              }
-              return buf;
-            }
-
-            function ensureWaterAudio() {
-              const target = readWaterVol();
-              if (target <= 0) {
-                if (wBus && wBus.gain && wBus.ac) {
-                  try { wBus.gain.gain.setTargetAtTime(0.0001, wBus.ac.currentTime, 0.14); } catch (_) {}
-                }
-                return;
-              }
-              const ac = window.__AC67 || (typeof getAudio === "function" ? getAudio() : null);
-              if (!ac) return;
-              if (ac.state === "suspended") {
-                ac.resume().catch(() => {});
-              }
-              if (!wBus || wBus.ac !== ac) {
-                try {
-                  const buf = buildSeamlessWaterBuffer(ac);
-                  const src1 = ac.createBufferSource();
-                  src1.buffer = buf;
-                  src1.loop = true;
-
-                  const bp1 = ac.createBiquadFilter();
-                  bp1.type = "bandpass";
-                  bp1.frequency.value = 540;
-                  bp1.Q.value = 1.65;
-
-                  const bp2 = ac.createBiquadFilter();
-                  bp2.type = "bandpass";
-                  bp2.frequency.value = 1320;
-                  bp2.Q.value = 2.4;
-
-                  const hp = ac.createBiquadFilter();
-                  hp.type = "highpass";
-                  hp.frequency.value = 190;
-
-                  const lfo1 = ac.createOscillator();
-                  lfo1.type = "sine";
-                  lfo1.frequency.value = 0.27;
-                  const lfo1Gain = ac.createGain();
-                  lfo1Gain.gain.value = 190;
-                  lfo1.connect(lfo1Gain);
-                  lfo1Gain.connect(bp1.frequency);
-
-                  const lfo2 = ac.createOscillator();
-                  lfo2.type = "sine";
-                  lfo2.frequency.value = 0.43;
-                  const lfo2Gain = ac.createGain();
-                  lfo2Gain.gain.value = 340;
-                  lfo2.connect(lfo2Gain);
-                  lfo2Gain.connect(bp2.frequency);
-
-                  const g1 = ac.createGain();
-                  g1.gain.value = 0.72;
-                  const g2 = ac.createGain();
-                  g2.gain.value = 0.34;
-
-                  const comp = ac.createDynamicsCompressor();
-                  comp.threshold.value = -18;
-                  comp.ratio.value = 4;
-
-                  const master = ac.createGain();
-                  master.gain.value = 0.0001;
-
-                  src1.connect(hp);
-                  hp.connect(bp1);
-                  hp.connect(bp2);
-                  bp1.connect(g1);
-                  bp2.connect(g2);
-                  g1.connect(comp);
-                  g2.connect(comp);
-                  comp.connect(master);
-                  master.connect(ac.destination);
-
-                  src1.start();
-                  lfo1.start();
-                  lfo2.start();
-                  wBus = { ac, gain: master };
-                } catch (_) {
-                  wBus = null;
-                  return;
-                }
-              }
-              try {
-                wBus.gain.gain.setTargetAtTime(target, ac.currentTime, 0.16);
-              } catch (_) {}
             }
 
             const prevOpen = window.openUpgrade;
             if (typeof prevOpen === "function") {
               window.openUpgrade = function () {
                 const out = prevOpen.apply(this, arguments);
-                setTimeout(() => {
-                  layoutUpgradeCompact();
-                  ensureWaterAudio();
-                }, 25);
+                setTimeout(mountWheel25, 30);
                 return out;
               };
               window.openUpgrade500 = window.openUpgrade;
@@ -255,24 +285,28 @@ jobs:
               window.openUpgradeV7 = window.openUpgrade;
             }
 
-            document.addEventListener("click", (e) => {
-              if (e.target && e.target.closest && e.target.closest("#v827-upg, #v7-settings")) {
-                setTimeout(() => {
-                  layoutUpgradeCompact();
-                  ensureWaterAudio();
-                }, 40);
-              }
-            });
             document.addEventListener("input", (e) => {
-              if (e.target && (e.target.id === "w43-lvl-rng" || e.target.id === "v980-rng-sfx")) {
-                ensureWaterAudio();
+              if (!e.target) return;
+              if (e.target.id === "w43-lvl-rng" || e.target.id === "v827-input") {
+                pulseEl("w45-ripple");
+                setTimeout(syncWheel25, 0);
               }
             });
-            document.addEventListener("visibilitychange", ensureWaterAudio);
-            setInterval(ensureWaterAudio, 450);
+            document.addEventListener("click", (e) => {
+              if (e.target && e.target.closest && e.target.closest("#v827-upg button")) {
+                setTimeout(() => {
+                  mountWheel25();
+                  syncWheel25();
+                }, 20);
+              }
+            });
+            setInterval(() => {
+              const upg = document.getElementById("v827-upg");
+              if (upg && upg.style.display === "flex") syncWheel25();
+            }, 220);
           })();
           </script>
-          <!-- @V1044:UPG:END -->
+          <!-- @V1045:WHEEL25:END -->
           '''
 
           lines = block.splitlines(True)
@@ -297,13 +331,13 @@ jobs:
 
           html_path.write_text(h, encoding="utf-8")
           py_compile.compile("bot.py", doraise=True)
-          print(f"OK | v1044 applied ({len(scripts)} inline scripts verified)")
+          print(f"OK | v1045 applied ({len(scripts)} inline scripts verified)")
           PY
 
-      - name: Commit v1044
+      - name: Commit v1045
         run: |
           git config user.name "github-actions"
           git config user.email "actions@example.com"
           git add index.html
-          git diff --cached --quiet || git commit -m "feat(upgrade): v1044 compact layout with Roll button under wheel and seamless water audio"
+          git diff --cached --quiet || git commit -m "feat(upgrade): v1045 hide #v831-rot-seed row and add 25 live wheel upgrades"
           git push
