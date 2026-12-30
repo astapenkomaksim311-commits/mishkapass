@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v1043 (real animated aqua liquid wave + water height slider)
+      - name: Apply v1044 (strip circled Upgrade blocks, move Roll button up, add seamless water audio)
         run: |
           python3 - <<'PY'
           import py_compile
@@ -33,253 +33,246 @@ jobs:
           html_path = Path("index.html")
           h = html_path.read_text(encoding="utf-8")
 
-          h = re.sub(r"<!-- @V1041:LIQUID:START -->.*?<!-- @V1041:LIQUID:END -->\n?", "", h, flags=re.S)
+          h = re.sub(r"<!-- @V1044:UPG:START -->.*?<!-- @V1044:UPG:END -->\n?", "", h, flags=re.S)
 
-          block = r'''<!-- @V1041:LIQUID:START -->
-          <style id="v1041-liq-css">
-          #v827-center{overflow:hidden!important;background:radial-gradient(circle at 50% 24%,#0d223f,#050b1a 78%)!important}
-          #v827-center::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 18%,rgba(224,242,254,.24),transparent 44%);pointer-events:none;z-index:3}
-          #v827-center::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 22px rgba(2,6,18,.82),inset 0 -8px 18px rgba(14,165,233,.28);pointer-events:none;z-index:3}
-          #w41-liquid{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;pointer-events:none;z-index:1;opacity:.96}
-          #v827-emoji,#v827-chance,#v827-sub{position:relative;z-index:2}
-          #v827-emoji{filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
-          #v827-chance{text-shadow:0 2px 12px rgba(2,6,23,.92),0 0 3px rgba(2,6,23,.95)!important}
-          #v827-sub{text-shadow:0 1px 6px rgba(2,6,23,.92)}
-          #w41-qbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
-          .w41-pill{height:34px;border-radius:10px;border:1px solid rgba(142,182,255,.22);background:#121a33;color:#cbd5e1;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation}
-          .w41-pill.on{border-color:#38bdf8;background:rgba(14,165,233,.22);color:#e0f2fe;box-shadow:0 0 14px rgba(56,189,248,.28)}
-          #w43-lvl-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 10px;border-radius:10px;background:#10172e;border:1px solid rgba(56,189,248,.24);font-size:11.5px;font-weight:800;color:#bae6fd;font-variant-numeric:tabular-nums}
-          #w43-lvl-rng{flex:1;height:6px;accent-color:#38bdf8;cursor:pointer}
-          #w43-lvl-val{min-width:34px;text-align:right;color:#7dd3fc}
-          #v835-more,#v831-repeat,#v831-double{display:none!important}
+          block = r'''<!-- @V1044:UPG:START -->
+          <style id="v1044-upg-css">
+          #v829-ev,
+          #v831-tiers,
+          #v827-pane > .v831-pbar,
+          #v827-card .v828-chips,
+          #v828-cseed-btn,
+          #v831-hist-ref,
+          #v827-fair,
+          #v829-copy-proof,
+          #v828-stats,
+          #v832-profit,
+          #v833-math,
+          #v831-hflt,
+          #v828-hist,
+          #v835-more,
+          #v831-repeat,
+          #v831-double {
+            display: none !important;
+          }
+          #v827-wheel {
+            width: 214px !important;
+            height: 214px !important;
+            margin: 2px auto 6px !important;
+          }
+          #v827-wheel svg {
+            width: 214px !important;
+            height: 214px !important;
+          }
+          #v827-center {
+            inset: 30px !important;
+          }
+          #v827-meta {
+            margin: 0 0 8px !important;
+            font-size: 11.5px !important;
+          }
+          #v827-roll {
+            margin: 0 0 8px !important;
+            height: 44px !important;
+          }
+          #v827-card {
+            padding: 9px 10px !important;
+            margin-bottom: 8px !important;
+          }
+          #v827-status {
+            margin: 4px 0 6px !important;
+            min-height: 16px !important;
+            font-size: 12px !important;
+          }
           </style>
-          <script id="v1041-liq-js">
+          <script id="v1044-upg-js">
           (() => {
             "use strict";
-            if (window.__v1041Liquid) return;
-            window.__v1041Liquid = 43;
-            let liqOn = (() => {
-              try {
-                const v = localStorage.getItem("w41Liquid");
-                return v === null ? true : v === "1";
-              } catch (_) { return true; }
-            })();
-            let waterPct = (() => {
-              try {
-                const n = parseInt(localStorage.getItem("w43Level") || "48", 10);
-                return Number.isFinite(n) ? Math.max(15, Math.min(88, n)) : 48;
-              } catch (_) { return 48; }
-            })();
-            let rafId = 0;
-            let phase = 0;
-            let smoothFill = waterPct / 100;
+            if (window.__v1044Upg) return;
+            window.__v1044Upg = 1;
 
-            function drawWave() {
-              const upg = document.getElementById("v827-upg");
-              const wheel = document.getElementById("v827-wheel");
-              const cv = document.getElementById("w41-liquid");
-              if (!upg || upg.style.display !== "flex" || !wheel || !cv || document.hidden) {
-                rafId = 0;
+            function layoutUpgradeCompact() {
+              const pane = document.getElementById("v827-pane");
+              const meta = document.getElementById("v827-meta");
+              const rollBtn = document.getElementById("v827-roll");
+              const status = document.getElementById("v827-status");
+              if (!pane || !meta || !rollBtn) return;
+              if (meta.nextElementSibling !== rollBtn) {
+                meta.insertAdjacentElement("afterend", rollBtn);
+              }
+              if (status && rollBtn.nextElementSibling !== status) {
+                rollBtn.insertAdjacentElement("afterend", status);
+              }
+            }
+
+            let wBus = null;
+
+            function readWaterVol() {
+              try {
+                const upg = document.getElementById("v827-upg");
+                if (!upg || upg.style.display !== "flex" || document.hidden) return 0;
+                const liqPref = localStorage.getItem("w41Liquid");
+                const liqOn = liqPref === null ? true : liqPref === "1";
+                if (!liqOn) return 0;
+                const raw = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
+                const sVol = Number.isFinite(Number(raw.sfxVol)) ? Math.max(0, Math.min(100, Number(raw.sfxVol))) : 80;
+                const sOn = raw.sfxOn != null ? Boolean(raw.sfxOn) : sVol > 0;
+                if (!sOn || sVol <= 0) return 0;
+                const lvl = Math.max(15, Math.min(88, parseInt(localStorage.getItem("w43Level") || "48", 10) || 48));
+                return 0.085 * (sVol / 100) * (0.55 + (lvl / 100) * 0.45);
+              } catch (_) {
+                return 0;
+              }
+            }
+
+            function buildSeamlessWaterBuffer(ac) {
+              const sr = ac.sampleRate || 48000;
+              const sec = 4;
+              const len = sr * sec;
+              const fade = Math.floor(sr * 0.35);
+              const raw = new Float32Array(len + fade);
+              let b0 = 0, b1 = 0, b2 = 0;
+              for (let i = 0; i < raw.length; i++) {
+                const w = Math.random() * 2 - 1;
+                b0 = 0.997 * b0 + w * 0.029;
+                b1 = 0.985 * b1 + w * 0.032;
+                b2 = 0.950 * b2 + w * 0.048;
+                raw[i] = (b0 + b1 + b2 + w * 0.012) * 0.72;
+              }
+              const buf = ac.createBuffer(1, len, sr);
+              const out = buf.getChannelData(0);
+              for (let i = 0; i < len; i++) {
+                if (i < fade) {
+                  const t = i / fade;
+                  const a = Math.sin(t * Math.PI * 0.5);
+                  const b = Math.cos(t * Math.PI * 0.5);
+                  out[i] = raw[i] * a + raw[len + i] * b;
+                } else {
+                  out[i] = raw[i];
+                }
+              }
+              return buf;
+            }
+
+            function ensureWaterAudio() {
+              const target = readWaterVol();
+              if (target <= 0) {
+                if (wBus && wBus.gain && wBus.ac) {
+                  try { wBus.gain.gain.setTargetAtTime(0.0001, wBus.ac.currentTime, 0.14); } catch (_) {}
+                }
                 return;
               }
-              const dpr = Math.min(2, window.devicePixelRatio || 1);
-              const sz = Math.max(120, cv.clientWidth || 180);
-              if (cv.width !== Math.round(sz * dpr) || cv.height !== Math.round(sz * dpr)) {
-                cv.width = Math.round(sz * dpr);
-                cv.height = Math.round(sz * dpr);
+              const ac = window.__AC67 || (typeof getAudio === "function" ? getAudio() : null);
+              if (!ac) return;
+              if (ac.state === "suspended") {
+                ac.resume().catch(() => {});
               }
-              const ctx = cv.getContext("2d");
-              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-              ctx.clearRect(0, 0, sz, sz);
-              if (!liqOn) {
-                rafId = 0;
-                return;
-              }
+              if (!wBus || wBus.ac !== ac) {
+                try {
+                  const buf = buildSeamlessWaterBuffer(ac);
+                  const src1 = ac.createBufferSource();
+                  src1.buffer = buf;
+                  src1.loop = true;
 
-              const targetFill = Math.max(0.15, Math.min(0.88, waterPct / 100));
-              smoothFill += (targetFill - smoothFill) * 0.16;
-              const baseY = sz * (1 - smoothFill);
-              const rollBtn = document.getElementById("v827-roll");
-              const spinning = Boolean(rollBtn && rollBtn.disabled);
-              phase += spinning ? 0.14 : 0.068;
+                  const bp1 = ac.createBiquadFilter();
+                  bp1.type = "bandpass";
+                  bp1.frequency.value = 540;
+                  bp1.Q.value = 1.65;
 
-              const isWin = wheel.classList.contains("flash-win");
-              const isMiss = wheel.classList.contains("flash-miss");
+                  const bp2 = ac.createBiquadFilter();
+                  bp2.type = "bandpass";
+                  bp2.frequency.value = 1320;
+                  bp2.Q.value = 2.4;
 
-              const waveY = (x, amp, freq, shift, harmonic) => {
-                const u = x / sz;
-                return (
-                  baseY +
-                  Math.sin(u * Math.PI * freq + shift) * amp +
-                  Math.cos(u * Math.PI * (freq * 1.9) - shift * 1.35) * harmonic
-                );
-              };
+                  const hp = ac.createBiquadFilter();
+                  hp.type = "highpass";
+                  hp.frequency.value = 190;
 
-              const paintLayer = (amp, freq, shift, harmonic, topCol, botCol, crestCol, crestW) => {
-                ctx.beginPath();
-                ctx.moveTo(0, sz);
-                for (let x = 0; x <= sz; x += 3) {
-                  ctx.lineTo(x, waveY(x, amp, freq, shift, harmonic));
+                  const lfo1 = ac.createOscillator();
+                  lfo1.type = "sine";
+                  lfo1.frequency.value = 0.27;
+                  const lfo1Gain = ac.createGain();
+                  lfo1Gain.gain.value = 190;
+                  lfo1.connect(lfo1Gain);
+                  lfo1Gain.connect(bp1.frequency);
+
+                  const lfo2 = ac.createOscillator();
+                  lfo2.type = "sine";
+                  lfo2.frequency.value = 0.43;
+                  const lfo2Gain = ac.createGain();
+                  lfo2Gain.gain.value = 340;
+                  lfo2.connect(lfo2Gain);
+                  lfo2Gain.connect(bp2.frequency);
+
+                  const g1 = ac.createGain();
+                  g1.gain.value = 0.72;
+                  const g2 = ac.createGain();
+                  g2.gain.value = 0.34;
+
+                  const comp = ac.createDynamicsCompressor();
+                  comp.threshold.value = -18;
+                  comp.ratio.value = 4;
+
+                  const master = ac.createGain();
+                  master.gain.value = 0.0001;
+
+                  src1.connect(hp);
+                  hp.connect(bp1);
+                  hp.connect(bp2);
+                  bp1.connect(g1);
+                  bp2.connect(g2);
+                  g1.connect(comp);
+                  g2.connect(comp);
+                  comp.connect(master);
+                  master.connect(ac.destination);
+
+                  src1.start();
+                  lfo1.start();
+                  lfo2.start();
+                  wBus = { ac, gain: master };
+                } catch (_) {
+                  wBus = null;
+                  return;
                 }
-                ctx.lineTo(sz, sz);
-                ctx.closePath();
-                const grad = ctx.createLinearGradient(0, Math.max(0, baseY - 12), 0, sz);
-                grad.addColorStop(0, topCol);
-                grad.addColorStop(1, botCol);
-                ctx.fillStyle = grad;
-                ctx.fill();
-
-                if (crestCol) {
-                  ctx.beginPath();
-                  for (let x = 0; x <= sz; x += 3) {
-                    const y = waveY(x, amp, freq, shift, harmonic);
-                    if (x === 0) ctx.moveTo(x, y);
-                    else ctx.lineTo(x, y);
-                  }
-                  ctx.strokeStyle = crestCol;
-                  ctx.lineWidth = crestW || 2;
-                  ctx.stroke();
-                }
-              };
-
-              if (isWin) {
-                paintLayer(7.5, 2.0, -phase * 0.72, 2.2, "rgba(52,211,153,.52)", "rgba(6,78,59,.88)", "rgba(167,243,208,.45)", 1.2);
-                paintLayer(6.2, 2.5, phase * 1.05, 1.8, "rgba(45,212,191,.74)", "rgba(4,120,87,.92)", "rgba(236,253,245,.92)", 2.2);
-              } else if (isMiss) {
-                paintLayer(7.5, 2.0, -phase * 0.72, 2.2, "rgba(251,113,133,.5)", "rgba(136,19,55,.88)", "rgba(254,205,211,.45)", 1.2);
-                paintLayer(6.2, 2.5, phase * 1.05, 1.8, "rgba(244,63,94,.72)", "rgba(159,18,57,.92)", "rgba(255,228,230,.88)", 2.1);
-              } else {
-                const hueShift = Math.sin(phase * 0.25) * 8;
-                paintLayer(
-                  7.8, 2.0, -phase * 0.74, 2.4,
-                  "hsla(" + (196 + hueShift).toFixed(0) + ", 92%, 56%, 0.46)",
-                  "hsla(" + (214 + hueShift).toFixed(0) + ", 86%, 24%, 0.88)",
-                  "rgba(186,230,253,.42)", 1.3
-                );
-                paintLayer(
-                  6.4, 2.4, phase * 1.02, 1.9,
-                  "hsla(" + (186 + hueShift).toFixed(0) + ", 96%, 54%, 0.64)",
-                  "hsla(" + (208 + hueShift).toFixed(0) + ", 88%, 28%, 0.92)",
-                  "rgba(224,242,254,.92)", 2.2
-                );
-                paintLayer(
-                  4.4, 3.1, phase * 1.48 + 1.2, 1.2,
-                  "rgba(125,211,252,.28)",
-                  "rgba(2,132,199,.38)",
-                  null, 0
-                );
               }
-
-              const waterDepth = Math.max(16, sz - baseY);
-              for (let i = 0; i < 11; i++) {
-                const speed = 0.16 + (i % 4) * 0.045;
-                const life = (phase * speed + i * 0.173) % 1;
-                const baseX = ((i * 29 + 17) % 74 + 13) * 0.01 * sz;
-                const bx = baseX + Math.sin(phase * 1.2 + i * 1.7) * 5;
-                const by = sz - life * (waterDepth - 5);
-                const br = 1.4 + (i % 3) * 1.05;
-                ctx.beginPath();
-                ctx.arc(bx, by, br, 0, Math.PI * 2);
-                ctx.fillStyle = "rgba(224,242,254," + ((1 - life) * 0.56).toFixed(2) + ")";
-                ctx.fill();
-              }
-
-              rafId = requestAnimationFrame(drawWave);
-            }
-
-            function ensureLoop() {
-              if (liqOn && !rafId && !document.hidden) rafId = requestAnimationFrame(drawWave);
-              else if (!liqOn) drawWave();
-            }
-
-            function syncQuickButtons() {
-              const turboChk = document.getElementById("v828-turbo");
-              const tBtn = document.getElementById("w41-turbo-btn");
-              const lBtn = document.getElementById("w41-liq-btn");
-              const lRow = document.getElementById("w43-lvl-row");
-              const lRng = document.getElementById("w43-lvl-rng");
-              const lVal = document.getElementById("w43-lvl-val");
-              if (tBtn && turboChk) {
-                tBtn.classList.toggle("on", Boolean(turboChk.checked));
-                tBtn.setAttribute("aria-pressed", turboChk.checked ? "true" : "false");
-              }
-              if (lBtn) {
-                lBtn.classList.toggle("on", liqOn);
-                lBtn.setAttribute("aria-pressed", liqOn ? "true" : "false");
-              }
-              if (lRow) lRow.style.display = liqOn ? "flex" : "none";
-              if (lRng) lRng.value = String(waterPct);
-              if (lVal) lVal.textContent = waterPct + "%";
-            }
-
-            function mountLiquid() {
-              const core = document.getElementById("v827-center");
-              if (core && !document.getElementById("w41-liquid")) {
-                const cv = document.createElement("canvas");
-                cv.id = "w41-liquid";
-                core.insertBefore(cv, core.firstChild);
-              }
-              const rollBtn = document.getElementById("v827-roll");
-              if (rollBtn && rollBtn.parentNode && !document.getElementById("w41-qbar")) {
-                const bar = document.createElement("div");
-                bar.id = "w41-qbar";
-                bar.innerHTML =
-                  '<button id="w41-turbo-btn" class="w41-pill" type="button">⚡ Турбо (1.1с)</button>' +
-                  '<button id="w41-liq-btn" class="w41-pill" type="button">💧 Вода в круге</button>';
-                rollBtn.parentNode.insertBefore(bar, rollBtn);
-
-                const lvlRow = document.createElement("div");
-                lvlRow.id = "w43-lvl-row";
-                lvlRow.innerHTML =
-                  '<span>Высота воды</span>' +
-                  '<input id="w43-lvl-rng" type="range" min="15" max="88" step="1" value="' + waterPct + '">' +
-                  '<b id="w43-lvl-val">' + waterPct + '%</b>';
-                rollBtn.parentNode.insertBefore(lvlRow, rollBtn);
-
-                document.getElementById("w41-turbo-btn").onclick = () => {
-                  const chk = document.getElementById("v828-turbo");
-                  if (!chk) return;
-                  chk.checked = !chk.checked;
-                  if (typeof chk.onchange === "function") chk.onchange();
-                  syncQuickButtons();
-                  if (typeof window.haptic === "function") window.haptic("light");
-                };
-                document.getElementById("w41-liq-btn").onclick = () => {
-                  liqOn = !liqOn;
-                  try { localStorage.setItem("w41Liquid", liqOn ? "1" : "0"); } catch (_) {}
-                  syncQuickButtons();
-                  ensureLoop();
-                  if (typeof window.haptic === "function") window.haptic("light");
-                };
-                document.getElementById("w43-lvl-rng").oninput = (e) => {
-                  waterPct = Math.max(15, Math.min(88, parseInt(e.target.value, 10) || 48));
-                  try { localStorage.setItem("w43Level", String(waterPct)); } catch (_) {}
-                  const lv = document.getElementById("w43-lvl-val");
-                  if (lv) lv.textContent = waterPct + "%";
-                  ensureLoop();
-                };
-              }
-              syncQuickButtons();
-              ensureLoop();
+              try {
+                wBus.gain.gain.setTargetAtTime(target, ac.currentTime, 0.16);
+              } catch (_) {}
             }
 
             const prevOpen = window.openUpgrade;
             if (typeof prevOpen === "function") {
               window.openUpgrade = function () {
                 const out = prevOpen.apply(this, arguments);
-                setTimeout(mountLiquid, 15);
+                setTimeout(() => {
+                  layoutUpgradeCompact();
+                  ensureWaterAudio();
+                }, 25);
                 return out;
               };
               window.openUpgrade500 = window.openUpgrade;
               window.openUpgradeV6 = window.openUpgrade;
               window.openUpgradeV7 = window.openUpgrade;
             }
-            document.addEventListener("visibilitychange", () => {
-              if (!document.hidden) ensureLoop();
+
+            document.addEventListener("click", (e) => {
+              if (e.target && e.target.closest && e.target.closest("#v827-upg, #v7-settings")) {
+                setTimeout(() => {
+                  layoutUpgradeCompact();
+                  ensureWaterAudio();
+                }, 40);
+              }
             });
+            document.addEventListener("input", (e) => {
+              if (e.target && (e.target.id === "w43-lvl-rng" || e.target.id === "v980-rng-sfx")) {
+                ensureWaterAudio();
+              }
+            });
+            document.addEventListener("visibilitychange", ensureWaterAudio);
+            setInterval(ensureWaterAudio, 450);
           })();
           </script>
-          <!-- @V1041:LIQUID:END -->
+          <!-- @V1044:UPG:END -->
           '''
 
           lines = block.splitlines(True)
@@ -304,13 +297,13 @@ jobs:
 
           html_path.write_text(h, encoding="utf-8")
           py_compile.compile("bot.py", doraise=True)
-          print(f"OK | v1043 applied ({len(scripts)} inline scripts verified)")
+          print(f"OK | v1044 applied ({len(scripts)} inline scripts verified)")
           PY
 
-      - name: Commit v1043
+      - name: Commit v1044
         run: |
           git config user.name "github-actions"
           git config user.email "actions@example.com"
           git add index.html
-          git diff --cached --quiet || git commit -m "feat(upgrade): v1043 animated 3-layer aqua wave and height slider"
+          git diff --cached --quiet || git commit -m "feat(upgrade): v1044 compact layout with Roll button under wheel and seamless water audio"
           git push
