@@ -13331,5 +13331,398 @@ return;
 })();
 </script>
 <!-- @V1052:TOPUP:END -->
+<!-- @V1053:WITHDRAW:START -->
+<style id="v1053-wd-css">
+@keyframes wd53Flow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes wd53In{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+#withdraw{padding:calc(62px + var(--v999-top,env(safe-area-inset-top,0px))) 12px calc(32px + env(safe-area-inset-bottom))!important;gap:0!important;overscroll-behavior:contain}
+#withdraw .modal-header{margin:0 0 10px!important;font-size:23px!important;color:#fecdd3!important;letter-spacing:-.25px}
+#withdraw .modal-sub,#withdraw > div:not(.modal-header):not(#wd53-root),#withdraw > button:not(.close-modal){display:none!important}
+#wd53-root{width:100%;max-width:396px;display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums;animation:wd53In .2s ease both}
+.wd53-hero{border-radius:21px;padding:13px;border:1.5px solid transparent;background:linear-gradient(155deg,rgba(36,20,42,.97),rgba(10,12,28,.98)) padding-box,linear-gradient(120deg,#fb7185,#fb923c,#fde047,#a78bfa,#38e8ff,#fb7185) border-box;background-size:100% 100%,300% 300%;animation:wd53Flow 6.4s ease infinite;display:flex;flex-direction:column;gap:9px;box-shadow:0 14px 32px rgba(0,0,0,.42)}
+.wd53-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.wd53-kpi{border-radius:12px;padding:7px 4px;background:rgba(8,10,24,.84);border:1px solid rgba(251,113,133,.24);text-align:center}
+.wd53-kpi b{display:block;font-size:13.5px;color:#fde047;line-height:1.15;white-space:nowrap}
+.wd53-kpi b.rose{color:#fda4af}
+.wd53-kpi b.mint{color:#6ee7b7}
+.wd53-kpi span{display:block;font-size:9.5px;color:#93a8cf;margin-top:2px;font-weight:700}
+.wd53-bar{width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
+.wd53-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#fb7185,#fb923c,#fde047);transition:width .18s ease}
+.wd53-card{border-radius:18px;padding:12px;background:linear-gradient(155deg,rgba(22,26,56,.95),rgba(9,13,30,.98));border:1.5px solid rgba(142,182,255,.22);display:flex;flex-direction:column;gap:9px}
+.wd53-step-row{display:grid;grid-template-columns:42px 38px minmax(0,1fr) 38px 42px;gap:5px;align-items:center}
+.wd53-sbtn{height:42px;border-radius:11px;border:1px solid rgba(142,182,255,.25);background:#141d3b;color:#fecdd3;font-size:13px;font-weight:900;padding:0;touch-action:manipulation}
+.wd53-sbtn:active{transform:scale(.95)}
+#wd-input{width:100%!important;height:42px!important;border-radius:11px!important;border:1.5px solid rgba(251,113,133,.5)!important;background:#070c1e!important;color:#fff!important;font-size:21px!important;font-weight:900!important;text-align:center!important;padding:0 6px!important;outline:none}
+#wd-input:focus{border-color:#fb7185!important;box-shadow:0 0 0 2px rgba(251,113,133,.22)}
+#wd53-rng{width:100%;height:6px;accent-color:#fb7185;cursor:pointer}
+.wd53-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.wd53-chip{height:33px;border-radius:10px;border:1px solid rgba(142,182,255,.22);background:rgba(13,21,46,.94);color:#cbd5e1;font-size:12px;font-weight:900;touch-action:manipulation}
+.wd53-chip.on{border-color:#fb7185;background:rgba(251,113,133,.22);color:#fff1f2;box-shadow:0 0 12px rgba(251,113,133,.2)}
+.wd53-cta{width:100%;height:48px;border:0;border-radius:15px;background:linear-gradient(120deg,#fb7185,#e11d48,#f97316,#fb7185);background-size:260% 260%;animation:wd53Flow 4.4s ease infinite;color:#fff;font-size:15px;font-weight:900;box-shadow:0 10px 24px rgba(225,29,72,.34);touch-action:manipulation}
+.wd53-cta.arm{background:linear-gradient(120deg,#fde047,#f59e0b);color:#1a1002;animation:none}
+.wd53-cta.lack{background:rgba(255,255,255,.09);color:#94a3b8;border:1px solid rgba(142,182,255,.2);box-shadow:none;animation:none}
+.wd53-cta:disabled{opacity:.65}
+#wd53-msg{min-height:18px;text-align:center;font-size:12.5px;font-weight:800;color:#6ee7b7}
+#wd53-msg.err{color:#fb7185}
+.wd53-htabs{display:grid;grid-template-columns:1fr 1fr 34px;gap:5px}
+.wd53-list{display:flex;flex-direction:column;gap:5px;max-height:170px;overflow-y:auto}
+.wd53-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(9,14,32,.9);border:1px solid rgba(142,182,255,.16);color:#e2e8f0;font-size:12px;font-weight:800;text-align:left}
+@media (prefers-reduced-motion:reduce){#wd53-root,.wd53-hero,.wd53-bar>i,.wd53-cta{animation:none!important;transition:none!important}}
+body.v980-reduce #wd53-root,body.v980-reduce .wd53-hero,body.v980-reduce .wd53-bar>i,body.v980-reduce .wd53-cta{animation:none!important;transition:none!important}
+</style>
+<script id="v1053-wd-js">
+(() => {
+  "use strict";
+  if (window.__v1053Withdraw) return;
+  window.__v1053Withdraw = 25;
+  const MIN_W = 50;
+  const MAX_W = 1000;
+  const LAST_KEY = "wd53Last";
+  const PRESETS = Array.of(50, 100, 250, 500, 750, 1000);
+  let amount = (() => {
+    try {
+      const n = parseInt(localStorage.getItem(LAST_KEY) || "50", 10);
+      return Number.isFinite(n) ? Math.max(MIN_W, Math.min(MAX_W, n)) : 50;
+    } catch (_) { return 50; }
+  })();
+  let busy = false;
+  let armUntil = 0;
+  let armTimer = 0;
+  let hTab = "mine";
+  let hMine = Array.of();
+  let hTop = Array.of();
+  let msgTxt = "";
+  let msgErr = false;
+
+  const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const balNow = () => (typeof state !== "undefined" && state ? Math.max(0, Math.floor(Number(state.stars) || 0)) : 0);
+  const isMasked = () => {
+    try {
+      const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
+      return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1");
+    } catch (_) { return false; }
+  };
+  const idata = () => {
+    try {
+      return (
+        (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
+        (window.tg && window.tg.initData) ||
+        new URLSearchParams((location.hash || "").replace(/^#/, "")).get("tgWebAppData") ||
+        ""
+      );
+    } catch (_) { return ""; }
+  };
+  const buzz = (k) => { try { if (typeof window.haptic === "function") window.haptic(k || "light"); } catch (_) {} };
+  const setAmt = (v) => {
+    amount = Math.max(MIN_W, Math.min(MAX_W, Math.round(Number(v) || MIN_W)));
+    armUntil = 0;
+    clearTimeout(armTimer);
+    try { localStorage.setItem(LAST_KEY, String(amount)); } catch (_) {}
+  };
+
+  function ensureRoot() {
+    const modal = document.getElementById("withdraw");
+    if (!modal) return null;
+    let root = document.getElementById("wd53-root");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "wd53-root";
+      modal.appendChild(root);
+    }
+    return root;
+  }
+
+  function renderHist() {
+    const listEl = document.getElementById("wd53-list");
+    if (!listEl) return;
+    const arr = hTab === "mine" ? hMine : hTop;
+    if (!arr.length) {
+      listEl.innerHTML = '<div style="text-align:center;color:#93a8cf;font-size:12px;padding:8px">Пока пусто</div>';
+      return;
+    }
+    listEl.innerHTML = "";
+    arr.forEach((it) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "wd53-item";
+      if (hTab === "mine") {
+        const n = Math.max(MIN_W, Math.min(MAX_W, Number(it.n) || MIN_W));
+        btn.innerHTML = "<span>" + String(it.d || "—") + "</span><b>" + fmt(it.n) + " ⭐</b>";
+        btn.onclick = () => {
+setAmt(n);
+const inp = document.getElementById("wd-input");
+if (inp) inp.value = String(amount);
+buzz("light");
+syncUI();
+        };
+      } else {
+        btn.innerHTML = "<span>" + String(it.name || "Игрок").slice(0, 18) + " · " + Number(it.cnt || 1) + " шт.</span><b>" + fmt(it.total) + " ⭐</b>";
+      }
+      listEl.appendChild(btn);
+    });
+  }
+
+  function syncUI() {
+    const bal = balNow();
+    const mask = isMasked();
+    const lack = bal < amount;
+    const armed = !lack && Date.now() < armUntil;
+    const kBal = document.getElementById("wd53-k-bal");
+    const kOut = document.getElementById("wd53-k-out");
+    const kRem = document.getElementById("wd53-k-rem");
+    const pFill = document.getElementById("wd53-pfill");
+    const rng = document.getElementById("wd53-rng");
+    const cta = document.getElementById("wd53-cta");
+    const msg = document.getElementById("wd53-msg");
+    if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ⭐");
+    if (kOut) kOut.textContent = "−" + fmt(amount) + " ⭐";
+    if (kRem) kRem.textContent = mask ? "•••" : (lack ? "Мало" : (fmt(bal - amount) + " ⭐"));
+    if (pFill) pFill.style.width = (((amount - MIN_W) / (MAX_W - MIN_W)) * 100).toFixed(1) + "%";
+    if (rng && document.activeElement !== rng) rng.value = String(amount);
+    if (cta) {
+      cta.disabled = busy || lack;
+      cta.className = "wd53-cta" + (armed ? " arm" : (lack ? " lack" : ""));
+      cta.textContent = busy
+        ? "Отправляю…"
+        : (lack ? ("Не хватает " + fmt(amount - bal) + " ⭐") : (armed ? ("Точно вывести " + fmt(amount) + " ⭐?") : ("Отправить заявку · " + fmt(amount) + " ⭐")));
+    }
+    if (msg) {
+      msg.className = msgErr ? "err" : "";
+      msg.textContent = msgTxt;
+    }
+    document.querySelectorAll("#wd53-root [data-wp]").forEach((b) => {
+      b.classList.toggle("on", Number(b.dataset.wp) === amount);
+    });
+    renderHist();
+  }
+
+  async function loadHist() {
+    try {
+      const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/wd_history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
+        body: JSON.stringify({ initData: idata() })
+      });
+      const d = await res.json().catch(() => null);
+      if (d && d.ok) {
+        hMine = Array.isArray(d.mine) ? d.mine.slice().reverse() : Array.of();
+        hTop = Array.isArray(d.top) ? d.top : Array.of();
+        renderHist();
+      }
+    } catch (_) {}
+  }
+
+  function renderRoot() {
+    const root = ensureRoot();
+    if (!root) return;
+    root.innerHTML =
+      '<div class="wd53-hero">' +
+        '<div class="wd53-kpis">' +
+'<div class="wd53-kpi"><b id="wd53-k-bal">0 ⭐</b><span>Сейчас</span></div>' +
+'<div class="wd53-kpi"><b id="wd53-k-out" class="rose">−' + amount + ' ⭐</b><span>Вывод</span></div>' +
+'<div class="wd53-kpi"><b id="wd53-k-rem" class="mint">0 ⭐</b><span>Останется</span></div>' +
+        '</div>' +
+        '<div class="wd53-bar"><i id="wd53-pfill"></i></div>' +
+      '</div>' +
+      '<div class="wd53-card">' +
+        '<div class="wd53-step-row">' +
+'<button type="button" class="wd53-sbtn" data-ws="-50">−50</button>' +
+'<button type="button" class="wd53-sbtn" data-ws="-10">−10</button>' +
+'<input id="wd-input" type="text" inputmode="numeric" value="' + amount + '" aria-label="Сумма вывода"/>' +
+'<button type="button" class="wd53-sbtn" data-ws="10">+10</button>' +
+'<button type="button" class="wd53-sbtn" data-ws="50">+50</button>' +
+        '</div>' +
+        '<input id="wd53-rng" type="range" min="50" max="1000" step="5" value="' + amount + '" aria-label="Ползунок вывода"/>' +
+        '<div class="wd53-grid3">' +
+PRESETS.map((v) => '<button type="button" class="wd53-chip" data-wp="' + v + '">' + v + ' ⭐</button>').join("") +
+        '</div>' +
+        '<div class="wd53-grid3">' +
+'<button type="button" class="wd53-chip" data-wf="0.25">25%</button>' +
+'<button type="button" class="wd53-chip" data-wf="0.5">50%</button>' +
+'<button type="button" class="wd53-chip" data-wf="1">MAX</button>' +
+        '</div>' +
+      '</div>' +
+      '<button id="wd53-cta" type="button" class="wd53-cta">Отправить заявку</button>' +
+      '<div id="wd53-msg" role="status" aria-live="polite"></div>' +
+      '<div class="wd53-card">' +
+        '<div class="wd53-htabs">' +
+'<button id="wd53-tmine" type="button" class="wd53-chip' + (hTab === "mine" ? " on" : "") + '">Мои</button>' +
+'<button id="wd53-ttop" type="button" class="wd53-chip' + (hTab === "top" ? " on" : "") + '">Топ</button>' +
+'<button id="wd53-href" type="button" class="wd53-chip" aria-label="Обновить историю">↻</button>' +
+        '</div>' +
+        '<div id="wd53-list" class="wd53-list"></div>' +
+      '</div>';
+
+    const inp = document.getElementById("wd-input");
+    const rng = document.getElementById("wd53-rng");
+    if (inp) {
+      inp.oninput = () => {
+        const clean = String(inp.value || "").replace(/\D+/g, "");
+        if (!clean) return;
+        setAmt(parseInt(clean, 10));
+        msgTxt = "";
+        syncUI();
+      };
+      inp.onblur = () => {
+        setAmt(parseInt(inp.value, 10) || MIN_W);
+        inp.value = String(amount);
+        syncUI();
+      };
+      inp.onkeydown = (e) => {
+        if (e.key === "Enter") window.submitWithdraw();
+      };
+    }
+    if (rng) {
+      rng.oninput = () => {
+        setAmt(parseInt(rng.value, 10) || MIN_W);
+        if (inp) inp.value = String(amount);
+        msgTxt = "";
+        syncUI();
+      };
+    }
+    root.querySelectorAll("[data-ws]").forEach((b) => {
+      b.onclick = () => {
+        setAmt(amount + Number(b.dataset.ws));
+        if (inp) inp.value = String(amount);
+        msgTxt = "";
+        buzz("light");
+        syncUI();
+      };
+    });
+    root.querySelectorAll("[data-wp]").forEach((b) => {
+      b.onclick = () => {
+        setAmt(Number(b.dataset.wp));
+        if (inp) inp.value = String(amount);
+        msgTxt = "";
+        buzz("light");
+        syncUI();
+      };
+    });
+    root.querySelectorAll("[data-wf]").forEach((b) => {
+      b.onclick = () => {
+        const share = Math.floor(Math.min(MAX_W, balNow()) * Number(b.dataset.wf));
+        setAmt(Math.max(MIN_W, share));
+        if (inp) inp.value = String(amount);
+        msgTxt = "";
+        buzz("light");
+        syncUI();
+      };
+    });
+    document.getElementById("wd53-cta").onclick = () => window.submitWithdraw();
+    document.getElementById("wd53-tmine").onclick = () => {
+      hTab = "mine";
+      document.getElementById("wd53-tmine").classList.add("on");
+      document.getElementById("wd53-ttop").classList.remove("on");
+      renderHist();
+    };
+    document.getElementById("wd53-ttop").onclick = () => {
+      hTab = "top";
+      document.getElementById("wd53-ttop").classList.add("on");
+      document.getElementById("wd53-tmine").classList.remove("on");
+      renderHist();
+    };
+    document.getElementById("wd53-href").onclick = () => {
+      buzz("light");
+      loadHist();
+    };
+    syncUI();
+  }
+
+  window.wdSet = function (n) {
+    setAmt(Number(n));
+    const inp = document.getElementById("wd-input");
+    if (inp) inp.value = String(amount);
+    buzz("light");
+    syncUI();
+  };
+  window.openWithdraw = function () {
+    buzz("light");
+    msgTxt = "";
+    msgErr = false;
+    armUntil = 0;
+    const m = document.getElementById("withdraw");
+    if (m) m.style.display = "flex";
+    renderRoot();
+    loadHist();
+  };
+  window.submitWithdraw = async function () {
+    if (busy) return;
+    const inp = document.getElementById("wd-input");
+    setAmt(inp ? parseInt(inp.value, 10) : amount);
+    if (inp) inp.value = String(amount);
+    if (balNow() < amount) {
+      msgTxt = "Не хватает звёзд на балансе";
+      msgErr = true;
+      buzz("heavy");
+      syncUI();
+      return;
+    }
+    if (Date.now() >= armUntil) {
+      armUntil = Date.now() + 4500;
+      clearTimeout(armTimer);
+      armTimer = setTimeout(() => { armUntil = 0; syncUI(); }, 4550);
+      buzz("light");
+      syncUI();
+      return;
+    }
+    armUntil = 0;
+    clearTimeout(armTimer);
+    busy = true;
+    msgTxt = "";
+    msgErr = false;
+    syncUI();
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const tm = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 9000) : 0;
+    try {
+      const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
+        body: JSON.stringify({
+initData: idata(),
+req: { type: "stars", n: amount },
+reqId: "wd53_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
+        }),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (tm) clearTimeout(tm);
+      const r = await res.json().catch(() => null);
+      busy = false;
+      if (r && r.ok) {
+        if (typeof state !== "undefined" && state) {
+state.stars = Math.max(0, Math.floor(Number(state.stars || 0) - amount));
+if (typeof saveState === "function") saveState();
+        }
+        if (typeof updateHUD === "function") updateHUD();
+        msgTxt = "Заявка на " + fmt(amount) + " ⭐ отправлена";
+        msgErr = false;
+        buzz("success");
+        loadHist();
+      } else {
+        const map = {
+auth: "Перезапусти бота через /start",
+range: "Допустимо от 50 до 1 000 ⭐",
+stars: "Не хватает звёзд на сервере",
+duplicate: "Заявка уже отправлена"
+        };
+        msgTxt = (r && map[String(r.error || "")]) || "Не удалось отправить заявку";
+        msgErr = true;
+        buzz("heavy");
+      }
+    } catch (_) {
+      if (tm) clearTimeout(tm);
+      busy = false;
+      msgTxt = "Нет ответа от сервера";
+      msgErr = true;
+      buzz("heavy");
+    }
+    syncUI();
+  };
+  document.addEventListener("keydown", (e) => {
+    const m = document.getElementById("withdraw");
+    if (e.key === "Escape" && m && m.style.display === "flex") m.style.display = "none";
+  });
+})();
+</script>
+<!-- @V1053:WITHDRAW:END -->
 </body>
 </html>
