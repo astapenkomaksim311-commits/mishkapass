@@ -4982,6 +4982,21 @@ def _handle_sigterm(_signum, _frame):
     raise SystemExit(0)
 
 
+
+# === V836_MENU_BTN_START ===
+def _v836_sync_menu_button():
+    try:
+        _tg_api('setChatMenuButton', {
+            'menu_button': {
+                'type': 'web_app',
+                'text': 'Играть',
+                'web_app': {'url': PUBLIC_URL},
+            }
+        })
+    except Exception as e:
+        print('menu button sync error:', e)
+# === V836_MENU_BTN_END ===
+
 if __name__ == "__main__":
     for _sig in (signal.SIGTERM, signal.SIGINT):
         try:
@@ -4995,6 +5010,7 @@ if __name__ == "__main__":
     tw_load_state()
     ensure_season()
     threading.Thread(target=run_api, daemon=True).start()
+    threading.Thread(target=_v836_sync_menu_button, daemon=True).start()
     if not PLAYERS:
         threading.Thread(target=tg_restore_backup, daemon=True).start()
     threading.Thread(target=_backup_loop, daemon=True).start()
