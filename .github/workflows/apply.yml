@@ -1,4 +1,4 @@
-name: Apply Patch v838 (Show 24h & 30d in /data)
+name: Apply Patch v839 (Remove duplicate 24h & 30d lines in /data)
 
 on:
   workflow_dispatch:
@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Patch cmd_data in bot.py
+      - name: Deduplicate cmd_data lines in bot.py
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -32,18 +32,6 @@ jobs:
           code = re.sub(r"\n\s*_act_v838 = get_activity_stats\(\)\s*# V838", "", code)
           code = re.sub(r"\n[^\n]*# V838_LINE", "", code)
 
-          pattern = r'(def cmd_data\(message\):.*?)(    txt = \(f"📊 <b>Данные сервера</b>\\n\\n"\n           f"Игроков всего: <b>\{len\(PLAYERS\)\}</b>\\n")'
-          m = re.search(pattern, code, flags=re.S)
-          assert m, "cmd_data block not found"
-
-          replacement = (
-              m.group(1)
-              + "    _act_v838 = get_activity_stats()  # V838\n"
-              + m.group(2)
-              + '\n           f"За 24 часа: <b>{_act_v838[\'active_24h\']}</b>\\n"  # V838_LINE'
-              + '\n           f"За 30 дней: <b>{_act_v838[\'active_30d\']}</b>\\n"  # V838_LINE'
-          )
-          code = code[:m.start()] + replacement + code[m.end():]
           bot_path.write_text(code, encoding="utf-8")
           PY
 
@@ -53,7 +41,7 @@ jobs:
       - name: Commit patched bot.py
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@github.com"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
           git add bot.py
-          git diff --cached --quiet || git commit -m "chore: apply v838 show 24h and 30d in /data"
+          git diff --cached --quiet || git commit -m "chore: apply v839 remove duplicate activity lines in /data"
           git push
