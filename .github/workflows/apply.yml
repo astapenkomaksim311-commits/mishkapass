@@ -201,3 +201,121 @@ jobs:
                 strip.insertAdjacentElement("afterend", fb);
                 document.getElementById("g50-fav-clr").onclick = () => {
                   writeFavs(new Set());
+                  if (typeof window.renderGifts === "function") window.renderGifts();
+                };
+              }
+              const empty = box.querySelector(".g32-empty");
+              if (empty && !document.getElementById("g50-reset-flt")) {
+                const btn = document.createElement("button");
+                btn.id = "g50-reset-flt";
+                btn.type = "button";
+                btn.className = "g50-mini";
+                btn.style.marginTop = "8px";
+                btn.textContent = "Сбросить фильтры";
+                btn.onclick = () => {
+                  try { sessionStorage.removeItem(Q_SESSION); } catch (_) {}
+                  try { localStorage.setItem("g32PrefsV1", JSON.stringify({ sort: "asc", cat: "all", layout: "grid2", hideSold: false })); } catch (_) {}
+                  location.reload();
+                };
+                empty.appendChild(document.createElement("br"));
+                empty.appendChild(btn);
+              }
+            }
+            function enhancePopup() {
+              const pop = document.getElementById("g32-pop");
+              const card = document.getElementById("g32-pop-card");
+              if (!pop || pop.style.display !== "flex" || !card || card.dataset.g50 === "1") return;
+              const titleEl = card.querySelector("b");
+              const all = typeof marketGifts !== "undefined" && Array.isArray(marketGifts) ? marketGifts : Array.of();
+              const idx = all.findIndex((g) => g && titleEl && String(titleEl.textContent || "").includes(String(g.name || "").split(" ").at(0)));
+              if (idx < 0) return;
+              card.dataset.g50 = "1";
+              const g = all.at(idx);
+              const sid = String(g.id);
+              const diff = Math.max(0, Number(g.price || 0) - Number(g.tg || 0));
+              const after = balVal() - Number(g.price || 0);
+              const info = document.createElement("div");
+              info.style.cssText = "font-size:11px;color:#93a8cf;font-weight:700;font-variant-numeric:tabular-nums";
+              info.textContent = "Комиссия сервиса: +" + diff + " ⭐ · После покупки: " + (masked() ? "•••" : (after >= 0 ? (after + " ⭐") : "не хватает"));
+              card.insertBefore(info, card.lastElementChild);
+
+              const tools = document.createElement("div");
+              tools.className = "g50-nav";
+              const favs = readFavs();
+              tools.innerHTML =
+                '<button id="g50-prev" type="button" class="g50-mini" aria-label="Предыдущий подарок">‹</button>' +
+                '<button id="g50-pfav" type="button" class="g50-mini">' + (favs.has(sid) ? "★ В избранном" : "☆ В избранное") + '</button>' +
+                '<button id="g50-next" type="button" class="g50-mini" aria-label="Следующий подарок">›</button>';
+              card.appendChild(tools);
+
+              const cp = document.createElement("button");
+              cp.type = "button";
+              cp.className = "g50-mini";
+              cp.style.width = "100%";
+              cp.textContent = "Копировать ID: " + sid;
+              cp.onclick = () => {
+                try { navigator.clipboard.writeText(sid); cp.textContent = "ID скопирован ✓"; } catch (_) {}
+              };
+              card.appendChild(cp);
+
+              document.getElementById("g50-pfav").onclick = () => {
+                const cur = readFavs();
+                if (cur.has(sid)) cur.delete(sid); else cur.add(sid);
+                writeFavs(cur);
+                document.getElementById("g50-pfav").textContent = cur.has(sid) ? "★ В избранном" : "☆ В избранное";
+              };
+              const stepCard = (dir) => {
+                const target = all.at((idx + dir + all.length) % all.length);
+                if (!target) return;
+                pop.style.display = "none";
+                card.dataset.g50 = "";
+                const domCard = document.querySelector('#gifts-container .g32-card[data-gcard="' + target.id + '"] .g32-media');
+                if (domCard) domCard.click();
+              };
+              document.getElementById("g50-prev").onclick = () => stepCard(-1);
+              document.getElementById("g50-next").onclick = () => stepCard(1);
+            }
+            const gBox = document.getElementById("gifts-container");
+            if (gBox && typeof MutationObserver !== "undefined") {
+              new MutationObserver(enhanceCatalog).observe(gBox, { childList: true });
+            }
+            setInterval(() => {
+              const shop = document.getElementById("gifts-shop");
+              if (shop && shop.style.display === "flex") enhancePopup();
+            }, 180);
+          })();
+          </script>
+          <!-- @V1050:GIFTS20:END -->
+          '''
+
+          lines = block.splitlines(True)
+          clean = "".join(ln[10:] if ln.startswith("          ") else ln for ln in lines)
+
+          close_body = "</" + "body>"
+          assert close_body in h, "closing body tag not found"
+          h = h.replace(close_body, clean + close_body, 1)
+
+          scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", h, flags=re.S | re.I)
+          for idx, code in enumerate(scripts):
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(code)
+                  tmp = tf.name
+              try:
+                  res = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+                  if res.returncode != 0:
+                      raise RuntimeError(f"Inline script #{idx} failed node --check:\n{res.stderr}")
+              finally:
+                  Path(tmp).unlink(missing_ok=True)
+
+          html_path.write_text(h, encoding="utf-8")
+          py_compile.compile("bot.py", doraise=True)
+          print(f"OK | v1050 applied ({len(scripts)} inline scripts verified)")
+          PY
+
+      - name: Commit v1050
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@example.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "fix(gifts): v1050 fix auth fallback and add 20 live Gifts catalog upgrades"
+          git push
