@@ -33,81 +33,88 @@ jobs:
           html_path = Path("index.html")
           h = html_path.read_text(encoding="utf-8")
 
-          # 1. Replace sanitize() regex using lambda replacement so \u escapes are kept verbatim
+          # 1. Replace sanitize() regex using lambda so \u escapes stay verbatim
           repl_san = 'const sanitize = (raw) => String(raw || "").toUpperCase().replace(/[^A-Z\\u0410-\\u042f\\u04010-9_-]/g, "").slice(0, 20);'
-          h_new, n_san = re.subn(
+          h, n_san = re.subn(
               r"const sanitize = \(raw\) => String\(raw \|\| \"\"\)\.toUpperCase\(\)\.replace\([^)]+\)\.slice\(0, 20\);",
               lambda _m: repl_san,
               h,
               count=1,
           )
           assert n_san == 1, "sanitize() in @V1054:PROMO not found"
-          h = h_new
 
-          # 2. Keep #promo-input synced with codeVal on compositionend (iOS keyboard) and prevent stale text on 0 / 20
-          old_oninput = (
-              "                inp.oninput = () => {\n"
-              "                  codeVal = sanitize(inp.value);\n"
-              "                  if (inp.value !== codeVal) inp.value = codeVal;\n"
-              '                  statusTxt = readUsed().includes(codeVal) ? "Этот код уже активирован" : "";\n'
-              "                  statusErr = readUsed().includes(codeVal);\n"
-              "                  syncUI();\n"
-              "                };"
-          )
-          new_oninput = (
-              "                const handleEdit = (ev) => {\n"
-              "                  if (ev && ev.isComposing) {\n"
-              '                    const rawLen = Math.min(20, String(inp.value || "").trim().length);\n'
-              '                    const lenEl = document.getElementById("pr54-len");\n'
-              '                    const cta = document.getElementById("pr54-cta");\n'
-              '                    if (lenEl) lenEl.textContent = rawLen + " / 20";\n'
-              "                    if (cta) cta.disabled = busy || rawLen < 3;\n"
-              "                    return;\n"
-              "                  }\n"
-              "                  codeVal = sanitize(inp.value);\n"
-              "                  if (inp.value !== codeVal) inp.value = codeVal;\n"
-              '                  statusTxt = readUsed().includes(codeVal) ? "Этот код уже активирован" : "";\n'
-              "                  statusErr = readUsed().includes(codeVal);\n"
-              "                  syncUI();\n"
-              "                };\n"
-              "                inp.oninput = handleEdit;\n"
-              '                inp.addEventListener("compositionend", handleEdit);'
-          )
-          assert old_oninput in h, "promo inp.oninput block not found"
-          h = h.replace(old_oninput, new_oninput, 1)
+          # 2. Match inp.oninput regardless of indentation and add iOS compositionend
+          def repl_oninput(m):
+              ind = m.group(1)
+              return (
+                  f"{ind}const handleEdit = (ev) => {{\n"
+                  f"{ind}  if (ev && ev.isComposing) {{\n"
+                  f'{ind}    const rawLen = Math.min(20, String(inp.value || "").trim().length);\n'
+                  f'{ind}    const lenEl = document.getElementById("pr54-len");\n'
+                  f'{ind}    const cta = document.getElementById("pr54-cta");\n'
+                  f'{ind}    if (lenEl) lenEl.textContent = rawLen + " / 20";\n'
+                  f"{ind}    if (cta) cta.disabled = busy || rawLen < 3;\n"
+                  f"{ind}    return;\n"
+                  f"{ind}  }}\n"
+                  f"{ind}  codeVal = sanitize(inp.value);\n"
+                  f"{ind}  if (inp.value !== codeVal) inp.value = codeVal;\n"
+                  f'{ind}  statusTxt = readUsed().includes(codeVal) ? "Этот код уже активирован" : "";\n'
+                  f"{ind}  statusErr = readUsed().includes(codeVal);\n"
+                  f"{ind}  syncUI();\n"
+                  f"{ind}}};\n"
+                  f"{ind}inp.oninput = handleEdit;\n"
+                  f'{ind}inp.addEventListener("compositionend", handleEdit);'
+              )
 
-          # 3. Sync inp.value inside syncUI when not actively focused so counter and field never diverge
-          old_sync_inp = 'if (inp) inp.classList.toggle("ready", codeVal.length >= 3);'
-          new_sync_inp = (
-              "if (inp) {\n"
-              "  if (document.activeElement !== inp && inp.value !== codeVal) inp.value = codeVal;\n"
-              '  inp.classList.toggle("ready", codeVal.length >= 3);\n'
-              "}"
+          h, n_inp = re.subn(
+              r"([ \t]*)inp\.oninput = \(\) => \{\s*"
+              r"codeVal = sanitize\(inp\.value\);\s*"
+              r"if \(inp\.value !== codeVal\) inp\.value = codeVal;\s*"
+              r'statusTxt = readUsed\(\)\.includes\(codeVal\) \? "Этот код уже активирован" : "";\s*'
+              r"statusErr = readUsed\(\)\.includes\(codeVal\);\s*"
+              r"syncUI\(\);\s*"
+              r"\};",
+              repl_oninput,
+              h,
+              count=1,
           )
-          assert old_sync_inp in h, "promo syncUI ready toggle not found"
-          h = h.replace(old_sync_inp, new_sync_inp, 1)
+          assert n_inp == 1, "promo inp.oninput block not found"
 
-          # 4. Prevent history clear button from wiping active input value
-          old_hclr = (
-              '  document.getElementById("pr54-hclr").onclick = () => {\n'
-              "    if (Date.now() >= clrArmUntil) {\n"
-              "      clrArmUntil = Date.now() + 4000;\n"
-              "      render();\n"
-              "      return;\n"
-              "    }"
+          # 3. Sync inp.value inside syncUI when not focused
+          def repl_ready(m):
+              ind = m.group(1)
+              return (
+                  f"{ind}if (inp) {{\n"
+                  f"{ind}  if (document.activeElement !== inp && inp.value !== codeVal) inp.value = codeVal;\n"
+                  f'{ind}  inp.classList.toggle("ready", codeVal.length >= 3);\n'
+                  f"{ind}}}"
+              )
+
+          h, n_rdy = re.subn(
+              r'([ \t]*)if \(inp\) inp\.classList\.toggle\("ready", codeVal\.length >= 3\);',
+              repl_ready,
+              h,
+              count=1,
           )
-          new_hclr = (
-              '  document.getElementById("pr54-hclr").onclick = () => {\n'
-              '    const curInp = document.getElementById("promo-input");\n'
-              "    if (curInp) codeVal = sanitize(curInp.value);\n"
-              "    if (Date.now() >= clrArmUntil) {\n"
-              "      clrArmUntil = Date.now() + 4000;\n"
-              "      render();\n"
-              "      return;\n"
-              "    }"
+          assert n_rdy == 1, "promo syncUI ready toggle not found"
+
+          # 4. Preserve current input value when clicking history clear button
+          def repl_hclr(m):
+              ind = m.group(1)
+              return (
+                  f'{ind}document.getElementById("pr54-hclr").onclick = () => {{\n'
+                  f'{ind}  const curInp = document.getElementById("promo-input");\n'
+                  f"{ind}  if (curInp) codeVal = sanitize(curInp.value);\n"
+                  f"{ind}  if (Date.now() >= clrArmUntil) {{"
+              )
+
+          h, n_hclr = re.subn(
+              r'([ \t]*)document\.getElementById\("pr54-hclr"\)\.onclick = \(\) => \{\s*if \(Date\.now\(\) >= clrArmUntil\) \{',
+              repl_hclr,
+              h,
+              count=1,
           )
-          assert old_hclr in h, "promo hclr handler not found"
-          h = h.replace(old_hclr, new_hclr, 1)
+          assert n_hclr == 1, "promo hclr handler not found"
 
           # 5. Give clear button clean clearance next to Paste button
           h = h.replace(".pr54-clr{position:absolute;right:76px;", ".pr54-clr{position:absolute;right:82px;", 1)
