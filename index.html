@@ -10764,7 +10764,18 @@ body.v980-reduce .g32-hero,body.v980-reduce .g32-card,body.v980-reduce .g32-medi
 
   const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  const idata = () => (window.tg && window.tg.initData) || "";
+  const idata = () => {
+    try {
+      return (
+        (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
+        (window.tg && window.tg.initData) ||
+        new URLSearchParams((location.hash || "").replace(/^#/, "")).get("tgWebAppData") ||
+        ""
+      );
+    } catch (_) {
+      return "";
+    }
+  };
   const balNow = () => (typeof state !== "undefined" && state ? Math.max(0, Math.floor(Number(state.stars) || 0)) : 0);
   const isMasked = () => {
     const p = st.json("mishkaPrefsV7", {}) || {};
@@ -10860,6 +10871,7 @@ if (m && m.style.display === "flex") render();
     if (!skipArm && (armId !== sid || Date.now() >= armUntil)) {
       armId = sid;
       armUntil = Date.now() + 4000;
+      setTimeout(() => { if (armId === sid && Date.now() >= armUntil) { armId = ""; render(); } }, 4050);
       buzz("light");
       render();
       return;
@@ -10890,7 +10902,15 @@ if (typeof saveState === "function") saveState();
         if (typeof toast === "function") toast(r.sent ? "🎁 Подарок отправлен в Telegram!" : "⭐ Покупка оформлена");
       } else {
         buzz("heavy");
-        if (typeof toast === "function") toast((r && (r.message || r.error)) || "Не удалось купить", true);
+        const errMap = {
+          auth: "Перезапусти бота через /start",
+          stars: "Не хватает звёзд на балансе",
+          soldout: "Подарок уже разобрали",
+          nogift: "Подарок не найден в каталоге",
+          nouser: "Открой игру через /start"
+        };
+        const errKey = r && String(r.error || "");
+        if (typeof toast === "function") toast((r && r.message) || errMap[errKey] || "Не удалось купить", true);
       }
     } catch (_) {
       if (tm) clearTimeout(tm);
@@ -10917,7 +10937,11 @@ if (typeof saveState === "function") saveState();
     });
     if (prefs.sort === "asc") out.sort((a, b) => Number(a.price) - Number(b.price));
     else if (prefs.sort === "desc") out.sort((a, b) => Number(b.price) - Number(a.price));
-    else if (prefs.sort === "left") out.sort((a, b) => stockPct(a) - stockPct(b) || Number(a.price) - Number(b.price));
+    else if (prefs.sort === "left") out.sort((a, b) => {
+      const la = isLimited(a) ? 0 : 1;
+      const lb = isLimited(b) ? 0 : 1;
+      return (la - lb) || (stockPct(a) - stockPct(b)) || (Number(a.price) - Number(b.price));
+    });
     else if (prefs.sort === "name") out.sort((a, b) => titleOf(a).localeCompare(titleOf(b), "ru"));
     return out;
   };
@@ -12797,5 +12821,189 @@ if (typeof updateHUD === "function") updateHUD();
 })();
 </script>
 <!-- @V1030:QUESTS:END -->
+<!-- @V1050:GIFTS20:START -->
+<style id="v1050-g20-css">
+@keyframes g50Spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.g50-spin{animation:g50Spin .7s linear infinite}
+.g32-card:has(.g32-buy.arm){box-shadow:0 0 0 2px #fde047,0 12px 26px rgba(250,204,21,.28)!important}
+.g32-card:not(.sold):not(:has(.g32-buy.lack)) .g32-price{color:#6ee7b7}
+.g50-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}
+.g50-mini{height:28px;padding:0 10px;border-radius:9px;border:1px solid rgba(142,182,255,.24);background:rgba(13,21,46,.92);color:#cbd5e1;font-size:11px;font-weight:800;white-space:nowrap;touch-action:manipulation}
+.g50-nav{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;gap:6px;width:100%}
+@media (prefers-reduced-motion:reduce){.g50-spin{animation:none!important}}
+body.v980-reduce .g50-spin{animation:none!important}
+</style>
+<script id="v1050-g20-js">
+(() => {
+  "use strict";
+  if (window.__v1050G20) return;
+  window.__v1050G20 = 20;
+  const Q_SESSION = "g50Query";
+  let lastRefLabel = "Обновить каталог";
+
+  function readFavs() {
+    try { return new Set((JSON.parse(localStorage.getItem("g32FavsV1") || "null") || Array.of()).map(String)); }
+    catch (_) { return new Set(); }
+  }
+  function writeFavs(setObj) {
+    try { localStorage.setItem("g32FavsV1", JSON.stringify(Array.from(setObj))); } catch (_) {}
+  }
+  function balVal() {
+    return typeof state !== "undefined" && state ? Math.max(0, Math.floor(Number(state.stars) || 0)) : 0;
+  }
+  function masked() {
+    try {
+      const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
+      return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1");
+    } catch (_) { return false; }
+  }
+  function enhanceCatalog() {
+    const box = document.getElementById("gifts-container");
+    if (!box) return;
+    const qInp = document.getElementById("g32-q");
+    if (qInp && qInp.dataset.g50 !== "1") {
+      qInp.dataset.g50 = "1";
+      try {
+        const savedQ = sessionStorage.getItem(Q_SESSION) || "";
+        if (savedQ && !qInp.value) {
+qInp.value = savedQ;
+qInp.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      } catch (_) {}
+      qInp.addEventListener("input", () => {
+        try { sessionStorage.setItem(Q_SESSION, qInp.value); } catch (_) {}
+      });
+    }
+    const refBtn = document.getElementById("g32-ref");
+    if (refBtn) {
+      refBtn.setAttribute("title", lastRefLabel);
+      refBtn.setAttribute("aria-label", lastRefLabel);
+      if (refBtn.dataset.g50 !== "1") {
+        refBtn.dataset.g50 = "1";
+        refBtn.addEventListener("click", () => {
+lastRefLabel = "Обновлено в " + new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+refBtn.classList.add("g50-spin");
+setTimeout(() => refBtn.classList.remove("g50-spin"), 750);
+        });
+      }
+    }
+    const sRow = box.querySelector(".g32-search-row");
+    if (sRow && !document.getElementById("g50-rand")) {
+      const rb = document.createElement("button");
+      rb.id = "g50-rand";
+      rb.type = "button";
+      rb.className = "g32-ibtn";
+      rb.setAttribute("aria-label", "Случайный доступный подарок");
+      rb.textContent = "🎲";
+      rb.onclick = () => {
+        const pool = Array.from(box.querySelectorAll(".g32-card:not(.sold)"));
+        const afford = pool.filter((c) => !c.querySelector(".g32-buy.lack"));
+        const src = afford.length ? afford : pool;
+        if (!src.length) return;
+        const pick = src.at(Math.floor(Math.random() * src.length));
+        const prev = pick && pick.querySelector(".g32-media");
+        if (prev) prev.click();
+      };
+      sRow.appendChild(rb);
+    }
+    const favs = readFavs();
+    const all = Array.isArray(window.marketGifts) ? window.marketGifts : (typeof marketGifts !== "undefined" && Array.isArray(marketGifts) ? marketGifts : Array.of());
+    const favSum = all.filter((g) => g && favs.has(String(g.id))).reduce((a, g) => a + Number(g.price || 0), 0);
+    const strip = box.querySelector(".g32-strip");
+    if (strip && favs.size > 0 && !document.getElementById("g50-fav-bar")) {
+      const fb = document.createElement("div");
+      fb.id = "g50-fav-bar";
+      fb.className = "g50-bar";
+      fb.innerHTML =
+        '<span style="font-size:11px;color:#fde047;font-weight:800">★ Избранное: ' + favs.size + ' · ' + favSum + ' ⭐</span>' +
+        '<button id="g50-fav-clr" type="button" class="g50-mini">Очистить ★</button>';
+      strip.insertAdjacentElement("afterend", fb);
+      document.getElementById("g50-fav-clr").onclick = () => {
+        writeFavs(new Set());
+        if (typeof window.renderGifts === "function") window.renderGifts();
+      };
+    }
+    const empty = box.querySelector(".g32-empty");
+    if (empty && !document.getElementById("g50-reset-flt")) {
+      const btn = document.createElement("button");
+      btn.id = "g50-reset-flt";
+      btn.type = "button";
+      btn.className = "g50-mini";
+      btn.style.marginTop = "8px";
+      btn.textContent = "Сбросить фильтры";
+      btn.onclick = () => {
+        try { sessionStorage.removeItem(Q_SESSION); } catch (_) {}
+        try { localStorage.setItem("g32PrefsV1", JSON.stringify({ sort: "asc", cat: "all", layout: "grid2", hideSold: false })); } catch (_) {}
+        location.reload();
+      };
+      empty.appendChild(document.createElement("br"));
+      empty.appendChild(btn);
+    }
+  }
+  function enhancePopup() {
+    const pop = document.getElementById("g32-pop");
+    const card = document.getElementById("g32-pop-card");
+    if (!pop || pop.style.display !== "flex" || !card || card.dataset.g50 === "1") return;
+    const titleEl = card.querySelector("b");
+    const all = typeof marketGifts !== "undefined" && Array.isArray(marketGifts) ? marketGifts : Array.of();
+    const idx = all.findIndex((g) => g && titleEl && String(titleEl.textContent || "").includes(String(g.name || "").split(" ").at(0)));
+    if (idx < 0) return;
+    card.dataset.g50 = "1";
+    const g = all.at(idx);
+    const sid = String(g.id);
+    const diff = Math.max(0, Number(g.price || 0) - Number(g.tg || 0));
+    const after = balVal() - Number(g.price || 0);
+    const info = document.createElement("div");
+    info.style.cssText = "font-size:11px;color:#93a8cf;font-weight:700;font-variant-numeric:tabular-nums";
+    info.textContent = "Комиссия сервиса: +" + diff + " ⭐ · После покупки: " + (masked() ? "•••" : (after >= 0 ? (after + " ⭐") : "не хватает"));
+    card.insertBefore(info, card.lastElementChild);
+
+    const tools = document.createElement("div");
+    tools.className = "g50-nav";
+    const favs = readFavs();
+    tools.innerHTML =
+      '<button id="g50-prev" type="button" class="g50-mini" aria-label="Предыдущий подарок">‹</button>' +
+      '<button id="g50-pfav" type="button" class="g50-mini">' + (favs.has(sid) ? "★ В избранном" : "☆ В избранное") + '</button>' +
+      '<button id="g50-next" type="button" class="g50-mini" aria-label="Следующий подарок">›</button>';
+    card.appendChild(tools);
+
+    const cp = document.createElement("button");
+    cp.type = "button";
+    cp.className = "g50-mini";
+    cp.style.width = "100%";
+    cp.textContent = "Копировать ID: " + sid;
+    cp.onclick = () => {
+      try { navigator.clipboard.writeText(sid); cp.textContent = "ID скопирован ✓"; } catch (_) {}
+    };
+    card.appendChild(cp);
+
+    document.getElementById("g50-pfav").onclick = () => {
+      const cur = readFavs();
+      if (cur.has(sid)) cur.delete(sid); else cur.add(sid);
+      writeFavs(cur);
+      document.getElementById("g50-pfav").textContent = cur.has(sid) ? "★ В избранном" : "☆ В избранное";
+    };
+    const stepCard = (dir) => {
+      const target = all.at((idx + dir + all.length) % all.length);
+      if (!target) return;
+      pop.style.display = "none";
+      card.dataset.g50 = "";
+      const domCard = document.querySelector('#gifts-container .g32-card[data-gcard="' + target.id + '"] .g32-media');
+      if (domCard) domCard.click();
+    };
+    document.getElementById("g50-prev").onclick = () => stepCard(-1);
+    document.getElementById("g50-next").onclick = () => stepCard(1);
+  }
+  const gBox = document.getElementById("gifts-container");
+  if (gBox && typeof MutationObserver !== "undefined") {
+    new MutationObserver(enhanceCatalog).observe(gBox, { childList: true });
+  }
+  setInterval(() => {
+    const shop = document.getElementById("gifts-shop");
+    if (shop && shop.style.display === "flex") enhancePopup();
+  }, 180);
+})();
+</script>
+<!-- @V1050:GIFTS20:END -->
 </body>
 </html>
