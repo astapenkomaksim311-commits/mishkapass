@@ -3306,7 +3306,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     try:
                         if src_item:
                             _inv_pop_item(me, item_uid=use_uid, gid=src_item["gid"])
-                        chance = min(0.75, max(0.01, (total_stake / float(g["price"])) * UPG_EDGE))
+                        chance = min(0.75, max(0.01, (total_stake / float(max(1, cap_price))) * 0.75))
                         seed, ghash = _upg_next_seed(me)
                         me["upgPendingSeed"] = secrets.token_hex(16)
                         next_commit = hashlib.sha256(me["upgPendingSeed"].encode()).hexdigest()
