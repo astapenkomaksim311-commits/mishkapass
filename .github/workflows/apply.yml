@@ -1,0 +1,79 @@
+name: apply
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/apply.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Apply v1037 (set exact PUBLIC_URL and fallback API URL)
+        run: |
+          python3 - <<'PY'
+          import py_compile
+          import re
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          new_url = "https://" + "mishka-pass-mishka-pass.mia0.amvera.tech"
+
+          bot_path = Path("bot.py")
+          b = bot_path.read_text(encoding="utf-8")
+          b_new = re.sub(
+              r'PUBLIC_URL\s*=\s*os\.environ\.get\("PUBLIC_URL",\s*"[^"]+"\)\.rstrip\("/"\)',
+              f'PUBLIC_URL = os.environ.get("PUBLIC_URL", "{new_url}").rstrip("/")',
+              b,
+              count=1,
+          )
+          assert b_new != b, "PUBLIC_URL line not found in bot.py"
+          bot_path.write_text(b_new, encoding="utf-8")
+          py_compile.compile(str(bot_path), doraise=True)
+
+          html_path = Path("index.html")
+          h = html_path.read_text(encoding="utf-8")
+          h_new = re.sub(
+              r'(:\s*")https://[^"]+("\s*;)',
+              rf'\g<1>{new_url}\g<2>',
+              h,
+              count=1,
+          )
+          assert h_new != h, "Fallback API URL not found in index.html"
+
+          scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", h_new, flags=re.S | re.I)
+          for idx, code in enumerate(scripts):
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(code)
+                  tmp = tf.name
+              try:
+                  res = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+                  if res.returncode != 0:
+                      raise RuntimeError(f"Inline script #{idx} failed node --check:\n{res.stderr}")
+              finally:
+                  Path(tmp).unlink(missing_ok=True)
+
+          html_path.write_text(h_new, encoding="utf-8")
+          print(f"OK | URL set to {new_url} ({len(scripts)} inline scripts verified)")
+          PY
+
+      - name: Commit v1037
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@example.com"
+          git add bot.py index.html
+          git diff --cached --quiet || git commit -m "chore(config): set mishka-pass Amvera domain"
+          git push
