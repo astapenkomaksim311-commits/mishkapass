@@ -30,7 +30,7 @@ BOT_TOKEN = os.environ["BOT_TOKEN"]
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "8834515141") or 8834515141)
 APP_SHORT_NAME = "app"
 BOT_USERNAME = "MishkaRunGame_bot"
-PUBLIC_URL = os.environ.get("PUBLIC_URL", "https://amvera.tech").rstrip("/")
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "https://mishka-pass-mishka-pass.mia0.amvera.tech").rstrip("/")
 
 TOPUP_MIN = 1
 TOPUP_MAX = 500
