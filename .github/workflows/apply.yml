@@ -1,4 +1,4 @@
-name: Apply Patch v836 (Sync Mini App Menu Button URL)
+name: Apply Patch v837 (Activity 24h & 30d + Menu Button Sync)
 
 on:
   workflow_dispatch:
@@ -20,7 +20,11 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Sync menu button URL on bot startup
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Patch bot.py and index.html
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -28,12 +32,46 @@ jobs:
 
           bot_path = Path("bot.py")
           code = bot_path.read_text(encoding="utf-8")
+
+          # 1. Сохраняем блок V836 (кнопка меню)
           code = re.sub(
               r"\n?# === V836_MENU_BTN_START ===.*?# === V836_MENU_BTN_END ===\n?",
               "\n",
               code,
               flags=re.S,
           )
+          code = re.sub(
+              r"\n\s*threading\.Thread\(target=_v836_sync_menu_button, daemon=True\)\.start\(\)",
+              "",
+              code,
+          )
+
+          # 2. Сбрасываем прошлую версию V837 при повторном прогоне
+          code = re.sub(
+              r"\n?# === V837_ACTIVITY_START ===.*?# === V837_ACTIVITY_END ===\n?",
+              "\n",
+              code,
+              flags=re.S,
+          )
+          code = re.sub(r"\n\s*init_activity_db\(\)\s*# V837", "", code)
+          code = re.sub(r"\n\s*touch_user_throttled\(fu\.id\)\s*# V837", "", code)
+          code = re.sub(r"\n\s*touch_user_throttled\(uid\)\s*# V837", "", code)
+          code = re.sub(r"\n\s*_act_v837 = get_activity_stats\(\)\s*# V837", "", code)
+          code = re.sub(
+              r'\n\s*f"За 24 часа: <b>\{_act_v837\[\'active_24h\'\]\}</b>\\n"\s*# V837',
+              "",
+              code,
+          )
+          code = re.sub(
+              r'\n\s*f"За 30 дней: <b>\{_act_v837\[\'active_30d\'\]\}</b>\\n"\s*# V837',
+              "",
+              code,
+          )
+          code = code.replace(
+              '{"ok": True, "list": lst, "activity": get_activity_stats()}',
+              '{"ok": True, "list": lst}',
+          )
+
           snippet = (
               "\n# === V836_MENU_BTN_START ===\n"
               "def _v836_sync_menu_button():\n"
@@ -48,25 +86,205 @@ jobs:
               "    except Exception as e:\n"
               "        print('menu button sync error:', e)\n"
               "# === V836_MENU_BTN_END ===\n"
+              "\n# === V837_ACTIVITY_START ===\n"
+              "import sqlite3 as _sqlite3_v837\n"
+              "ACTIVITY_DB = '/data/activity.db'\n"
+              "_ACTIVITY_LOCK = threading.Lock()\n"
+              "_ACTIVITY_CACHE = {}\n"
+              "\n"
+              "def init_activity_db():\n"
+              "    try:\n"
+              "        os.makedirs(os.path.dirname(ACTIVITY_DB) or '.', exist_ok=True)\n"
+              "        now = int(time.time())\n"
+              "        with LOCK:\n"
+              "            seed_rows = []\n"
+              "            for _uid, _rec in PLAYERS.items():\n"
+              "                _s = str(_uid).strip()\n"
+              "                if _s.isdigit() and int(_s) > 0:\n"
+              "                    _ts = int(float((_rec or {}).get('ts', 0) or 0))\n"
+              "                    if _ts > 0:\n"
+              "                        seed_rows.append((int(_s), _ts, _ts))\n"
+              "        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:\n"
+              "            conn.execute('PRAGMA journal_mode=WAL')\n"
+              "            conn.execute(\n"
+              "                'CREATE TABLE IF NOT EXISTS user_activity ('\n"
+              "                'user_id INTEGER PRIMARY KEY, '\n"
+              "                'first_seen INTEGER NOT NULL, '\n"
+              "                'last_seen INTEGER NOT NULL)'\n"
+              "            )\n"
+              "            conn.execute(\n"
+              "                'CREATE INDEX IF NOT EXISTS idx_user_activity_last_seen '\n"
+              "                'ON user_activity (last_seen)'\n"
+              "            )\n"
+              "            if seed_rows:\n"
+              "                conn.executemany(\n"
+              "                    'INSERT INTO user_activity (user_id, first_seen, last_seen) '\n"
+              "                    'VALUES (?, ?, ?) '\n"
+              "                    'ON CONFLICT(user_id) DO UPDATE SET '\n"
+              "                    'first_seen = MIN(user_activity.first_seen, excluded.first_seen), '\n"
+              "                    'last_seen = MAX(user_activity.last_seen, excluded.last_seen)',\n"
+              "                    seed_rows,\n"
+              "                )\n"
+              "    except Exception as e:\n"
+              "        print('init_activity_db error:', e)\n"
+              "\n"
+              "def touch_user_throttled(user_id, min_interval=60):\n"
+              "    try:\n"
+              "        su = str(user_id or '').strip()\n"
+              "        if not su.isdigit() or int(su) <= 0:\n"
+              "            return\n"
+              "        uid_int = int(su)\n"
+              "        now = int(time.time())\n"
+              "        if now - _ACTIVITY_CACHE.get(uid_int, 0) < min_interval:\n"
+              "            return\n"
+              "        _ACTIVITY_CACHE[uid_int] = now\n"
+              "        if len(_ACTIVITY_CACHE) > 10000:\n"
+              "            _ACTIVITY_CACHE.clear()\n"
+              "        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:\n"
+              "            conn.execute(\n"
+              "                'INSERT INTO user_activity (user_id, first_seen, last_seen) '\n"
+              "                'VALUES (?, ?, ?) '\n"
+              "                'ON CONFLICT(user_id) DO UPDATE SET '\n"
+              "                'last_seen = MAX(user_activity.last_seen, excluded.last_seen)',\n"
+              "                (uid_int, now, now),\n"
+              "            )\n"
+              "    except Exception as e:\n"
+              "        print('touch_user error:', e)\n"
+              "\n"
+              "def get_activity_stats():\n"
+              "    now = int(time.time())\n"
+              "    day_ago = now - 86400\n"
+              "    month_ago = now - 30 * 86400\n"
+              "    try:\n"
+              "        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:\n"
+              "            row = conn.execute(\n"
+              "                'SELECT COUNT(*), '\n"
+              "                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0), '\n"
+              "                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0) '\n"
+              "                'FROM user_activity',\n"
+              "                (day_ago, month_ago),\n"
+              "            ).fetchone()\n"
+              "        if row:\n"
+              "            return {\n"
+              "                'total': int(row[0] or 0),\n"
+              "                'active_24h': int(row[1] or 0),\n"
+              "                'active_30d': int(row[2] or 0),\n"
+              "            }\n"
+              "    except Exception as e:\n"
+              "        print('get_activity_stats error:', e)\n"
+              "    return {'total': len(PLAYERS), 'active_24h': 0, 'active_30d': 0}\n"
+              "# === V837_ACTIVITY_END ===\n"
           )
-          target = "    threading.Thread(target=run_api, daemon=True).start()"
-          if target in code:
-              code = code.replace(
-                  target,
-                  target + "\n    threading.Thread(target=_v836_sync_menu_button, daemon=True).start()",
-                  1,
-              )
+
+          assert 'if __name__ == "__main__":' in code, "main block not found"
           code = code.replace('if __name__ == "__main__":', snippet + '\nif __name__ == "__main__":', 1)
+
+          target_api = "    threading.Thread(target=run_api, daemon=True).start()"
+          assert target_api in code, "run_api thread line not found"
+          code = code.replace(
+              target_api,
+              "    init_activity_db()  # V837\n"
+              + target_api
+              + "\n    threading.Thread(target=_v836_sync_menu_button, daemon=True).start()",
+              1,
+          )
+
+          # Отметка активности на любом апдейте Telegram-бота
+          hook_bot = "                    _remember_user_id(fu.id)"
+          assert hook_bot in code, "_remember_user_id(fu.id) not found"
+          code = code.replace(
+              hook_bot,
+              hook_bot + "\n                    touch_user_throttled(fu.id)  # V837",
+              1,
+          )
+
+          # Отметка активности в /api/sync мини-приложения
+          hook_sync = "                _remember_user_id(uid)"
+          assert hook_sync in code, "_remember_user_id(uid) not found"
+          code = code.replace(
+              hook_sync,
+              hook_sync + "\n                touch_user_throttled(uid)  # V837",
+              1,
+          )
+
+          # Добавляем 24ч и 30д в команду /data
+          hook_data = '    txt = (f"📊 <b>Данные сервера</b>\\n\\n"'
+          assert hook_data in code, "cmd_data txt not found"
+          code = code.replace(
+              hook_data,
+              "    _act_v837 = get_activity_stats()  # V837\n" + hook_data,
+              1,
+          )
+          hook_data_line = '           f"Игроков всего: <b>{len(PLAYERS)}</b>\\n"'
+          assert hook_data_line in code, "cmd_data total line not found"
+          code = code.replace(
+              hook_data_line,
+              hook_data_line
+              + '\n           f"За 24 часа: <b>{_act_v837[\'active_24h\']}</b>\\n"  # V837'
+              + '\n           f"За 30 дней: <b>{_act_v837[\'active_30d\']}</b>\\n"  # V837',
+              1,
+          )
+
+          # Передаём activity в ответе GET /api/requests для админ-панели в index.html
+          hook_req = '{"ok": True, "list": lst}'
+          assert hook_req in code, "/api/requests response not found"
+          code = code.replace(
+              hook_req,
+              '{"ok": True, "list": lst, "activity": get_activity_stats()}',
+              1,
+          )
+
           bot_path.write_text(code, encoding="utf-8")
+
+          # 3. Отображаем счётчики активности в окне админки (#admin) в index.html
+          html_path = Path("index.html")
+          html = html_path.read_text(encoding="utf-8")
+          html = re.sub(
+              r"/\* V837_ADMIN_ACT_START \*/.*?/\* V837_ADMIN_ACT_END \*/",
+              "",
+              html,
+              flags=re.S,
+          )
+          admin_anchor = (
+              "if(!r.list||!r.list.length)"
+              "{c.innerHTML='<div style=\"color:#667;font-size:13px\">Заявок нет 🎉</div>';return}"
+          )
+          assert admin_anchor in html, "fetchRequests anchor not found"
+          admin_card = (
+              "/* V837_ADMIN_ACT_START */"
+              "if(r.activity){const _ac=r.activity;"
+              "c.innerHTML+=`<div class=\"card\" style=\"justify-content:space-around;text-align:center;border-color:#38bdf8\">"
+              "<div><div style=\"font-size:10px;color:#93a8cf\">Всего</div><b>${Number(_ac.total||0)}</b></div>"
+              "<div><div style=\"font-size:10px;color:#93a8cf\">24 часа</div><b style=\"color:#34f5b5\">${Number(_ac.active_24h||0)}</b></div>"
+              "<div><div style=\"font-size:10px;color:#93a8cf\">30 дней</div><b style=\"color:#fde047\">${Number(_ac.active_30d||0)}</b></div>"
+              "</div>`;}"
+              "/* V837_ADMIN_ACT_END */"
+              "if(!r.list||!r.list.length)"
+              "{c.innerHTML+='<div style=\"color:#667;font-size:13px\">Заявок нет 🎉</div>';return}"
+          )
+          html = html.replace(admin_anchor, admin_card, 1)
+          html_path.write_text(html, encoding="utf-8")
           PY
 
-      - name: Verify bot.py syntax
-        run: python3 -m py_compile bot.py
+      - name: Verify bot.py and index.html syntax
+        run: |
+          python3 -m py_compile bot.py
+          node - <<'JS'
+          const fs = require("fs");
+          const vm = require("vm");
+          const html = fs.readFileSync("index.html", "utf8");
+          const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+          let m, n = 0;
+          while ((m = re.exec(html)) !== null) {
+            new vm.Script(m[1], { filename: `inline_${++n}.js` });
+          }
+          console.log(`Checked ${n} inline scripts OK`);
+          JS
 
-      - name: Commit patched bot.py
+      - name: Commit patched files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add bot.py
-          git diff --cached --quiet || git commit -m "chore: apply v836 sync mini app menu button url"
+          git add bot.py index.html
+          git diff --cached --quiet || git commit -m "chore: apply v837 activity 24h/30d counters and menu button sync"
           git push
