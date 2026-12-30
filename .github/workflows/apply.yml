@@ -1,4 +1,4 @@
-name: Apply Patch v839 (Remove duplicate 24h & 30d lines in /data)
+name: Apply Patch v840 (Retention Pings, /active & Fortune Wheel)
 
 on:
   workflow_dispatch:
@@ -20,7 +20,11 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Deduplicate cmd_data lines in bot.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Patch bot.py and index.html
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -29,19 +33,278 @@ jobs:
           bot_path = Path("bot.py")
           code = bot_path.read_text(encoding="utf-8")
 
-          code = re.sub(r"\n\s*_act_v838 = get_activity_stats\(\)\s*# V838", "", code)
-          code = re.sub(r"\n[^\n]*# V838_LINE", "", code)
+          code = re.sub(
+              r"\n?# === V840_RETENTION_START ===.*?# === V840_RETENTION_END ===\n?",
+              "\n",
+              code,
+              flags=re.S,
+          )
+          code = re.sub(
+              r"\n\s*threading\.Thread\(target=_v840_retention_loop, daemon=True\)\.start\(\)",
+              "",
+              code,
+          )
 
+          snippet = (
+              "\n# === V840_RETENTION_START ===\n"
+              "def _v840_init_pings():\n"
+              "    try:\n"
+              "        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:\n"
+              "            conn.execute(\n"
+              "                'CREATE TABLE IF NOT EXISTS retention_pings ('\n"
+              "                'user_id INTEGER NOT NULL, '\n"
+              "                'kind TEXT NOT NULL, '\n"
+              "                'sent_at INTEGER NOT NULL, '\n"
+              "                'PRIMARY KEY (user_id, kind))'\n"
+              "            )\n"
+              "    except Exception as e:\n"
+              "        print('v840 init pings error:', e)\n"
+              "\n"
+              "def _v840_claim_ping(uid_int, kind, now_ts):\n"
+              "    try:\n"
+              "        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:\n"
+              "            cur = conn.execute(\n"
+              "                'INSERT OR IGNORE INTO retention_pings (user_id, kind, sent_at) '\n"
+              "                'VALUES (?, ?, ?)',\n"
+              "                (int(uid_int), str(kind), int(now_ts)),\n"
+              "            )\n"
+              "            return cur.rowcount > 0\n"
+              "    except Exception:\n"
+              "        return False\n"
+              "\n"
+              "def _v840_send_ping(uid_int, text):\n"
+              "    try:\n"
+              "        mk = InlineKeyboardMarkup()\n"
+              "        mk.add(InlineKeyboardButton(\n"
+              "            '🎮 Играть',\n"
+              "            web_app=telebot.types.WebAppInfo(url=PUBLIC_URL),\n"
+              "        ))\n"
+              "        bot.send_message(int(uid_int), text, reply_markup=mk)\n"
+              "        return True\n"
+              "    except Exception:\n"
+              "        return False\n"
+              "\n"
+              "def _v840_retention_loop():\n"
+              "    _v840_init_pings()\n"
+              "    time.sleep(25)\n"
+              "    while True:\n"
+              "        try:\n"
+              "            now = int(time.time())\n"
+              "            msk_tm = time.gmtime(now + 3 * 3600)\n"
+              "            today = time.strftime('%Y-%m-%d', msk_tm)\n"
+              "            with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:\n"
+              "                conn.execute(\n"
+              "                    'DELETE FROM retention_pings '\n"
+              "                    'WHERE kind LIKE \"sleep_%\" AND user_id IN ('\n"
+              "                    'SELECT user_id FROM user_activity WHERE last_seen >= ?)',\n"
+              "                    (now - 2 * 86400,),\n"
+              "                )\n"
+              "                rows = conn.execute(\n"
+              "                    'SELECT user_id, last_seen FROM user_activity'\n"
+              "                ).fetchall()\n"
+              "            for uid_int, last_seen in rows:\n"
+              "                idle_days = (now - int(last_seen or 0)) / 86400.0\n"
+              "                tier = None\n"
+              "                if 3.0 <= idle_days < 7.0:\n"
+              "                    tier = ('sleep_3', '🐻 Давно не виделись! Загляни за ежедневным бонусом и бесплатным спином Колеса.')\n"
+              "                elif 7.0 <= idle_days < 20.0:\n"
+              "                    tier = ('sleep_7', '🎁 В Mishka Game обновились задания дня и бесплатное Колесо Фортуны — заходи забрать ⭐')\n"
+              "                elif 20.0 <= idle_days < 30.0:\n"
+              "                    tier = ('sleep_20', '❄️ Не теряй прогресс и рекорд! Зайди на пару секунд крутануть бесплатное Колесо.')\n"
+              "                if tier and _v840_claim_ping(uid_int, tier[0], now):\n"
+              "                    _v840_send_ping(uid_int, tier[1])\n"
+              "                    time.sleep(0.12)\n"
+              "            if msk_tm.tm_hour == 21:\n"
+              "                with LOCK:\n"
+              "                    streak_targets = [\n"
+              "                        (int(u), int((p or {}).get('dailyStreak', 0) or 0))\n"
+              "                        for u, p in PLAYERS.items()\n"
+              "                        if str(u).isdigit()\n"
+              "                        and int((p or {}).get('dailyStreak', 0) or 0) >= 2\n"
+              "                        and (p or {}).get('dailyDay') != today\n"
+              "                    ]\n"
+              "                for uid_int, st_val in streak_targets:\n"
+              "                    kind = f'streak_{today}'\n"
+              "                    if _v840_claim_ping(uid_int, kind, now):\n"
+              "                        _v840_send_ping(\n"
+              "                            uid_int,\n"
+              "                            f'🔥 До сброса дня осталось меньше 3 часов — успей забрать Бонус дня и сохранить серию {st_val}/7!',\n"
+              "                        )\n"
+              "                        time.sleep(0.12)\n"
+              "        except Exception as e:\n"
+              "            print('v840 retention loop error:', e)\n"
+              "        time.sleep(300)\n"
+              "\n"
+              "@bot.message_handler(commands=['active'])\n"
+              "def cmd_active_v840(message):\n"
+              "    if not message.from_user or message.from_user.id != ADMIN_ID:\n"
+              "        return\n"
+              "    now = int(time.time())\n"
+              "    try:\n"
+              "        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:\n"
+              "            row = conn.execute(\n"
+              "                'SELECT COUNT(*), '\n"
+              "                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0), '\n"
+              "                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0), '\n"
+              "                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0), '\n"
+              "                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0) '\n"
+              "                'FROM user_activity',\n"
+              "                (now - 3600, now - 86400, now - 7 * 86400, now - 30 * 86400),\n"
+              "            ).fetchone()\n"
+              "        total, h1, h24, d7, d30 = [int(x or 0) for x in (row or (0, 0, 0, 0, 0))]\n"
+              "    except Exception as e:\n"
+              "        bot.send_message(message.chat.id, f'Ошибка чтения активности: {e}')\n"
+              "        return\n"
+              "    txt = (\n"
+              "        '📈 <b>Активность игроков</b>\\n\\n'\n"
+              "        f'За 1 час: <b>{h1}</b>\\n'\n"
+              "        f'За 24 часа: <b>{h24}</b>\\n'\n"
+              "        f'За 7 дней: <b>{d7}</b>\\n'\n"
+              "        f'За 30 дней: <b>{d30}</b>\\n'\n"
+              "        f'Всего в базе активности: <b>{total}</b>'\n"
+              "    )\n"
+              "    bot.send_message(message.chat.id, txt, parse_mode='HTML')\n"
+              "# === V840_RETENTION_END ===\n"
+          )
+
+          assert 'if __name__ == "__main__":' in code, "main block not found"
+          code = code.replace('if __name__ == "__main__":', snippet + '\nif __name__ == "__main__":', 1)
+
+          anchor_thread = "    threading.Thread(target=run_api, daemon=True).start()"
+          assert anchor_thread in code, "run_api thread not found"
+          code = code.replace(
+              anchor_thread,
+              anchor_thread + "\n    threading.Thread(target=_v840_retention_loop, daemon=True).start()",
+              1,
+          )
           bot_path.write_text(code, encoding="utf-8")
+
+          html_path = Path("index.html")
+          html = html_path.read_text(encoding="utf-8")
+          html = re.sub(
+              r"\n?<!-- V840_WHEEL_START -->.*?<!-- V840_WHEEL_END -->\n?",
+              "\n",
+              html,
+              flags=re.S,
+          )
+          html = re.sub(
+              r'<button data-mode="wheel"[^>]*>.*?</button>',
+              "",
+              html,
+          )
+
+          tile_anchor = (
+              '<button data-mode="daily" class="\' + clsMode(\'daily\', \'v960-tile c-gold\') + \'" '
+              'data-search="бонус дня ежедневный daily" type="button" '
+              'onclick="__v960Call(\'dailyBonus\',undefined,\'daily\')">\' + dDot + '
+              '\'<span class="ti">🔥</span><span class="tn">Бонус дня</span></button>'
+          )
+          assert tile_anchor in html, "v960 daily tile anchor not found"
+          wheel_tile = (
+              '<button data-mode="wheel" class="\' + clsMode(\'wheel\', \'v960-tile c-mint\') + \'" '
+              'data-search="колесо фортуны спин бонус wheel" type="button" '
+              'onclick="__v960Call(\'openWheelV840\',undefined,\'wheel\')">'
+              '<span class="ti">🎡</span><span class="tn">Колесо</span></button>'
+          )
+          html = html.replace(tile_anchor, tile_anchor + wheel_tile, 1)
+
+          wheel_block = (
+              "\n<!-- V840_WHEEL_START -->\n"
+              '<div id="v840-wheel" class="modal v6-modal" role="dialog" aria-modal="true">\n'
+              '  <button class="close-modal" type="button" onclick="closeModal(\'v840-wheel\')">✕</button>\n'
+              '  <div class="modal-header">🎡 Колесо Фортуны</div>\n'
+              '  <div class="modal-sub">1 бесплатное вращение каждый день (обновление в 00:00 МСК)</div>\n'
+              '  <div style="position:relative;width:236px;height:236px;margin:10px auto">\n'
+              '    <div id="v840-w-disc" style="width:236px;height:236px;border-radius:50%;border:3px solid #fde047;background:conic-gradient(#1e3a8a 0 45deg,#0f766e 45deg 90deg,#334155 90deg 135deg,#7c2d12 135deg 180deg,#1d4ed8 180deg 225deg,#a21caf 225deg 270deg,#6d28d9 270deg 315deg,#047857 315deg 360deg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 28px rgba(56,232,255,.32);transition:transform 3.4s cubic-bezier(.1,.88,.14,1)">\n'
+              '      <div style="width:72px;height:72px;border-radius:50%;background:#070c1e;border:2px solid #38e8ff;display:flex;align-items:center;justify-content:center;font-size:28px">⭐</div>\n'
+              '    </div>\n'
+              '    <div style="position:absolute;top:-10px;left:50%;margin-left:-10px;border-left:10px solid transparent;border-right:10px solid transparent;border-top:20px solid #fde047"></div>\n'
+              '  </div>\n'
+              '  <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:320px;margin:4px 0 12px;font-size:11px;font-weight:800;color:#fde047">\n'
+              '    <span>2 ⭐</span><span>5 ⭐</span><span>1 ⭐</span><span>10 ⭐</span><span>3 ⭐</span><span>50 ⭐</span><span>15 ⭐</span><span>5 ⭐</span>\n'
+              '  </div>\n'
+              '  <button id="v840-w-btn" class="v6-act gold" style="max-width:300px" type="button">Крутить бесплатно</button>\n'
+              '  <div id="v840-w-msg" style="margin-top:10px;min-height:20px;font-size:13px;font-weight:800;color:#6ee7b7;text-align:center"></div>\n'
+              '</div>\n'
+              '<script>\n'
+              '(() => {\n'
+              '  let busy = false;\n'
+              '  let rot = 0;\n'
+              '  window.openWheelV840 = function () {\n'
+              "    const m = document.getElementById('v840-wheel');\n"
+              "    const msg = document.getElementById('v840-w-msg');\n"
+              "    if (msg) msg.textContent = '';\n"
+              "    if (m) m.style.display = 'flex';\n"
+              '  };\n'
+              "  const btn = document.getElementById('v840-w-btn');\n"
+              '  if (btn) {\n'
+              '    btn.onclick = async () => {\n'
+              '      if (busy) return;\n'
+              '      busy = true;\n'
+              '      btn.disabled = true;\n'
+              "      const msg = document.getElementById('v840-w-msg');\n"
+              '      try {\n'
+              "        const idata = (window.tg && window.tg.initData) || '';\n"
+              "        const r = await apiPost('/api/bonus/wheel', { initData: idata });\n"
+              '        if (r && r.ok) {\n'
+              '          const idx = Math.max(0, Math.min(7, Number(r.idx || 0)));\n'
+              '          rot = rot - (rot % 360) + 1800 + (360 - (idx * 45 + 22.5));\n'
+              "          const disc = document.getElementById('v840-w-disc');\n"
+              "          if (disc) disc.style.transform = 'rotate(' + rot + 'deg)';\n"
+              '          setTimeout(() => {\n'
+              '            busy = false;\n'
+              '            btn.disabled = false;\n'
+              "            if (typeof state !== 'undefined' && r.stars != null) {\n"
+              '              state.stars = Number(r.stars);\n'
+              "              if (typeof saveState === 'function') saveState();\n"
+              "              if (typeof updateHUD === 'function') updateHUD();\n"
+              '            }\n'
+              "            if (msg) { msg.style.color = '#6ee7b7'; msg.textContent = 'Выпало: +' + r.reward + ' ⭐'; }\n"
+              "            if (typeof haptic === 'function') haptic('success');\n"
+              '          }, 3450);\n'
+              '        } else {\n'
+              '          busy = false;\n'
+              '          btn.disabled = false;\n'
+              '          if (msg) {\n'
+              "            msg.style.color = '#fbbf24';\n"
+              "            msg.textContent = (r && r.error === 'claimed') ? 'Сегодня спин уже использован — приходи завтра' : 'Не удалось крутануть колесо';\n"
+              '          }\n'
+              '        }\n'
+              '      } catch (_) {\n'
+              '        busy = false;\n'
+              '        btn.disabled = false;\n'
+              '      }\n'
+              '    };\n'
+              '  }\n'
+              '})();\n'
+              '</script>\n'
+              "<!-- V840_WHEEL_END -->\n"
+          )
+
+          assert "</body>" in html, "</body> not found"
+          html = html.replace("</body>", wheel_block + "</body>", 1)
+          html_path.write_text(html, encoding="utf-8")
           PY
 
-      - name: Verify bot.py syntax
-        run: python3 -m py_compile bot.py
+      - name: Verify bot.py and index.html syntax
+        run: |
+          python3 -m py_compile bot.py
+          node - <<'JS'
+          const fs = require("fs");
+          const vm = require("vm");
+          const html = fs.readFileSync("index.html", "utf8");
+          const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+          let m, n = 0;
+          while ((m = re.exec(html)) !== null) {
+            new vm.Script(m[1], { filename: `inline_${++n}.js` });
+          }
+          console.log(`Checked ${n} inline scripts OK`);
+          JS
 
-      - name: Commit patched bot.py
+      - name: Commit patched files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add bot.py
-          git diff --cached --quiet || git commit -m "chore: apply v839 remove duplicate activity lines in /data"
+          git add bot.py index.html
+          git diff --cached --quiet || git commit -m "chore: apply v840 retention pings, /active and fortune wheel"
           git push
