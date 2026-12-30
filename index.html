@@ -11601,13 +11601,22 @@ body.v980-reduce #v827-wheel.w38-hi svg,body.v980-reduce #v827-emoji,body.v980-r
       z.id = "w39-zone";
       wheel.appendChild(z);
     }
+    let bouncing = false;
     const obs = new MutationObserver(() => {
       const hit = wheel.classList.contains("flash-win") || wheel.classList.contains("flash-miss");
-      if (!hit) return;
+      if (!hit || bouncing) return;
+      bouncing = true;
+      obs.disconnect();
       wheel.classList.remove("w39-bounce");
       void wheel.offsetWidth;
       wheel.classList.add("w39-bounce");
-      setTimeout(() => wheel.classList.remove("w39-bounce"), 460);
+      obs.observe(wheel, { attributes: true, attributeFilter: ["class"] });
+      setTimeout(() => {
+        obs.disconnect();
+        wheel.classList.remove("w39-bounce");
+        obs.observe(wheel, { attributes: true, attributeFilter: ["class"] });
+        bouncing = false;
+      }, 460);
     });
     obs.observe(wheel, { attributes: true, attributeFilter: ["class"] });
   }
