@@ -199,9 +199,9 @@ jobs:
           )
           assert m_daily, "v960 daily tile anchor not found"
           wheel_tile = (
-              '<button data-mode="wheel" class="\' + clsMode(\'wheel\', \'v960-tile c-mint\') + \'" '
+              '<button data-mode="wheel" class="v960-tile c-mint" '
               'data-search="колесо фортуны спин бонус wheel" type="button" '
-              'onclick="__v960Call(\'openWheelV840\',undefined,\'wheel\')">'
+              'onclick="__v960Call(\\\'openWheelV840\\\',undefined,\\\'wheel\\\')">'
               '<span class="ti">🎡</span><span class="tn">Колесо</span></button>'
           )
           html = html[:m_daily.end()] + wheel_tile + html[m_daily.end():]
