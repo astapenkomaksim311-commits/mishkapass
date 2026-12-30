@@ -1,4 +1,4 @@
-name: Apply Patch v832 (Remove Paste + Fix Promo & Withdraw)
+name: Apply Patch v833 (Direct Fix V1053 & V1054)
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v832 patch to index.html
+      - name: Patch V1053 and V1054 directly in index.html
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -36,7 +36,13 @@ jobs:
 
           html = html_path.read_text(encoding="utf-8")
 
-          for tag in ("V829_PROMO_WITHDRAW_PATCH", "V830_PROMO_WD", "V831_PROMO_WD", "V832_PROMO_WD"):
+          for tag in (
+              "V829_PROMO_WITHDRAW_PATCH",
+              "V830_PROMO_WD",
+              "V831_PROMO_WD",
+              "V832_PROMO_WD",
+              "V833_PROMO_WD",
+          ):
               html = re.sub(
                   rf"\n?<!-- {tag}_START -->.*?<!-- {tag}_END -->\n?",
                   "\n",
@@ -44,30 +50,79 @@ jobs:
                   flags=re.S,
               )
 
-          block = """<!-- V832_PROMO_WD_START -->
-          <style id="v832-pw-css">
-          #pr54-paste,.pr54-paste{display:none!important}
-          .pr54-clr{right:10px!important}
-          #promo-input,#wd-input{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important;touch-action:auto!important;pointer-events:auto!important}
-          #pr54-cta,#wd53-cta{pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
-          #pr54-len.is-limit{color:#fb923c!important;font-weight:900!important}
-          #promo-input.is-limit{border-color:#fb923c!important;box-shadow:0 0 0 2px rgba(251,146,60,.25)!important}
+          html = re.sub(
+              r"\n?<!-- @V1053:WITHDRAW:START -->.*?<!-- @V1053:WITHDRAW:END -->\n?",
+              "\n",
+              html,
+              flags=re.S,
+          )
+          html = re.sub(
+              r"\n?<!-- @V1054:PROMO:START -->.*?<!-- @V1054:PROMO:END -->\n?",
+              "\n",
+              html,
+              flags=re.S,
+          )
+
+          patch_block = r'''<!-- V833_PROMO_WD_START -->
+          <style id="v833-pw-css">
+          #withdraw{padding:calc(62px + var(--v999-top,env(safe-area-inset-top,0px))) 12px calc(32px + env(safe-area-inset-bottom))!important;gap:0!important;overscroll-behavior:contain}
+          #withdraw .modal-header{margin:0 0 10px!important;font-size:23px!important;color:#fecdd3!important}
+          #withdraw .modal-sub,#withdraw > div:not(.modal-header):not(#wd53-root),#withdraw > button:not(.close-modal){display:none!important}
+          #wd53-root,#pr54-root{width:100%;max-width:396px;display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums}
+          .wd53-hero,.pr54-hero{border-radius:21px;padding:13px;border:1.5px solid rgba(251,113,133,.45);background:linear-gradient(155deg,rgba(36,20,42,.97),rgba(10,12,28,.98));display:flex;flex-direction:column;gap:9px}
+          .pr54-hero{border-color:rgba(244,114,182,.45)}
+          .wd53-kpis,.pr54-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+          .wd53-kpi,.pr54-kpi{border-radius:12px;padding:7px 4px;background:rgba(8,10,24,.84);border:1px solid rgba(142,182,255,.2);text-align:center}
+          .wd53-kpi b,.pr54-kpi b{display:block;font-size:13.5px;color:#fde047;line-height:1.15;white-space:nowrap}
+          .wd53-kpi b.rose{color:#fda4af}
+          .wd53-kpi b.mint,.pr54-kpi b.mint{color:#6ee7b7}
+          .pr54-kpi b.pink{color:#f9a8d4}
+          .wd53-kpi span,.pr54-kpi span{display:block;font-size:9.5px;color:#93a8cf;margin-top:2px;font-weight:700}
+          .wd53-bar,.pr54-bar{width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
+          .wd53-bar>i,.pr54-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#fb7185,#fde047);transition:width .14s ease}
+          .pr54-bar>i{background:linear-gradient(90deg,#f472b6,#a78bfa,#38e8ff,#34f5b5)}
+          .pr54-bar>i.full{background:linear-gradient(90deg,#fb923c,#fb7185)}
+          .wd53-card,.pr54-card{border-radius:18px;padding:12px;background:linear-gradient(155deg,rgba(22,26,56,.95),rgba(9,13,30,.98));border:1.5px solid rgba(142,182,255,.22);display:flex;flex-direction:column;gap:9px}
+          .wd53-step-row{display:grid;grid-template-columns:42px 38px minmax(0,1fr) 38px 42px;gap:5px;align-items:center}
+          .wd53-sbtn{height:42px;border-radius:11px;border:1px solid rgba(142,182,255,.25);background:#141d3b;color:#fecdd3;font-size:13px;font-weight:900;padding:0;touch-action:manipulation}
+          #wd-input,#promo-input{width:100%!important;height:44px!important;border-radius:12px!important;border:1.5px solid rgba(251,113,133,.5)!important;background:#070c1e!important;color:#fff!important;font-size:19px!important;font-weight:900!important;text-align:center!important;padding:0 34px 0 10px!important;outline:none;user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important;touch-action:auto!important;pointer-events:auto!important}
+          #promo-input{border-color:rgba(244,114,182,.45)!important;text-transform:uppercase;letter-spacing:.8px}
+          #promo-input.ready{border-color:#34f5b5!important}
+          #promo-input.full{border-color:#fb923c!important}
+          #wd53-rng{width:100%;height:6px;accent-color:#fb7185}
+          .wd53-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+          .wd53-chip{height:33px;border-radius:10px;border:1px solid rgba(142,182,255,.22);background:rgba(13,21,46,.94);color:#cbd5e1;font-size:12px;font-weight:900;touch-action:manipulation}
+          .wd53-chip.on{border-color:#fb7185;background:rgba(251,113,133,.22);color:#fff1f2}
+          .wd53-cta,.pr54-cta{width:100%;height:48px;border:0;border-radius:15px;font-size:15px;font-weight:900;touch-action:manipulation;pointer-events:auto!important;cursor:pointer}
+          .wd53-cta{background:linear-gradient(120deg,#fb7185,#e11d48,#f97316);color:#fff}
+          .wd53-cta.arm{background:linear-gradient(120deg,#fde047,#f59e0b);color:#1a1002}
+          .wd53-cta.lack{background:rgba(255,255,255,.09);color:#94a3b8;border:1px solid rgba(142,182,255,.2)}
+          .pr54-cta{background:linear-gradient(120deg,#f472b6,#a855f7,#38e8ff,#34f5b5);color:#080b18}
+          .wd53-cta:disabled,.pr54-cta:disabled{opacity:.5}
+          #wd53-msg,#promo-status{min-height:18px;text-align:center;font-size:12.5px;font-weight:800;color:#6ee7b7}
+          #wd53-msg.err,#promo-status.err{color:#fb7185}
+          .wd53-htabs{display:grid;grid-template-columns:1fr 1fr 34px;gap:5px}
+          .wd53-list,.pr54-list{display:flex;flex-direction:column;gap:5px;max-height:170px;overflow-y:auto}
+          .wd53-item,.pr54-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(9,14,32,.9);border:1px solid rgba(142,182,255,.16);color:#e2e8f0;font-size:12px;font-weight:800;text-align:left}
+          .pr54-item.ok{border-color:rgba(52,245,181,.44);background:rgba(12,48,46,.5)}
+          #promo{padding:calc(62px + var(--v999-top,env(safe-area-inset-top,0px))) 12px calc(32px + env(safe-area-inset-bottom))!important;gap:0!important;overscroll-behavior:contain}
+          #promo .modal-header{margin:0 0 10px!important;font-size:23px!important;color:#f5d0fe!important}
+          #promo .modal-sub,#promo > div:not(.modal-header):not(#pr54-root){display:none!important}
+          .pr54-meta{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:800;color:#93a8cf}
+          #pr54-len.full{color:#fb923c}
+          .pr54-inrow{position:relative;display:flex;align-items:center;width:100%}
+          .pr54-clr{position:absolute;right:8px;width:24px;height:24px;border:0;border-radius:999px;background:rgba(148,163,184,.25);color:#f8fafc;font-size:13px;font-weight:900;padding:0;touch-action:manipulation}
+          .pr54-mini{height:26px;padding:0 9px;border-radius:8px;border:1px solid rgba(142,182,255,.24);background:#131d3a;color:#cbd5e1;font-size:10.5px;font-weight:800}
           </style>
-          <script id="v832-pw-js">
+          <script id="v833-pw-js">
           (() => {
             "use strict";
-            if (window.__v832Installed) return;
-            window.__v832Installed = 1;
-
+            const MIN_W = 50;
+            const MAX_W = 1000;
             const MAX_PROMO = 20;
-            const MIN_WD = 50;
-            const MAX_WD = 1000;
-            let wdArmedAmt = 0;
-            let wdArmExpire = 0;
-            let wdBusy = false;
-            let promoBusy = false;
+            const PR_HIST_KEY = "pr54Hist";
 
-            const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, " ");
+            const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
             const balNow = () => (typeof state !== "undefined" && state ? Math.max(0, Math.floor(Number(state.stars) || 0)) : 0);
             const isMasked = () => {
               try {
@@ -75,7 +130,7 @@ jobs:
                 return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1");
               } catch (_) { return false; }
             };
-            const getInitData = () => {
+            const idata = () => {
               try {
                 return (
                   (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
@@ -85,111 +140,67 @@ jobs:
                 );
               } catch (_) { return ""; }
             };
-            const cleanPromo = (raw) => {
-              const s = String(raw || "").toUpperCase().replace(/[^A-Z\\u0410-\\u042f\\u04010-9_-]/g, "");
-              return Array.from(s).slice(0, MAX_PROMO).join("");
-            };
+            const buzz = (k) => { try { if (typeof window.haptic === "function") window.haptic(k || "light"); } catch (_) {} };
 
-            const syncPromo = () => {
-              const paste = document.getElementById("pr54-paste");
-              if (paste) paste.remove();
-              const inp = document.getElementById("promo-input");
-              if (!inp) return;
-              inp.maxLength = MAX_PROMO;
-              inp.setAttribute("maxlength", String(MAX_PROMO));
-              const cleaned = cleanPromo(inp.value);
-              if (inp.value !== cleaned) inp.value = cleaned;
-              const len = Array.from(cleaned).length;
-              const full = len >= MAX_PROMO;
-              const lbl = document.getElementById("pr54-len");
-              if (lbl) {
-                lbl.textContent = len + "/" + MAX_PROMO;
-                lbl.classList.toggle("is-limit", full);
-              }
-              const bar = document.getElementById("pr54-pfill");
-              if (bar) bar.style.width = Math.min(100, (len / MAX_PROMO) * 100).toFixed(1) + "%";
-              const clr = document.getElementById("pr54-clr");
-              if (clr) clr.style.display = len > 0 ? "block" : "none";
-              inp.classList.toggle("is-limit", full);
-              inp.classList.toggle("ready", len >= 3 && !full);
-              const cta = document.getElementById("pr54-cta");
-              if (cta) {
-                cta.disabled = promoBusy || len < 3;
-                cta.textContent = promoBusy ? "Проверяю…" : "Активировать";
-              }
-            };
+            // ===== WITHDRAW =====
+            let wdBusy = false;
+            let wdArmedAmt = 0;
+            let wdArmUntil = 0;
+            let wdArmTimer = 0;
+            let wdTab = "mine";
+            let wdMine = [];
+            let wdTop = [];
+            let wdMsg = "";
+            let wdErr = false;
 
-            const runPromo = async () => {
-              if (promoBusy) return;
-              const inp = document.getElementById("promo-input");
-              const st = document.getElementById("promo-status");
-              const code = cleanPromo(inp ? inp.value : "");
-              if (inp) inp.value = code;
-              if (Array.from(code).length < 3) {
-                if (st) { st.className = "err"; st.textContent = "Минимум 3 символа"; }
-                syncPromo();
-                return;
-              }
-              promoBusy = true;
-              if (st) { st.className = ""; st.textContent = "Проверяю…"; }
-              syncPromo();
-              try {
-                const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/promo", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json", "X-Init-Data": getInitData() },
-                  body: JSON.stringify({
-                    initData: getInitData(),
-                    code,
-                    reqId: "pr832_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
-                  })
-                });
-                const r = await res.json().catch(() => null);
-                promoBusy = false;
-                if (r && r.ok) {
-                  const rew = Math.max(0, Math.floor(Number(r.reward || 0)));
-                  if (typeof state !== "undefined" && state) {
-                    state.stars = r.stars != null
-                      ? Math.max(0, Math.floor(Number(r.stars)))
-                      : Math.max(0, Math.floor(Number(state.stars || 0) + rew));
-                    if (typeof saveState === "function") saveState();
-                  }
-                  if (typeof updateHUD === "function") updateHUD();
-                  if (inp) inp.value = "";
-                  if (st) { st.className = ""; st.textContent = "+" + fmt(rew) + " ⭐ начислено"; }
-                  const kBal = document.getElementById("pr54-k-bal");
-                  if (kBal && !isMasked()) kBal.textContent = fmt(balNow()) + " ⭐";
-                  if (typeof window.haptic === "function") window.haptic("success");
-                } else {
-                  const errMap = {
-                    auth: "Перезапусти бота через /start",
-                    used: "Ты уже активировал этот код",
-                    max: "Активации закончились",
-                    nocode: "Промокод не найден"
-                  };
-                  if (st) {
-                    st.className = "err";
-                    st.textContent = (r && errMap[String(r.error || "")]) || "Промокод не найден";
-                  }
-                  if (typeof window.haptic === "function") window.haptic("heavy");
-                }
-              } catch (_) {
-                promoBusy = false;
-                if (st) { st.className = "err"; st.textContent = "Нет ответа от сервера"; }
-              }
-              syncPromo();
-            };
-
-            const readWdState = () => {
+            function readWdInput() {
               const inp = document.getElementById("wd-input");
-              const raw = inp ? String(inp.value || "").replace(/\\D+/g, "").slice(0, 4) : "";
+              const raw = inp ? String(inp.value || "").replace(/\D+/g, "").slice(0, 4) : "";
               if (inp && inp.value !== raw) inp.value = raw;
               const num = raw ? parseInt(raw, 10) : NaN;
-              const valid = Number.isFinite(num) && num >= MIN_WD && num <= MAX_WD;
+              const valid = Number.isFinite(num) && num >= MIN_W && num <= MAX_W;
               return { inp, raw, num, valid };
-            };
+            }
 
-            const syncWithdraw = () => {
-              const { raw, num, valid } = readWdState();
+            function renderWdHist() {
+              const listEl = document.getElementById("wd53-list");
+              if (!listEl) return;
+              const arr = wdTab === "mine" ? wdMine : wdTop;
+              if (!arr.length) {
+                listEl.innerHTML = '<div style="text-align:center;color:#93a8cf;font-size:12px;padding:8px">Пока пусто</div>';
+                return;
+              }
+              listEl.innerHTML = "";
+              arr.forEach((it) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "wd53-item";
+                if (wdTab === "mine") {
+                  const n = Math.max(MIN_W, Math.min(MAX_W, Number(it.n) || MIN_W));
+                  btn.innerHTML = "<span>" + String(it.d || "—") + "</span><b>" + fmt(it.n) + " ⭐</b>";
+                  btn.onclick = () => {
+                    const inp = document.getElementById("wd-input");
+                    if (inp) inp.value = String(n);
+                    wdMsg = "";
+                    wdErr = false;
+                    syncWd();
+                  };
+                } else {
+                  btn.innerHTML =
+                    "<span>" +
+                    String(it.name || "Игрок").slice(0, 18) +
+                    " · " +
+                    Number(it.cnt || 1) +
+                    " шт.</span><b>" +
+                    fmt(it.total) +
+                    " ⭐</b>";
+                }
+                listEl.appendChild(btn);
+              });
+            }
+
+            function syncWd() {
+              const { raw, num, valid } = readWdInput();
               const bal = balNow();
               const mask = isMasked();
               const kBal = document.getElementById("wd53-k-bal");
@@ -200,210 +211,516 @@ jobs:
               const cta = document.getElementById("wd53-cta");
               const msg = document.getElementById("wd53-msg");
 
-              if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ⭐");
+              if (kBal) kBal.textContent = mask ? "•••" : fmt(bal) + " ⭐";
               if (!valid) {
                 wdArmedAmt = 0;
-                wdArmExpire = 0;
-                if (kOut) kOut.textContent = raw ? ("−" + fmt(num) + " ⭐") : "—";
+                wdArmUntil = 0;
+                if (kOut) kOut.textContent = raw ? "−" + fmt(num) + " ⭐" : "—";
                 if (kRem) kRem.textContent = mask ? "•••" : "—";
                 if (pFill) pFill.style.width = "0%";
-                if (rng && document.activeElement !== rng) rng.value = String(MIN_WD);
+                if (rng && document.activeElement !== rng) rng.value = String(MIN_W);
                 if (cta) {
                   cta.disabled = true;
                   cta.className = "wd53-cta lack";
-                  cta.textContent = !raw ? "Введи от 50 до 1 000 ⭐" : (num < MIN_WD ? "Минимум 50 ⭐" : "Максимум 1 000 ⭐");
+                  cta.textContent = !raw
+                    ? "Введи от 50 до 1 000 ⭐"
+                    : num < MIN_W
+                      ? "Минимум 50 ⭐"
+                      : "Максимум 1 000 ⭐";
                 }
                 if (msg) {
                   msg.className = "err";
-                  msg.textContent = !raw ? "Допустимо от 50 до 1 000 ⭐" : (num < MIN_WD ? "Минимум для вывода — 50 ⭐" : "Максимум за заявку — 1 000 ⭐");
+                  msg.textContent = !raw
+                    ? "Допустимо от 50 до 1 000 ⭐"
+                    : num < MIN_W
+                      ? "Минимум для вывода — 50 ⭐"
+                      : "Максимум за заявку — 1 000 ⭐";
                 }
                 document.querySelectorAll("#wd53-root [data-wp]").forEach((b) => b.classList.remove("on"));
                 return;
               }
 
               const lack = bal < num;
-              if (wdArmedAmt !== num || Date.now() >= wdArmExpire) {
+              if (wdArmedAmt !== num || Date.now() >= wdArmUntil) {
                 wdArmedAmt = 0;
-                wdArmExpire = 0;
+                wdArmUntil = 0;
               }
-              const armed = !lack && wdArmedAmt === num && Date.now() < wdArmExpire;
+              const armed = !lack && wdArmedAmt === num && Date.now() < wdArmUntil;
               if (kOut) kOut.textContent = "−" + fmt(num) + " ⭐";
-              if (kRem) kRem.textContent = mask ? "•••" : (lack ? "Мало" : (fmt(bal - num) + " ⭐"));
-              if (pFill) pFill.style.width = (((num - MIN_WD) / (MAX_WD - MIN_WD)) * 100).toFixed(1) + "%";
+              if (kRem) kRem.textContent = mask ? "•••" : lack ? "Мало" : fmt(bal - num) + " ⭐";
+              if (pFill) pFill.style.width = (((num - MIN_W) / (MAX_W - MIN_W)) * 100).toFixed(1) + "%";
               if (rng && document.activeElement !== rng) rng.value = String(num);
               if (cta) {
                 cta.disabled = wdBusy || lack;
-                cta.className = "wd53-cta" + (armed ? " arm" : (lack ? " lack" : ""));
+                cta.className = "wd53-cta" + (armed ? " arm" : lack ? " lack" : "");
                 cta.textContent = wdBusy
                   ? "Отправляю…"
-                  : (lack
-                    ? ("Не хватает " + fmt(num - bal) + " ⭐")
-                    : (armed ? ("Точно вывести " + fmt(num) + " ⭐?") : ("Отправить заявку · " + fmt(num) + " ⭐")));
+                  : lack
+                    ? "Не хватает " + fmt(num - bal) + " ⭐"
+                    : armed
+                      ? "Точно вывести " + fmt(num) + " ⭐?"
+                      : "Отправить заявку · " + fmt(num) + " ⭐";
               }
-              if (msg && msg.className === "err" && msg.textContent.includes("50")) {
-                msg.textContent = "";
-                msg.className = "";
+              if (msg) {
+                msg.className = wdErr ? "err" : "";
+                msg.textContent = wdMsg;
               }
               document.querySelectorAll("#wd53-root [data-wp]").forEach((b) => {
                 b.classList.toggle("on", Number(b.dataset.wp) === num);
               });
+            }
+
+            async function loadWdHist() {
+              try {
+                const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/wd_history", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
+                  body: JSON.stringify({ initData: idata() })
+                });
+                const d = await res.json().catch(() => null);
+                if (d && d.ok) {
+                  wdMine = Array.isArray(d.mine) ? d.mine.slice().reverse() : [];
+                  wdTop = Array.isArray(d.top) ? d.top : [];
+                  renderWdHist();
+                }
+              } catch (_) {}
+            }
+
+            window.openWithdraw = function () {
+              const modal = document.getElementById("withdraw");
+              if (!modal) return;
+              let root = document.getElementById("wd53-root");
+              if (!root) {
+                root = document.createElement("div");
+                root.id = "wd53-root";
+                modal.appendChild(root);
+              }
+              wdMsg = "";
+              wdErr = false;
+              wdArmedAmt = 0;
+              const presets =;
+              root.innerHTML =
+                '<div class="wd53-hero">' +
+                  '<div class="wd53-kpis">' +
+                    '<div class="wd53-kpi"><b id="wd53-k-bal">0 ⭐</b><span>Сейчас</span></div>' +
+                    '<div class="wd53-kpi"><b id="wd53-k-out" class="rose">−50 ⭐</b><span>Вывод</span></div>' +
+                    '<div class="wd53-kpi"><b id="wd53-k-rem" class="mint">0 ⭐</b><span>Останется</span></div>' +
+                  '</div>' +
+                  '<div class="wd53-bar"><i id="wd53-pfill"></i></div>' +
+                '</div>' +
+                '<div class="wd53-card">' +
+                  '<div class="wd53-step-row">' +
+                    '<button type="button" class="wd53-sbtn" data-ws="-50">−50</button>' +
+                    '<button type="button" class="wd53-sbtn" data-ws="-10">−10</button>' +
+                    '<input id="wd-input" type="text" inputmode="numeric" maxlength="4" value="50" aria-label="Сумма вывода"/>' +
+                    '<button type="button" class="wd53-sbtn" data-ws="10">+10</button>' +
+                    '<button type="button" class="wd53-sbtn" data-ws="50">+50</button>' +
+                  '</div>' +
+                  '<input id="wd53-rng" type="range" min="50" max="1000" step="5" value="50" aria-label="Ползунок вывода"/>' +
+                  '<div class="wd53-grid3">' +
+                    presets.map((v) => '<button type="button" class="wd53-chip" data-wp="' + v + '">' + v + ' ⭐</button>').join("") +
+                  '</div>' +
+                  '<div class="wd53-grid3">' +
+                    '<button type="button" class="wd53-chip" data-wf="0.25">25%</button>' +
+                    '<button type="button" class="wd53-chip" data-wf="0.5">50%</button>' +
+                    '<button type="button" class="wd53-chip" data-wf="1">MAX</button>' +
+                  '</div>' +
+                '</div>' +
+                '<button id="wd53-cta" type="button" class="wd53-cta">Отправить заявку · 50 ⭐</button>' +
+                '<div id="wd53-msg" role="status" aria-live="polite"></div>' +
+                '<div class="wd53-card">' +
+                  '<div class="wd53-htabs">' +
+                    '<button id="wd53-tmine" type="button" class="wd53-chip' + (wdTab === "mine" ? " on" : "") + '">Мои</button>' +
+                    '<button id="wd53-ttop" type="button" class="wd53-chip' + (wdTab === "top" ? " on" : "") + '">Топ</button>' +
+                    '<button id="wd53-href" type="button" class="wd53-chip" aria-label="Обновить историю">↻</button>' +
+                  '</div>' +
+                  '<div id="wd53-list" class="wd53-list"></div>' +
+                '</div>';
+
+              const inp = document.getElementById("wd-input");
+              const rng = document.getElementById("wd53-rng");
+              inp.oninput = () => { wdMsg = ""; wdErr = false; syncWd(); };
+              inp.onkeyup = syncWd;
+              inp.onchange = syncWd;
+              rng.oninput = () => { inp.value = String(rng.value); wdMsg = ""; wdErr = false; syncWd(); };
+              root.querySelectorAll("[data-ws]").forEach((b) => {
+                b.onclick = () => {
+                  const { num } = readWdInput();
+                  const base = Number.isFinite(num) ? num : MIN_W;
+                  inp.value = String(Math.max(MIN_W, Math.min(MAX_W, base + Number(b.dataset.ws))));
+                  wdMsg = "";
+                  wdErr = false;
+                  buzz("light");
+                  syncWd();
+                };
+              });
+              root.querySelectorAll("[data-wp]").forEach((b) => {
+                b.onclick = () => {
+                  inp.value = String(b.dataset.wp);
+                  wdMsg = "";
+                  wdErr = false;
+                  buzz("light");
+                  syncWd();
+                };
+              });
+              root.querySelectorAll("[data-wf]").forEach((b) => {
+                b.onclick = () => {
+                  const share = Math.floor(Math.min(MAX_W, balNow()) * Number(b.dataset.wf));
+                  inp.value = String(Math.max(MIN_W, Math.min(MAX_W, share)));
+                  wdMsg = "";
+                  wdErr = false;
+                  buzz("light");
+                  syncWd();
+                };
+              });
+              document.getElementById("wd53-cta").onclick = window.submitWithdraw;
+              document.getElementById("wd53-tmine").onclick = () => {
+                wdTab = "mine";
+                document.getElementById("wd53-tmine").classList.add("on");
+                document.getElementById("wd53-ttop").classList.remove("on");
+                renderWdHist();
+              };
+              document.getElementById("wd53-ttop").onclick = () => {
+                wdTab = "top";
+                document.getElementById("wd53-ttop").classList.add("on");
+                document.getElementById("wd53-tmine").classList.remove("on");
+                renderWdHist();
+              };
+              document.getElementById("wd53-href").onclick = () => {
+                buzz("light");
+                loadWdHist();
+              };
+
+              modal.style.display = "flex";
+              syncWd();
+              renderWdHist();
+              loadWdHist();
             };
 
-            const runWithdraw = async () => {
+            window.submitWithdraw = async function () {
               if (wdBusy) return;
-              const { num, valid } = readWdState();
-              const msg = document.getElementById("wd53-msg");
+              const { num, valid } = readWdInput();
               if (!valid || balNow() < num) {
-                syncWithdraw();
+                syncWd();
                 return;
               }
-              if (wdArmedAmt !== num || Date.now() >= wdArmExpire) {
+              if (wdArmedAmt !== num || Date.now() >= wdArmUntil) {
                 wdArmedAmt = num;
-                wdArmExpire = Date.now() + 4500;
-                if (typeof window.haptic === "function") window.haptic("light");
-                syncWithdraw();
-                setTimeout(syncWithdraw, 4550);
+                wdArmUntil = Date.now() + 4500;
+                clearTimeout(wdArmTimer);
+                wdArmTimer = setTimeout(() => {
+                  wdArmedAmt = 0;
+                  syncWd();
+                }, 4550);
+                buzz("light");
+                syncWd();
                 return;
               }
               wdArmedAmt = 0;
-              wdArmExpire = 0;
+              wdArmUntil = 0;
               wdBusy = true;
-              syncWithdraw();
+              wdMsg = "";
+              wdErr = false;
+              syncWd();
               try {
                 const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/request", {
                   method: "POST",
-                  headers: { "Content-Type": "application/json", "X-Init-Data": getInitData() },
+                  headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
                   body: JSON.stringify({
-                    initData: getInitData(),
+                    initData: idata(),
                     req: { type: "stars", n: num },
-                    reqId: "wd832_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
+                    reqId: "wd833_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
                   })
                 });
                 const r = await res.json().catch(() => null);
                 wdBusy = false;
                 if (r && r.ok) {
                   if (typeof state !== "undefined" && state) {
-                    state.stars = r.stars != null
-                      ? Math.max(0, Math.floor(Number(r.stars)))
-                      : Math.max(0, Math.floor(Number(state.stars || 0) - num));
+                    state.stars =
+                      r.stars != null
+                        ? Math.max(0, Math.floor(Number(r.stars)))
+                        : Math.max(0, Math.floor(Number(state.stars || 0) - num));
                     if (typeof saveState === "function") saveState();
                   }
                   if (typeof updateHUD === "function") updateHUD();
-                  if (msg) {
-                    msg.className = "";
-                    msg.textContent = "Заявка на " + fmt(num) + " ⭐ отправлена";
-                  }
-                  const href = document.getElementById("wd53-href");
-                  if (href) href.click();
-                  if (typeof window.haptic === "function") window.haptic("success");
+                  wdMsg = "Заявка на " + fmt(num) + " ⭐ отправлена";
+                  wdErr = false;
+                  buzz("success");
+                  loadWdHist();
                 } else {
-                  const map = {
+                  const errMap = {
                     auth: "Перезапусти бота через /start",
                     range: "Допустимо от 50 до 1 000 ⭐",
                     stars: "Не хватает звёзд на сервере",
                     duplicate: "Заявка уже отправлена"
                   };
-                  if (msg) {
-                    msg.className = "err";
-                    msg.textContent = (r && map[String(r.error || "")]) || "Не удалось отправить заявку";
-                  }
-                  if (typeof window.haptic === "function") window.haptic("heavy");
+                  wdMsg = (r && errMap[String(r.error || "")]) || "Не удалось отправить заявку";
+                  wdErr = true;
+                  buzz("heavy");
                 }
               } catch (_) {
                 wdBusy = false;
-                if (msg) {
-                  msg.className = "err";
-                  msg.textContent = "Нет ответа от сервера";
-                }
+                wdMsg = "Нет ответа от сервера";
+                wdErr = true;
               }
-              syncWithdraw();
+              syncWd();
             };
 
-            window.activatePromo = runPromo;
-            window.submitWithdraw = runWithdraw;
+            let prBusy = false;
+            let prMsg = "";
+            let prErr = false;
 
-            ["input", "keyup", "change", "compositionend"].forEach((evt) => {
-              document.addEventListener(evt, (ev) => {
-                const id = ev.target && ev.target.id;
-                if (id === "promo-input") syncPromo();
-                if (id === "wd-input" || id === "wd53-rng") {
-                  if (id === "wd53-rng") {
-                    const inp = document.getElementById("wd-input");
-                    if (inp) inp.value = String(ev.target.value);
+            const cleanPromo = (raw) => {
+              const s = String(raw || "")
+                .toUpperCase()
+                .replace(/[^A-Z\u0410-\u042f\u04010-9_-]/g, "");
+              return Array.from(s).slice(0, MAX_PROMO).join("");
+            };
+            const readPrHist = () => {
+              try {
+                const arr = JSON.parse(localStorage.getItem(PR_HIST_KEY) || "null");
+                return Array.isArray(arr) ? arr.slice(0, 8) : [];
+              } catch (_) {
+                return [];
+              }
+            };
+            const pushPrHist = (rec) => {
+              const next = readPrHist().filter((x) => String(x.code) !== String(rec.code));
+              next.unshift(rec);
+              try {
+                localStorage.setItem(PR_HIST_KEY, JSON.stringify(next.slice(0, 8)));
+              } catch (_) {}
+            };
+
+            function syncPromo() {
+              const inp = document.getElementById("promo-input");
+              if (!inp) return;
+              inp.maxLength = MAX_PROMO;
+              const fixed = cleanPromo(inp.value);
+              if (inp.value !== fixed) inp.value = fixed;
+              const len = Array.from(fixed).length;
+              const full = len >= MAX_PROMO;
+              const lbl = document.getElementById("pr54-len");
+              if (lbl) {
+                lbl.textContent = len + "/" + MAX_PROMO;
+                lbl.classList.toggle("full", full);
+              }
+              const fill = document.getElementById("pr54-pfill");
+              if (fill) {
+                fill.style.width = Math.min(100, (len / MAX_PROMO) * 100).toFixed(1) + "%";
+                fill.classList.toggle("full", full);
+              }
+              const clr = document.getElementById("pr54-clr");
+              if (clr) clr.style.display = len > 0 ? "block" : "none";
+              inp.classList.toggle("full", full);
+              inp.classList.toggle("ready", len >= 3 && !full);
+              const cta = document.getElementById("pr54-cta");
+              if (cta) {
+                cta.disabled = prBusy || len < 3;
+                cta.textContent = prBusy ? "Проверяю…" : "Активировать";
+              }
+              const st = document.getElementById("promo-status");
+              if (st) {
+                st.className = prErr ? "err" : "";
+                st.textContent = prMsg;
+              }
+            }
+
+            window.renderPromo = function () {
+              const modal = document.getElementById("promo");
+              if (!modal) return;
+              let root = document.getElementById("pr54-root");
+              if (!root) {
+                root = document.createElement("div");
+                root.id = "pr54-root";
+                modal.appendChild(root);
+              }
+              prMsg = "";
+              prErr = false;
+              const hist = readPrHist();
+              const okList = hist.filter((x) => x && x.ok);
+              const gotSum = okList.reduce((a, x) => a + Number(x.reward || 0), 0);
+              root.innerHTML =
+                '<div class="pr54-hero">' +
+                  '<div class="pr54-kpis">' +
+                    '<div class="pr54-kpi"><b>' + (isMasked() ? "•••" : fmt(balNow()) + " ⭐") + '</b><span>Баланс</span></div>' +
+                    '<div class="pr54-kpi"><b class="pink">' + okList.length + '</b><span>Активаций</span></div>' +
+                    '<div class="pr54-kpi"><b class="mint">+' + fmt(gotSum) + ' ⭐</b><span>Получено</span></div>' +
+                  '</div>' +
+                  '<div class="pr54-bar"><i id="pr54-pfill"></i></div>' +
+                '</div>' +
+                '<div class="pr54-card">' +
+                  '<div class="pr54-meta"><span>Код бонуса</span><b id="pr54-len">0/20</b></div>' +
+                  '<div class="pr54-inrow">' +
+                    '<input id="promo-input" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="ВВЕДИ КОД" aria-label="Промокод"/>' +
+                    '<button id="pr54-clr" type="button" class="pr54-clr" aria-label="Очистить">×</button>' +
+                  '</div>' +
+                '</div>' +
+                '<button id="pr54-cta" type="button" class="pr54-cta">Активировать</button>' +
+                '<div id="promo-status" role="status" aria-live="polite"></div>' +
+                '<div class="pr54-card">' +
+                  '<div class="pr54-meta"><span>История кодов</span><button id="pr54-hclr" type="button" class="pr54-mini">Очистить</button></div>' +
+                  '<div class="pr54-list">' +
+                    (hist.length
+                      ? hist
+                          .map(
+                            (x) =>
+                              '<button type="button" class="pr54-item' +
+                              (x.ok ? " ok" : "") +
+                              '" data-pcode="' +
+                              String(x.code || "") +
+                              '"><span>' +
+                              String(x.code || "") +
+                              '</span><b>' +
+                              String(x.label || "") +
+                              "</b></button>"
+                          )
+                          .join("")
+                      : '<div style="text-align:center;color:#93a8cf;font-size:12px;padding:8px">Пока пусто</div>') +
+                  '</div>' +
+                '</div>';
+
+              const inp = document.getElementById("promo-input");
+              inp.oninput = syncPromo;
+              inp.onkeyup = syncPromo;
+              inp.onchange = syncPromo;
+              inp.addEventListener("compositionupdate", syncPromo);
+              inp.addEventListener("compositionend", syncPromo);
+              inp.addEventListener("paste", () => setTimeout(syncPromo, 0));
+              inp.onkeydown = (e) => {
+                if (e.key === "Enter") window.activatePromo();
+              };
+
+              document.getElementById("pr54-clr").onclick = () => {
+                inp.value = "";
+                prMsg = "";
+                prErr = false;
+                syncPromo();
+                inp.focus();
+              };
+              document.getElementById("pr54-cta").onclick = window.activatePromo;
+              document.getElementById("pr54-hclr").onclick = () => {
+                try {
+                  localStorage.removeItem(PR_HIST_KEY);
+                } catch (_) {}
+                window.renderPromo();
+              };
+              root.querySelectorAll("[data-pcode]").forEach((b) => {
+                b.onclick = () => {
+                  inp.value = cleanPromo(b.dataset.pcode);
+                  syncPromo();
+                };
+              });
+              modal.style.display = "flex";
+              syncPromo();
+            };
+
+            window.activatePromo = async function () {
+              if (prBusy) return;
+              const inp = document.getElementById("promo-input");
+              const code = cleanPromo(inp ? inp.value : "");
+              if (inp) inp.value = code;
+              if (Array.from(code).length < 3) {
+                prMsg = "Минимум 3 символа";
+                prErr = true;
+                syncPromo();
+                return;
+              }
+              prBusy = true;
+              prMsg = "Проверяю…";
+              prErr = false;
+              syncPromo();
+              try {
+                const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/promo", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
+                  body: JSON.stringify({
+                    initData: idata(),
+                    code,
+                    reqId: "pr833_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
+                  })
+                });
+                const r = await res.json().catch(() => null);
+                prBusy = false;
+                if (r && r.ok) {
+                  const rew = Math.max(0, Math.floor(Number(r.reward || 0)));
+                  if (typeof state !== "undefined" && state) {
+                    state.stars =
+                      r.stars != null
+                        ? Math.max(0, Math.floor(Number(r.stars)))
+                        : Math.max(0, Math.floor(Number(state.stars || 0) + rew));
+                    if (typeof saveState === "function") saveState();
                   }
-                  syncWithdraw();
+                  if (typeof updateHUD === "function") updateHUD();
+                  pushPrHist({ code, ok: true, reward: rew, label: "+" + rew + " ⭐" });
+                  window.renderPromo();
+                  prMsg = "+" + fmt(rew) + " ⭐ начислено";
+                  prErr = false;
+                  syncPromo();
+                  buzz("success");
+                } else {
+                  const errMap = {
+                    auth: "Перезапусти бота через /start",
+                    used: "Ты уже активировал этот код",
+                    max: "Активации закончились",
+                    nocode: "Промокод не найден"
+                  };
+                  const key = r && String(r.error || "");
+                  pushPrHist({
+                    code,
+                    ok: false,
+                    reward: 0,
+                    label: key === "used" ? "Использован" : key === "max" ? "Лимит" : "Нет кода"
+                  });
+                  prMsg = errMap[key] || "Промокод не найден";
+                  prErr = true;
+                  syncPromo();
+                  buzz("heavy");
                 }
-              }, true);
-            });
-
-            document.addEventListener("paste", (ev) => {
-              if (ev.target && ev.target.id === "promo-input") {
-                setTimeout(syncPromo, 0);
+              } catch (_) {
+                prBusy = false;
+                prMsg = "Нет ответа от сервера";
+                prErr = true;
+                syncPromo();
               }
-            }, true);
-
-            document.addEventListener("click", (ev) => {
-              const t = ev.target;
-              if (!t || !t.closest) return;
-              if (t.closest("#pr54-cta")) {
-                ev.preventDefault();
-                ev.stopPropagation();
-                runPromo();
-                return;
-              }
-              if (t.closest("#pr54-clr")) {
-                setTimeout(syncPromo, 0);
-                return;
-              }
-              if (t.closest("#wd53-cta")) {
-                ev.preventDefault();
-                ev.stopPropagation();
-                runWithdraw();
-                return;
-              }
-              if (t.closest("#wd53-root [data-ws], #wd53-root [data-wp], #wd53-root [data-wf], #wd53-list .wd53-item")) {
-                setTimeout(syncWithdraw, 0);
-                return;
-              }
-              setTimeout(() => {
-                const pm = document.getElementById("promo");
-                if (pm && pm.style.display === "flex") syncPromo();
-                const wm = document.getElementById("withdraw");
-                if (wm && wm.style.display === "flex") syncWithdraw();
-              }, 20);
-            }, true);
+            };
           })();
           </script>
-          <!-- V832_PROMO_WD_END -->"""
+          <!-- V833_PROMO_WD_END -->'''
 
-          clean_block = "\n".join(
+          clean_patch = "\n".join(
               line[10:] if line.startswith("          ") else line
-              for line in block.splitlines()
+              for line in patch_block.splitlines()
           )
           close_tag = "</body>"
           if close_tag in html:
-              html = html.replace(close_tag, clean_block + "\n" + close_tag, 1)
+              html = html.replace(close_tag, clean_patch + "\n" + close_tag, 1)
           else:
-              html = html.rstrip() + "\n" + clean_block + "\n"
+              html = html.rstrip() + "\n" + clean_patch + "\n"
           html_path.write_text(html, encoding="utf-8")
           PY
 
-      - name: Verify syntax
+      - name: Verify all scripts in index.html
         run: |
           python3 -m py_compile bot.py
           node - <<'JS'
           const fs = require("fs");
           const vm = require("vm");
           const html = fs.readFileSync("index.html", "utf8");
-          const m = html.match(/<script id="v832-pw-js">([\s\S]*?)<\/script>/);
-          if (!m) throw new Error("v832 script block missing");
-          new vm.Script(m[1]);
+          const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+          let m, count = 0;
+          while ((m = re.exec(html)) !== null) {
+            new vm.Script(m[1]);
+            count++;
+          }
+          if (!html.includes('id="v833-pw-js"')) throw new Error("v833 block missing");
+          console.log("Verified inline scripts:", count);
           JS
 
       - name: Commit patched files
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git config user.email "41898282+github-actions[bot]@github.com"
           git add index.html
-          git diff --cached --quiet || git commit -m "chore: apply v832 remove paste and fix promo/withdraw"
+          git diff --cached --quiet || git commit -m "chore: apply v833 direct promo and withdraw fix"
           git push
