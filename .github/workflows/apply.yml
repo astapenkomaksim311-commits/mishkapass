@@ -1,4 +1,4 @@
-name: Apply Patch v835 (Kill Duplicate IDs in Promo & Withdraw)
+name: Apply Patch v836 (Sync Mini App Menu Button URL)
 
 on:
   workflow_dispatch:
@@ -20,73 +20,53 @@ jobs:
         with:
           python-version: "3.11"
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Fix duplicate promo and withdraw DOM nodes
+      - name: Sync menu button URL on bot startup
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
 
-          html_path = Path("index.html")
-          if not html_path.exists():
-              raise SystemExit("index.html not found")
-
-          html = html_path.read_text(encoding="utf-8")
-
-          html = re.sub(
-              r'<div id="promo" class="modal">.*?</div>\s*(?=<div id="withdraw" class="modal">)',
-              '<div id="promo" class="modal">\n  <button class="close-modal" onclick="closeModal(\'promo\')">✕</button>\n  <div class="modal-header" style="color:#ff7ad9">🎟 Промокод</div>\n</div>\n\n',
-              html,
-              count=1,
+          bot_path = Path("bot.py")
+          code = bot_path.read_text(encoding="utf-8")
+          code = re.sub(
+              r"\n?# === V836_MENU_BTN_START ===.*?# === V836_MENU_BTN_END ===\n?",
+              "\n",
+              code,
               flags=re.S,
           )
-          html = re.sub(
-              r'<div id="withdraw" class="modal">.*?</div>\s*(?=<div id="admin" class="modal">)',
-              '<div id="withdraw" class="modal">\n  <button class="close-modal" onclick="closeModal(\'withdraw\')">✕</button>\n  <div class="modal-header" style="color:#e74c3c">💸 Вывод звёзд</div>\n</div>\n\n',
-              html,
-              count=1,
-              flags=re.S,
+          snippet = (
+              "\n# === V836_MENU_BTN_START ===\n"
+              "def _v836_sync_menu_button():\n"
+              "    try:\n"
+              "        _tg_api('setChatMenuButton', {\n"
+              "            'menu_button': {\n"
+              "                'type': 'web_app',\n"
+              "                'text': 'Играть',\n"
+              "                'web_app': {'url': PUBLIC_URL},\n"
+              "            }\n"
+              "        })\n"
+              "    except Exception as e:\n"
+              "        print('menu button sync error:', e)\n"
+              "# === V836_MENU_BTN_END ===\n"
           )
-
-          html = html.replace(
-              '.replace(/[^A-Z\\u0410-\\u042f\\u04010-9_-]/g, "")',
-              '.replace(/[^A-ZА-ЯЁ0-9_-]/g, "")',
-          )
-          html = html.replace(
-              '.replace(/[^A-Z\u0410-\u042f\u04010-9_-]/g, "")',
-              '.replace(/[^A-ZА-ЯЁ0-9_-]/g, "")',
-          )
-
-          html_path.write_text(html, encoding="utf-8")
-
-          assert html.count('id="promo-input"') == 1, f"promo-input count: {html.count(chr(105)+chr(100)+chr(61)+chr(34)+chr(112)+chr(114)+chr(111)+chr(109)+chr(111)+chr(45)+chr(105)+chr(110)+chr(112)+chr(117)+chr(116)+chr(34))}"
-          assert html.count('id="wd-input"') == 1, "wd-input must appear once"
-          assert html.count('id="promo-status"') == 1, "promo-status must appear once"
+          target = "    threading.Thread(target=run_api, daemon=True).start()"
+          if target in code:
+              code = code.replace(
+                  target,
+                  target + "\n    threading.Thread(target=_v836_sync_menu_button, daemon=True).start()",
+                  1,
+              )
+          code = code.replace('if __name__ == "__main__":', snippet + '\nif __name__ == "__main__":', 1)
+          bot_path.write_text(code, encoding="utf-8")
           PY
 
-      - name: Verify scripts
-        run: |
-          python3 -m py_compile bot.py
-          node - <<'JS'
-          const fs = require("fs");
-          const vm = require("vm");
-          const html = fs.readFileSync("index.html", "utf8");
-          const re = /<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/gi;
-          let m, count = 0;
-          while ((m = re.exec(html)) !== null) {
-            new vm.Script(m[2]);
-            count++;
-          }
-          console.log("Verified inline scripts:", count);
-          JS
+      - name: Verify bot.py syntax
+        run: python3 -m py_compile bot.py
 
-      - name: Commit patched index.html
+      - name: Commit patched bot.py
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add index.html
-          git diff --cached --quiet || git commit -m "chore: apply v835 remove duplicate promo and withdraw ids"
+          git add bot.py
+          git diff --cached --quiet || git commit -m "chore: apply v836 sync mini app menu button url"
           git push
