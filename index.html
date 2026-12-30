@@ -9390,7 +9390,7 @@ body.v960-menu-on #hud{opacity:0!important;pointer-events:none!important;visibil
       '<div class="v960-row3" data-group="grid">' +
         '<button data-mode="quests" class="' + clsMode('quests', 'v960-tile c-cyan') + '" data-search="задания квесты награды quests" type="button" onclick="__v960Call(\'openQuestsV6\',undefined,\'quests\')">' + qDot + '<span class="ti">📋</span><span class="tn">Задания</span></button>' +
         '<button data-mode="gifts" class="' + clsMode('gifts', 'v960-tile c-gold') + '" data-search="подарки гифты gifts" type="button" onclick="__v960Call(\'renderGifts\',undefined,\'gifts\')"><span class="ti">🎁</span><span class="tn">Подарки</span></button>' +
-        '<button data-mode="daily" class="' + clsMode('daily', 'v960-tile c-gold') + '" data-search="бонус дня ежедневный daily" type="button" onclick="__v960Call(\'dailyBonus\',undefined,\'daily\')">' + dDot + '<span class="ti">🔥</span><span class="tn">Бонус дня</span></button>' +
+        '<button data-mode="daily" class="' + clsMode('daily', 'v960-tile c-gold') + '" data-search="бонус дня ежедневный daily" type="button" onclick="__v960Call(\'dailyBonus\',undefined,\'daily\')">' + dDot + '<span class="ti">🔥</span><span class="tn">Бонус дня</span></button><button data-mode="wheel" class="v960-tile c-mint" data-search="колесо фортуны спин бонус wheel" type="button" onclick="__v960Call(\'openWheelV840\',undefined,\'wheel\')"><span class="ti">🎡</span><span class="tn">Колесо</span></button>' +
         '<button data-mode="topup" class="' + clsMode('topup', 'v960-tile c-gold') + '" data-search="пополнить звёзды депозит баланс stars" type="button" onclick="__v960Call(\'topUpStars\',undefined,\'topup\')"><span class="ti">⭐</span><span class="tn">Пополнить</span></button>' +
         '<button data-mode="withdraw" class="' + clsMode('withdraw', 'v960-tile c-mint') + '" data-search="вывод звёзд выплата withdraw" type="button" onclick="__v960Call(\'openWithdraw\',undefined,\'withdraw\')"><span class="ti">💸</span><span class="tn">Вывод</span></button>' +
         '<button data-mode="avatars" class="' + clsMode('avatars', 'v960-tile c-violet') + '" data-search="аватары скины профиль avatars" type="button" onclick="__v960Call(\'renderAvatars\',undefined,\'avatars\')"><span class="ti">✨</span><span class="tn">Аватары</span></button>' +
@@ -13940,5 +13940,76 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 })();
 </script>
 <!-- V834_PROMO_WD_END -->
+
+<!-- V840_WHEEL_START -->
+<div id="v840-wheel" class="modal v6-modal" role="dialog" aria-modal="true">
+  <button class="close-modal" type="button" onclick="closeModal('v840-wheel')">✕</button>
+  <div class="modal-header">🎡 Колесо Фортуны</div>
+  <div class="modal-sub">1 бесплатное вращение каждый день (обновление в 00:00 МСК)</div>
+  <div style="position:relative;width:236px;height:236px;margin:10px auto">
+    <div id="v840-w-disc" style="width:236px;height:236px;border-radius:50%;border:3px solid #fde047;background:conic-gradient(#1e3a8a 0 45deg,#0f766e 45deg 90deg,#334155 90deg 135deg,#7c2d12 135deg 180deg,#1d4ed8 180deg 225deg,#a21caf 225deg 270deg,#6d28d9 270deg 315deg,#047857 315deg 360deg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 28px rgba(56,232,255,.32);transition:transform 3.4s cubic-bezier(.1,.88,.14,1)">
+      <div style="width:72px;height:72px;border-radius:50%;background:#070c1e;border:2px solid #38e8ff;display:flex;align-items:center;justify-content:center;font-size:28px">⭐</div>
+    </div>
+    <div style="position:absolute;top:-10px;left:50%;margin-left:-10px;border-left:10px solid transparent;border-right:10px solid transparent;border-top:20px solid #fde047"></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:320px;margin:4px 0 12px;font-size:11px;font-weight:800;color:#fde047">
+    <span>2 ⭐</span><span>5 ⭐</span><span>1 ⭐</span><span>10 ⭐</span><span>3 ⭐</span><span>50 ⭐</span><span>15 ⭐</span><span>5 ⭐</span>
+  </div>
+  <button id="v840-w-btn" class="v6-act gold" style="max-width:300px" type="button">Крутить бесплатно</button>
+  <div id="v840-w-msg" style="margin-top:10px;min-height:20px;font-size:13px;font-weight:800;color:#6ee7b7;text-align:center"></div>
+</div>
+<script>
+(() => {
+  let busy = false;
+  let rot = 0;
+  window.openWheelV840 = function () {
+    const m = document.getElementById('v840-wheel');
+    const msg = document.getElementById('v840-w-msg');
+    if (msg) msg.textContent = '';
+    if (m) m.style.display = 'flex';
+  };
+  const btn = document.getElementById('v840-w-btn');
+  if (btn) {
+    btn.onclick = async () => {
+      if (busy) return;
+      busy = true;
+      btn.disabled = true;
+      const msg = document.getElementById('v840-w-msg');
+      try {
+        const idata = (window.tg && window.tg.initData) || '';
+        const r = await apiPost('/api/bonus/wheel', { initData: idata });
+        if (r && r.ok) {
+          const idx = Math.max(0, Math.min(7, Number(r.idx || 0)));
+          rot = rot - (rot % 360) + 1800 + (360 - (idx * 45 + 22.5));
+          const disc = document.getElementById('v840-w-disc');
+          if (disc) disc.style.transform = 'rotate(' + rot + 'deg)';
+          setTimeout(() => {
+            busy = false;
+            btn.disabled = false;
+            if (typeof state !== 'undefined' && r.stars != null) {
+              state.stars = Number(r.stars);
+              if (typeof saveState === 'function') saveState();
+              if (typeof updateHUD === 'function') updateHUD();
+            }
+            if (msg) { msg.style.color = '#6ee7b7'; msg.textContent = 'Выпало: +' + r.reward + ' ⭐'; }
+            if (typeof haptic === 'function') haptic('success');
+          }, 3450);
+        } else {
+          busy = false;
+          btn.disabled = false;
+          if (msg) {
+            msg.style.color = '#fbbf24';
+            msg.textContent = (r && r.error === 'claimed') ? 'Сегодня спин уже использован — приходи завтра' : 'Не удалось крутануть колесо';
+          }
+        }
+      } catch (_) {
+        busy = false;
+        btn.disabled = false;
+      }
+    };
+  }
+})();
+</script>
+<!-- V840_WHEEL_END -->
 </body>
 </html>

@@ -5093,6 +5093,127 @@ def get_activity_stats():
     return {'total': len(PLAYERS), 'active_24h': 0, 'active_30d': 0}
 # === V837_ACTIVITY_END ===
 
+
+# === V840_RETENTION_START ===
+def _v840_init_pings():
+    try:
+        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:
+            conn.execute(
+                'CREATE TABLE IF NOT EXISTS retention_pings ('
+                'user_id INTEGER NOT NULL, '
+                'kind TEXT NOT NULL, '
+                'sent_at INTEGER NOT NULL, '
+                'PRIMARY KEY (user_id, kind))'
+            )
+    except Exception as e:
+        print('v840 init pings error:', e)
+
+def _v840_claim_ping(uid_int, kind, now_ts):
+    try:
+        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:
+            cur = conn.execute(
+                'INSERT OR IGNORE INTO retention_pings (user_id, kind, sent_at) '
+                'VALUES (?, ?, ?)',
+                (int(uid_int), str(kind), int(now_ts)),
+            )
+            return cur.rowcount > 0
+    except Exception:
+        return False
+
+def _v840_send_ping(uid_int, text):
+    try:
+        mk = InlineKeyboardMarkup()
+        mk.add(InlineKeyboardButton(
+            '🎮 Играть',
+            web_app=telebot.types.WebAppInfo(url=PUBLIC_URL),
+        ))
+        bot.send_message(int(uid_int), text, reply_markup=mk)
+        return True
+    except Exception:
+        return False
+
+def _v840_retention_loop():
+    _v840_init_pings()
+    time.sleep(25)
+    while True:
+        try:
+            now = int(time.time())
+            msk_tm = time.gmtime(now + 3 * 3600)
+            today = time.strftime('%Y-%m-%d', msk_tm)
+            with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:
+                conn.execute(
+                    'DELETE FROM retention_pings '
+                    'WHERE kind LIKE "sleep_%" AND user_id IN ('
+                    'SELECT user_id FROM user_activity WHERE last_seen >= ?)',
+                    (now - 2 * 86400,),
+                )
+                rows = conn.execute(
+                    'SELECT user_id, last_seen FROM user_activity'
+                ).fetchall()
+            for uid_int, last_seen in rows:
+                idle_days = (now - int(last_seen or 0)) / 86400.0
+                tier = None
+                if 3.0 <= idle_days < 7.0:
+                    tier = ('sleep_3', '🐻 Давно не виделись! Загляни за ежедневным бонусом и бесплатным спином Колеса.')
+                elif 7.0 <= idle_days < 20.0:
+                    tier = ('sleep_7', '🎁 В Mishka Game обновились задания дня и бесплатное Колесо Фортуны — заходи забрать ⭐')
+                elif 20.0 <= idle_days < 30.0:
+                    tier = ('sleep_20', '❄️ Не теряй прогресс и рекорд! Зайди на пару секунд крутануть бесплатное Колесо.')
+                if tier and _v840_claim_ping(uid_int, tier[0], now):
+                    _v840_send_ping(uid_int, tier[1])
+                    time.sleep(0.12)
+            if msk_tm.tm_hour == 21:
+                with LOCK:
+                    streak_targets = [
+                        (int(u), int((p or {}).get('dailyStreak', 0) or 0))
+                        for u, p in PLAYERS.items()
+                        if str(u).isdigit()
+                        and int((p or {}).get('dailyStreak', 0) or 0) >= 2
+                        and (p or {}).get('dailyDay') != today
+                    ]
+                for uid_int, st_val in streak_targets:
+                    kind = f'streak_{today}'
+                    if _v840_claim_ping(uid_int, kind, now):
+                        _v840_send_ping(
+                            uid_int,
+                            f'🔥 До сброса дня осталось меньше 3 часов — успей забрать Бонус дня и сохранить серию {st_val}/7!',
+                        )
+                        time.sleep(0.12)
+        except Exception as e:
+            print('v840 retention loop error:', e)
+        time.sleep(300)
+
+@bot.message_handler(commands=['active'])
+def cmd_active_v840(message):
+    if not message.from_user or message.from_user.id != ADMIN_ID:
+        return
+    now = int(time.time())
+    try:
+        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:
+            row = conn.execute(
+                'SELECT COUNT(*), '
+                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0), '
+                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0), '
+                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0), '
+                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0) '
+                'FROM user_activity',
+                (now - 3600, now - 86400, now - 7 * 86400, now - 30 * 86400),
+            ).fetchone()
+        total, h1, h24, d7, d30 = [int(x or 0) for x in (row or (0, 0, 0, 0, 0))]
+    except Exception as e:
+        bot.send_message(message.chat.id, f'Ошибка чтения активности: {e}')
+        return
+    txt = (
+        '📈 <b>Активность игроков</b>\n\n'
+        f'За 1 час: <b>{h1}</b>\n'
+        f'За 24 часа: <b>{h24}</b>\n'
+        f'За 7 дней: <b>{d7}</b>\n'
+        f'За 30 дней: <b>{d30}</b>\n'
+        f'Всего в базе активности: <b>{total}</b>'
+    )
+    bot.send_message(message.chat.id, txt, parse_mode='HTML')
+# === V840_RETENTION_END ===
+
 if __name__ == "__main__":
     for _sig in (signal.SIGTERM, signal.SIGINT):
         try:
@@ -5107,6 +5228,7 @@ if __name__ == "__main__":
     ensure_season()
     init_activity_db()  # V837
     threading.Thread(target=run_api, daemon=True).start()
+    threading.Thread(target=_v840_retention_loop, daemon=True).start()
     threading.Thread(target=_v836_sync_menu_button, daemon=True).start()
     if not PLAYERS:
         threading.Thread(target=tg_restore_backup, daemon=True).start()
