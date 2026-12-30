@@ -12478,5 +12478,253 @@ if (liqBtn) liqBtn.click();
 })();
 </script>
 <!-- @V1046:WHEELPCT:END -->
+<!-- @V1048:WHEEL15:START -->
+<style id="v1048-w15-css">
+@keyframes w48RimWin { 0%, 100% { box-shadow: 0 0 26px rgba(52, 245, 181, .28), inset 0 0 28px rgba(0, 0, 0, .68); } 30%, 70% { box-shadow: 0 0 42px rgba(52, 245, 181, .82), inset 0 0 24px rgba(52, 245, 181, .28); } }
+@keyframes w48RimMiss { 0% { box-shadow: 0 0 36px rgba(251, 113, 133, .72), inset 0 0 26px rgba(251, 113, 133, .24); } 100% { box-shadow: 0 0 22px rgba(251, 113, 133, .2), inset 0 0 28px rgba(0, 0, 0, .68); } }
+#v827-wheel.flash-win { animation: w48RimWin .85s ease !important; }
+#v827-wheel.flash-miss { animation: w48RimMiss .75s ease !important; }
+#w46-labels .w46-lbl:not(.lock) { pointer-events: auto !important; cursor: pointer; }
+#w46-cap-mark.at-cap { stroke: #a7f3d0; stroke-width: 3.2; filter: drop-shadow(0 0 6px #34f5b5); }
+#w48-max-tag {
+  display: none;
+  position: relative;
+  z-index: 4;
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .3px;
+  color: #052e16;
+  background: linear-gradient(90deg, #34f5b5, #fde047);
+  cursor: pointer;
+}
+#w48-max-tag.on { display: inline-block; }
+#w48-deg {
+  position: absolute;
+  left: 50%;
+  bottom: -15px;
+  transform: translateX(-50%);
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #93a8cf;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  #v827-wheel.flash-win, #v827-wheel.flash-miss { animation: none !important; }
+}
+body.v980-reduce #v827-wheel.flash-win,
+body.v980-reduce #v827-wheel.flash-miss { animation: none !important; }
+</style>
+<script id="v1048-w15-js">
+(() => {
+  "use strict";
+  if (window.__v1048W15) return;
+  window.__v1048W15 = 15;
+  const NS = ["http:/", "www.w3.org", "2000", "svg"].join("/");
+  const ECHO_CIRC = 2 * Math.PI * 89;
+  let cometRaf = 0;
+  let cometT = 0;
+
+  const isReduced = () =>
+    document.body.classList.contains("v980-reduce") ||
+    (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  function mk(tag, attrs) {
+    const el = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach((k) => el.setAttribute(k, String(attrs[k])));
+    return el;
+  }
+
+  function applyPercentGoal(targetPct) {
+    const rollBtn = document.getElementById("v827-roll");
+    const inp = document.getElementById("v827-input");
+    if (!inp || (rollBtn && rollBtn.disabled)) return;
+    const maxAttr = Math.max(1, parseInt(inp.getAttribute("max") || "90", 10) || 90);
+    const minAttr = Math.max(0, parseInt(inp.getAttribute("min") || "1", 10) || 0);
+    const clamped = Math.max(1, Math.min(75, Number(targetPct) || 1));
+    const nextVal = Math.max(minAttr, Math.min(maxAttr, Math.round((clamped / 75) * maxAttr)));
+    inp.value = String(nextVal);
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+    if (typeof window.haptic === "function") window.haptic("light");
+  }
+
+  function tintCore(pct) {
+    const core = document.getElementById("v827-center");
+    if (!core) return;
+    const topCol = pct >= 40 ? "#0a2e2c" : (pct >= 15 ? "#0d223f" : (pct >= 5 ? "#2b1e0a" : "#2d0f1d"));
+    core.style.background = "radial-gradient(circle at 50% 24%," + topCol + ",#050b1a 78%)";
+  }
+
+  function mountW15() {
+    const wheel = document.getElementById("v827-wheel");
+    const core = document.getElementById("v827-center");
+    const svg = wheel && wheel.querySelector("svg");
+    if (!wheel || !core || !svg) return;
+
+    const zeroLbl = svg.querySelector('#w46-labels .w46-lbl[data-pct="0"]');
+    if (zeroLbl && zeroLbl.textContent !== "0/100") {
+      zeroLbl.textContent = "0/100";
+    }
+
+    svg.querySelectorAll("#w46-labels .w46-lbl").forEach((lbl) => {
+      if (lbl.dataset.w48Bind === "1") return;
+      lbl.dataset.w48Bind = "1";
+      const p = Number(lbl.getAttribute("data-pct") || 0);
+      if (p > 0 && p <= 75) {
+        lbl.addEventListener("click", (e) => {
+e.stopPropagation();
+applyPercentGoal(p);
+        });
+      }
+    });
+
+    if (!document.getElementById("w48-compass")) {
+      const g = mk("g", { id: "w48-compass" });
+      for (let i = 0; i < 12; i++) {
+        const rad = ((i * 30) - 90) * (Math.PI / 180);
+        g.appendChild(mk("line", {
+x1: (110 + Math.cos(rad) * 71).toFixed(2),
+y1: (110 + Math.sin(rad) * 71).toFixed(2),
+x2: (110 + Math.cos(rad) * 76).toFixed(2),
+y2: (110 + Math.sin(rad) * 76).toFixed(2),
+stroke: "rgba(186,230,253,.32)",
+"stroke-width": i % 3 === 0 ? "1.6" : "1"
+        }));
+      }
+      svg.appendChild(g);
+    }
+
+    if (!document.getElementById("w48-echo-arc")) {
+      svg.appendChild(mk("circle", {
+        id: "w48-echo-arc",
+        cx: 110,
+        cy: 110,
+        r: 89,
+        fill: "none",
+        stroke: "rgba(253,224,71,.36)",
+        "stroke-width": "2.2",
+        transform: "rotate(-90 110 110)",
+        "stroke-dasharray": "0 " + ECHO_CIRC.toFixed(2),
+        "pointer-events": "none"
+      }));
+    }
+
+    if (!document.getElementById("w48-comet")) {
+      svg.appendChild(mk("circle", {
+        id: "w48-comet",
+        cx: 110,
+        cy: 14,
+        r: 3.1,
+        fill: "#ffffff",
+        "pointer-events": "none"
+      }));
+    }
+
+    if (!document.getElementById("w48-max-tag")) {
+      const tag = document.createElement("span");
+      tag.id = "w48-max-tag";
+      tag.textContent = "MAX 75%";
+      tag.addEventListener("click", (e) => {
+        e.stopPropagation();
+        applyPercentGoal(75);
+      });
+      core.appendChild(tag);
+    }
+
+    if (!document.getElementById("w48-deg")) {
+      const deg = document.createElement("div");
+      deg.id = "w48-deg";
+      deg.textContent = "0°";
+      wheel.appendChild(deg);
+    }
+
+    syncW15();
+    startComet();
+  }
+
+  function syncW15() {
+    const chEl = document.getElementById("v827-chance");
+    if (!chEl) return;
+    const pct = Math.min(75, Math.max(0, parseFloat(String(chEl.textContent || "0").replace(",", ".")) || 0));
+    tintCore(pct);
+
+    const echo = document.getElementById("w48-echo-arc");
+    if (echo) {
+      echo.setAttribute("stroke-dasharray", (ECHO_CIRC * (pct / 100)).toFixed(2) + " " + ECHO_CIRC.toFixed(2));
+    }
+
+    const atCap = pct >= 74.5;
+    const capMark = document.getElementById("w46-cap-mark");
+    if (capMark) capMark.classList.toggle("at-cap", atCap);
+    const maxTag = document.getElementById("w48-max-tag");
+    if (maxTag) maxTag.classList.toggle("on", atCap);
+
+    const nw = document.getElementById("v827-needle-wrap");
+    const degEl = document.getElementById("w48-deg");
+    if (nw && degEl) {
+      const m = String(nw.style.transform || "").match(/rotate\(([0-9.\-]+)deg\)/);
+      const raw = m ? parseFloat(m.at(1)) : 0;
+      const norm = (((raw % 360) + 360) % 360).toFixed(0);
+      degEl.textContent = norm + "° · до " + Math.round((pct / 100) * 360) + "°";
+    }
+  }
+
+  function tickComet() {
+    const upg = document.getElementById("v827-upg");
+    const comet = document.getElementById("w48-comet");
+    if (!upg || upg.style.display !== "flex" || !comet || document.hidden || isReduced()) {
+      cometRaf = 0;
+      return;
+    }
+    const chEl = document.getElementById("v827-chance");
+    const rollBtn = document.getElementById("v827-roll");
+    const pct = Math.min(75, Math.max(1, parseFloat(String((chEl && chEl.textContent) || "1").replace(",", ".")) || 1));
+    const speed = rollBtn && rollBtn.disabled ? 0.048 : 0.014;
+    cometT = (cometT + speed) % 1;
+    const deg = cometT * (pct / 100) * 360;
+    const rad = (deg - 90) * (Math.PI / 180);
+    comet.setAttribute("cx", (110 + Math.cos(rad) * 96).toFixed(2));
+    comet.setAttribute("cy", (110 + Math.sin(rad) * 96).toFixed(2));
+    cometRaf = requestAnimationFrame(tickComet);
+  }
+
+  function startComet() {
+    if (!cometRaf && !document.hidden && !isReduced()) {
+      cometRaf = requestAnimationFrame(tickComet);
+    }
+  }
+
+  const prevOpen = window.openUpgrade;
+  if (typeof prevOpen === "function") {
+    window.openUpgrade = function () {
+      const out = prevOpen.apply(this, arguments);
+      setTimeout(mountW15, 45);
+      return out;
+    };
+    window.openUpgrade500 = window.openUpgrade;
+    window.openUpgradeV6 = window.openUpgrade;
+    window.openUpgradeV7 = window.openUpgrade;
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.id === "v827-input") setTimeout(syncW15, 0);
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#v827-upg button")) {
+      setTimeout(() => {
+        mountW15();
+        syncW15();
+      }, 25);
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) startComet();
+  });
+})();
+</script>
+<!-- @V1048:WHEEL15:END -->
 </body>
 </html>
