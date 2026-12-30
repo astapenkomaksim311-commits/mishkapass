@@ -1813,11 +1813,8 @@ def cmd_data(message):
     online = sum(1 for p in PLAYERS.values() if now - float(p.get("ts", 0) or 0) < ONLINE_SEC)
     named = sum(1 for p in PLAYERS.values() if p.get("username"))
     _act_v837 = get_activity_stats()  # V837
-    _act_v838 = get_activity_stats()  # V838
     txt = (f"📊 <b>Данные сервера</b>\n\n"
            f"Игроков всего: <b>{len(PLAYERS)}</b>\n"
-           f"За 24 часа: <b>{_act_v838['active_24h']}</b>\n"  # V838_LINE
-           f"За 30 дней: <b>{_act_v838['active_30d']}</b>\n"  # V838_LINE
            f"За 24 часа: <b>{_act_v837['active_24h']}</b>\n"  # V837
            f"За 30 дней: <b>{_act_v837['active_30d']}</b>\n"  # V837
            f"С юзернеймом: <b>{named}</b>\n"
