@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v1039 (remove dummy __v1038WheelCfg, add real needle settle bounce & stop-zone highlight)
+      - name: Apply v1040 (fix infinite MutationObserver freeze after Upgrade spin)
         run: |
           python3 - <<'PY'
           import py_compile
@@ -33,60 +33,41 @@ jobs:
           html_path = Path("index.html")
           h = html_path.read_text(encoding="utf-8")
 
-          # 1. Remove unused __v1038WheelCfg array
-          old_cfg = (
-              "  window.__v1038Wheel = 50;\n"
-              "  window.__v1038WheelCfg = Array.from({ length: 50 }, (_, i) => ({\n"
-              "    id: i + 1,\n"
-              "    active: true\n"
-              "  }));"
-          )
-          new_cfg = "  window.__v1038Wheel = 1;"
-          assert old_cfg in h, "__v1038WheelCfg block not found"
-          h = h.replace(old_cfg, new_cfg, 1)
-
-          # 2. Add needle bounce and landing-zone highlight CSS + observer
-          old_css_anchor = "@media (prefers-reduced-motion:reduce){#v827-wheel.w38-hi svg,#v827-emoji,#v827-arc{animation:none!important;transition:none!important}}"
-          new_css = (
-              "@keyframes w39Bounce{0%{transform:rotate(0deg) scaleY(1)}32%{transform:rotate(5.5deg) scaleY(1.12)}64%{transform:rotate(-3deg) scaleY(.96)}84%{transform:rotate(1.2deg) scaleY(1.02)}100%{transform:rotate(0deg) scaleY(1)}}\n"
-              "@keyframes w39ZoneWin{0%{opacity:0;transform:scale(.94)}25%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.06)}}\n"
-              "@keyframes w39ZoneMiss{0%{opacity:0;transform:scale(.96)}25%{opacity:.95;transform:scale(1.02)}100%{opacity:0;transform:scale(1.05)}}\n"
-              "#v827-needle{transform-origin:50% 100%}\n"
-              "#v827-wheel.w39-bounce #v827-needle{animation:w39Bounce .44s cubic-bezier(.22,1,.36,1)}\n"
-              "#w39-zone{position:absolute;inset:-4px;border-radius:50%;pointer-events:none;opacity:0}\n"
-              "#v827-wheel.flash-win #w39-zone{background:radial-gradient(circle,transparent 56%,rgba(52,245,181,.36) 72%,transparent 82%);animation:w39ZoneWin .85s ease-out forwards}\n"
-              "#v827-wheel.flash-miss #w39-zone{background:radial-gradient(circle,transparent 56%,rgba(251,113,133,.36) 72%,transparent 82%);animation:w39ZoneMiss .85s ease-out forwards}\n"
-              "@media (prefers-reduced-motion:reduce){#v827-wheel.w38-hi svg,#v827-emoji,#v827-arc,#v827-wheel.w39-bounce #v827-needle,#w39-zone{animation:none!important;transition:none!important}}"
-          )
-          assert old_css_anchor in h, "v1038 reduced-motion CSS line not found"
-          h = h.replace(old_css_anchor, new_css, 1)
-
-          old_js_anchor = "  document.addEventListener(\"click\", (e) => {\n    if (e.target && e.target.closest && e.target.closest(\"#v827-upg button\")) {"
-          new_js = (
-              "  function mountStopZone() {\n"
-              "    const wheel = document.getElementById(\"v827-wheel\");\n"
-              "    if (!wheel || wheel.dataset.w39Obs === \"1\") return;\n"
-              "    wheel.dataset.w39Obs = \"1\";\n"
-              "    if (!document.getElementById(\"w39-zone\")) {\n"
-              "      const z = document.createElement(\"div\");\n"
-              "      z.id = \"w39-zone\";\n"
-              "      wheel.appendChild(z);\n"
-              "    }\n"
+          old_obs = (
               "    const obs = new MutationObserver(() => {\n"
-              "      const hit = wheel.classList.contains(\"flash-win\") || wheel.classList.contains(\"flash-miss\");\n"
+              '      const hit = wheel.classList.contains("flash-win") || wheel.classList.contains("flash-miss");\n'
               "      if (!hit) return;\n"
-              "      wheel.classList.remove(\"w39-bounce\");\n"
+              '      wheel.classList.remove("w39-bounce");\n'
               "      void wheel.offsetWidth;\n"
-              "      wheel.classList.add(\"w39-bounce\");\n"
-              "      setTimeout(() => wheel.classList.remove(\"w39-bounce\"), 460);\n"
+              '      wheel.classList.add("w39-bounce");\n'
+              '      setTimeout(() => wheel.classList.remove("w39-bounce"), 460);\n'
               "    });\n"
-              "    obs.observe(wheel, { attributes: true, attributeFilter: [\"class\"] });\n"
-              "  }\n"
-              "  mountStopZone();\n"
-              + old_js_anchor
+              '    obs.observe(wheel, { attributes: true, attributeFilter: ["class"] });'
           )
-          assert old_js_anchor in h, "v1038 click anchor not found"
-          h = h.replace(old_js_anchor, new_js, 1)
+
+          new_obs = (
+              "    let bouncing = false;\n"
+              "    const obs = new MutationObserver(() => {\n"
+              '      const hit = wheel.classList.contains("flash-win") || wheel.classList.contains("flash-miss");\n'
+              "      if (!hit || bouncing) return;\n"
+              "      bouncing = true;\n"
+              "      obs.disconnect();\n"
+              '      wheel.classList.remove("w39-bounce");\n'
+              "      void wheel.offsetWidth;\n"
+              '      wheel.classList.add("w39-bounce");\n'
+              '      obs.observe(wheel, { attributes: true, attributeFilter: ["class"] });\n'
+              "      setTimeout(() => {\n"
+              "        obs.disconnect();\n"
+              '        wheel.classList.remove("w39-bounce");\n'
+              '        obs.observe(wheel, { attributes: true, attributeFilter: ["class"] });\n'
+              "        bouncing = false;\n"
+              "      }, 460);\n"
+              "    });\n"
+              '    obs.observe(wheel, { attributes: true, attributeFilter: ["class"] });'
+          )
+
+          assert old_obs in h, "mountStopZone MutationObserver block not found"
+          h = h.replace(old_obs, new_obs, 1)
 
           scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", h, flags=re.S | re.I)
           for idx, code in enumerate(scripts):
@@ -102,13 +83,13 @@ jobs:
 
           html_path.write_text(h, encoding="utf-8")
           py_compile.compile("bot.py", doraise=True)
-          print(f"OK | v1039 applied ({len(scripts)} inline scripts verified)")
+          print(f"OK | v1040 applied ({len(scripts)} inline scripts verified)")
           PY
 
-      - name: Commit v1039
+      - name: Commit v1040
         run: |
           git config user.name "github-actions"
           git config user.email "actions@example.com"
           git add index.html
-          git diff --cached --quiet || git commit -m "feat(upgrade): v1039 drop dummy wheel array and add real settle bounce & stop-zone highlight"
+          git diff --cached --quiet || git commit -m "fix(upgrade): v1040 prevent infinite MutationObserver microtask loop on wheel stop"
           git push
