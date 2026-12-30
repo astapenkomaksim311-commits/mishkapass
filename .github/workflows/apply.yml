@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v1045 (hide #v831-rot-seed + 25 live Upgrade wheel upgrades)
+      - name: Apply v1046 (exact 75% max chance per gift + 0..100 scale on wheel)
         run: |
           python3 - <<'PY'
           import py_compile
@@ -30,283 +30,205 @@ jobs:
           import tempfile
           from pathlib import Path
 
+          # 1. bot.py: scale chance so stake == cap_price gives exact 75.0% for every gift
+          bot_path = Path("bot.py")
+          b = bot_path.read_text(encoding="utf-8")
+          old_bot_ch = 'chance = min(0.75, max(0.01, (total_stake / float(g["price"])) * UPG_EDGE))'
+          new_bot_ch = 'chance = min(0.75, max(0.01, (total_stake / float(max(1, cap_price))) * 0.75))'
+          assert old_bot_ch in b, "bot.py upgrade chance formula not found"
+          b = b.replace(old_bot_ch, new_bot_ch, 1)
+          bot_path.write_text(b, encoding="utf-8")
+          py_compile.compile(str(bot_path), doraise=True)
+
+          # 2. index.html: match exact 75% formula everywhere in Upgrade + add 0..100 radial scale
           html_path = Path("index.html")
           h = html_path.read_text(encoding="utf-8")
 
-          h = re.sub(r"<!-- @V1045:WHEEL25:START -->.*?<!-- @V1045:WHEEL25:END -->\n?", "", h, flags=re.S)
+          h = h.replace(
+              "const chance = Math.min(MAX_CHANCE, Math.max(MIN_CHANCE, (stake / g.price) * UPG_EDGE));",
+              "const chance = Math.min(MAX_CHANCE, Math.max(MIN_CHANCE, (stake / Math.max(1, cap)) * MAX_CHANCE));",
+          )
+          h = h.replace(
+              "const ch = Math.min(MAX_CHANCE, Math.max(MIN_CHANCE, (stake / g.price) * UPG_EDGE));",
+              "const ch = Math.min(MAX_CHANCE, Math.max(MIN_CHANCE, (stake / Math.max(1, maxForPrice(g.price))) * MAX_CHANCE));",
+          )
+          h = h.replace(
+              "const ch = Math.min(MAX_CHANCE, Math.max(MIN_CHANCE, (stake / Math.max(1, g.price)) * UPG_EDGE));",
+              "const ch = Math.min(MAX_CHANCE, Math.max(MIN_CHANCE, (stake / Math.max(1, maxForPrice(g.price))) * MAX_CHANCE));",
+          )
+          h = h.replace(
+              "const p = Math.min(MAX_CHANCE, Math.max(MIN_CHANCE, (stake / Math.max(1, g.price)) * UPG_EDGE));",
+              "const p = Math.min(MAX_CHANCE, Math.max(MIN_CHANCE, (stake / Math.max(1, maxForPrice(g.price))) * MAX_CHANCE));",
+          )
 
-          block = r'''<!-- @V1045:WHEEL25:START -->
-          <style id="v1045-w25-css">
-          #v831-rot-seed,
-          #v827-pane > .v831-qrow {
-            display: none !important;
-          }
-          @keyframes w45Spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-          @keyframes w45Glint { 0% { transform: translateX(-130%) rotate(24deg); opacity: 0; } 35% { opacity: .34; } 70%, 100% { transform: translateX(150%) rotate(24deg); opacity: 0; } }
-          @keyframes w45Ripple { 0% { transform: scale(.72); opacity: .78; } 100% { transform: scale(1.16); opacity: 0; } }
-          @keyframes w45Shock { 0% { transform: scale(.92); opacity: .88; } 100% { transform: scale(1.24); opacity: 0; } }
-          @keyframes w45WinPop { 0% { transform: scale(1); } 38% { transform: scale(1.28) rotate(-6deg); } 70% { transform: scale(.95) rotate(4deg); } 100% { transform: scale(1); } }
-          @keyframes w45MissShake { 0%, 100% { transform: translateX(0); } 22% { transform: translateX(-5px); } 48% { transform: translateX(5px); } 74% { transform: translateX(-3px); } }
+          h = re.sub(r"<!-- @V1046:WHEELPCT:START -->.*?<!-- @V1046:WHEELPCT:END -->\n?", "", h, flags=re.S)
+          block = r'''<!-- @V1046:WHEELPCT:START -->
+          <style id="v1046-wp-css">
           #v827-wheel {
-            --w45-accent: #38e8ff;
-            position: relative !important;
-            border: 1.5px solid color-mix(in srgb, var(--w45-accent) 42%, transparent);
-            box-shadow: 0 0 26px color-mix(in srgb, var(--w45-accent) 22%, transparent), inset 0 0 28px rgba(0, 0, 0, .68) !important;
-            transition: border-color .22s ease, box-shadow .22s ease;
+            width: 244px !important;
+            height: 244px !important;
+            margin: 4px auto 8px !important;
           }
-          #w45-orbit {
-            position: absolute;
-            inset: -7px;
-            border-radius: 50%;
-            border: 1.5px dashed color-mix(in srgb, var(--w45-accent) 48%, transparent);
-            pointer-events: none;
-            animation: w45Spin 18s linear infinite;
-          }
-          #v827-wheel.w45-spin #w45-orbit {
-            animation-duration: 2.2s;
-          }
-          #w45-cardinals {
-            position: absolute;
-            inset: -5px;
-            border-radius: 50%;
-            pointer-events: none;
-            background:
-              radial-gradient(circle at 50% 0%, var(--w45-accent) 0 2.5px, transparent 3px),
-              radial-gradient(circle at 100% 50%, var(--w45-accent) 0 2.5px, transparent 3px),
-              radial-gradient(circle at 50% 100%, var(--w45-accent) 0 2.5px, transparent 3px),
-              radial-gradient(circle at 0% 50%, var(--w45-accent) 0 2.5px, transparent 3px);
-          }
-          #w45-glint {
-            position: absolute;
-            top: -20%;
-            left: 15%;
-            width: 36%;
-            height: 140%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent);
-            pointer-events: none;
-            z-index: 4;
-            animation: w45Glint 5.2s ease-in-out infinite;
-          }
-          #w45-ripple,
-          #w45-shock {
-            position: absolute;
-            inset: -2px;
-            border-radius: 50%;
-            border: 2px solid var(--w45-accent);
-            pointer-events: none;
-            opacity: 0;
-          }
-          #w45-ripple.go { animation: w45Ripple .48s ease-out forwards; }
-          #w45-shock.go { animation: w45Shock .68s cubic-bezier(.16, .84, .44, 1) forwards; }
-          #v827-wheel.w45-spin #v827-needle {
-            transform: scaleY(1.12);
-            filter: drop-shadow(0 0 10px var(--w45-accent));
-          }
-          #v827-wheel.w45-spin #v827-emoji {
-            transform: scale(.94) rotate(-8deg);
-            transition: transform .2s ease;
-          }
-          #v827-wheel.flash-win #v827-emoji {
-            animation: w45WinPop .55s cubic-bezier(.2, 1.4, .36, 1) !important;
-          }
-          #v827-wheel.flash-miss #v827-center {
-            animation: w45MissShake .36s ease;
+          #v827-wheel svg {
+            width: 244px !important;
+            height: 244px !important;
+            overflow: visible !important;
           }
           #v827-center {
-            cursor: pointer;
+            inset: 40px !important;
           }
-          #w45-mult-pill {
-            position: relative;
-            z-index: 4;
-            margin-top: 3px;
-            padding: 1px 8px;
-            border-radius: 999px;
-            font-size: 10px;
+          .w46-lbl {
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 7.4px;
             font-weight: 900;
-            color: var(--w45-accent);
-            background: rgba(5, 10, 26, .78);
-            border: 1px solid color-mix(in srgb, var(--w45-accent) 45%, transparent);
-            font-variant-numeric: tabular-nums;
+            text-anchor: middle;
+            dominant-baseline: central;
+            fill: rgba(148, 163, 184, .68);
+            pointer-events: none;
+            transition: fill .18s ease, font-size .18s ease;
+          }
+          .w46-lbl.lit {
+            fill: #fef08a;
+            font-size: 8.2px;
+          }
+          .w46-lbl.cap {
+            fill: #34f5b5;
+            font-size: 8.2px;
+          }
+          .w46-lbl.lock {
+            fill: rgba(251, 113, 133, .46);
+          }
+          #w46-cap-mark {
+            stroke: #34f5b5;
+            stroke-width: 2.2;
+            stroke-linecap: round;
+          }
+          #w46-lock-arc {
+            fill: none;
+            stroke: rgba(251, 113, 133, .16);
+            stroke-width: 14;
+            pointer-events: none;
+          }
+          #w46-needle-tip {
+            position: absolute;
+            left: 50%;
+            top: -5px;
+            width: 7px;
+            height: 7px;
+            margin-left: -3.5px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 8px #fde047, 0 0 14px var(--w45-accent, #38e8ff);
+            pointer-events: none;
           }
           @media (prefers-reduced-motion: reduce) {
-            #w45-orbit, #w45-glint, #w45-ripple.go, #w45-shock.go, #v827-wheel.flash-win #v827-emoji, #v827-wheel.flash-miss #v827-center {
-              animation: none !important;
-            }
-          }
-          body.v980-reduce #w45-orbit,
-          body.v980-reduce #w45-glint,
-          body.v980-reduce #w45-ripple.go,
-          body.v980-reduce #w45-shock.go {
-            animation: none !important;
+            .w46-lbl { transition: none !important; }
           }
           </style>
-          <script id="v1045-w25-js">
+          <script id="v1046-wp-js">
           (() => {
             "use strict";
-            if (window.__v1045W25) return;
-            window.__v1045W25 = 25;
+            if (window.__v1046WheelPct) return;
+            window.__v1046WheelPct = 1;
             const NS = ["http:/", "www.w3.org", "2000", "svg"].join("/");
-            const CAP_CIRC = 2 * Math.PI * 85;
-            let lastRimTap = 0;
+            const MARKS =;
+            const CIRC = 2 * Math.PI * 96;
 
-            function accentFor(pct) {
-              if (pct >= 40) return "#34f5b5";
-              if (pct >= 15) return "#38e8ff";
-              if (pct >= 5) return "#fbbf24";
-              return "#fb7185";
+            function mk(tag, attrs) {
+              const el = document.createElementNS(NS, tag);
+              Object.keys(attrs).forEach((k) => el.setAttribute(k, String(attrs[k])));
+              return el;
             }
 
-            function pulseEl(id) {
-              const el = document.getElementById(id);
-              if (!el) return;
-              el.classList.remove("go");
-              void el.offsetWidth;
-              el.classList.add("go");
-            }
-
-            function mountWheel25() {
+            function mountDial() {
               const wheel = document.getElementById("v827-wheel");
-              const core = document.getElementById("v827-center");
               const svg = wheel && wheel.querySelector("svg");
-              if (!wheel || !core || !svg) return;
+              const needle = document.getElementById("v827-needle");
+              if (!wheel || !svg) return;
 
-              if (!document.getElementById("w45-orbit")) {
-                const orb = document.createElement("div");
-                orb.id = "w45-orbit";
-                wheel.appendChild(orb);
-              }
-              if (!document.getElementById("w45-cardinals")) {
-                const card = document.createElement("div");
-                card.id = "w45-cardinals";
-                wheel.appendChild(card);
-              }
-              if (!document.getElementById("w45-ripple")) {
-                const rip = document.createElement("div");
-                rip.id = "w45-ripple";
-                wheel.appendChild(rip);
-              }
-              if (!document.getElementById("w45-shock")) {
-                const sh = document.createElement("div");
-                sh.id = "w45-shock";
-                wheel.appendChild(sh);
-              }
-              if (!document.getElementById("w45-glint")) {
-                const gl = document.createElement("div");
-                gl.id = "w45-glint";
-                core.appendChild(gl);
-              }
-              if (!document.getElementById("w45-mult-pill")) {
-                const mp = document.createElement("span");
-                mp.id = "w45-mult-pill";
-                mp.textContent = "×18.0";
-                core.appendChild(mp);
-              }
-              if (!document.getElementById("w45-cap-ring")) {
-                const cr = document.createElementNS(NS, "circle");
-                cr.setAttribute("id", "w45-cap-ring");
-                cr.setAttribute("cx", "110");
-                cr.setAttribute("cy", "110");
-                cr.setAttribute("r", "85");
-                cr.setAttribute("fill", "none");
-                cr.setAttribute("stroke", "rgba(56,232,255,.42)");
-                cr.setAttribute("stroke-width", "2.2");
-                cr.setAttribute("transform", "rotate(-90 110 110)");
-                cr.setAttribute("stroke-dasharray", "0 " + CAP_CIRC.toFixed(1));
-                svg.appendChild(cr);
+              if (needle && !document.getElementById("w46-needle-tip")) {
+                const tip = document.createElement("i");
+                tip.id = "w46-needle-tip";
+                needle.appendChild(tip);
               }
 
-              if (core.dataset.w45Tap !== "1") {
-                core.dataset.w45Tap = "1";
-                core.addEventListener("click", () => {
-                  const rollBtn = document.getElementById("v827-roll");
-                  if (rollBtn && !rollBtn.disabled) {
-                    if (typeof window.haptic === "function") window.haptic("light");
-                    rollBtn.click();
-                  }
+              if (svg.dataset.v1046 === "1") return;
+              svg.dataset.v1046 = "1";
+
+              const lockArc = mk("circle", {
+                id: "w46-lock-arc",
+                cx: 110,
+                cy: 110,
+                r: 96,
+                "stroke-dasharray": (CIRC * 0.25).toFixed(2) + " " + CIRC.toFixed(2),
+                "stroke-dashoffset": (-(CIRC * 0.75)).toFixed(2),
+                transform: "rotate(-90 110 110)"
+              });
+              svg.appendChild(lockArc);
+
+              const capAng = (0.75 * 360 - 90) * (Math.PI / 180);
+              svg.appendChild(mk("line", {
+                id: "w46-cap-mark",
+                x1: (110 + Math.cos(capAng) * 86).toFixed(2),
+                y1: (110 + Math.sin(capAng) * 86).toFixed(2),
+                x2: (110 + Math.cos(capAng) * 105).toFixed(2),
+                y2: (110 + Math.sin(capAng) * 105).toFixed(2)
+              }));
+
+              const gLabels = mk("g", { id: "w46-labels" });
+              MARKS.forEach((p) => {
+                const rad = ((p / 100) * 360 - 90) * (Math.PI / 180);
+                const rPos = p === 75 ? 115.5 : 113.5;
+                const txt = mk("text", {
+                  x: (110 + Math.cos(rad) * rPos).toFixed(2),
+                  y: (110 + Math.sin(rad) * rPos).toFixed(2),
+                  class: "w46-lbl" + (p === 75 ? " cap" : (p > 75 ? " lock" : "")),
+                  "data-pct": String(p)
                 });
-              }
-
-              if (wheel.dataset.w45Rim !== "1") {
-                wheel.dataset.w45Rim = "1";
-                wheel.addEventListener("click", (e) => {
-                  if (e.target && e.target.closest && e.target.closest("#v827-center")) return;
-                  const now = performance.now();
-                  if (now - lastRimTap < 360) {
-                    const liqBtn = document.getElementById("w41-liq-btn");
-                    if (liqBtn) liqBtn.click();
-                  }
-                  lastRimTap = now;
-                });
-              }
-
-              syncWheel25();
+                txt.textContent = p === 75 ? "75%" : String(p);
+                gLabels.appendChild(txt);
+              });
+              svg.appendChild(gLabels);
             }
 
-            function syncWheel25() {
-              const wheel = document.getElementById("v827-wheel");
+            function paintDial() {
+              mountDial();
               const chEl = document.getElementById("v827-chance");
-              const metaEl = document.getElementById("v827-meta");
-              const rollBtn = document.getElementById("v827-roll");
-              if (!wheel || !chEl) return;
-
-              const pct = parseFloat(String(chEl.textContent || "0").replace(",", ".")) || 0;
-              const col = accentFor(pct);
-              wheel.style.setProperty("--w45-accent", col);
-              chEl.style.color = col;
-
-              const wasSpin = wheel.classList.contains("w45-spin");
-              const nowSpin = Boolean(rollBtn && rollBtn.disabled);
-              wheel.classList.toggle("w45-spin", nowSpin);
-              if (wasSpin && !nowSpin) pulseEl("w45-shock");
-
-              const mp = document.getElementById("w45-mult-pill");
-              if (mp && metaEl) {
-                const m = String(metaEl.textContent || "").match(/×([0-9]+(?:\.[0-9]+)?)/);
-                if (m) mp.textContent = "×" + Number(m[1]).toFixed(1);
-              }
-
-              const cr = document.getElementById("w45-cap-ring");
-              if (cr) {
-                const ratio = Math.max(0.02, Math.min(1, pct / 75));
-                cr.setAttribute("stroke", col);
-                cr.setAttribute("stroke-dasharray", (CAP_CIRC * ratio).toFixed(1) + " " + CAP_CIRC.toFixed(1));
-              }
+              if (!chEl) return;
+              const cur = Math.min(75, Math.max(0, parseFloat(String(chEl.textContent || "0").replace(",", ".")) || 0));
+              document.querySelectorAll("#w46-labels .w46-lbl").forEach((el) => {
+                const p = Number(el.getAttribute("data-pct") || 0);
+                if (p > 75) {
+                  el.classList.remove("lit");
+                  el.classList.add("lock");
+                } else {
+                  el.classList.toggle("lit", p <= cur + 0.05);
+                }
+              });
             }
 
             const prevOpen = window.openUpgrade;
             if (typeof prevOpen === "function") {
               window.openUpgrade = function () {
                 const out = prevOpen.apply(this, arguments);
-                setTimeout(mountWheel25, 30);
+                setTimeout(paintDial, 25);
                 return out;
               };
               window.openUpgrade500 = window.openUpgrade;
               window.openUpgradeV6 = window.openUpgrade;
               window.openUpgradeV7 = window.openUpgrade;
             }
-
             document.addEventListener("input", (e) => {
-              if (!e.target) return;
-              if (e.target.id === "w43-lvl-rng" || e.target.id === "v827-input") {
-                pulseEl("w45-ripple");
-                setTimeout(syncWheel25, 0);
-              }
+              if (e.target && e.target.id === "v827-input") setTimeout(paintDial, 0);
             });
             document.addEventListener("click", (e) => {
               if (e.target && e.target.closest && e.target.closest("#v827-upg button")) {
-                setTimeout(() => {
-                  mountWheel25();
-                  syncWheel25();
-                }, 20);
+                setTimeout(paintDial, 15);
               }
             });
-            setInterval(() => {
-              const upg = document.getElementById("v827-upg");
-              if (upg && upg.style.display === "flex") syncWheel25();
-            }, 220);
           })();
           </script>
-          <!-- @V1045:WHEEL25:END -->
+          <!-- @V1046:WHEELPCT:END -->
           '''
 
           lines = block.splitlines(True)
@@ -330,14 +252,13 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           html_path.write_text(h, encoding="utf-8")
-          py_compile.compile("bot.py", doraise=True)
-          print(f"OK | v1045 applied ({len(scripts)} inline scripts verified)")
+          print(f"OK | v1046 applied ({len(scripts)} inline scripts verified)")
           PY
 
-      - name: Commit v1045
+      - name: Commit v1046
         run: |
           git config user.name "github-actions"
           git config user.email "actions@example.com"
-          git add index.html
-          git diff --cached --quiet || git commit -m "feat(upgrade): v1045 hide #v831-rot-seed row and add 25 live wheel upgrades"
+          git add bot.py index.html
+          git diff --cached --quiet || git commit -m "feat(upgrade): v1046 scale gift chance to exact 75% cap and add 0..100 radial scale"
           git push
