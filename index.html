@@ -12943,12 +12943,18 @@ setTimeout(() => refBtn.classList.remove("g50-spin"), 750);
   function enhancePopup() {
     const pop = document.getElementById("g32-pop");
     const card = document.getElementById("g32-pop-card");
-    if (!pop || pop.style.display !== "flex" || !card || card.dataset.g50 === "1") return;
+    if (!pop || pop.style.display !== "flex") {
+  if (card) card.dataset.g50 = "";
+  return;
+}
+if (!card) return;
+const curSig = String((card.querySelector("b") || {}).textContent || "") + "|" + String((card.querySelector(".g32-price") || {}).textContent || "");
+if (card.dataset.g50 === curSig) return;
     const titleEl = card.querySelector("b");
     const all = typeof marketGifts !== "undefined" && Array.isArray(marketGifts) ? marketGifts : Array.of();
     const idx = all.findIndex((g) => g && titleEl && String(titleEl.textContent || "").includes(String(g.name || "").split(" ").at(0)));
     if (idx < 0) return;
-    card.dataset.g50 = "1";
+    card.dataset.g50 = curSig;
     const g = all.at(idx);
     const sid = String(g.id);
     const diff = Math.max(0, Number(g.price || 0) - Number(g.tg || 0));
