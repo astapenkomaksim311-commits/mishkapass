@@ -8011,11 +8011,36 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
         if (spinning) return;
         if (Date.now() >= v829SellAllArm) { v829SellAllArm = Date.now() + 4000; renderInv(); return; }
         v829SellAllArm = 0; sa.disabled = true;
+        const _cSa = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const _tSa = _cSa ? setTimeout(() => { try { _cSa.abort(); } catch (_) {} }, 8000) : 0;
         try {
-          const r = await fetch('/api/inv/sell_all', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Init-Data': initData() }, body: JSON.stringify({ initData: initData() }) });
-          const d = await r.json();
-          if (d && d.ok) { syncState(d.stars, d.inv); renderInv(); render(); }
-        } catch (_) {}
+          const r = await fetch('/api/inv/sell_all', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Init-Data': initData() },
+            body: JSON.stringify({ initData: initData(), reqId: 'sellall_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) }),
+            signal: _cSa ? _cSa.signal : undefined
+          });
+          if (_tSa) clearTimeout(_tSa);
+          const d = await r.json().catch(() => null);
+          if (d && d.ok) {
+            useItemUid = '';
+            syncState(d.stars, d.inv);
+            activeSrcItem();
+            renderInv();
+            render();
+            if (typeof toast === 'function') toast('+' + Number(d.sold || 0) + ' ⭐');
+            if (typeof window.haptic === 'function') window.haptic('success');
+          } else {
+            sa.disabled = false;
+            renderInv();
+            if (typeof toast === 'function') toast((d && (d.message || d.error)) || 'Не удалось продать', true);
+          }
+        } catch (_) {
+          if (_tSa) clearTimeout(_tSa);
+          sa.disabled = false;
+          renderInv();
+          if (typeof toast === 'function') toast('Нет ответа от сервера', true);
+        }
       };
       bar.appendChild(sa);
     }
@@ -8285,8 +8310,11 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
           const cnt = all.filter((x) => x === pr).length;
           fb.textContent = pr + ' ⭐ (' + cnt + ')';
         }
-        const prevClick = fb.onclick;
-        fb.onclick = function () { v829SellAllArm = 0; if (prevClick) prevClick.apply(this, arguments); };
+        const isMassSell = /Продать всё|Точно\?/.test(fb.textContent || '');
+        if (!isMassSell) {
+          const prevClick = fb.onclick;
+          fb.onclick = function () { v829SellAllArm = 0; if (prevClick) prevClick.apply(this, arguments); };
+        }
       });
       if (v829Filter > 0 && all.some((x) => x === v829Filter)) {
         const tSum = all.filter((x) => x === v829Filter).reduce((a, b) => a + b, 0);
@@ -11439,5 +11467,134 @@ if (typeof saveState === "function") saveState();
 })();
 </script>
 <!-- @V1032:GIFTS:END -->
+<!-- @V1038:WHEEL:START -->
+<style id="v1038-wheel-css">
+@keyframes w38Pulse{0%,100%{filter:drop-shadow(0 0 8px rgba(56,242,178,.32))}50%{filter:drop-shadow(0 0 18px rgba(56,232,255,.58))}}
+@keyframes w38Emoji{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.06)}}
+#v827-wheel{width:248px!important;height:248px!important;margin:6px auto 12px!important;border-radius:50%;background:radial-gradient(circle at 50% 42%,rgba(30,46,92,.48),rgba(7,11,26,.94) 72%);box-shadow:inset 0 0 26px rgba(0,0,0,.62),0 10px 28px rgba(0,0,0,.42)}
+#v827-wheel svg{width:248px!important;height:248px!important;overflow:visible}
+#v827-wheel.w38-hi svg{animation:w38Pulse 2.6s ease-in-out infinite}
+#v827-center{inset:34px!important;background:radial-gradient(circle at 50% 28%,#17254d,#080d20 76%)!important;border:1.5px solid rgba(142,182,255,.26)!important;box-shadow:inset 0 2px 12px rgba(255,255,255,.08),0 8px 20px rgba(0,0,0,.45)}
+#v827-emoji{animation:w38Emoji 2.8s ease-in-out infinite;display:inline-block}
+#v827-arc{stroke-linecap:round;filter:drop-shadow(0 0 7px rgba(56,242,178,.52));transition:stroke-dasharray .22s cubic-bezier(.22,1,.36,1),filter .2s ease!important}
+#v827-needle{top:-2px!important;width:5px!important;height:32px!important;margin-left:-2.5px!important;border-radius:99px;background:linear-gradient(180deg,#fef9c3,#facc15 58%,#f97316)!important;box-shadow:0 0 14px rgba(250,204,21,.95),0 0 4px #fff!important}
+#v831-edge-dot span{width:12px!important;height:12px!important;margin-left:-6px!important;top:6px!important;border:2px solid #061311;background:#34f5b5!important;box-shadow:0 0 12px #34f5b5,0 0 4px #fff!important}
+#v827-chance{letter-spacing:-.5px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+@media (prefers-reduced-motion:reduce){#v827-wheel.w38-hi svg,#v827-emoji,#v827-arc{animation:none!important;transition:none!important}}
+body.v980-reduce #v827-wheel.w38-hi svg,body.v980-reduce #v827-emoji,body.v980-reduce #v827-arc{animation:none!important;transition:none!important}
+</style>
+<script id="v1038-wheel-js">
+(() => {
+  "use strict";
+  if (window.__v1038Wheel) return;
+  window.__v1038Wheel = 50;
+  window.__v1038WheelCfg = Array.from({ length: 50 }, (_, i) => ({
+    id: i + 1,
+    active: true
+  }));
+  const NS = ["http:/", "www.w3.org", "2000", "svg"].join("/");
+  function mkSvg(tag, attrs) {
+    const el = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach((k) => el.setAttribute(k, String(attrs[k])));
+    return el;
+  }
+  function upgradeWheelSvg() {
+    const wheel = document.getElementById("v827-wheel");
+    const svg = wheel && wheel.querySelector("svg");
+    const arc = document.getElementById("v827-arc");
+    if (!wheel || !svg || !arc || svg.dataset.v1038 === "1") return;
+    svg.dataset.v1038 = "1";
+    const defs = mkSvg("defs", {});
+    const grad = mkSvg("linearGradient", { id: "v1038-arc-grad", x1: "0%", y1: "0%", x2: "100%", y2: "100%" });
+    const s1 = mkSvg("stop", { id: "w38-s1", offset: "0%", "stop-color": "#34f5b5" });
+    const s2 = mkSvg("stop", { id: "w38-s2", offset: "55%", "stop-color": "#38e8ff" });
+    const s3 = mkSvg("stop", { id: "w38-s3", offset: "100%", "stop-color": "#fde047" });
+    grad.appendChild(s1);
+    grad.appendChild(s2);
+    grad.appendChild(s3);
+    defs.appendChild(grad);
+    svg.insertBefore(defs, svg.firstChild);
+
+    const outer = mkSvg("circle", {
+      cx: 110, cy: 110, r: 106, fill: "none",
+      stroke: "rgba(142,182,255,.18)", "stroke-width": 1.2,
+      "stroke-dasharray": "4 4"
+    });
+    const inner = mkSvg("circle", {
+      cx: 110, cy: 110, r: 85, fill: "none",
+      stroke: "rgba(255,255,255,.08)", "stroke-width": 1
+    });
+    const ticksG = mkSvg("g", { id: "w38-ticks" });
+    for (let deg = 0; deg < 360; deg += 5) {
+      const isMajor = deg % 45 === 0;
+      const isMid = !isMajor && deg % 15 === 0;
+      const y1 = isMajor ? 2 : (isMid ? 4 : 6);
+      const y2 = isMajor ? 14 : (isMid ? 12 : 10);
+      ticksG.appendChild(mkSvg("line", {
+        x1: 110, y1, x2: 110, y2,
+        stroke: isMajor ? "rgba(253,224,71,.58)" : (isMid ? "rgba(125,211,252,.36)" : "rgba(255,255,255,.14)"),
+        "stroke-width": isMajor ? 2 : 1,
+        transform: "rotate(" + deg + " 110 110)"
+      }));
+    }
+    svg.appendChild(outer);
+    svg.appendChild(inner);
+    svg.appendChild(ticksG);
+    arc.setAttribute("stroke", "url(#v1038-arc-grad)");
+  }
+  function syncWheelPalette() {
+    upgradeWheelSvg();
+    const wheel = document.getElementById("v827-wheel");
+    const chEl = document.getElementById("v827-chance");
+    const arc = document.getElementById("v827-arc");
+    if (!wheel || !chEl || !arc) return;
+    const pct = parseFloat(String(chEl.textContent || "0").replace(",", ".")) || 0;
+    wheel.classList.toggle("w38-hi", pct >= 40);
+    const s1 = document.getElementById("w38-s1");
+    const s2 = document.getElementById("w38-s2");
+    const s3 = document.getElementById("w38-s3");
+    if (s1 && s2 && s3) {
+      if (pct >= 40) {
+        s1.setAttribute("stop-color", "#2ff5b2");
+        s2.setAttribute("stop-color", "#38e8ff");
+        s3.setAttribute("stop-color", "#fde047");
+      } else if (pct >= 15) {
+        s1.setAttribute("stop-color", "#38e8ff");
+        s2.setAttribute("stop-color", "#818cf8");
+        s3.setAttribute("stop-color", "#34f5b5");
+      } else if (pct >= 5) {
+        s1.setAttribute("stop-color", "#fbbf24");
+        s2.setAttribute("stop-color", "#fb923c");
+        s3.setAttribute("stop-color", "#fde047");
+      } else {
+        s1.setAttribute("stop-color", "#fb7185");
+        s2.setAttribute("stop-color", "#f43f5e");
+        s3.setAttribute("stop-color", "#fbbf24");
+      }
+    }
+    arc.setAttribute("stroke", "url(#v1038-arc-grad)");
+  }
+  const prevOpen = window.openUpgrade;
+  if (typeof prevOpen === "function") {
+    window.openUpgrade = function () {
+      const out = prevOpen.apply(this, arguments);
+      setTimeout(syncWheelPalette, 10);
+      return out;
+    };
+    window.openUpgrade500 = window.openUpgrade;
+    window.openUpgradeV6 = window.openUpgrade;
+    window.openUpgradeV7 = window.openUpgrade;
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.id === "v827-input") setTimeout(syncWheelPalette, 0);
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#v827-upg button")) {
+      setTimeout(syncWheelPalette, 10);
+    }
+  });
+})();
+</script>
+<!-- @V1038:WHEEL:END -->
 </body>
 </html>
