@@ -1812,8 +1812,11 @@ def cmd_data(message):
     now = time.time()
     online = sum(1 for p in PLAYERS.values() if now - float(p.get("ts", 0) or 0) < ONLINE_SEC)
     named = sum(1 for p in PLAYERS.values() if p.get("username"))
+    _act_v837 = get_activity_stats()  # V837
     txt = (f"📊 <b>Данные сервера</b>\n\n"
            f"Игроков всего: <b>{len(PLAYERS)}</b>\n"
+           f"За 24 часа: <b>{_act_v837['active_24h']}</b>\n"  # V837
+           f"За 30 дней: <b>{_act_v837['active_30d']}</b>\n"  # V837
            f"С юзернеймом: <b>{named}</b>\n"
            f"Онлайн (посл. {ONLINE_SEC // 60} мин): <b>{online}</b>\n"
            f"Заявок на вывод: <b>{len(REQUESTS)}</b>\n"
@@ -2340,7 +2343,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     return
                 with LOCK:
                     lst = list(REQUESTS)
-                self._reply(200, json.dumps({"ok": True, "list": lst}, ensure_ascii=False).encode("utf-8"))
+                self._reply(200, json.dumps({"ok": True, "list": lst, "activity": get_activity_stats()}, ensure_ascii=False).encode("utf-8"))
             else:
                 _base_dir = os.path.dirname(os.path.abspath(__file__))
                 _live_cands = [p for p in (os.path.join(_base_dir, 'index.html'), '/data/index.html') if os.path.isfile(p)]
@@ -2498,6 +2501,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                         if changed:
                             save_json(REQUESTS_FILE, REQUESTS)
                 _remember_user_id(uid)
+                touch_user_throttled(uid)  # V837
                 rec = merge_user(user, data)
                 if not rec:
                     self._reply(400, b'{"ok": false, "error": "bad user"}')
@@ -4719,6 +4723,7 @@ def _tracked_process_updates(updates):
                 fu = getattr(obj, 'from_user', None)
                 if fu and getattr(fu, 'id', None) and not getattr(fu, 'is_bot', False):
                     _remember_user_id(fu.id)
+                    touch_user_throttled(fu.id)  # V837
                 ch = getattr(obj, 'chat', None)
                 if ch and getattr(ch, 'type', '') == 'private' and getattr(ch, 'id', None):
                     _remember_user_id(ch.id)
@@ -4983,6 +4988,8 @@ def _handle_sigterm(_signum, _frame):
 
 
 
+
+
 # === V836_MENU_BTN_START ===
 def _v836_sync_menu_button():
     try:
@@ -4997,6 +5004,95 @@ def _v836_sync_menu_button():
         print('menu button sync error:', e)
 # === V836_MENU_BTN_END ===
 
+# === V837_ACTIVITY_START ===
+import sqlite3 as _sqlite3_v837
+ACTIVITY_DB = '/data/activity.db'
+_ACTIVITY_LOCK = threading.Lock()
+_ACTIVITY_CACHE = {}
+
+def init_activity_db():
+    try:
+        os.makedirs(os.path.dirname(ACTIVITY_DB) or '.', exist_ok=True)
+        now = int(time.time())
+        with LOCK:
+            seed_rows = []
+            for _uid, _rec in PLAYERS.items():
+                _s = str(_uid).strip()
+                if _s.isdigit() and int(_s) > 0:
+                    _ts = int(float((_rec or {}).get('ts', 0) or 0))
+                    if _ts > 0:
+                        seed_rows.append((int(_s), _ts, _ts))
+        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:
+            conn.execute('PRAGMA journal_mode=WAL')
+            conn.execute(
+                'CREATE TABLE IF NOT EXISTS user_activity ('
+                'user_id INTEGER PRIMARY KEY, '
+                'first_seen INTEGER NOT NULL, '
+                'last_seen INTEGER NOT NULL)'
+            )
+            conn.execute(
+                'CREATE INDEX IF NOT EXISTS idx_user_activity_last_seen '
+                'ON user_activity (last_seen)'
+            )
+            if seed_rows:
+                conn.executemany(
+                    'INSERT INTO user_activity (user_id, first_seen, last_seen) '
+                    'VALUES (?, ?, ?) '
+                    'ON CONFLICT(user_id) DO UPDATE SET '
+                    'first_seen = MIN(user_activity.first_seen, excluded.first_seen), '
+                    'last_seen = MAX(user_activity.last_seen, excluded.last_seen)',
+                    seed_rows,
+                )
+    except Exception as e:
+        print('init_activity_db error:', e)
+
+def touch_user_throttled(user_id, min_interval=60):
+    try:
+        su = str(user_id or '').strip()
+        if not su.isdigit() or int(su) <= 0:
+            return
+        uid_int = int(su)
+        now = int(time.time())
+        if now - _ACTIVITY_CACHE.get(uid_int, 0) < min_interval:
+            return
+        _ACTIVITY_CACHE[uid_int] = now
+        if len(_ACTIVITY_CACHE) > 10000:
+            _ACTIVITY_CACHE.clear()
+        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:
+            conn.execute(
+                'INSERT INTO user_activity (user_id, first_seen, last_seen) '
+                'VALUES (?, ?, ?) '
+                'ON CONFLICT(user_id) DO UPDATE SET '
+                'last_seen = MAX(user_activity.last_seen, excluded.last_seen)',
+                (uid_int, now, now),
+            )
+    except Exception as e:
+        print('touch_user error:', e)
+
+def get_activity_stats():
+    now = int(time.time())
+    day_ago = now - 86400
+    month_ago = now - 30 * 86400
+    try:
+        with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:
+            row = conn.execute(
+                'SELECT COUNT(*), '
+                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0), '
+                'COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0) '
+                'FROM user_activity',
+                (day_ago, month_ago),
+            ).fetchone()
+        if row:
+            return {
+                'total': int(row[0] or 0),
+                'active_24h': int(row[1] or 0),
+                'active_30d': int(row[2] or 0),
+            }
+    except Exception as e:
+        print('get_activity_stats error:', e)
+    return {'total': len(PLAYERS), 'active_24h': 0, 'active_30d': 0}
+# === V837_ACTIVITY_END ===
+
 if __name__ == "__main__":
     for _sig in (signal.SIGTERM, signal.SIGINT):
         try:
@@ -5009,6 +5105,7 @@ if __name__ == "__main__":
     feed_load()
     tw_load_state()
     ensure_season()
+    init_activity_db()  # V837
     threading.Thread(target=run_api, daemon=True).start()
     threading.Thread(target=_v836_sync_menu_button, daemon=True).start()
     if not PLAYERS:

@@ -1943,7 +1943,7 @@ async function fetchRequests(manual){if(!isAdmin())return;
 const r=await apiGet('/api/requests');
 const c=$('admin-container');c.innerHTML='';
 if(!r||!r.ok){c.innerHTML='<div style="color:#e74c3c;font-size:13px">Сервер недоступен</div>';if(manual)toast('Сервер недоступен',true);return}
-if(!r.list||!r.list.length){c.innerHTML='<div style="color:#667;font-size:13px">Заявок нет 🎉</div>';return}
+/* V837_ADMIN_ACT_START */if(r.activity){const _ac=r.activity;c.innerHTML+=`<div class="card" style="justify-content:space-around;text-align:center;border-color:#38bdf8"><div><div style="font-size:10px;color:#93a8cf">Всего</div><b>${Number(_ac.total||0)}</b></div><div><div style="font-size:10px;color:#93a8cf">24 часа</div><b style="color:#34f5b5">${Number(_ac.active_24h||0)}</b></div><div><div style="font-size:10px;color:#93a8cf">30 дней</div><b style="color:#fde047">${Number(_ac.active_30d||0)}</b></div></div>`;}/* V837_ADMIN_ACT_END */if(!r.list||!r.list.length){c.innerHTML+='<div style="color:#667;font-size:13px">Заявок нет 🎉</div>';return}
 r.list.forEach(q=>{
 const who=escH(q.name||'игрок');
 const un=escH(q.username||'');
