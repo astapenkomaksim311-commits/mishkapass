@@ -14096,5 +14096,153 @@ if (typeof saveState === "function") saveState();
 })();
 </script>
 <!-- @V1054:PROMO:END -->
+<!-- V830_PROMO_WD_START -->
+<style id="v830-pw-css">
+#promo-input,#wd-input{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important;touch-action:auto!important}
+#pr54-len.is-limit{color:#fb923c!important;font-weight:900!important}
+#promo-input.is-limit{border-color:#fb923c!important;box-shadow:0 0 0 2px rgba(251,146,60,.25)!important}
+</style>
+<script id="v830-pw-js">
+(() => {
+  "use strict";
+  const MAX_LEN = 20;
+  const CLIP_KEY = "v830LastCopied";
+
+  const saveClip = (txt) => {
+    const v = String(txt || "").trim();
+    if (!v) return;
+    try { localStorage.setItem(CLIP_KEY, v.slice(0, 120)); } catch (_) {}
+  };
+
+  document.addEventListener("copy", () => {
+    try {
+      const s = window.getSelection ? String(window.getSelection()) : "";
+      if (s) saveClip(s);
+    } catch (_) {}
+  }, true);
+
+  document.addEventListener("cut", () => {
+    try {
+      const s = window.getSelection ? String(window.getSelection()) : "";
+      if (s) saveClip(s);
+    } catch (_) {}
+  }, true);
+
+  const cleanCode = (raw) => {
+    const filtered = String(raw || "").toUpperCase().replace(/[^A-Z\u0410-\u042f\u04010-9_-]/g, "");
+    return Array.from(filtered).slice(0, MAX_LEN).join("");
+  };
+
+  const paintCounter = (inp) => {
+    if (!inp) return;
+    inp.maxLength = MAX_LEN;
+    inp.setAttribute("maxlength", String(MAX_LEN));
+    const fixed = cleanCode(inp.value);
+    if (inp.value !== fixed) inp.value = fixed;
+    const n = Array.from(fixed).length;
+    const full = n >= MAX_LEN;
+    const lbl = document.getElementById("pr54-len");
+    if (lbl) {
+      lbl.textContent = n + "/" + MAX_LEN;
+      lbl.classList.toggle("is-limit", full);
+    }
+    const bar = document.getElementById("pr54-pfill");
+    if (bar) bar.style.width = Math.min(100, (n / MAX_LEN) * 100).toFixed(1) + "%";
+    inp.classList.toggle("is-limit", full);
+    const cta = document.getElementById("pr54-cta");
+    if (cta) cta.disabled = n < 3;
+  };
+
+  const readLastClip = () => new Promise((resolve) => {
+    let done = false;
+    const finish = (val) => {
+      if (done) return;
+      done = true;
+      const s = String(val || "").trim();
+      if (s) { saveClip(s); resolve(s); return; }
+      try { resolve(localStorage.getItem(CLIP_KEY) || ""); } catch (_) { resolve(""); }
+    };
+    const wa = (window.Telegram && window.Telegram.WebApp) || window.tg;
+    const tryNav = () => {
+      if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+        navigator.clipboard.readText().then(finish).catch(() => finish(""));
+      } else {
+        finish("");
+      }
+    };
+    if (wa && typeof wa.readTextFromClipboard === "function") {
+      try {
+        const tm = setTimeout(tryNav, 350);
+        wa.readTextFromClipboard((c) => {
+clearTimeout(tm);
+if (c) finish(c);
+else tryNav();
+        });
+        return;
+      } catch (_) {}
+    }
+    tryNav();
+  });
+
+  const bindPromo = () => {
+    const inp = document.getElementById("promo-input");
+    if (inp && inp.dataset.v830 !== "1") {
+      inp.dataset.v830 = "1";
+      const onAny = () => paintCounter(inp);
+      inp.addEventListener("input", onAny);
+      inp.addEventListener("change", onAny);
+      inp.addEventListener("compositionupdate", onAny);
+      inp.addEventListener("compositionend", onAny);
+      inp.addEventListener("beforeinput", (ev) => {
+        if (ev.inputType && ev.inputType.startsWith("delete")) return;
+        const sel = Math.max(0, (inp.selectionEnd || 0) - (inp.selectionStart || 0));
+        if (Array.from(cleanCode(inp.value)).length - sel >= MAX_LEN) {
+ev.preventDefault();
+paintCounter(inp);
+        }
+      });
+      inp.addEventListener("paste", (ev) => {
+        const clip = (ev.clipboardData && ev.clipboardData.getData("text")) || "";
+        if (clip) {
+ev.preventDefault();
+saveClip(clip);
+inp.value = cleanCode(clip);
+inp.dispatchEvent(new Event("input", { bubbles: true }));
+paintCounter(inp);
+        }
+      });
+    }
+    const pasteBtn = document.getElementById("pr54-paste");
+    if (pasteBtn && pasteBtn.dataset.v830 !== "1") {
+      pasteBtn.dataset.v830 = "1";
+      pasteBtn.onclick = async (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const target = document.getElementById("promo-input");
+        const txt = await readLastClip();
+        if (!target) return;
+        if (txt) {
+target.value = cleanCode(txt);
+target.dispatchEvent(new Event("input", { bubbles: true }));
+paintCounter(target);
+        } else {
+const st = document.getElementById("promo-status");
+if (st) {
+  st.className = "err";
+  st.textContent = "Буфер пуст — зажми поле и вставь";
+}
+target.focus();
+        }
+      };
+    }
+    if (inp) paintCounter(inp);
+  };
+
+  const obs = new MutationObserver(bindPromo);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  bindPromo();
+})();
+</script>
+<!-- V830_PROMO_WD_END -->
 </body>
 </html>

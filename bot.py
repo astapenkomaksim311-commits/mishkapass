@@ -2539,18 +2539,21 @@ class ApiHandler(BaseHTTPRequestHandler):
                 self._reply(200, json.dumps(payload, ensure_ascii=False).encode("utf-8"))
 
             elif self.path.startswith("/api/promo"):
-                user = validate_init_data(data.get("initData", ""))
+                user = validate_init_data(data.get("initData", "") or self.headers.get("X-Init-Data", ""))
                 if not user:
                     self._reply(401, b'{"ok": false, "error": "auth"}')
                     return
                 uid = str(user.get("id", ""))
-                code = str(data.get("code", "")).strip().upper()
+                raw_code = str(data.get("code", "")).strip().upper()
+                code = "".join(ch for ch in raw_code if not ch.isspace())[:20]
                 reward = 0
                 err = None
-                if not code:
+                if not code or len(code) < 3:
                     err = "nocode"
                 else:
                     with LOCK:
+                        if uid not in PLAYERS:
+                            grant_or_create(uid, "stars", 0)
                         pr = PROMOS.get(code)
                         if not pr:
                             err = "nocode"
@@ -2560,6 +2563,8 @@ class ApiHandler(BaseHTTPRequestHandler):
                                 err = "used"
                             elif len(used) >= int(pr.get("uses", 0)):
                                 err = "max"
+                            elif not _claim_req_once(uid, data, f"promo_{code}"):
+                                err = "used"
                             else:
                                 used.append(uid)
                                 save_json(PROMOS_FILE, PROMOS)
@@ -2570,14 +2575,15 @@ class ApiHandler(BaseHTTPRequestHandler):
                 grant_to(uid, "stars", reward)
                 with LOCK:
                     _pp = PLAYERS.get(uid)
+                    stars_now = int(_pp.get("stars", 0) or 0) if _pp else reward
                     if _pp:
-                        _sync_ledger_balance(uid, _pp["stars"], reason=f"promo_{code}", req_id=data.get("reqId"))
+                        _sync_ledger_balance(uid, stars_now, reason=f"promo_{code}", req_id=data.get("reqId"))
                 try:
                     bot.send_message(int(uid), f"🎟 Промокод {code} активирован! +{reward} ⭐ уже в игре.")
                 except Exception:
                     pass
                 notify_admin(f"🎟 Промокод {code}: {esc(display_name(user))} (@{(user.get('username') or '').lstrip('@')}, ID {uid}) → +{reward} ⭐")
-                self._reply(200, json.dumps({"ok": True, "reward": reward}).encode("utf-8"))
+                self._reply(200, json.dumps({"ok": True, "reward": reward, "stars": stars_now}).encode("utf-8"))
 
             elif self.path.startswith("/api/buygift"):
                 user = validate_init_data(data.get("initData", ""))
@@ -2659,7 +2665,7 @@ class ApiHandler(BaseHTTPRequestHandler):
 
 
             elif self.path.startswith("/api/request"):
-                user = validate_init_data(data.get("initData", ""))
+                user = validate_init_data(data.get("initData", "") or self.headers.get("X-Init-Data", ""))
                 if not user:
                     self._reply(401, b'{"ok": false, "error": "auth"}')
                     return
@@ -2704,12 +2710,13 @@ class ApiHandler(BaseHTTPRequestHandler):
                             self._reply(200, json.dumps({"ok": False, "error": "duplicate"}).encode("utf-8"))
                             return
                         me["stars"] = int(me.get("stars", 0) or 0) - n
-                        _sync_ledger_balance(uid, me["stars"], reason="withdraw_stars", req_id=data.get("reqId"))
+                        stars_after = int(me["stars"])
+                        _sync_ledger_balance(uid, stars_after, reason="withdraw_stars", req_id=data.get("reqId"))
                         me["ts"] = time.time()
                         save_players(immediate=True)
                     add_request(req)
                     notify_admin_request(req)
-                    self._reply(200, json.dumps({"ok": True}).encode("utf-8"))
+                    self._reply(200, json.dumps({"ok": True, "stars": stars_after}).encode("utf-8"))
                     return
                 rid = add_request(req)
                 if rid:
