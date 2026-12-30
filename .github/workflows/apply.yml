@@ -193,20 +193,18 @@ jobs:
               html,
           )
 
-          tile_anchor = (
-              '<button data-mode="daily" class="\' + clsMode(\'daily\', \'v960-tile c-gold\') + \'" '
-              'data-search="бонус дня ежедневный daily" type="button" '
-              'onclick="__v960Call(\'dailyBonus\',undefined,\'daily\')">\' + dDot + '
-              '\'<span class="ti">🔥</span><span class="tn">Бонус дня</span></button>'
+          m_daily = re.search(
+              r'<button data-mode="daily".*?Бонус дня</span></button>',
+              html,
           )
-          assert tile_anchor in html, "v960 daily tile anchor not found"
+          assert m_daily, "v960 daily tile anchor not found"
           wheel_tile = (
               '<button data-mode="wheel" class="\' + clsMode(\'wheel\', \'v960-tile c-mint\') + \'" '
               'data-search="колесо фортуны спин бонус wheel" type="button" '
               'onclick="__v960Call(\'openWheelV840\',undefined,\'wheel\')">'
               '<span class="ti">🎡</span><span class="tn">Колесо</span></button>'
           )
-          html = html.replace(tile_anchor, tile_anchor + wheel_tile, 1)
+          html = html[:m_daily.end()] + wheel_tile + html[m_daily.end():]
 
           wheel_block = (
               "\n<!-- V840_WHEEL_START -->\n"
