@@ -12379,5 +12379,104 @@ if (liqBtn) liqBtn.click();
 })();
 </script>
 <!-- @V1045:WHEEL25:END -->
+<!-- @V1046:WHEELPCT:START -->
+<style id="v1046-wp-css">
+#v827-wheel { width: 244px !important; height: 244px !important; margin: 4px auto 8px !important; }
+#v827-wheel svg { width: 244px !important; height: 244px !important; overflow: visible !important; }
+#v827-center { inset: 40px !important; }
+.w46-lbl { font-family: system-ui, -apple-system, sans-serif; font-size: 7.4px; font-weight: 900; text-anchor: middle; dominant-baseline: central; fill: rgba(148, 163, 184, .68); pointer-events: none; transition: fill .18s ease, font-size .18s ease; }
+.w46-lbl.lit { fill: #fef08a; font-size: 8.2px; }
+.w46-lbl.cap { fill: #34f5b5; font-size: 8.2px; }
+.w46-lbl.lock { fill: rgba(251, 113, 133, .46); }
+#w46-cap-mark { stroke: #34f5b5; stroke-width: 2.2; stroke-linecap: round; }
+#w46-lock-arc { fill: none; stroke: rgba(251, 113, 133, .16); stroke-width: 14; pointer-events: none; }
+#w46-needle-tip { position: absolute; left: 50%; top: -5px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px #fde047, 0 0 14px var(--w45-accent, #38e8ff); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .w46-lbl { transition: none !important; } }
+</style>
+<script id="v1046-wp-js">
+(() => {
+  "use strict";
+  if (window.__v1046WheelPct) return;
+  window.__v1046WheelPct = 1;
+  const NS = ["http:/", "www.w3.org", "2000", "svg"].join("/");
+  const MARKS = Array.of(0, 10, 20, 30, 40, 50, 60, 70, 75, 80, 90);
+  const CIRC = 2 * Math.PI * 96;
+  function mk(tag, attrs) {
+    const el = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach((k) => el.setAttribute(k, String(attrs[k])));
+    return el;
+  }
+  function mountDial() {
+    const wheel = document.getElementById("v827-wheel");
+    const svg = wheel && wheel.querySelector("svg");
+    const needle = document.getElementById("v827-needle");
+    if (!wheel || !svg) return;
+    if (needle && !document.getElementById("w46-needle-tip")) {
+      const tip = document.createElement("i");
+      tip.id = "w46-needle-tip";
+      needle.appendChild(tip);
+    }
+    if (svg.dataset.v1046 === "1") return;
+    svg.dataset.v1046 = "1";
+    svg.appendChild(mk("circle", {
+      id: "w46-lock-arc", cx: 110, cy: 110, r: 96,
+      "stroke-dasharray": (CIRC * 0.25).toFixed(2) + " " + CIRC.toFixed(2),
+      "stroke-dashoffset": (-(CIRC * 0.75)).toFixed(2),
+      transform: "rotate(-90 110 110)"
+    }));
+    const capAng = (0.75 * 360 - 90) * (Math.PI / 180);
+    svg.appendChild(mk("line", {
+      id: "w46-cap-mark",
+      x1: (110 + Math.cos(capAng) * 86).toFixed(2),
+      y1: (110 + Math.sin(capAng) * 86).toFixed(2),
+      x2: (110 + Math.cos(capAng) * 105).toFixed(2),
+      y2: (110 + Math.sin(capAng) * 105).toFixed(2)
+    }));
+    const gLabels = mk("g", { id: "w46-labels" });
+    MARKS.forEach((p) => {
+      const rad = ((p / 100) * 360 - 90) * (Math.PI / 180);
+      const rPos = p === 75 ? 115.5 : 113.5;
+      const txt = mk("text", {
+        x: (110 + Math.cos(rad) * rPos).toFixed(2),
+        y: (110 + Math.sin(rad) * rPos).toFixed(2),
+        class: "w46-lbl" + (p === 75 ? " cap" : (p > 75 ? " lock" : "")),
+        "data-pct": String(p)
+      });
+      txt.textContent = p === 75 ? "75%" : String(p);
+      gLabels.appendChild(txt);
+    });
+    svg.appendChild(gLabels);
+  }
+  function paintDial() {
+    mountDial();
+    const chEl = document.getElementById("v827-chance");
+    if (!chEl) return;
+    const cur = Math.min(75, Math.max(0, parseFloat(String(chEl.textContent || "0").replace(",", ".")) || 0));
+    document.querySelectorAll("#w46-labels .w46-lbl").forEach((el) => {
+      const p = Number(el.getAttribute("data-pct") || 0);
+      if (p > 75) { el.classList.remove("lit"); el.classList.add("lock"); }
+      else el.classList.toggle("lit", p <= cur + 0.05);
+    });
+  }
+  const prevOpen = window.openUpgrade;
+  if (typeof prevOpen === "function") {
+    window.openUpgrade = function () {
+      const out = prevOpen.apply(this, arguments);
+      setTimeout(paintDial, 25);
+      return out;
+    };
+    window.openUpgrade500 = window.openUpgrade;
+    window.openUpgradeV6 = window.openUpgrade;
+    window.openUpgradeV7 = window.openUpgrade;
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.id === "v827-input") setTimeout(paintDial, 0);
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#v827-upg button")) setTimeout(paintDial, 15);
+  });
+})();
+</script>
+<!-- @V1046:WHEELPCT:END -->
 </body>
 </html>
