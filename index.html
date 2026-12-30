@@ -11480,18 +11480,22 @@ if (typeof saveState === "function") saveState();
 #v827-needle{top:-2px!important;width:5px!important;height:32px!important;margin-left:-2.5px!important;border-radius:99px;background:linear-gradient(180deg,#fef9c3,#facc15 58%,#f97316)!important;box-shadow:0 0 14px rgba(250,204,21,.95),0 0 4px #fff!important}
 #v831-edge-dot span{width:12px!important;height:12px!important;margin-left:-6px!important;top:6px!important;border:2px solid #061311;background:#34f5b5!important;box-shadow:0 0 12px #34f5b5,0 0 4px #fff!important}
 #v827-chance{letter-spacing:-.5px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
-@media (prefers-reduced-motion:reduce){#v827-wheel.w38-hi svg,#v827-emoji,#v827-arc{animation:none!important;transition:none!important}}
+@keyframes w39Bounce{0%{transform:rotate(0deg) scaleY(1)}32%{transform:rotate(5.5deg) scaleY(1.12)}64%{transform:rotate(-3deg) scaleY(.96)}84%{transform:rotate(1.2deg) scaleY(1.02)}100%{transform:rotate(0deg) scaleY(1)}}
+@keyframes w39ZoneWin{0%{opacity:0;transform:scale(.94)}25%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.06)}}
+@keyframes w39ZoneMiss{0%{opacity:0;transform:scale(.96)}25%{opacity:.95;transform:scale(1.02)}100%{opacity:0;transform:scale(1.05)}}
+#v827-needle{transform-origin:50% 100%}
+#v827-wheel.w39-bounce #v827-needle{animation:w39Bounce .44s cubic-bezier(.22,1,.36,1)}
+#w39-zone{position:absolute;inset:-4px;border-radius:50%;pointer-events:none;opacity:0}
+#v827-wheel.flash-win #w39-zone{background:radial-gradient(circle,transparent 56%,rgba(52,245,181,.36) 72%,transparent 82%);animation:w39ZoneWin .85s ease-out forwards}
+#v827-wheel.flash-miss #w39-zone{background:radial-gradient(circle,transparent 56%,rgba(251,113,133,.36) 72%,transparent 82%);animation:w39ZoneMiss .85s ease-out forwards}
+@media (prefers-reduced-motion:reduce){#v827-wheel.w38-hi svg,#v827-emoji,#v827-arc,#v827-wheel.w39-bounce #v827-needle,#w39-zone{animation:none!important;transition:none!important}}
 body.v980-reduce #v827-wheel.w38-hi svg,body.v980-reduce #v827-emoji,body.v980-reduce #v827-arc{animation:none!important;transition:none!important}
 </style>
 <script id="v1038-wheel-js">
 (() => {
   "use strict";
   if (window.__v1038Wheel) return;
-  window.__v1038Wheel = 50;
-  window.__v1038WheelCfg = Array.from({ length: 50 }, (_, i) => ({
-    id: i + 1,
-    active: true
-  }));
+  window.__v1038Wheel = 1;
   const NS = ["http:/", "www.w3.org", "2000", "svg"].join("/");
   function mkSvg(tag, attrs) {
     const el = document.createElementNS(NS, tag);
@@ -11588,6 +11592,26 @@ body.v980-reduce #v827-wheel.w38-hi svg,body.v980-reduce #v827-emoji,body.v980-r
   document.addEventListener("input", (e) => {
     if (e.target && e.target.id === "v827-input") setTimeout(syncWheelPalette, 0);
   });
+  function mountStopZone() {
+    const wheel = document.getElementById("v827-wheel");
+    if (!wheel || wheel.dataset.w39Obs === "1") return;
+    wheel.dataset.w39Obs = "1";
+    if (!document.getElementById("w39-zone")) {
+      const z = document.createElement("div");
+      z.id = "w39-zone";
+      wheel.appendChild(z);
+    }
+    const obs = new MutationObserver(() => {
+      const hit = wheel.classList.contains("flash-win") || wheel.classList.contains("flash-miss");
+      if (!hit) return;
+      wheel.classList.remove("w39-bounce");
+      void wheel.offsetWidth;
+      wheel.classList.add("w39-bounce");
+      setTimeout(() => wheel.classList.remove("w39-bounce"), 460);
+    });
+    obs.observe(wheel, { attributes: true, attributeFilter: ["class"] });
+  }
+  mountStopZone();
   document.addEventListener("click", (e) => {
     if (e.target && e.target.closest && e.target.closest("#v827-upg button")) {
       setTimeout(syncWheelPalette, 10);
