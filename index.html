@@ -13331,68 +13331,64 @@ return;
 })();
 </script>
 <!-- @V1052:TOPUP:END -->
-<!-- @V1053:WITHDRAW:START -->
-<style id="v1053-wd-css">
-@keyframes wd53Flow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
-@keyframes wd53In{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+<!-- V834_PROMO_WD_START -->
+<style id="v834-pw-css">
 #withdraw{padding:calc(62px + var(--v999-top,env(safe-area-inset-top,0px))) 12px calc(32px + env(safe-area-inset-bottom))!important;gap:0!important;overscroll-behavior:contain}
-#withdraw .modal-header{margin:0 0 10px!important;font-size:23px!important;color:#fecdd3!important;letter-spacing:-.25px}
+#withdraw .modal-header{margin:0 0 10px!important;font-size:23px!important;color:#fecdd3!important}
 #withdraw .modal-sub,#withdraw > div:not(.modal-header):not(#wd53-root),#withdraw > button:not(.close-modal){display:none!important}
-#wd53-root{width:100%;max-width:396px;display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums;animation:wd53In .2s ease both}
-.wd53-hero{border-radius:21px;padding:13px;border:1.5px solid transparent;background:linear-gradient(155deg,rgba(36,20,42,.97),rgba(10,12,28,.98)) padding-box,linear-gradient(120deg,#fb7185,#fb923c,#fde047,#a78bfa,#38e8ff,#fb7185) border-box;background-size:100% 100%,300% 300%;animation:wd53Flow 6.4s ease infinite;display:flex;flex-direction:column;gap:9px;box-shadow:0 14px 32px rgba(0,0,0,.42)}
-.wd53-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.wd53-kpi{border-radius:12px;padding:7px 4px;background:rgba(8,10,24,.84);border:1px solid rgba(251,113,133,.24);text-align:center}
-.wd53-kpi b{display:block;font-size:13.5px;color:#fde047;line-height:1.15;white-space:nowrap}
+#wd53-root,#pr54-root{width:100%;max-width:396px;display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums}
+.wd53-hero,.pr54-hero{border-radius:21px;padding:13px;border:1.5px solid rgba(251,113,133,.45);background:linear-gradient(155deg,rgba(36,20,42,.97),rgba(10,12,28,.98));display:flex;flex-direction:column;gap:9px}
+.pr54-hero{border-color:rgba(244,114,182,.45)}
+.wd53-kpis,.pr54-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.wd53-kpi,.pr54-kpi{border-radius:12px;padding:7px 4px;background:rgba(8,10,24,.84);border:1px solid rgba(142,182,255,.2);text-align:center}
+.wd53-kpi b,.pr54-kpi b{display:block;font-size:13.5px;color:#fde047;line-height:1.15;white-space:nowrap}
 .wd53-kpi b.rose{color:#fda4af}
-.wd53-kpi b.mint{color:#6ee7b7}
-.wd53-kpi span{display:block;font-size:9.5px;color:#93a8cf;margin-top:2px;font-weight:700}
-.wd53-bar{width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
-.wd53-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#fb7185,#fb923c,#fde047);transition:width .18s ease}
-.wd53-card{border-radius:18px;padding:12px;background:linear-gradient(155deg,rgba(22,26,56,.95),rgba(9,13,30,.98));border:1.5px solid rgba(142,182,255,.22);display:flex;flex-direction:column;gap:9px}
+.wd53-kpi b.mint,.pr54-kpi b.mint{color:#6ee7b7}
+.pr54-kpi b.pink{color:#f9a8d4}
+.wd53-kpi span,.pr54-kpi span{display:block;font-size:9.5px;color:#93a8cf;margin-top:2px;font-weight:700}
+.wd53-bar,.pr54-bar{width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
+.wd53-bar>i,.pr54-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#fb7185,#fde047);transition:width .14s ease}
+.pr54-bar>i{background:linear-gradient(90deg,#f472b6,#a78bfa,#38e8ff,#34f5b5)}
+.pr54-bar>i.full{background:linear-gradient(90deg,#fb923c,#fb7185)}
+.wd53-card,.pr54-card{border-radius:18px;padding:12px;background:linear-gradient(155deg,rgba(22,26,56,.95),rgba(9,13,30,.98));border:1.5px solid rgba(142,182,255,.22);display:flex;flex-direction:column;gap:9px}
 .wd53-step-row{display:grid;grid-template-columns:42px 38px minmax(0,1fr) 38px 42px;gap:5px;align-items:center}
 .wd53-sbtn{height:42px;border-radius:11px;border:1px solid rgba(142,182,255,.25);background:#141d3b;color:#fecdd3;font-size:13px;font-weight:900;padding:0;touch-action:manipulation}
-.wd53-sbtn:active{transform:scale(.95)}
-#wd-input{width:100%!important;height:42px!important;border-radius:11px!important;border:1.5px solid rgba(251,113,133,.5)!important;background:#070c1e!important;color:#fff!important;font-size:21px!important;font-weight:900!important;text-align:center!important;padding:0 6px!important;outline:none}
-#wd-input:focus{border-color:#fb7185!important;box-shadow:0 0 0 2px rgba(251,113,133,.22)}
-#wd53-rng{width:100%;height:6px;accent-color:#fb7185;cursor:pointer}
+#wd-input,#promo-input{width:100%!important;height:44px!important;border-radius:12px!important;border:1.5px solid rgba(251,113,133,.5)!important;background:#070c1e!important;color:#fff!important;font-size:19px!important;font-weight:900!important;text-align:center!important;padding:0 34px 0 10px!important;outline:none;user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important;touch-action:auto!important;pointer-events:auto!important}
+#promo-input{border-color:rgba(244,114,182,.45)!important;text-transform:uppercase;letter-spacing:.8px}
+#promo-input.ready{border-color:#34f5b5!important}
+#promo-input.full{border-color:#fb923c!important}
+#wd53-rng{width:100%;height:6px;accent-color:#fb7185}
 .wd53-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .wd53-chip{height:33px;border-radius:10px;border:1px solid rgba(142,182,255,.22);background:rgba(13,21,46,.94);color:#cbd5e1;font-size:12px;font-weight:900;touch-action:manipulation}
-.wd53-chip.on{border-color:#fb7185;background:rgba(251,113,133,.22);color:#fff1f2;box-shadow:0 0 12px rgba(251,113,133,.2)}
-.wd53-cta{width:100%;height:48px;border:0;border-radius:15px;background:linear-gradient(120deg,#fb7185,#e11d48,#f97316,#fb7185);background-size:260% 260%;animation:wd53Flow 4.4s ease infinite;color:#fff;font-size:15px;font-weight:900;box-shadow:0 10px 24px rgba(225,29,72,.34);touch-action:manipulation}
-.wd53-cta.arm{background:linear-gradient(120deg,#fde047,#f59e0b);color:#1a1002;animation:none}
-.wd53-cta.lack{background:rgba(255,255,255,.09);color:#94a3b8;border:1px solid rgba(142,182,255,.2);box-shadow:none;animation:none}
-.wd53-cta:disabled{opacity:.65}
-#wd53-msg{min-height:18px;text-align:center;font-size:12.5px;font-weight:800;color:#6ee7b7}
-#wd53-msg.err{color:#fb7185}
+.wd53-chip.on{border-color:#fb7185;background:rgba(251,113,133,.22);color:#fff1f2}
+.wd53-cta,.pr54-cta{width:100%;height:48px;border:0;border-radius:15px;font-size:15px;font-weight:900;touch-action:manipulation;pointer-events:auto!important;cursor:pointer}
+.wd53-cta{background:linear-gradient(120deg,#fb7185,#e11d48,#f97316);color:#fff}
+.wd53-cta.arm{background:linear-gradient(120deg,#fde047,#f59e0b);color:#1a1002}
+.wd53-cta.lack{background:rgba(255,255,255,.09);color:#94a3b8;border:1px solid rgba(142,182,255,.2)}
+.pr54-cta{background:linear-gradient(120deg,#f472b6,#a855f7,#38e8ff,#34f5b5);color:#080b18}
+.wd53-cta:disabled,.pr54-cta:disabled{opacity:.5}
+#wd53-msg,#promo-status{min-height:18px;text-align:center;font-size:12.5px;font-weight:800;color:#6ee7b7}
+#wd53-msg.err,#promo-status.err{color:#fb7185}
 .wd53-htabs{display:grid;grid-template-columns:1fr 1fr 34px;gap:5px}
-.wd53-list{display:flex;flex-direction:column;gap:5px;max-height:170px;overflow-y:auto}
-.wd53-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(9,14,32,.9);border:1px solid rgba(142,182,255,.16);color:#e2e8f0;font-size:12px;font-weight:800;text-align:left}
-@media (prefers-reduced-motion:reduce){#wd53-root,.wd53-hero,.wd53-bar>i,.wd53-cta{animation:none!important;transition:none!important}}
-body.v980-reduce #wd53-root,body.v980-reduce .wd53-hero,body.v980-reduce .wd53-bar>i,body.v980-reduce .wd53-cta{animation:none!important;transition:none!important}
+.wd53-list,.pr54-list{display:flex;flex-direction:column;gap:5px;max-height:170px;overflow-y:auto}
+.wd53-item,.pr54-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(9,14,32,.9);border:1px solid rgba(142,182,255,.16);color:#e2e8f0;font-size:12px;font-weight:800;text-align:left}
+.pr54-item.ok{border-color:rgba(52,245,181,.44);background:rgba(12,48,46,.5)}
+#promo{padding:calc(62px + var(--v999-top,env(safe-area-inset-top,0px))) 12px calc(32px + env(safe-area-inset-bottom))!important;gap:0!important;overscroll-behavior:contain}
+#promo .modal-header{margin:0 0 10px!important;font-size:23px!important;color:#f5d0fe!important}
+#promo .modal-sub,#promo > div:not(.modal-header):not(#pr54-root){display:none!important}
+.pr54-meta{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:800;color:#93a8cf}
+#pr54-len.full{color:#fb923c}
+.pr54-inrow{position:relative;display:flex;align-items:center;width:100%}
+.pr54-clr{position:absolute;right:8px;width:24px;height:24px;border:0;border-radius:999px;background:rgba(148,163,184,.25);color:#f8fafc;font-size:13px;font-weight:900;padding:0;touch-action:manipulation}
+.pr54-mini{height:26px;padding:0 9px;border-radius:8px;border:1px solid rgba(142,182,255,.24);background:#131d3a;color:#cbd5e1;font-size:10.5px;font-weight:800}
 </style>
-<script id="v1053-wd-js">
+<script id="v834-pw-js">
 (() => {
   "use strict";
-  if (window.__v1053Withdraw) return;
-  window.__v1053Withdraw = 25;
   const MIN_W = 50;
   const MAX_W = 1000;
-  const LAST_KEY = "wd53Last";
-  const PRESETS = Array.of(50, 100, 250, 500, 750, 1000);
-  let amount = (() => {
-    try {
-      const n = parseInt(localStorage.getItem(LAST_KEY) || "50", 10);
-      return Number.isFinite(n) ? Math.max(MIN_W, Math.min(MAX_W, n)) : 50;
-    } catch (_) { return 50; }
-  })();
-  let busy = false;
-  let armUntil = 0;
-  let armTimer = 0;
-  let hTab = "mine";
-  let hMine = Array.of();
-  let hTop = Array.of();
-  let msgTxt = "";
-  let msgErr = false;
+  const MAX_PROMO = 20;
+  const PR_HIST_KEY = "pr54Hist";
 
   const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   const balNow = () => (typeof state !== "undefined" && state ? Math.max(0, Math.floor(Number(state.stars) || 0)) : 0);
@@ -13413,29 +13409,30 @@ body.v980-reduce #wd53-root,body.v980-reduce .wd53-hero,body.v980-reduce .wd53-b
     } catch (_) { return ""; }
   };
   const buzz = (k) => { try { if (typeof window.haptic === "function") window.haptic(k || "light"); } catch (_) {} };
-  const setAmt = (v) => {
-    amount = Math.max(MIN_W, Math.min(MAX_W, Math.round(Number(v) || MIN_W)));
-    armUntil = 0;
-    clearTimeout(armTimer);
-    try { localStorage.setItem(LAST_KEY, String(amount)); } catch (_) {}
-  };
 
-  function ensureRoot() {
-    const modal = document.getElementById("withdraw");
-    if (!modal) return null;
-    let root = document.getElementById("wd53-root");
-    if (!root) {
-      root = document.createElement("div");
-      root.id = "wd53-root";
-      modal.appendChild(root);
-    }
-    return root;
+  let wdBusy = false;
+  let wdArmedAmt = 0;
+  let wdArmUntil = 0;
+  let wdArmTimer = 0;
+  let wdTab = "mine";
+  let wdMine = Array.of();
+  let wdTop = Array.of();
+  let wdMsg = "";
+  let wdErr = false;
+
+  function readWdInput() {
+    const inp = document.getElementById("wd-input");
+    const raw = inp ? String(inp.value || "").replace(/\D+/g, "").slice(0, 4) : "";
+    if (inp && inp.value !== raw) inp.value = raw;
+    const num = raw ? parseInt(raw, 10) : NaN;
+    const valid = Number.isFinite(num) && num >= MIN_W && num <= MAX_W;
+    return { inp, raw, num, valid };
   }
 
-  function renderHist() {
+  function renderWdHist() {
     const listEl = document.getElementById("wd53-list");
     if (!listEl) return;
-    const arr = hTab === "mine" ? hMine : hTop;
+    const arr = wdTab === "mine" ? wdMine : wdTop;
     if (!arr.length) {
       listEl.innerHTML = '<div style="text-align:center;color:#93a8cf;font-size:12px;padding:8px">Пока пусто</div>';
       return;
@@ -13445,28 +13442,34 @@ body.v980-reduce #wd53-root,body.v980-reduce .wd53-hero,body.v980-reduce .wd53-b
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "wd53-item";
-      if (hTab === "mine") {
+      if (wdTab === "mine") {
         const n = Math.max(MIN_W, Math.min(MAX_W, Number(it.n) || MIN_W));
         btn.innerHTML = "<span>" + String(it.d || "—") + "</span><b>" + fmt(it.n) + " ⭐</b>";
         btn.onclick = () => {
-setAmt(n);
 const inp = document.getElementById("wd-input");
-if (inp) inp.value = String(amount);
-buzz("light");
-syncUI();
+if (inp) inp.value = String(n);
+wdMsg = "";
+wdErr = false;
+syncWd();
         };
       } else {
-        btn.innerHTML = "<span>" + String(it.name || "Игрок").slice(0, 18) + " · " + Number(it.cnt || 1) + " шт.</span><b>" + fmt(it.total) + " ⭐</b>";
+        btn.innerHTML =
+"<span>" +
+String(it.name || "Игрок").slice(0, 18) +
+" · " +
+Number(it.cnt || 1) +
+" шт.</span><b>" +
+fmt(it.total) +
+" ⭐</b>";
       }
       listEl.appendChild(btn);
     });
   }
 
-  function syncUI() {
+  function syncWd() {
+    const { raw, num, valid } = readWdInput();
     const bal = balNow();
     const mask = isMasked();
-    const lack = bal < amount;
-    const armed = !lack && Date.now() < armUntil;
     const kBal = document.getElementById("wd53-k-bal");
     const kOut = document.getElementById("wd53-k-out");
     const kRem = document.getElementById("wd53-k-rem");
@@ -13474,29 +13477,69 @@ syncUI();
     const rng = document.getElementById("wd53-rng");
     const cta = document.getElementById("wd53-cta");
     const msg = document.getElementById("wd53-msg");
-    if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ⭐");
-    if (kOut) kOut.textContent = "−" + fmt(amount) + " ⭐";
-    if (kRem) kRem.textContent = mask ? "•••" : (lack ? "Мало" : (fmt(bal - amount) + " ⭐"));
-    if (pFill) pFill.style.width = (((amount - MIN_W) / (MAX_W - MIN_W)) * 100).toFixed(1) + "%";
-    if (rng && document.activeElement !== rng) rng.value = String(amount);
+
+    if (kBal) kBal.textContent = mask ? "•••" : fmt(bal) + " ⭐";
+    if (!valid) {
+      wdArmedAmt = 0;
+      wdArmUntil = 0;
+      if (kOut) kOut.textContent = raw ? "−" + fmt(num) + " ⭐" : "—";
+      if (kRem) kRem.textContent = mask ? "•••" : "—";
+      if (pFill) pFill.style.width = "0%";
+      if (rng && document.activeElement !== rng) rng.value = String(MIN_W);
+      if (cta) {
+        cta.disabled = true;
+        cta.className = "wd53-cta lack";
+        cta.textContent = !raw
+? "Введи от 50 до 1 000 ⭐"
+: num < MIN_W
+  ? "Минимум 50 ⭐"
+  : "Максимум 1 000 ⭐";
+      }
+      if (msg) {
+        msg.className = "err";
+        msg.textContent = !raw
+? "Допустимо от 50 до 1 000 ⭐"
+: num < MIN_W
+  ? "Минимум для вывода — 50 ⭐"
+  : "Максимум за заявку — 1 000 ⭐";
+      }
+      document.querySelectorAll("#wd53-root button").forEach((b) => {
+        if (b.dataset.wp) b.classList.remove("on");
+      });
+      return;
+    }
+
+    const lack = bal < num;
+    if (wdArmedAmt !== num || Date.now() >= wdArmUntil) {
+      wdArmedAmt = 0;
+      wdArmUntil = 0;
+    }
+    const armed = !lack && wdArmedAmt === num && Date.now() < wdArmUntil;
+    if (kOut) kOut.textContent = "−" + fmt(num) + " ⭐";
+    if (kRem) kRem.textContent = mask ? "•••" : lack ? "Мало" : fmt(bal - num) + " ⭐";
+    if (pFill) pFill.style.width = (((num - MIN_W) / (MAX_W - MIN_W)) * 100).toFixed(1) + "%";
+    if (rng && document.activeElement !== rng) rng.value = String(num);
     if (cta) {
-      cta.disabled = busy || lack;
-      cta.className = "wd53-cta" + (armed ? " arm" : (lack ? " lack" : ""));
-      cta.textContent = busy
+      cta.disabled = wdBusy || lack;
+      cta.className = "wd53-cta" + (armed ? " arm" : lack ? " lack" : "");
+      cta.textContent = wdBusy
         ? "Отправляю…"
-        : (lack ? ("Не хватает " + fmt(amount - bal) + " ⭐") : (armed ? ("Точно вывести " + fmt(amount) + " ⭐?") : ("Отправить заявку · " + fmt(amount) + " ⭐")));
+        : lack
+? "Не хватает " + fmt(num - bal) + " ⭐"
+: armed
+  ? "Точно вывести " + fmt(num) + " ⭐?"
+  : "Отправить заявку · " + fmt(num) + " ⭐";
     }
     if (msg) {
-      msg.className = msgErr ? "err" : "";
-      msg.textContent = msgTxt;
+      msg.className = wdErr ? "err" : "";
+      msg.textContent = wdMsg;
     }
-    document.querySelectorAll("#wd53-root [data-wp]").forEach((b) => {
-      b.classList.toggle("on", Number(b.dataset.wp) === amount);
+    document.querySelectorAll("#wd53-root button").forEach((b) => {
+      if (b.dataset.wp) b.classList.toggle("on", Number(b.dataset.wp) === num);
     });
-    renderHist();
   }
 
-  async function loadHist() {
+  async function loadWdHist() {
     try {
       const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/wd_history", {
         method: "POST",
@@ -13505,21 +13548,31 @@ syncUI();
       });
       const d = await res.json().catch(() => null);
       if (d && d.ok) {
-        hMine = Array.isArray(d.mine) ? d.mine.slice().reverse() : Array.of();
-        hTop = Array.isArray(d.top) ? d.top : Array.of();
-        renderHist();
+        wdMine = Array.isArray(d.mine) ? d.mine.slice().reverse() : Array.of();
+        wdTop = Array.isArray(d.top) ? d.top : Array.of();
+        renderWdHist();
       }
     } catch (_) {}
   }
 
-  function renderRoot() {
-    const root = ensureRoot();
-    if (!root) return;
+  window.openWithdraw = function () {
+    const modal = document.getElementById("withdraw");
+    if (!modal) return;
+    let root = document.getElementById("wd53-root");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "wd53-root";
+      modal.appendChild(root);
+    }
+    wdMsg = "";
+    wdErr = false;
+    wdArmedAmt = 0;
+    const presets = Array.of(50, 100, 250, 500, 750, 1000);
     root.innerHTML =
       '<div class="wd53-hero">' +
         '<div class="wd53-kpis">' +
 '<div class="wd53-kpi"><b id="wd53-k-bal">0 ⭐</b><span>Сейчас</span></div>' +
-'<div class="wd53-kpi"><b id="wd53-k-out" class="rose">−' + amount + ' ⭐</b><span>Вывод</span></div>' +
+'<div class="wd53-kpi"><b id="wd53-k-out" class="rose">−50 ⭐</b><span>Вывод</span></div>' +
 '<div class="wd53-kpi"><b id="wd53-k-rem" class="mint">0 ⭐</b><span>Останется</span></div>' +
         '</div>' +
         '<div class="wd53-bar"><i id="wd53-pfill"></i></div>' +
@@ -13528,13 +13581,13 @@ syncUI();
         '<div class="wd53-step-row">' +
 '<button type="button" class="wd53-sbtn" data-ws="-50">−50</button>' +
 '<button type="button" class="wd53-sbtn" data-ws="-10">−10</button>' +
-'<input id="wd-input" type="text" inputmode="numeric" value="' + amount + '" aria-label="Сумма вывода"/>' +
+'<input id="wd-input" type="text" inputmode="numeric" maxlength="4" value="50" aria-label="Сумма вывода"/>' +
 '<button type="button" class="wd53-sbtn" data-ws="10">+10</button>' +
 '<button type="button" class="wd53-sbtn" data-ws="50">+50</button>' +
         '</div>' +
-        '<input id="wd53-rng" type="range" min="50" max="1000" step="5" value="' + amount + '" aria-label="Ползунок вывода"/>' +
+        '<input id="wd53-rng" type="range" min="50" max="1000" step="5" value="50" aria-label="Ползунок вывода"/>' +
         '<div class="wd53-grid3">' +
-PRESETS.map((v) => '<button type="button" class="wd53-chip" data-wp="' + v + '">' + v + ' ⭐</button>').join("") +
+presets.map((v) => '<button type="button" class="wd53-chip" data-wp="' + v + '">' + v + ' ⭐</button>').join("") +
         '</div>' +
         '<div class="wd53-grid3">' +
 '<button type="button" class="wd53-chip" data-wf="0.25">25%</button>' +
@@ -13542,12 +13595,12 @@ PRESETS.map((v) => '<button type="button" class="wd53-chip" data-wp="' + v + '">
 '<button type="button" class="wd53-chip" data-wf="1">MAX</button>' +
         '</div>' +
       '</div>' +
-      '<button id="wd53-cta" type="button" class="wd53-cta">Отправить заявку</button>' +
+      '<button id="wd53-cta" type="button" class="wd53-cta">Отправить заявку · 50 ⭐</button>' +
       '<div id="wd53-msg" role="status" aria-live="polite"></div>' +
       '<div class="wd53-card">' +
         '<div class="wd53-htabs">' +
-'<button id="wd53-tmine" type="button" class="wd53-chip' + (hTab === "mine" ? " on" : "") + '">Мои</button>' +
-'<button id="wd53-ttop" type="button" class="wd53-chip' + (hTab === "top" ? " on" : "") + '">Топ</button>' +
+'<button id="wd53-tmine" type="button" class="wd53-chip' + (wdTab === "mine" ? " on" : "") + '">Мои</button>' +
+'<button id="wd53-ttop" type="button" class="wd53-chip' + (wdTab === "top" ? " on" : "") + '">Топ</button>' +
 '<button id="wd53-href" type="button" class="wd53-chip" aria-label="Обновить историю">↻</button>' +
         '</div>' +
         '<div id="wd53-list" class="wd53-list"></div>' +
@@ -13555,662 +13608,327 @@ PRESETS.map((v) => '<button type="button" class="wd53-chip" data-wp="' + v + '">
 
     const inp = document.getElementById("wd-input");
     const rng = document.getElementById("wd53-rng");
-    if (inp) {
-      inp.oninput = () => {
-        const clean = String(inp.value || "").replace(/\D+/g, "");
-        if (!clean) return;
-        setAmt(parseInt(clean, 10));
-        msgTxt = "";
-        syncUI();
-      };
-      inp.onblur = () => {
-        setAmt(parseInt(inp.value, 10) || MIN_W);
-        inp.value = String(amount);
-        syncUI();
-      };
-      inp.onkeydown = (e) => {
-        if (e.key === "Enter") window.submitWithdraw();
-      };
-    }
-    if (rng) {
-      rng.oninput = () => {
-        setAmt(parseInt(rng.value, 10) || MIN_W);
-        if (inp) inp.value = String(amount);
-        msgTxt = "";
-        syncUI();
-      };
-    }
-    root.querySelectorAll("[data-ws]").forEach((b) => {
-      b.onclick = () => {
-        setAmt(amount + Number(b.dataset.ws));
-        if (inp) inp.value = String(amount);
-        msgTxt = "";
-        buzz("light");
-        syncUI();
-      };
+    inp.oninput = () => { wdMsg = ""; wdErr = false; syncWd(); };
+    inp.onkeyup = syncWd;
+    inp.onchange = syncWd;
+    rng.oninput = () => { inp.value = String(rng.value); wdMsg = ""; wdErr = false; syncWd(); };
+    root.querySelectorAll("button").forEach((b) => {
+      if (b.dataset.ws) {
+        b.onclick = () => {
+const { num } = readWdInput();
+const base = Number.isFinite(num) ? num : MIN_W;
+inp.value = String(Math.max(MIN_W, Math.min(MAX_W, base + Number(b.dataset.ws))));
+wdMsg = "";
+wdErr = false;
+buzz("light");
+syncWd();
+        };
+      } else if (b.dataset.wp) {
+        b.onclick = () => {
+inp.value = String(b.dataset.wp);
+wdMsg = "";
+wdErr = false;
+buzz("light");
+syncWd();
+        };
+      } else if (b.dataset.wf) {
+        b.onclick = () => {
+const share = Math.floor(Math.min(MAX_W, balNow()) * Number(b.dataset.wf));
+inp.value = String(Math.max(MIN_W, Math.min(MAX_W, share)));
+wdMsg = "";
+wdErr = false;
+buzz("light");
+syncWd();
+        };
+      }
     });
-    root.querySelectorAll("[data-wp]").forEach((b) => {
-      b.onclick = () => {
-        setAmt(Number(b.dataset.wp));
-        if (inp) inp.value = String(amount);
-        msgTxt = "";
-        buzz("light");
-        syncUI();
-      };
-    });
-    root.querySelectorAll("[data-wf]").forEach((b) => {
-      b.onclick = () => {
-        const share = Math.floor(Math.min(MAX_W, balNow()) * Number(b.dataset.wf));
-        setAmt(Math.max(MIN_W, share));
-        if (inp) inp.value = String(amount);
-        msgTxt = "";
-        buzz("light");
-        syncUI();
-      };
-    });
-    document.getElementById("wd53-cta").onclick = () => window.submitWithdraw();
+    document.getElementById("wd53-cta").onclick = window.submitWithdraw;
     document.getElementById("wd53-tmine").onclick = () => {
-      hTab = "mine";
+      wdTab = "mine";
       document.getElementById("wd53-tmine").classList.add("on");
       document.getElementById("wd53-ttop").classList.remove("on");
-      renderHist();
+      renderWdHist();
     };
     document.getElementById("wd53-ttop").onclick = () => {
-      hTab = "top";
+      wdTab = "top";
       document.getElementById("wd53-ttop").classList.add("on");
       document.getElementById("wd53-tmine").classList.remove("on");
-      renderHist();
+      renderWdHist();
     };
     document.getElementById("wd53-href").onclick = () => {
       buzz("light");
-      loadHist();
+      loadWdHist();
     };
-    syncUI();
-  }
 
-  window.wdSet = function (n) {
-    setAmt(Number(n));
-    const inp = document.getElementById("wd-input");
-    if (inp) inp.value = String(amount);
-    buzz("light");
-    syncUI();
+    modal.style.display = "flex";
+    syncWd();
+    renderWdHist();
+    loadWdHist();
   };
-  window.openWithdraw = function () {
-    buzz("light");
-    msgTxt = "";
-    msgErr = false;
-    armUntil = 0;
-    const m = document.getElementById("withdraw");
-    if (m) m.style.display = "flex";
-    renderRoot();
-    loadHist();
-  };
+
   window.submitWithdraw = async function () {
-    if (busy) return;
-    const inp = document.getElementById("wd-input");
-    setAmt(inp ? parseInt(inp.value, 10) : amount);
-    if (inp) inp.value = String(amount);
-    if (balNow() < amount) {
-      msgTxt = "Не хватает звёзд на балансе";
-      msgErr = true;
-      buzz("heavy");
-      syncUI();
+    if (wdBusy) return;
+    const { num, valid } = readWdInput();
+    if (!valid || balNow() < num) {
+      syncWd();
       return;
     }
-    if (Date.now() >= armUntil) {
-      armUntil = Date.now() + 4500;
-      clearTimeout(armTimer);
-      armTimer = setTimeout(() => { armUntil = 0; syncUI(); }, 4550);
+    if (wdArmedAmt !== num || Date.now() >= wdArmUntil) {
+      wdArmedAmt = num;
+      wdArmUntil = Date.now() + 4500;
+      clearTimeout(wdArmTimer);
+      wdArmTimer = setTimeout(() => {
+        wdArmedAmt = 0;
+        syncWd();
+      }, 4550);
       buzz("light");
-      syncUI();
+      syncWd();
       return;
     }
-    armUntil = 0;
-    clearTimeout(armTimer);
-    busy = true;
-    msgTxt = "";
-    msgErr = false;
-    syncUI();
-    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const tm = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 9000) : 0;
+    wdArmedAmt = 0;
+    wdArmUntil = 0;
+    wdBusy = true;
+    wdMsg = "";
+    wdErr = false;
+    syncWd();
     try {
       const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/request", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
         body: JSON.stringify({
 initData: idata(),
-req: { type: "stars", n: amount },
-reqId: "wd53_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
-        }),
-        signal: ctrl ? ctrl.signal : undefined
+req: { type: "stars", n: num },
+reqId: "wd834_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
+        })
       });
-      if (tm) clearTimeout(tm);
       const r = await res.json().catch(() => null);
-      busy = false;
+      wdBusy = false;
       if (r && r.ok) {
         if (typeof state !== "undefined" && state) {
-state.stars = Math.max(0, Math.floor(Number(state.stars || 0) - amount));
+state.stars =
+  r.stars != null
+    ? Math.max(0, Math.floor(Number(r.stars)))
+    : Math.max(0, Math.floor(Number(state.stars || 0) - num));
 if (typeof saveState === "function") saveState();
         }
         if (typeof updateHUD === "function") updateHUD();
-        msgTxt = "Заявка на " + fmt(amount) + " ⭐ отправлена";
-        msgErr = false;
+        wdMsg = "Заявка на " + fmt(num) + " ⭐ отправлена";
+        wdErr = false;
         buzz("success");
-        loadHist();
+        loadWdHist();
       } else {
-        const map = {
+        const errMap = {
 auth: "Перезапусти бота через /start",
 range: "Допустимо от 50 до 1 000 ⭐",
 stars: "Не хватает звёзд на сервере",
 duplicate: "Заявка уже отправлена"
         };
-        msgTxt = (r && map[String(r.error || "")]) || "Не удалось отправить заявку";
-        msgErr = true;
+        wdMsg = (r && errMap[String(r.error || "")]) || "Не удалось отправить заявку";
+        wdErr = true;
         buzz("heavy");
       }
     } catch (_) {
-      if (tm) clearTimeout(tm);
-      busy = false;
-      msgTxt = "Нет ответа от сервера";
-      msgErr = true;
-      buzz("heavy");
+      wdBusy = false;
+      wdMsg = "Нет ответа от сервера";
+      wdErr = true;
     }
-    syncUI();
+    syncWd();
   };
-  document.addEventListener("keydown", (e) => {
-    const m = document.getElementById("withdraw");
-    if (e.key === "Escape" && m && m.style.display === "flex") m.style.display = "none";
-  });
-})();
-</script>
-<!-- @V1053:WITHDRAW:END -->
-<!-- @V1054:PROMO:START -->
-<style id="v1054-pr-css">
-@keyframes pr54Flow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
-@keyframes pr54Sheen{0%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(230%) skewX(-18deg)}}
-@keyframes pr54In{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes pr54Shake{0%,100%{transform:translateX(0)}22%{transform:translateX(-6px)}48%{transform:translateX(6px)}74%{transform:translateX(-3px)}}
-@keyframes pr54Spark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(300deg) scale(.18);opacity:0}}
-#promo{padding:calc(62px + var(--v999-top,env(safe-area-inset-top,0px))) 12px calc(32px + env(safe-area-inset-bottom))!important;gap:0!important;overscroll-behavior:contain}
-#promo .modal-header{margin:0 0 10px!important;font-size:23px!important;color:#f5d0fe!important;letter-spacing:-.25px}
-#promo .modal-sub,#promo > div:not(.modal-header):not(#pr54-root){display:none!important}
-#pr54-root{width:100%;max-width:396px;display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums;animation:pr54In .2s ease both}
-.pr54-hero{border-radius:21px;padding:13px;border:1.5px solid transparent;background:linear-gradient(155deg,rgba(42,18,58,.97),rgba(10,12,28,.98)) padding-box,linear-gradient(120deg,#f472b6,#a78bfa,#38e8ff,#34f5b5,#fde047,#f472b6) border-box;background-size:100% 100%,300% 300%;animation:pr54Flow 6.2s ease infinite;display:flex;flex-direction:column;gap:9px;box-shadow:0 14px 32px rgba(0,0,0,.42)}
-.pr54-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.pr54-kpi{border-radius:12px;padding:7px 4px;background:rgba(8,10,24,.84);border:1px solid rgba(244,114,182,.26);text-align:center}
-.pr54-kpi b{display:block;font-size:13.5px;color:#fde047;line-height:1.15;white-space:nowrap}
-.pr54-kpi b.pink{color:#f9a8d4}
-.pr54-kpi b.mint{color:#6ee7b7}
-.pr54-kpi span{display:block;font-size:9.5px;color:#93a8cf;margin-top:2px;font-weight:700}
-.pr54-bar{width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
-.pr54-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f472b6,#a78bfa,#38e8ff,#34f5b5);transition:width .16s ease}
-.pr54-card{border-radius:18px;padding:12px;background:linear-gradient(155deg,rgba(22,26,56,.95),rgba(9,13,30,.98));border:1.5px solid rgba(142,182,255,.22);display:flex;flex-direction:column;gap:9px}
-.pr54-meta{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:800;color:#93a8cf}
-.pr54-inrow{position:relative;display:flex;align-items:center;gap:6px}
-#promo-input{flex:1!important;min-width:0!important;width:100%!important;height:44px!important;border-radius:12px!important;border:1.5px solid rgba(244,114,182,.42)!important;background:#070c1e!important;color:#fff!important;font-size:17px!important;font-weight:900!important;letter-spacing:.9px;text-align:center!important;padding:0 32px 0 10px!important;text-transform:uppercase;outline:none}
-#promo-input.ready{border-color:#34f5b5!important;box-shadow:0 0 0 2px rgba(52,245,181,.2)}
-#promo-input.shake{animation:pr54Shake .36s ease}
-.pr54-clr{position:absolute;right:82px;width:24px;height:24px;border:0;border-radius:999px;background:rgba(148,163,184,.22);color:#f8fafc;font-size:13px;font-weight:900;padding:0}
-.pr54-paste{flex:0 0 68px;height:44px;border-radius:12px;border:1px solid rgba(142,182,255,.28);background:#152042;color:#bae6fd;font-size:11.5px;font-weight:900;padding:0;touch-action:manipulation}
-.pr54-cta{position:relative;overflow:hidden;width:100%;height:48px;border:0;border-radius:15px;background:linear-gradient(120deg,#f472b6,#a855f7,#38e8ff,#34f5b5,#f472b6);background-size:280% 280%;animation:pr54Flow 4.2s ease infinite;color:#080b18;font-size:15.5px;font-weight:900;box-shadow:0 10px 24px rgba(217,70,239,.32);touch-action:manipulation}
-.pr54-cta::after{content:"";position:absolute;inset:0;width:44%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);animation:pr54Sheen 3.1s ease-in-out infinite;pointer-events:none}
-.pr54-cta:disabled{opacity:.52;animation:none}
-.pr54-cta:disabled::after{display:none}
-#promo-status{min-height:18px;text-align:center;font-size:12.5px;font-weight:800;color:#6ee7b7}
-#promo-status.err{color:#fb7185}
-.pr54-list{display:flex;flex-direction:column;gap:5px;max-height:175px;overflow-y:auto}
-.pr54-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(9,14,32,.9);border:1px solid rgba(142,182,255,.16);color:#e2e8f0;font-size:12px;font-weight:800;text-align:left}
-.pr54-item.ok{border-color:rgba(52,245,181,.44);background:rgba(12,48,46,.5)}
-.pr54-mini{height:26px;padding:0 9px;border-radius:8px;border:1px solid rgba(142,182,255,.24);background:#131d3a;color:#cbd5e1;font-size:10.5px;font-weight:800;touch-action:manipulation}
-#pr54-fx{position:fixed;inset:0;pointer-events:none;z-index:99997;overflow:hidden}
-.pr54-sp{position:absolute;width:8px;height:8px;border-radius:2px;animation:pr54Spark .9s cubic-bezier(.16,.84,.44,1) forwards}
-@media (prefers-reduced-motion:reduce){#pr54-root,.pr54-hero,.pr54-cta,.pr54-cta::after,#promo-input.shake,.pr54-sp{animation:none!important;transition:none!important}}
-body.v980-reduce #pr54-root,body.v980-reduce .pr54-hero,body.v980-reduce .pr54-cta,body.v980-reduce .pr54-cta::after,body.v980-reduce #promo-input.shake,body.v980-reduce .pr54-sp{animation:none!important;transition:none!important}
-</style>
-<div id="pr54-fx"></div>
-<script id="v1054-pr-js">
-(() => {
-  "use strict";
-  if (window.__v1054Promo) return;
-  window.__v1054Promo = 25;
-  const HIST_KEY = "pr54Hist";
-  const USED_KEY = "pr54Used";
-  let codeVal = "";
-  let busy = false;
-  let statusTxt = "";
-  let statusErr = false;
-  let clrArmUntil = 0;
 
-  const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  const balNow = () => (typeof state !== "undefined" && state ? Math.max(0, Math.floor(Number(state.stars) || 0)) : 0);
-  const isMasked = () => {
+  let prBusy = false;
+  let prMsg = "";
+  let prErr = false;
+
+  const cleanPromo = (raw) => {
+    const s = String(raw || "")
+      .toUpperCase()
+      .replace(/[^A-Z\u0410-\u042f\u04010-9_-]/g, "");
+    return Array.from(s).slice(0, MAX_PROMO).join("");
+  };
+  const readPrHist = () => {
     try {
-      const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
-      return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1");
-    } catch (_) { return false; }
-  };
-  const isReduced = () =>
-    document.body.classList.contains("v980-reduce") ||
-    (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const idata = () => {
-    try {
-      return (
-        (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
-        (window.tg && window.tg.initData) ||
-        new URLSearchParams((location.hash || "").replace(/^#/, "")).get("tgWebAppData") ||
-        ""
-      );
-    } catch (_) { return ""; }
-  };
-  const buzz = (k) => { try { if (typeof window.haptic === "function") window.haptic(k || "light"); } catch (_) {} };
-  const sanitize = (raw) => String(raw || "").toUpperCase().replace(/[^A-Z\u0410-\u042f\u04010-9_-]/g, "").slice(0, 20);
-  const readJson = (k, d) => {
-    try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v === null ? d : v; }
-    catch (_) { return d; }
-  };
-  const readHist = () => {
-    const a = readJson(HIST_KEY, Array.of());
-    return Array.isArray(a) ? a.slice(0, 8) : Array.of();
-  };
-  const pushHist = (rec) => {
-    const next = readHist().filter((x) => String(x.code) !== String(rec.code));
-    next.unshift(rec);
-    try { localStorage.setItem(HIST_KEY, JSON.stringify(next.slice(0, 8))); } catch (_) {}
-  };
-  const readUsed = () => {
-    const a = readJson(USED_KEY, Array.of());
-    return Array.isArray(a) ? a.map(String) : Array.of();
-  };
-  const addUsed = (c) => {
-    const s = new Set(readUsed());
-    s.add(String(c));
-    try { localStorage.setItem(USED_KEY, JSON.stringify(Array.from(s))); } catch (_) {}
-  };
-  const burst = (count) => {
-    if (isReduced()) return;
-    const fx = document.getElementById("pr54-fx");
-    if (!fx) return;
-    const cols = Array.of("#f472b6", "#34f5b5", "#38e8ff", "#fde047", "#a78bfa");
-    for (let i = 0; i < count; i++) {
-      const sp = document.createElement("i");
-      sp.className = "pr54-sp";
-      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.2;
-      const dist = 70 + Math.random() * 140;
-      sp.style.left = "50%";
-      sp.style.top = "38%";
-      sp.style.background = cols.at(i % cols.length);
-      sp.style.setProperty("--dx", (Math.cos(ang) * dist).toFixed(1) + "px");
-      sp.style.setProperty("--dy", (Math.sin(ang) * dist).toFixed(1) + "px");
-      fx.appendChild(sp);
-      setTimeout(() => sp.remove(), 930);
+      const arr = JSON.parse(localStorage.getItem(PR_HIST_KEY) || "null");
+      return Array.isArray(arr) ? arr.slice(0, 8) : Array.of();
+    } catch (_) {
+      return Array.of();
     }
   };
-  const ensureRoot = () => {
+  const pushPrHist = (rec) => {
+    const next = readPrHist().filter((x) => String(x.code) !== String(rec.code));
+    next.unshift(rec);
+    try {
+      localStorage.setItem(PR_HIST_KEY, JSON.stringify(next.slice(0, 8)));
+    } catch (_) {}
+  };
+
+  function syncPromo() {
+    const inp = document.getElementById("promo-input");
+    if (!inp) return;
+    inp.maxLength = MAX_PROMO;
+    const fixed = cleanPromo(inp.value);
+    if (inp.value !== fixed) inp.value = fixed;
+    const len = Array.from(fixed).length;
+    const full = len >= MAX_PROMO;
+    const lbl = document.getElementById("pr54-len");
+    if (lbl) {
+      lbl.textContent = len + "/" + MAX_PROMO;
+      lbl.classList.toggle("full", full);
+    }
+    const fill = document.getElementById("pr54-pfill");
+    if (fill) {
+      fill.style.width = Math.min(100, (len / MAX_PROMO) * 100).toFixed(1) + "%";
+      fill.classList.toggle("full", full);
+    }
+    const clr = document.getElementById("pr54-clr");
+    if (clr) clr.style.display = len > 0 ? "block" : "none";
+    inp.classList.toggle("full", full);
+    inp.classList.toggle("ready", len >= 3 && !full);
+    const cta = document.getElementById("pr54-cta");
+    if (cta) {
+      cta.disabled = prBusy || len < 3;
+      cta.textContent = prBusy ? "Проверяю…" : "Активировать";
+    }
+    const st = document.getElementById("promo-status");
+    if (st) {
+      st.className = prErr ? "err" : "";
+      st.textContent = prMsg;
+    }
+  }
+
+  window.renderPromo = function () {
     const modal = document.getElementById("promo");
-    if (!modal) return null;
+    if (!modal) return;
     let root = document.getElementById("pr54-root");
     if (!root) {
       root = document.createElement("div");
       root.id = "pr54-root";
       modal.appendChild(root);
     }
-    return root;
-  };
-  const syncUI = () => {
-    const hist = readHist();
-    const okItems = hist.filter((x) => x && x.ok);
-    const totalGot = okItems.reduce((a, x) => a + Number(x.reward || 0), 0);
-    const kBal = document.getElementById("pr54-k-bal");
-    const kCnt = document.getElementById("pr54-k-cnt");
-    const kSum = document.getElementById("pr54-k-sum");
-    const lenEl = document.getElementById("pr54-len");
-    const pFill = document.getElementById("pr54-pfill");
-    const inp = document.getElementById("promo-input");
-    const clr = document.getElementById("pr54-clr");
-    const cta = document.getElementById("pr54-cta");
-    const st = document.getElementById("promo-status");
-    if (kBal) kBal.textContent = isMasked() ? "•••" : (fmt(balNow()) + " ⭐");
-    if (kCnt) kCnt.textContent = String(okItems.length);
-    if (kSum) kSum.textContent = "+" + fmt(totalGot) + " ⭐";
-    if (lenEl) lenEl.textContent = codeVal.length + " / 20";
-    if (pFill) pFill.style.width = Math.min(100, (codeVal.length / 20) * 100).toFixed(1) + "%";
-    if (inp) {
-      if (document.activeElement !== inp && inp.value !== codeVal) inp.value = codeVal;
-      inp.classList.toggle("ready", codeVal.length >= 3);
-    }
-    if (clr) clr.style.display = codeVal.length > 0 ? "block" : "none";
-    if (cta) {
-      cta.disabled = busy || codeVal.length < 3;
-      cta.textContent = busy ? "Проверяю…" : "Активировать";
-    }
-    if (st) {
-      st.className = statusErr ? "err" : "";
-      st.textContent = statusTxt;
-    }
-  };
-  const render = () => {
-    const root = ensureRoot();
-    if (!root) return;
-    const hist = readHist();
-    const listHtml = hist.length
-      ? hist.map((x) =>
-'<button type="button" class="pr54-item' + (x.ok ? " ok" : "") + '" data-pcode="' + String(x.code || "") + '">' +
-  '<span>' + String(x.code || "") + '</span>' +
-  '<b>' + String(x.label || "") + '</b>' +
-'</button>'
-        ).join("")
-      : '<div style="text-align:center;color:#93a8cf;font-size:12px;padding:8px">Пока пусто</div>';
+    prMsg = "";
+    prErr = false;
+    const hist = readPrHist();
+    const okList = hist.filter((x) => x && x.ok);
+    const gotSum = okList.reduce((a, x) => a + Number(x.reward || 0), 0);
     root.innerHTML =
       '<div class="pr54-hero">' +
         '<div class="pr54-kpis">' +
-'<div class="pr54-kpi"><b id="pr54-k-bal">0 ⭐</b><span>Баланс</span></div>' +
-'<div class="pr54-kpi"><b id="pr54-k-cnt" class="pink">0</b><span>Активаций</span></div>' +
-'<div class="pr54-kpi"><b id="pr54-k-sum" class="mint">+0 ⭐</b><span>Получено</span></div>' +
+'<div class="pr54-kpi"><b>' + (isMasked() ? "•••" : fmt(balNow()) + " ⭐") + '</b><span>Баланс</span></div>' +
+'<div class="pr54-kpi"><b class="pink">' + okList.length + '</b><span>Активаций</span></div>' +
+'<div class="pr54-kpi"><b class="mint">+' + fmt(gotSum) + ' ⭐</b><span>Получено</span></div>' +
         '</div>' +
         '<div class="pr54-bar"><i id="pr54-pfill"></i></div>' +
       '</div>' +
       '<div class="pr54-card">' +
-        '<div class="pr54-meta"><span>Код бонуса</span><b id="pr54-len">0 / 20</b></div>' +
+        '<div class="pr54-meta"><span>Код бонуса</span><b id="pr54-len">0/20</b></div>' +
         '<div class="pr54-inrow">' +
-'<input id="promo-input" type="text" inputmode="text" maxlength="20" placeholder="ВВЕДИ КОД" value="' + codeVal + '" aria-label="Промокод"/>' +
+'<input id="promo-input" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="ВВЕДИ КОД" aria-label="Промокод"/>' +
 '<button id="pr54-clr" type="button" class="pr54-clr" aria-label="Очистить">×</button>' +
-'<button id="pr54-paste" type="button" class="pr54-paste">Вставить</button>' +
         '</div>' +
       '</div>' +
       '<button id="pr54-cta" type="button" class="pr54-cta">Активировать</button>' +
       '<div id="promo-status" role="status" aria-live="polite"></div>' +
       '<div class="pr54-card">' +
-        '<div class="pr54-meta">' +
-'<span>История кодов</span>' +
-'<button id="pr54-hclr" type="button" class="pr54-mini">' + (Date.now() < clrArmUntil ? "Точно?" : "Очистить") + '</button>' +
+        '<div class="pr54-meta"><span>История кодов</span><button id="pr54-hclr" type="button" class="pr54-mini">Очистить</button></div>' +
+        '<div class="pr54-list">' +
+(hist.length
+  ? hist
+      .map(
+        (x) =>
+          '<button type="button" class="pr54-item' +
+          (x.ok ? " ok" : "") +
+          '" data-pcode="' +
+          String(x.code || "") +
+          '"><span>' +
+          String(x.code || "") +
+          '</span><b>' +
+          String(x.label || "") +
+          "</b></button>"
+      )
+      .join("")
+  : '<div style="text-align:center;color:#93a8cf;font-size:12px;padding:8px">Пока пусто</div>') +
         '</div>' +
-        '<div class="pr54-list">' + listHtml + '</div>' +
       '</div>';
 
     const inp = document.getElementById("promo-input");
-    if (inp) {
-      const handleEdit = (ev) => {
-        if (ev && ev.isComposing) {
-          const rawLen = Math.min(20, String(inp.value || "").trim().length);
-          const lenEl = document.getElementById("pr54-len");
-          const cta = document.getElementById("pr54-cta");
-          if (lenEl) lenEl.textContent = rawLen + " / 20";
-          if (cta) cta.disabled = busy || rawLen < 3;
-          return;
-        }
-        codeVal = sanitize(inp.value);
-        if (inp.value !== codeVal) inp.value = codeVal;
-        statusTxt = readUsed().includes(codeVal) ? "Этот код уже активирован" : "";
-        statusErr = readUsed().includes(codeVal);
-        syncUI();
-      };
-      inp.oninput = handleEdit;
-      inp.addEventListener("compositionend", handleEdit);
-      inp.onkeydown = (e) => {
-        if (e.key === "Enter") window.activatePromo();
-      };
-    }
-    document.getElementById("pr54-clr").onclick = () => {
-      codeVal = "";
-      if (inp) { inp.value = ""; inp.focus(); }
-      statusTxt = "";
-      statusErr = false;
-      buzz("light");
-      syncUI();
+    inp.oninput = syncPromo;
+    inp.onkeyup = syncPromo;
+    inp.onchange = syncPromo;
+    inp.addEventListener("compositionupdate", syncPromo);
+    inp.addEventListener("compositionend", syncPromo);
+    inp.addEventListener("paste", () => setTimeout(syncPromo, 0));
+    inp.onkeydown = (e) => {
+      if (e.key === "Enter") window.activatePromo();
     };
-    document.getElementById("pr54-paste").onclick = async () => {
-      try {
-        const txt = await navigator.clipboard.readText();
-        codeVal = sanitize(txt);
-        if (inp) inp.value = codeVal;
-        statusTxt = codeVal ? "" : "Буфер обмена пуст";
-        statusErr = !codeVal;
-        buzz("light");
-        syncUI();
-      } catch (_) {
-        statusTxt = "Вставь код вручную в поле";
-        statusErr = true;
-        syncUI();
-      }
-    };
-    document.getElementById("pr54-cta").onclick = () => window.activatePromo();
-    document.getElementById("pr54-hclr").onclick = () => {
-      const curInp = document.getElementById("promo-input");
-      if (curInp) codeVal = sanitize(curInp.value);
-      if (Date.now() >= clrArmUntil) {
-        clrArmUntil = Date.now() + 4000;
-        render();
-        return;
-      }
-      clrArmUntil = 0;
-      try { localStorage.removeItem(HIST_KEY); } catch (_) {}
-      buzz("light");
-      render();
-    };
-    root.querySelectorAll("[data-pcode]").forEach((b) => {
-      b.onclick = () => {
-        codeVal = sanitize(b.dataset.pcode);
-        if (inp) inp.value = codeVal;
-        buzz("light");
-        syncUI();
-      };
-    });
-    syncUI();
-  };
 
-  window.renderPromo = function () {
-    buzz("light");
-    statusTxt = "";
-    statusErr = false;
-    clrArmUntil = 0;
-    const m = document.getElementById("promo");
-    if (m) m.style.display = "flex";
-    render();
+    document.getElementById("pr54-clr").onclick = () => {
+      inp.value = "";
+      prMsg = "";
+      prErr = false;
+      syncPromo();
+      inp.focus();
+    };
+    document.getElementById("pr54-cta").onclick = window.activatePromo;
+    document.getElementById("pr54-hclr").onclick = () => {
+      try {
+        localStorage.removeItem(PR_HIST_KEY);
+      } catch (_) {}
+      window.renderPromo();
+    };
+    root.querySelectorAll("button").forEach((b) => {
+      if (b.dataset.pcode) {
+        b.onclick = () => {
+inp.value = cleanPromo(b.dataset.pcode);
+syncPromo();
+        };
+      }
+    });
+    modal.style.display = "flex";
+    syncPromo();
   };
 
   window.activatePromo = async function () {
-    if (busy) return;
+    if (prBusy) return;
     const inp = document.getElementById("promo-input");
-    codeVal = sanitize(inp ? inp.value : codeVal);
-    if (inp) inp.value = codeVal;
-    if (codeVal.length < 3) {
-      statusTxt = "Минимум 3 символа";
-      statusErr = true;
-      buzz("heavy");
-      if (inp) { inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); }
-      syncUI();
+    const code = cleanPromo(inp ? inp.value : "");
+    if (inp) inp.value = code;
+    if (Array.from(code).length < 3) {
+      prMsg = "Минимум 3 символа";
+      prErr = true;
+      syncPromo();
       return;
     }
-    busy = true;
-    statusTxt = "";
-    statusErr = false;
-    syncUI();
-    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const tm = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 8000) : 0;
+    prBusy = true;
+    prMsg = "Проверяю…";
+    prErr = false;
+    syncPromo();
     try {
       const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/promo", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
         body: JSON.stringify({
 initData: idata(),
-code: codeVal,
-reqId: "pr54_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
-        }),
-        signal: ctrl ? ctrl.signal : undefined
-      });
-      if (tm) clearTimeout(tm);
-      const r = await res.json().catch(() => null);
-      busy = false;
-      if (r && r.ok) {
-        const rew = Math.max(0, Math.floor(Number(r.reward || 0)));
-        if (typeof state !== "undefined" && state) {
-state.stars = Math.max(0, Math.floor(Number(state.stars || 0) + rew));
-if (typeof saveState === "function") saveState();
-        }
-        if (typeof updateHUD === "function") updateHUD();
-        if (typeof syncToServer === "function") syncToServer();
-        addUsed(codeVal);
-        pushHist({ code: codeVal, ok: true, reward: rew, label: "+" + rew + " ⭐" });
-        statusTxt = "+" + fmt(rew) + " ⭐ начислено";
-        statusErr = false;
-        codeVal = "";
-        burst(26);
-        buzz("success");
-        render();
-        return;
-      }
-      const errKey = r && String(r.error || "");
-      const map = {
-        auth: "Перезапусти бота через /start",
-        used: "Ты уже активировал этот код",
-        max: "Активации закончились",
-        nocode: "Промокод не найден"
-      };
-      if (errKey === "used") addUsed(codeVal);
-      pushHist({
-        code: codeVal,
-        ok: false,
-        reward: 0,
-        label: errKey === "used" ? "Использован" : (errKey === "max" ? "Лимит" : "Нет кода")
-      });
-      statusTxt = map[errKey] || "Сервер недоступен";
-      statusErr = true;
-      buzz("heavy");
-      render();
-      const inpAfter = document.getElementById("promo-input");
-      if (inpAfter) { inpAfter.classList.remove("shake"); void inpAfter.offsetWidth; inpAfter.classList.add("shake"); }
-    } catch (_) {
-      if (tm) clearTimeout(tm);
-      busy = false;
-      statusTxt = "Нет ответа от сервера";
-      statusErr = true;
-      buzz("heavy");
-      syncUI();
-    }
-  };
-
-  document.addEventListener("keydown", (e) => {
-    const m = document.getElementById("promo");
-    if (e.key === "Escape" && m && m.style.display === "flex") m.style.display = "none";
-  });
-})();
-</script>
-<!-- @V1054:PROMO:END -->
-<!-- V832_PROMO_WD_START -->
-<style id="v832-pw-css">
-#pr54-paste,.pr54-paste{display:none!important}
-.pr54-clr{right:10px!important}
-#promo-input,#wd-input{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important;touch-action:auto!important;pointer-events:auto!important}
-#pr54-cta,#wd53-cta{pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
-#pr54-len.is-limit{color:#fb923c!important;font-weight:900!important}
-#promo-input.is-limit{border-color:#fb923c!important;box-shadow:0 0 0 2px rgba(251,146,60,.25)!important}
-</style>
-<script id="v832-pw-js">
-(() => {
-  "use strict";
-  if (window.__v832Installed) return;
-  window.__v832Installed = 1;
-
-  const MAX_PROMO = 20;
-  const MIN_WD = 50;
-  const MAX_WD = 1000;
-  let wdArmedAmt = 0;
-  let wdArmExpire = 0;
-  let wdBusy = false;
-  let promoBusy = false;
-
-  const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  const balNow = () => (typeof state !== "undefined" && state ? Math.max(0, Math.floor(Number(state.stars) || 0)) : 0);
-  const isMasked = () => {
-    try {
-      const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
-      return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1");
-    } catch (_) { return false; }
-  };
-  const getInitData = () => {
-    try {
-      return (
-        (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
-        (window.tg && window.tg.initData) ||
-        new URLSearchParams((location.hash || "").replace(/^#/, "")).get("tgWebAppData") ||
-        ""
-      );
-    } catch (_) { return ""; }
-  };
-  const cleanPromo = (raw) => {
-    const s = String(raw || "").toUpperCase().replace(/[^A-Z\u0410-\u042f\u04010-9_-]/g, "");
-    return Array.from(s).slice(0, MAX_PROMO).join("");
-  };
-
-  const syncPromo = () => {
-    const paste = document.getElementById("pr54-paste");
-    if (paste) paste.remove();
-    const inp = document.getElementById("promo-input");
-    if (!inp) return;
-    inp.maxLength = MAX_PROMO;
-    inp.setAttribute("maxlength", String(MAX_PROMO));
-    const cleaned = cleanPromo(inp.value);
-    if (inp.value !== cleaned) inp.value = cleaned;
-    const len = Array.from(cleaned).length;
-    const full = len >= MAX_PROMO;
-    const lbl = document.getElementById("pr54-len");
-    if (lbl) {
-      lbl.textContent = len + "/" + MAX_PROMO;
-      lbl.classList.toggle("is-limit", full);
-    }
-    const bar = document.getElementById("pr54-pfill");
-    if (bar) bar.style.width = Math.min(100, (len / MAX_PROMO) * 100).toFixed(1) + "%";
-    const clr = document.getElementById("pr54-clr");
-    if (clr) clr.style.display = len > 0 ? "block" : "none";
-    inp.classList.toggle("is-limit", full);
-    inp.classList.toggle("ready", len >= 3 && !full);
-    const cta = document.getElementById("pr54-cta");
-    if (cta) {
-      cta.disabled = promoBusy || len < 3;
-      cta.textContent = promoBusy ? "Проверяю…" : "Активировать";
-    }
-  };
-
-  const runPromo = async () => {
-    if (promoBusy) return;
-    const inp = document.getElementById("promo-input");
-    const st = document.getElementById("promo-status");
-    const code = cleanPromo(inp ? inp.value : "");
-    if (inp) inp.value = code;
-    if (Array.from(code).length < 3) {
-      if (st) { st.className = "err"; st.textContent = "Минимум 3 символа"; }
-      syncPromo();
-      return;
-    }
-    promoBusy = true;
-    if (st) { st.className = ""; st.textContent = "Проверяю…"; }
-    syncPromo();
-    try {
-      const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/promo", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Init-Data": getInitData() },
-        body: JSON.stringify({
-initData: getInitData(),
 code,
-reqId: "pr832_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
+reqId: "pr834_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
         })
       });
       const r = await res.json().catch(() => null);
-      promoBusy = false;
+      prBusy = false;
       if (r && r.ok) {
         const rew = Math.max(0, Math.floor(Number(r.reward || 0)));
         if (typeof state !== "undefined" && state) {
-state.stars = r.stars != null
-  ? Math.max(0, Math.floor(Number(r.stars)))
-  : Math.max(0, Math.floor(Number(state.stars || 0) + rew));
+state.stars =
+  r.stars != null
+    ? Math.max(0, Math.floor(Number(r.stars)))
+    : Math.max(0, Math.floor(Number(state.stars || 0) + rew));
 if (typeof saveState === "function") saveState();
         }
         if (typeof updateHUD === "function") updateHUD();
-        if (inp) inp.value = "";
-        if (st) { st.className = ""; st.textContent = "+" + fmt(rew) + " ⭐ начислено"; }
-        const kBal = document.getElementById("pr54-k-bal");
-        if (kBal && !isMasked()) kBal.textContent = fmt(balNow()) + " ⭐";
-        if (typeof window.haptic === "function") window.haptic("success");
+        pushPrHist({ code, ok: true, reward: rew, label: "+" + rew + " ⭐" });
+        window.renderPromo();
+        prMsg = "+" + fmt(rew) + " ⭐ начислено";
+        prErr = false;
+        syncPromo();
+        buzz("success");
       } else {
         const errMap = {
 auth: "Перезапусти бота через /start",
@@ -14218,214 +13936,27 @@ used: "Ты уже активировал этот код",
 max: "Активации закончились",
 nocode: "Промокод не найден"
         };
-        if (st) {
-st.className = "err";
-st.textContent = (r && errMap[String(r.error || "")]) || "Промокод не найден";
-        }
-        if (typeof window.haptic === "function") window.haptic("heavy");
+        const key = r && String(r.error || "");
+        pushPrHist({
+code,
+ok: false,
+reward: 0,
+label: key === "used" ? "Использован" : key === "max" ? "Лимит" : "Нет кода"
+        });
+        prMsg = errMap[key] || "Промокод не найден";
+        prErr = true;
+        syncPromo();
+        buzz("heavy");
       }
     } catch (_) {
-      promoBusy = false;
-      if (st) { st.className = "err"; st.textContent = "Нет ответа от сервера"; }
+      prBusy = false;
+      prMsg = "Нет ответа от сервера";
+      prErr = true;
+      syncPromo();
     }
-    syncPromo();
   };
-
-  const readWdState = () => {
-    const inp = document.getElementById("wd-input");
-    const raw = inp ? String(inp.value || "").replace(/\D+/g, "").slice(0, 4) : "";
-    if (inp && inp.value !== raw) inp.value = raw;
-    const num = raw ? parseInt(raw, 10) : NaN;
-    const valid = Number.isFinite(num) && num >= MIN_WD && num <= MAX_WD;
-    return { inp, raw, num, valid };
-  };
-
-  const syncWithdraw = () => {
-    const { raw, num, valid } = readWdState();
-    const bal = balNow();
-    const mask = isMasked();
-    const kBal = document.getElementById("wd53-k-bal");
-    const kOut = document.getElementById("wd53-k-out");
-    const kRem = document.getElementById("wd53-k-rem");
-    const pFill = document.getElementById("wd53-pfill");
-    const rng = document.getElementById("wd53-rng");
-    const cta = document.getElementById("wd53-cta");
-    const msg = document.getElementById("wd53-msg");
-
-    if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ⭐");
-    if (!valid) {
-      wdArmedAmt = 0;
-      wdArmExpire = 0;
-      if (kOut) kOut.textContent = raw ? ("−" + fmt(num) + " ⭐") : "—";
-      if (kRem) kRem.textContent = mask ? "•••" : "—";
-      if (pFill) pFill.style.width = "0%";
-      if (rng && document.activeElement !== rng) rng.value = String(MIN_WD);
-      if (cta) {
-        cta.disabled = true;
-        cta.className = "wd53-cta lack";
-        cta.textContent = !raw ? "Введи от 50 до 1 000 ⭐" : (num < MIN_WD ? "Минимум 50 ⭐" : "Максимум 1 000 ⭐");
-      }
-      if (msg) {
-        msg.className = "err";
-        msg.textContent = !raw ? "Допустимо от 50 до 1 000 ⭐" : (num < MIN_WD ? "Минимум для вывода — 50 ⭐" : "Максимум за заявку — 1 000 ⭐");
-      }
-      document.querySelectorAll("#wd53-root [data-wp]").forEach((b) => b.classList.remove("on"));
-      return;
-    }
-
-    const lack = bal < num;
-    if (wdArmedAmt !== num || Date.now() >= wdArmExpire) {
-      wdArmedAmt = 0;
-      wdArmExpire = 0;
-    }
-    const armed = !lack && wdArmedAmt === num && Date.now() < wdArmExpire;
-    if (kOut) kOut.textContent = "−" + fmt(num) + " ⭐";
-    if (kRem) kRem.textContent = mask ? "•••" : (lack ? "Мало" : (fmt(bal - num) + " ⭐"));
-    if (pFill) pFill.style.width = (((num - MIN_WD) / (MAX_WD - MIN_WD)) * 100).toFixed(1) + "%";
-    if (rng && document.activeElement !== rng) rng.value = String(num);
-    if (cta) {
-      cta.disabled = wdBusy || lack;
-      cta.className = "wd53-cta" + (armed ? " arm" : (lack ? " lack" : ""));
-      cta.textContent = wdBusy
-        ? "Отправляю…"
-        : (lack
-? ("Не хватает " + fmt(num - bal) + " ⭐")
-: (armed ? ("Точно вывести " + fmt(num) + " ⭐?") : ("Отправить заявку · " + fmt(num) + " ⭐")));
-    }
-    if (msg && msg.className === "err" && msg.textContent.includes("50")) {
-      msg.textContent = "";
-      msg.className = "";
-    }
-    document.querySelectorAll("#wd53-root [data-wp]").forEach((b) => {
-      b.classList.toggle("on", Number(b.dataset.wp) === num);
-    });
-  };
-
-  const runWithdraw = async () => {
-    if (wdBusy) return;
-    const { num, valid } = readWdState();
-    const msg = document.getElementById("wd53-msg");
-    if (!valid || balNow() < num) {
-      syncWithdraw();
-      return;
-    }
-    if (wdArmedAmt !== num || Date.now() >= wdArmExpire) {
-      wdArmedAmt = num;
-      wdArmExpire = Date.now() + 4500;
-      if (typeof window.haptic === "function") window.haptic("light");
-      syncWithdraw();
-      setTimeout(syncWithdraw, 4550);
-      return;
-    }
-    wdArmedAmt = 0;
-    wdArmExpire = 0;
-    wdBusy = true;
-    syncWithdraw();
-    try {
-      const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Init-Data": getInitData() },
-        body: JSON.stringify({
-initData: getInitData(),
-req: { type: "stars", n: num },
-reqId: "wd832_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
-        })
-      });
-      const r = await res.json().catch(() => null);
-      wdBusy = false;
-      if (r && r.ok) {
-        if (typeof state !== "undefined" && state) {
-state.stars = r.stars != null
-  ? Math.max(0, Math.floor(Number(r.stars)))
-  : Math.max(0, Math.floor(Number(state.stars || 0) - num));
-if (typeof saveState === "function") saveState();
-        }
-        if (typeof updateHUD === "function") updateHUD();
-        if (msg) {
-msg.className = "";
-msg.textContent = "Заявка на " + fmt(num) + " ⭐ отправлена";
-        }
-        const href = document.getElementById("wd53-href");
-        if (href) href.click();
-        if (typeof window.haptic === "function") window.haptic("success");
-      } else {
-        const map = {
-auth: "Перезапусти бота через /start",
-range: "Допустимо от 50 до 1 000 ⭐",
-stars: "Не хватает звёзд на сервере",
-duplicate: "Заявка уже отправлена"
-        };
-        if (msg) {
-msg.className = "err";
-msg.textContent = (r && map[String(r.error || "")]) || "Не удалось отправить заявку";
-        }
-        if (typeof window.haptic === "function") window.haptic("heavy");
-      }
-    } catch (_) {
-      wdBusy = false;
-      if (msg) {
-        msg.className = "err";
-        msg.textContent = "Нет ответа от сервера";
-      }
-    }
-    syncWithdraw();
-  };
-
-  window.activatePromo = runPromo;
-  window.submitWithdraw = runWithdraw;
-
-  ["input", "keyup", "change", "compositionend"].forEach((evt) => {
-    document.addEventListener(evt, (ev) => {
-      const id = ev.target && ev.target.id;
-      if (id === "promo-input") syncPromo();
-      if (id === "wd-input" || id === "wd53-rng") {
-        if (id === "wd53-rng") {
-const inp = document.getElementById("wd-input");
-if (inp) inp.value = String(ev.target.value);
-        }
-        syncWithdraw();
-      }
-    }, true);
-  });
-
-  document.addEventListener("paste", (ev) => {
-    if (ev.target && ev.target.id === "promo-input") {
-      setTimeout(syncPromo, 0);
-    }
-  }, true);
-
-  document.addEventListener("click", (ev) => {
-    const t = ev.target;
-    if (!t || !t.closest) return;
-    if (t.closest("#pr54-cta")) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      runPromo();
-      return;
-    }
-    if (t.closest("#pr54-clr")) {
-      setTimeout(syncPromo, 0);
-      return;
-    }
-    if (t.closest("#wd53-cta")) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      runWithdraw();
-      return;
-    }
-    if (t.closest("#wd53-root [data-ws], #wd53-root [data-wp], #wd53-root [data-wf], #wd53-list .wd53-item")) {
-      setTimeout(syncWithdraw, 0);
-      return;
-    }
-    setTimeout(() => {
-      const pm = document.getElementById("promo");
-      if (pm && pm.style.display === "flex") syncPromo();
-      const wm = document.getElementById("withdraw");
-      if (wm && wm.style.display === "flex") syncWithdraw();
-    }, 20);
-  }, true);
 })();
 </script>
-<!-- V832_PROMO_WD_END -->
+<!-- V834_PROMO_WD_END -->
 </body>
 </html>
