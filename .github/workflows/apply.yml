@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v1042 (remove circled Repeat/Double row and Details block in Upgrade)
+      - name: Apply v1043 (real animated aqua liquid wave + water height slider)
         run: |
           python3 - <<'PY'
           import py_compile
@@ -33,29 +33,262 @@ jobs:
           html_path = Path("index.html")
           h = html_path.read_text(encoding="utf-8")
 
-          old_qrow = (
-              '      <div class="v831-qrow">\n'
-              '        <button id="v831-repeat" class="v829-fbtn" type="button">Повторить ставку</button>\n'
-              '        <button id="v831-double" class="v829-fbtn" type="button">Доплата ×2</button>\n'
-              "      </div>\n"
-          )
-          if old_qrow in h:
-              h = h.replace(old_qrow, "", 1)
+          h = re.sub(r"<!-- @V1041:LIQUID:START -->.*?<!-- @V1041:LIQUID:END -->\n?", "", h, flags=re.S)
 
-          old_more = (
-              '      <details id="v835-more">\n'
-              "        <summary>Подробнее</summary>\n"
-              '        <div id="v835-more-body"></div>\n'
-              "      </details>\n"
-          )
-          if old_more in h:
-              h = h.replace(old_more, "", 1)
+          block = r'''<!-- @V1041:LIQUID:START -->
+          <style id="v1041-liq-css">
+          #v827-center{overflow:hidden!important;background:radial-gradient(circle at 50% 24%,#0d223f,#050b1a 78%)!important}
+          #v827-center::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 18%,rgba(224,242,254,.24),transparent 44%);pointer-events:none;z-index:3}
+          #v827-center::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 22px rgba(2,6,18,.82),inset 0 -8px 18px rgba(14,165,233,.28);pointer-events:none;z-index:3}
+          #w41-liquid{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;pointer-events:none;z-index:1;opacity:.96}
+          #v827-emoji,#v827-chance,#v827-sub{position:relative;z-index:2}
+          #v827-emoji{filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
+          #v827-chance{text-shadow:0 2px 12px rgba(2,6,23,.92),0 0 3px rgba(2,6,23,.95)!important}
+          #v827-sub{text-shadow:0 1px 6px rgba(2,6,23,.92)}
+          #w41-qbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+          .w41-pill{height:34px;border-radius:10px;border:1px solid rgba(142,182,255,.22);background:#121a33;color:#cbd5e1;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation}
+          .w41-pill.on{border-color:#38bdf8;background:rgba(14,165,233,.22);color:#e0f2fe;box-shadow:0 0 14px rgba(56,189,248,.28)}
+          #w43-lvl-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 10px;border-radius:10px;background:#10172e;border:1px solid rgba(56,189,248,.24);font-size:11.5px;font-weight:800;color:#bae6fd;font-variant-numeric:tabular-nums}
+          #w43-lvl-rng{flex:1;height:6px;accent-color:#38bdf8;cursor:pointer}
+          #w43-lvl-val{min-width:34px;text-align:right;color:#7dd3fc}
+          #v835-more,#v831-repeat,#v831-double{display:none!important}
+          </style>
+          <script id="v1041-liq-js">
+          (() => {
+            "use strict";
+            if (window.__v1041Liquid) return;
+            window.__v1041Liquid = 43;
+            let liqOn = (() => {
+              try {
+                const v = localStorage.getItem("w41Liquid");
+                return v === null ? true : v === "1";
+              } catch (_) { return true; }
+            })();
+            let waterPct = (() => {
+              try {
+                const n = parseInt(localStorage.getItem("w43Level") || "48", 10);
+                return Number.isFinite(n) ? Math.max(15, Math.min(88, n)) : 48;
+              } catch (_) { return 48; }
+            })();
+            let rafId = 0;
+            let phase = 0;
+            let smoothFill = waterPct / 100;
 
-          h = h.replace(
-              "#v835-more{display:none!important}",
-              "#v835-more,#v831-repeat,#v831-double{display:none!important}",
-              1,
-          )
+            function drawWave() {
+              const upg = document.getElementById("v827-upg");
+              const wheel = document.getElementById("v827-wheel");
+              const cv = document.getElementById("w41-liquid");
+              if (!upg || upg.style.display !== "flex" || !wheel || !cv || document.hidden) {
+                rafId = 0;
+                return;
+              }
+              const dpr = Math.min(2, window.devicePixelRatio || 1);
+              const sz = Math.max(120, cv.clientWidth || 180);
+              if (cv.width !== Math.round(sz * dpr) || cv.height !== Math.round(sz * dpr)) {
+                cv.width = Math.round(sz * dpr);
+                cv.height = Math.round(sz * dpr);
+              }
+              const ctx = cv.getContext("2d");
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              ctx.clearRect(0, 0, sz, sz);
+              if (!liqOn) {
+                rafId = 0;
+                return;
+              }
+
+              const targetFill = Math.max(0.15, Math.min(0.88, waterPct / 100));
+              smoothFill += (targetFill - smoothFill) * 0.16;
+              const baseY = sz * (1 - smoothFill);
+              const rollBtn = document.getElementById("v827-roll");
+              const spinning = Boolean(rollBtn && rollBtn.disabled);
+              phase += spinning ? 0.14 : 0.068;
+
+              const isWin = wheel.classList.contains("flash-win");
+              const isMiss = wheel.classList.contains("flash-miss");
+
+              const waveY = (x, amp, freq, shift, harmonic) => {
+                const u = x / sz;
+                return (
+                  baseY +
+                  Math.sin(u * Math.PI * freq + shift) * amp +
+                  Math.cos(u * Math.PI * (freq * 1.9) - shift * 1.35) * harmonic
+                );
+              };
+
+              const paintLayer = (amp, freq, shift, harmonic, topCol, botCol, crestCol, crestW) => {
+                ctx.beginPath();
+                ctx.moveTo(0, sz);
+                for (let x = 0; x <= sz; x += 3) {
+                  ctx.lineTo(x, waveY(x, amp, freq, shift, harmonic));
+                }
+                ctx.lineTo(sz, sz);
+                ctx.closePath();
+                const grad = ctx.createLinearGradient(0, Math.max(0, baseY - 12), 0, sz);
+                grad.addColorStop(0, topCol);
+                grad.addColorStop(1, botCol);
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                if (crestCol) {
+                  ctx.beginPath();
+                  for (let x = 0; x <= sz; x += 3) {
+                    const y = waveY(x, amp, freq, shift, harmonic);
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                  }
+                  ctx.strokeStyle = crestCol;
+                  ctx.lineWidth = crestW || 2;
+                  ctx.stroke();
+                }
+              };
+
+              if (isWin) {
+                paintLayer(7.5, 2.0, -phase * 0.72, 2.2, "rgba(52,211,153,.52)", "rgba(6,78,59,.88)", "rgba(167,243,208,.45)", 1.2);
+                paintLayer(6.2, 2.5, phase * 1.05, 1.8, "rgba(45,212,191,.74)", "rgba(4,120,87,.92)", "rgba(236,253,245,.92)", 2.2);
+              } else if (isMiss) {
+                paintLayer(7.5, 2.0, -phase * 0.72, 2.2, "rgba(251,113,133,.5)", "rgba(136,19,55,.88)", "rgba(254,205,211,.45)", 1.2);
+                paintLayer(6.2, 2.5, phase * 1.05, 1.8, "rgba(244,63,94,.72)", "rgba(159,18,57,.92)", "rgba(255,228,230,.88)", 2.1);
+              } else {
+                const hueShift = Math.sin(phase * 0.25) * 8;
+                paintLayer(
+                  7.8, 2.0, -phase * 0.74, 2.4,
+                  "hsla(" + (196 + hueShift).toFixed(0) + ", 92%, 56%, 0.46)",
+                  "hsla(" + (214 + hueShift).toFixed(0) + ", 86%, 24%, 0.88)",
+                  "rgba(186,230,253,.42)", 1.3
+                );
+                paintLayer(
+                  6.4, 2.4, phase * 1.02, 1.9,
+                  "hsla(" + (186 + hueShift).toFixed(0) + ", 96%, 54%, 0.64)",
+                  "hsla(" + (208 + hueShift).toFixed(0) + ", 88%, 28%, 0.92)",
+                  "rgba(224,242,254,.92)", 2.2
+                );
+                paintLayer(
+                  4.4, 3.1, phase * 1.48 + 1.2, 1.2,
+                  "rgba(125,211,252,.28)",
+                  "rgba(2,132,199,.38)",
+                  null, 0
+                );
+              }
+
+              const waterDepth = Math.max(16, sz - baseY);
+              for (let i = 0; i < 11; i++) {
+                const speed = 0.16 + (i % 4) * 0.045;
+                const life = (phase * speed + i * 0.173) % 1;
+                const baseX = ((i * 29 + 17) % 74 + 13) * 0.01 * sz;
+                const bx = baseX + Math.sin(phase * 1.2 + i * 1.7) * 5;
+                const by = sz - life * (waterDepth - 5);
+                const br = 1.4 + (i % 3) * 1.05;
+                ctx.beginPath();
+                ctx.arc(bx, by, br, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(224,242,254," + ((1 - life) * 0.56).toFixed(2) + ")";
+                ctx.fill();
+              }
+
+              rafId = requestAnimationFrame(drawWave);
+            }
+
+            function ensureLoop() {
+              if (liqOn && !rafId && !document.hidden) rafId = requestAnimationFrame(drawWave);
+              else if (!liqOn) drawWave();
+            }
+
+            function syncQuickButtons() {
+              const turboChk = document.getElementById("v828-turbo");
+              const tBtn = document.getElementById("w41-turbo-btn");
+              const lBtn = document.getElementById("w41-liq-btn");
+              const lRow = document.getElementById("w43-lvl-row");
+              const lRng = document.getElementById("w43-lvl-rng");
+              const lVal = document.getElementById("w43-lvl-val");
+              if (tBtn && turboChk) {
+                tBtn.classList.toggle("on", Boolean(turboChk.checked));
+                tBtn.setAttribute("aria-pressed", turboChk.checked ? "true" : "false");
+              }
+              if (lBtn) {
+                lBtn.classList.toggle("on", liqOn);
+                lBtn.setAttribute("aria-pressed", liqOn ? "true" : "false");
+              }
+              if (lRow) lRow.style.display = liqOn ? "flex" : "none";
+              if (lRng) lRng.value = String(waterPct);
+              if (lVal) lVal.textContent = waterPct + "%";
+            }
+
+            function mountLiquid() {
+              const core = document.getElementById("v827-center");
+              if (core && !document.getElementById("w41-liquid")) {
+                const cv = document.createElement("canvas");
+                cv.id = "w41-liquid";
+                core.insertBefore(cv, core.firstChild);
+              }
+              const rollBtn = document.getElementById("v827-roll");
+              if (rollBtn && rollBtn.parentNode && !document.getElementById("w41-qbar")) {
+                const bar = document.createElement("div");
+                bar.id = "w41-qbar";
+                bar.innerHTML =
+                  '<button id="w41-turbo-btn" class="w41-pill" type="button">⚡ Турбо (1.1с)</button>' +
+                  '<button id="w41-liq-btn" class="w41-pill" type="button">💧 Вода в круге</button>';
+                rollBtn.parentNode.insertBefore(bar, rollBtn);
+
+                const lvlRow = document.createElement("div");
+                lvlRow.id = "w43-lvl-row";
+                lvlRow.innerHTML =
+                  '<span>Высота воды</span>' +
+                  '<input id="w43-lvl-rng" type="range" min="15" max="88" step="1" value="' + waterPct + '">' +
+                  '<b id="w43-lvl-val">' + waterPct + '%</b>';
+                rollBtn.parentNode.insertBefore(lvlRow, rollBtn);
+
+                document.getElementById("w41-turbo-btn").onclick = () => {
+                  const chk = document.getElementById("v828-turbo");
+                  if (!chk) return;
+                  chk.checked = !chk.checked;
+                  if (typeof chk.onchange === "function") chk.onchange();
+                  syncQuickButtons();
+                  if (typeof window.haptic === "function") window.haptic("light");
+                };
+                document.getElementById("w41-liq-btn").onclick = () => {
+                  liqOn = !liqOn;
+                  try { localStorage.setItem("w41Liquid", liqOn ? "1" : "0"); } catch (_) {}
+                  syncQuickButtons();
+                  ensureLoop();
+                  if (typeof window.haptic === "function") window.haptic("light");
+                };
+                document.getElementById("w43-lvl-rng").oninput = (e) => {
+                  waterPct = Math.max(15, Math.min(88, parseInt(e.target.value, 10) || 48));
+                  try { localStorage.setItem("w43Level", String(waterPct)); } catch (_) {}
+                  const lv = document.getElementById("w43-lvl-val");
+                  if (lv) lv.textContent = waterPct + "%";
+                  ensureLoop();
+                };
+              }
+              syncQuickButtons();
+              ensureLoop();
+            }
+
+            const prevOpen = window.openUpgrade;
+            if (typeof prevOpen === "function") {
+              window.openUpgrade = function () {
+                const out = prevOpen.apply(this, arguments);
+                setTimeout(mountLiquid, 15);
+                return out;
+              };
+              window.openUpgrade500 = window.openUpgrade;
+              window.openUpgradeV6 = window.openUpgrade;
+              window.openUpgradeV7 = window.openUpgrade;
+            }
+            document.addEventListener("visibilitychange", () => {
+              if (!document.hidden) ensureLoop();
+            });
+          })();
+          </script>
+          <!-- @V1041:LIQUID:END -->
+          '''
+
+          lines = block.splitlines(True)
+          indent = "          "
+          clean = "".join(ln[len(indent):] if ln.startswith(indent) else ln for ln in lines)
+
+          close_body = "</" + "body>"
+          assert close_body in h, "closing body tag not found"
+          h = h.replace(close_body, clean + close_body, 1)
 
           scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", h, flags=re.S | re.I)
           for idx, code in enumerate(scripts):
@@ -71,13 +304,13 @@ jobs:
 
           html_path.write_text(h, encoding="utf-8")
           py_compile.compile("bot.py", doraise=True)
-          print(f"OK | v1042 applied ({len(scripts)} inline scripts verified)")
+          print(f"OK | v1043 applied ({len(scripts)} inline scripts verified)")
           PY
 
-      - name: Commit v1042
+      - name: Commit v1043
         run: |
           git config user.name "github-actions"
           git config user.email "actions@example.com"
           git add index.html
-          git diff --cached --quiet || git commit -m "fix(upgrade): v1042 remove Repeat/Double row and Details disclosure"
+          git diff --cached --quiet || git commit -m "feat(upgrade): v1043 animated 3-layer aqua wave and height slider"
           git push
