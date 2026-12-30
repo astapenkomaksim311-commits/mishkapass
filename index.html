@@ -13750,7 +13750,7 @@ duplicate: "Заявка уже отправлена"
 #promo-input{flex:1!important;min-width:0!important;width:100%!important;height:44px!important;border-radius:12px!important;border:1.5px solid rgba(244,114,182,.42)!important;background:#070c1e!important;color:#fff!important;font-size:17px!important;font-weight:900!important;letter-spacing:.9px;text-align:center!important;padding:0 32px 0 10px!important;text-transform:uppercase;outline:none}
 #promo-input.ready{border-color:#34f5b5!important;box-shadow:0 0 0 2px rgba(52,245,181,.2)}
 #promo-input.shake{animation:pr54Shake .36s ease}
-.pr54-clr{position:absolute;right:76px;width:24px;height:24px;border:0;border-radius:999px;background:rgba(148,163,184,.22);color:#f8fafc;font-size:13px;font-weight:900;padding:0}
+.pr54-clr{position:absolute;right:82px;width:24px;height:24px;border:0;border-radius:999px;background:rgba(148,163,184,.22);color:#f8fafc;font-size:13px;font-weight:900;padding:0}
 .pr54-paste{flex:0 0 68px;height:44px;border-radius:12px;border:1px solid rgba(142,182,255,.28);background:#152042;color:#bae6fd;font-size:11.5px;font-weight:900;padding:0;touch-action:manipulation}
 .pr54-cta{position:relative;overflow:hidden;width:100%;height:48px;border:0;border-radius:15px;background:linear-gradient(120deg,#f472b6,#a855f7,#38e8ff,#34f5b5,#f472b6);background-size:280% 280%;animation:pr54Flow 4.2s ease infinite;color:#080b18;font-size:15.5px;font-weight:900;box-shadow:0 10px 24px rgba(217,70,239,.32);touch-action:manipulation}
 .pr54-cta::after{content:"";position:absolute;inset:0;width:44%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);animation:pr54Sheen 3.1s ease-in-out infinite;pointer-events:none}
@@ -13803,7 +13803,7 @@ body.v980-reduce #pr54-root,body.v980-reduce .pr54-hero,body.v980-reduce .pr54-c
     } catch (_) { return ""; }
   };
   const buzz = (k) => { try { if (typeof window.haptic === "function") window.haptic(k || "light"); } catch (_) {} };
-  const sanitize = (raw) => String(raw || "").toUpperCase().replace(/[^A-ZА-ЯЁ0-9_-]/g, "").slice(0, 20);
+  const sanitize = (raw) => String(raw || "").toUpperCase().replace(/[^A-Z\u0410-\u042f\u04010-9_-]/g, "").slice(0, 20);
   const readJson = (k, d) => {
     try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v === null ? d : v; }
     catch (_) { return d; }
@@ -13874,7 +13874,10 @@ body.v980-reduce #pr54-root,body.v980-reduce .pr54-hero,body.v980-reduce .pr54-c
     if (kSum) kSum.textContent = "+" + fmt(totalGot) + " ⭐";
     if (lenEl) lenEl.textContent = codeVal.length + " / 20";
     if (pFill) pFill.style.width = Math.min(100, (codeVal.length / 20) * 100).toFixed(1) + "%";
-    if (inp) inp.classList.toggle("ready", codeVal.length >= 3);
+    if (inp) {
+      if (document.activeElement !== inp && inp.value !== codeVal) inp.value = codeVal;
+      inp.classList.toggle("ready", codeVal.length >= 3);
+    }
     if (clr) clr.style.display = codeVal.length > 0 ? "block" : "none";
     if (cta) {
       cta.disabled = busy || codeVal.length < 3;
@@ -13926,13 +13929,23 @@ body.v980-reduce #pr54-root,body.v980-reduce .pr54-hero,body.v980-reduce .pr54-c
 
     const inp = document.getElementById("promo-input");
     if (inp) {
-      inp.oninput = () => {
+      const handleEdit = (ev) => {
+        if (ev && ev.isComposing) {
+          const rawLen = Math.min(20, String(inp.value || "").trim().length);
+          const lenEl = document.getElementById("pr54-len");
+          const cta = document.getElementById("pr54-cta");
+          if (lenEl) lenEl.textContent = rawLen + " / 20";
+          if (cta) cta.disabled = busy || rawLen < 3;
+          return;
+        }
         codeVal = sanitize(inp.value);
         if (inp.value !== codeVal) inp.value = codeVal;
         statusTxt = readUsed().includes(codeVal) ? "Этот код уже активирован" : "";
         statusErr = readUsed().includes(codeVal);
         syncUI();
       };
+      inp.oninput = handleEdit;
+      inp.addEventListener("compositionend", handleEdit);
       inp.onkeydown = (e) => {
         if (e.key === "Enter") window.activatePromo();
       };
@@ -13962,6 +13975,8 @@ body.v980-reduce #pr54-root,body.v980-reduce .pr54-hero,body.v980-reduce .pr54-c
     };
     document.getElementById("pr54-cta").onclick = () => window.activatePromo();
     document.getElementById("pr54-hclr").onclick = () => {
+      const curInp = document.getElementById("promo-input");
+      if (curInp) codeVal = sanitize(curInp.value);
       if (Date.now() >= clrArmUntil) {
         clrArmUntil = Date.now() + 4000;
         render();
