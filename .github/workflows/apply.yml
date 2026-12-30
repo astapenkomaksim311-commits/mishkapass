@@ -1,4 +1,4 @@
-name: Apply Patch v829 (Withdrawals + Promo Codes)
+name: Apply Patch v830 (Withdrawals + Promo Codes Clean)
 
 on:
   workflow_dispatch:
@@ -24,13 +24,11 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v829 patch to bot.py and index.html
+      - name: Apply v830 patch to bot.py and index.html
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
-
-          PATCH_TAG = "V829_PROMO_WITHDRAW_PATCH"
 
           bot_path = Path("bot.py")
           html_path = Path("index.html")
@@ -40,448 +38,267 @@ jobs:
 
           bot_code = bot_path.read_text(encoding="utf-8")
           bot_code = re.sub(
-              rf"\n?# === {PATCH_TAG}_START ===.*?# === {PATCH_TAG}_END ===\n?",
+              r"\n?# === V829_PROMO_WITHDRAW_PATCH_START ===.*?# === V829_PROMO_WITHDRAW_PATCH_END ===\n?",
               "\n",
               bot_code,
               flags=re.S,
           )
-
-          server_patch = f'''
-          # === {PATCH_TAG}_START ===
-          import asyncio as _v829_asyncio
-          import time as _v829_time
-          import uuid as _v829_uuid
-
-          _V829_LOCK = _v829_asyncio.Lock()
-          V829_PROMO_MAX_LEN = 20
-
-          def _v829_normalize_promo(raw) -> str:
-              text = str(raw or "").strip().upper()
-              text = "".join(ch for ch in text if not ch.isspace())
-              return text[:V829_PROMO_MAX_LEN]
-
-          def _v829_extract_item_id(payload: dict) -> str:
-              for key in ("item_id", "gift_id", "gid", "id"):
-                  val = payload.get(key)
-                  if val is not None and str(val).strip() != "":
-                      return str(val).strip()
-              return ""
-
-          def _v829_get_user(db: dict, uid: str) -> dict:
-              users = db.setdefault("users", {{}})
-              u = users.setdefault(str(uid), {{}})
-              u.setdefault("stars", 0)
-              u.setdefault("inventory", [])
-              u.setdefault("used_promos", [])
-              return u
-
-          async def v829_redeem_promo(load_db, save_db, uid: str, raw_code: str) -> dict:
-              raw_str = str(raw_code or "").strip()
-              if len(raw_str) > V829_PROMO_MAX_LEN:
-                  return {{
-                      "ok": False,
-                      "error": "max_length",
-                      "message": f"Максимум {{V829_PROMO_MAX_LEN}} символов",
-                  }}
-              code = _v829_normalize_promo(raw_str)
-              if not code:
-                  return {{
-                      "ok": False,
-                      "error": "empty",
-                      "message": "Введите промокод",
-                  }}
-
-              async with _V829_LOCK:
-                  db = load_db()
-                  promos = db.setdefault("promos", {{}})
-                  entry = promos.get(code)
-                  if not entry or not entry.get("active", True):
-                      return {{
-                          "ok": False,
-                          "error": "not_found",
-                          "message": "Промокод не найден или отключён",
-                      }}
-
-                  now = int(_v829_time.time())
-                  expires_at = int(entry.get("expires_at") or 0)
-                  if expires_at and now > expires_at:
-                      return {{
-                          "ok": False,
-                          "error": "expired",
-                          "message": "Срок действия промокода истёк",
-                      }}
-
-                  used_by = entry.setdefault("used_by", [])
-                  uid_str = str(uid)
-                  if uid_str in [str(x) for x in used_by]:
-                      return {{
-                          "ok": False,
-                          "error": "already_used",
-                          "message": "Вы уже активировали этот промокод",
-                      }}
-
-                  max_uses = int(entry.get("max_uses") or 0)
-                  if max_uses > 0 and len(used_by) >= max_uses:
-                      return {{
-                          "ok": False,
-                          "error": "limit_reached",
-                          "message": "Лимит активаций исчерпан",
-                      }}
-
-                  user = _v829_get_user(db, uid_str)
-                  reward_stars = int(entry.get("stars") or entry.get("reward") or 0)
-                  reward_gift = entry.get("gift")
-
-                  if reward_stars > 0:
-                      user["stars"] = int(user.get("stars", 0)) + reward_stars
-                  if isinstance(reward_gift, dict):
-                      gift_copy = dict(reward_gift)
-                      gift_copy.setdefault("item_id", f"itm_{{_v829_uuid.uuid4().hex[:12]}}")
-                      user["inventory"].append(gift_copy)
-
-                  used_by.append(uid_str)
-                  if code not in user["used_promos"]:
-                      user["used_promos"].append(code)
-
-                  save_db(db)
-                  return {{
-                      "ok": True,
-                      "code": code,
-                      "reward_stars": reward_stars,
-                      "reward_gift": reward_gift,
-                      "stars": user["stars"],
-                      "inventory": user["inventory"],
-                  }}
-
-          async def v829_create_withdrawal(load_db, save_db, uid: str, payload: dict) -> dict:
-              uid_str = str(uid)
-              req_id = str(payload.get("request_id") or "").strip()
-              item_id = _v829_extract_item_id(payload)
-              raw_amount = payload.get("amount") or payload.get("stars") or 0
-              try:
-                  amount = int(raw_amount)
-              except (TypeError, ValueError):
-                  amount = 0
-
-              async with _V829_LOCK:
-                  db = load_db()
-                  withdrawals = db.setdefault("withdrawals", [])
-
-                  if req_id:
-                      for existing in withdrawals:
-                          if existing.get("request_id") == req_id and str(existing.get("user_id")) == uid_str:
-                              user = _v829_get_user(db, uid_str)
-                              return {{
-                                  "ok": True,
-                                  "duplicate": True,
-                                  "withdrawal": existing,
-                                  "stars": user["stars"],
-                                  "inventory": user["inventory"],
-                              }}
-
-                  user = _v829_get_user(db, uid_str)
-                  inv = user["inventory"]
-
-                  if item_id:
-                      match_idx = None
-                      for idx, it in enumerate(inv):
-                          if not isinstance(it, dict):
-                              continue
-                          candidates = (
-                              str(it.get("item_id") or ""),
-                              str(it.get("gift_id") or ""),
-                              str(it.get("gid") or ""),
-                              str(it.get("id") or ""),
-                          )
-                          if item_id in candidates:
-                              match_idx = idx
-                              break
-                      if match_idx is None:
-                          return {{
-                              "ok": False,
-                              "error": "item_not_found",
-                              "message": "Подарок не найден в инвентаре",
-                          }}
-                      removed = inv.pop(match_idx)
-                      record = {{
-                          "id": f"wd_{{_v829_uuid.uuid4().hex[:10]}}",
-                          "request_id": req_id or f"req_{{_v829_uuid.uuid4().hex[:10]}}",
-                          "user_id": uid_str,
-                          "type": "gift",
-                          "item_id": str(removed.get("item_id") or removed.get("gift_id") or removed.get("gid") or item_id),
-                          "gift_id": str(removed.get("gift_id") or removed.get("gid") or item_id),
-                          "gid": str(removed.get("gid") or removed.get("gift_id") or item_id),
-                          "gift": removed,
-                          "status": "pending",
-                          "created_at": int(_v829_time.time()),
-                      }}
-                  elif amount > 0:
-                      cur_stars = int(user.get("stars", 0))
-                      if cur_stars < amount:
-                          return {{
-                              "ok": False,
-                              "error": "insufficient_stars",
-                              "message": "Недостаточно звёзд для вывода",
-                          }}
-                      user["stars"] = cur_stars - amount
-                      record = {{
-                          "id": f"wd_{{_v829_uuid.uuid4().hex[:10]}}",
-                          "request_id": req_id or f"req_{{_v829_uuid.uuid4().hex[:10]}}",
-                          "user_id": uid_str,
-                          "type": "stars",
-                          "amount": amount,
-                          "status": "pending",
-                          "created_at": int(_v829_time.time()),
-                      }}
-                  else:
-                      return {{
-                          "ok": False,
-                          "error": "invalid_request",
-                          "message": "Укажите подарок или сумму звёзд для вывода",
-                      }}
-
-                  withdrawals.append(record)
-                  save_db(db)
-                  return {{
-                      "ok": True,
-                      "withdrawal": record,
-                      "stars": user["stars"],
-                      "inventory": user["inventory"],
-                  }}
-          # === {PATCH_TAG}_END ===
-          '''
-          bot_path.write_text(
-              bot_code.rstrip() + "\n\n" + "\n".join(
-                  line[10:] if line.startswith("          ") else line
-                  for line in server_patch.splitlines()
-              ).lstrip() + "\n",
-              encoding="utf-8",
+          bot_code = re.sub(
+              r"\n?# === V829_PROMO_WITHDRAW_PATCH_START ===[\s\S]*\Z",
+              "\n",
+              bot_code,
           )
+
+          promo_handler_re = re.compile(
+              r'(            elif self\.path\.startswith\("/api/promo"\):\n)(.*?)(?=\n            elif self\.path\.startswith\("/api/buygift"\):)',
+              flags=re.S,
+          )
+          promo_handler_new = (
+              '                user = validate_init_data(data.get("initData", "") or self.headers.get("X-Init-Data", ""))\n'
+              '                if not user:\n'
+              '                    self._reply(401, b\'{"ok": false, "error": "auth"}\')\n'
+              '                    return\n'
+              '                uid = str(user.get("id", ""))\n'
+              '                raw_code = str(data.get("code", "")).strip().upper()\n'
+              '                code = "".join(ch for ch in raw_code if not ch.isspace())[:20]\n'
+              '                reward = 0\n'
+              '                err = None\n'
+              '                if not code or len(code) < 3:\n'
+              '                    err = "nocode"\n'
+              '                else:\n'
+              '                    with LOCK:\n'
+              '                        if uid not in PLAYERS:\n'
+              '                            grant_or_create(uid, "stars", 0)\n'
+              '                        pr = PROMOS.get(code)\n'
+              '                        if not pr:\n'
+              '                            err = "nocode"\n'
+              '                        else:\n'
+              '                            used = pr.setdefault("used", [])\n'
+              '                            if uid in used:\n'
+              '                                err = "used"\n'
+              '                            elif len(used) >= int(pr.get("uses", 0)):\n'
+              '                                err = "max"\n'
+              '                            elif not _claim_req_once(uid, data, f"promo_{code}"):\n'
+              '                                err = "used"\n'
+              '                            else:\n'
+              '                                used.append(uid)\n'
+              '                                save_json(PROMOS_FILE, PROMOS)\n'
+              '                                reward = int(pr.get("reward", 0))\n'
+              '                if err:\n'
+              '                    self._reply(200, json.dumps({"ok": False, "error": err}).encode("utf-8"))\n'
+              '                    return\n'
+              '                grant_to(uid, "stars", reward)\n'
+              '                with LOCK:\n'
+              '                    _pp = PLAYERS.get(uid)\n'
+              '                    stars_now = int(_pp.get("stars", 0) or 0) if _pp else reward\n'
+              '                    if _pp:\n'
+              '                        _sync_ledger_balance(uid, stars_now, reason=f"promo_{code}", req_id=data.get("reqId"))\n'
+              '                try:\n'
+              '                    bot.send_message(int(uid), f"🎟 Промокод {code} активирован! +{reward} ⭐ уже в игре.")\n'
+              '                except Exception:\n'
+              '                    pass\n'
+              '                notify_admin(f"🎟 Промокод {code}: {esc(display_name(user))} (@{(user.get(\'username\') or \'\').lstrip(\'@\')}, ID {uid}) → +{reward} ⭐")\n'
+              '                self._reply(200, json.dumps({"ok": True, "reward": reward, "stars": stars_now}).encode("utf-8"))\n'
+          )
+          if promo_handler_re.search(bot_code):
+              bot_code = promo_handler_re.sub(lambda m: m.group(1) + promo_handler_new, bot_code, count=1)
+
+          bot_code = bot_code.replace(
+              '            elif self.path.startswith("/api/request"):\n                user = validate_init_data(data.get("initData", ""))',
+              '            elif self.path.startswith("/api/request"):\n                user = validate_init_data(data.get("initData", "") or self.headers.get("X-Init-Data", ""))',
+          )
+          bot_code = bot_code.replace(
+              '                        me["stars"] = int(me.get("stars", 0) or 0) - n\n'
+              '                        _sync_ledger_balance(uid, me["stars"], reason="withdraw_stars", req_id=data.get("reqId"))\n'
+              '                        me["ts"] = time.time()\n'
+              '                        save_players(immediate=True)\n'
+              '                    add_request(req)\n'
+              '                    notify_admin_request(req)\n'
+              '                    self._reply(200, json.dumps({"ok": True}).encode("utf-8"))',
+              '                        me["stars"] = int(me.get("stars", 0) or 0) - n\n'
+              '                        stars_after = int(me["stars"])\n'
+              '                        _sync_ledger_balance(uid, stars_after, reason="withdraw_stars", req_id=data.get("reqId"))\n'
+              '                        me["ts"] = time.time()\n'
+              '                        save_players(immediate=True)\n'
+              '                    add_request(req)\n'
+              '                    notify_admin_request(req)\n'
+              '                    self._reply(200, json.dumps({"ok": True, "stars": stars_after}).encode("utf-8"))',
+          )
+
+          bot_path.write_text(bot_code.rstrip() + "\n", encoding="utf-8")
 
           html_code = html_path.read_text(encoding="utf-8")
           html_code = re.sub(
-              rf"\n?<!-- {PATCH_TAG}_START -->.*?<!-- {PATCH_TAG}_END -->\n?",
+              r"\n?<!-- V829_PROMO_WITHDRAW_PATCH_START -->.*?<!-- V829_PROMO_WITHDRAW_PATCH_END -->\n?",
               "\n",
               html_code,
               flags=re.S,
           )
 
-          client_patch = f'''<!-- {PATCH_TAG}_START -->
-          <style id="v829-promo-withdraw-css">
-          .v829-promo-row {{
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            width: 100%;
-          }}
-          .v829-paste-btn {{
-            flex: 0 0 auto;
-            padding: 8px 12px;
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            background: rgba(255, 255, 255, 0.1);
-            color: #fff;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-          }}
-          .v829-counter {{
-            font-size: 12px;
-            font-variant-numeric: tabular-nums;
-            opacity: 0.78;
-            margin-top: 4px;
-            text-align: right;
-            transition: color 0.15s ease, opacity 0.15s ease;
-          }}
-          .v829-counter.is-limit {{
-            color: #ff6b6b;
-            opacity: 1;
-            font-weight: 700;
-          }}
+          addon = """<!-- V830_PROMO_WD_START -->
+          <style id="v830-pw-css">
+          #promo-input,#wd-input{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important;touch-action:auto!important}
+          #pr54-len.is-limit{color:#fb923c!important;font-weight:900!important}
+          #promo-input.is-limit{border-color:#fb923c!important;box-shadow:0 0 0 2px rgba(251,146,60,.25)!important}
           </style>
-          <script id="v829-promo-withdraw-js">
-          (() => {{
+          <script id="v830-pw-js">
+          (() => {
             "use strict";
             const MAX_LEN = 20;
-            const inFlightWithdrawals = new Set();
+            const CLIP_KEY = "v830LastCopied";
 
-            function clampPromo(value) {{
-              return Array.from(String(value || "").replace(/\s+/g, "")).slice(0, MAX_LEN).join("");
-            }}
+            const saveClip = (txt) => {
+              const v = String(txt || "").trim();
+              if (!v) return;
+              try { localStorage.setItem(CLIP_KEY, v.slice(0, 120)); } catch (_) {}
+            };
 
-            function findPromoInput() {{
-              return document.querySelector(
-                '#promo-input, input[name="promo"], input[name="promocode"], input[data-promo-input], input[placeholder*="промо" i], input[placeholder*="promo" i]'
-              );
-            }}
+            document.addEventListener("copy", () => {
+              try {
+                const s = window.getSelection ? String(window.getSelection()) : "";
+                if (s) saveClip(s);
+              } catch (_) {}
+            }, true);
 
-            function findOrCreateCounter(input) {{
-              let counter = document.querySelector("#promo-counter, #pr54-len, .v829-counter, [data-promo-counter]");
-              if (!counter) {{
-                const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-                let node;
-                while ((node = walker.nextNode())) {{
-                  if (/^\s*\d+\s*\/\s*20\s*$/.test(node.nodeValue || "")) {{
-                    counter = node.parentElement;
-                    break;
-                  }}
-                }}
-              }}
-              if (!counter && input && input.parentElement) {{
-                counter = document.createElement("div");
-                counter.className = "v829-counter";
-                counter.setAttribute("data-promo-counter", "1");
-                input.parentElement.insertAdjacentElement("afterend", counter);
-              }}
-              return counter;
-            }}
+            document.addEventListener("cut", () => {
+              try {
+                const s = window.getSelection ? String(window.getSelection()) : "";
+                if (s) saveClip(s);
+              } catch (_) {}
+            }, true);
 
-            function syncPromoState(input) {{
-              if (!input) return;
-              input.setAttribute("maxlength", String(MAX_LEN));
-              input.maxLength = MAX_LEN;
+            const cleanCode = (raw) => {
+              const filtered = String(raw || "").toUpperCase().replace(/[^A-Z\\u0410-\\u042f\\u04010-9_-]/g, "");
+              return Array.from(filtered).slice(0, MAX_LEN).join("");
+            };
 
-              const cleaned = clampPromo(input.value);
-              if (input.value !== cleaned) {{
-                const pos = Math.min(cleaned.length, input.selectionStart || cleaned.length);
-                input.value = cleaned;
-                try {{
-                  input.setSelectionRange(pos, pos);
-                }} catch (_) {{}}
-              }}
+            const paintCounter = (inp) => {
+              if (!inp) return;
+              inp.maxLength = MAX_LEN;
+              inp.setAttribute("maxlength", String(MAX_LEN));
+              const fixed = cleanCode(inp.value);
+              if (inp.value !== fixed) inp.value = fixed;
+              const n = Array.from(fixed).length;
+              const full = n >= MAX_LEN;
+              const lbl = document.getElementById("pr54-len");
+              if (lbl) {
+                lbl.textContent = n + "/" + MAX_LEN;
+                lbl.classList.toggle("is-limit", full);
+              }
+              const bar = document.getElementById("pr54-pfill");
+              if (bar) bar.style.width = Math.min(100, (n / MAX_LEN) * 100).toFixed(1) + "%";
+              inp.classList.toggle("is-limit", full);
+              const cta = document.getElementById("pr54-cta");
+              if (cta) cta.disabled = n < 3;
+            };
 
-              const len = Array.from(cleaned).length;
-              const counter = findOrCreateCounter(input);
-              if (counter) {{
-                counter.textContent = len + "/" + MAX_LEN;
-                counter.classList.toggle("is-limit", len >= MAX_LEN);
-              }}
-            }}
+            const readLastClip = () => new Promise((resolve) => {
+              let done = false;
+              const finish = (val) => {
+                if (done) return;
+                done = true;
+                const s = String(val || "").trim();
+                if (s) { saveClip(s); resolve(s); return; }
+                try { resolve(localStorage.getItem(CLIP_KEY) || ""); } catch (_) { resolve(""); }
+              };
+              const wa = (window.Telegram && window.Telegram.WebApp) || window.tg;
+              const tryNav = () => {
+                if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+                  navigator.clipboard.readText().then(finish).catch(() => finish(""));
+                } else {
+                  finish("");
+                }
+              };
+              if (wa && typeof wa.readTextFromClipboard === "function") {
+                try {
+                  const tm = setTimeout(tryNav, 350);
+                  wa.readTextFromClipboard((c) => {
+                    clearTimeout(tm);
+                    if (c) finish(c);
+                    else tryNav();
+                  });
+                  return;
+                } catch (_) {}
+              }
+              tryNav();
+            });
 
-            async function pasteLastCopied(input) {{
-              if (!input) return;
-              let text = "";
-              try {{
-                if (navigator.clipboard && navigator.clipboard.readText) {{
-                  text = await navigator.clipboard.readText();
-                }}
-              }} catch (_) {{}}
-
-              if (!text && window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.readTextFromClipboard) {{
-                text = await new Promise((resolve) => {{
-                  try {{
-                    window.Telegram.WebApp.readTextFromClipboard((clip) => resolve(clip || ""));
-                  }} catch (_) {{
-                    resolve("");
-                  }}
-                }});
-              }}
-
-              if (text) {{
-                input.value = clampPromo(text);
-                input.dispatchEvent(new Event("input", {{ bubbles: true }}));
-                input.dispatchEvent(new Event("change", {{ bubbles: true }}));
-                syncPromoState(input);
-              }} else {{
-                input.focus();
-              }}
-            }}
-
-            function mountPromoControls() {{
-              const input = findPromoInput();
-              if (!input) return;
-              if (input.dataset.v829Mounted !== "1") {{
-                input.dataset.v829Mounted = "1";
-                const onUpdate = () => syncPromoState(input);
-                input.addEventListener("input", onUpdate);
-                input.addEventListener("change", onUpdate);
-                input.addEventListener("compositionend", onUpdate);
-                input.addEventListener("paste", (ev) => {{
-                  const clip = (ev.clipboardData || window.clipboardData)?.getData("text");
-                  if (typeof clip === "string") {{
+            const bindPromo = () => {
+              const inp = document.getElementById("promo-input");
+              if (inp && inp.dataset.v830 !== "1") {
+                inp.dataset.v830 = "1";
+                const onAny = () => paintCounter(inp);
+                inp.addEventListener("input", onAny);
+                inp.addEventListener("change", onAny);
+                inp.addEventListener("compositionupdate", onAny);
+                inp.addEventListener("compositionend", onAny);
+                inp.addEventListener("beforeinput", (ev) => {
+                  if (ev.inputType && ev.inputType.startsWith("delete")) return;
+                  const sel = Math.max(0, (inp.selectionEnd || 0) - (inp.selectionStart || 0));
+                  if (Array.from(cleanCode(inp.value)).length - sel >= MAX_LEN) {
                     ev.preventDefault();
-                    const start = input.selectionStart ?? input.value.length;
-                    const end = input.selectionEnd ?? input.value.length;
-                    const merged = input.value.slice(0, start) + clip + input.value.slice(end);
-                    input.value = clampPromo(merged);
-                    syncPromoState(input);
-                  }} else {{
-                    setTimeout(onUpdate, 0);
-                  }}
-                }});
+                    paintCounter(inp);
+                  }
+                });
+                inp.addEventListener("paste", (ev) => {
+                  const clip = (ev.clipboardData && ev.clipboardData.getData("text")) || "";
+                  if (clip) {
+                    ev.preventDefault();
+                    saveClip(clip);
+                    inp.value = cleanCode(clip);
+                    inp.dispatchEvent(new Event("input", { bubbles: true }));
+                    paintCounter(inp);
+                  }
+                });
+              }
+              const pasteBtn = document.getElementById("pr54-paste");
+              if (pasteBtn && pasteBtn.dataset.v830 !== "1") {
+                pasteBtn.dataset.v830 = "1";
+                pasteBtn.onclick = async (ev) => {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  const target = document.getElementById("promo-input");
+                  const txt = await readLastClip();
+                  if (!target) return;
+                  if (txt) {
+                    target.value = cleanCode(txt);
+                    target.dispatchEvent(new Event("input", { bubbles: true }));
+                    paintCounter(target);
+                  } else {
+                    const st = document.getElementById("promo-status");
+                    if (st) {
+                      st.className = "err";
+                      st.textContent = "Буфер пуст — зажми поле и вставь";
+                    }
+                    target.focus();
+                  }
+                };
+              }
+              if (inp) paintCounter(inp);
+            };
 
-                let pasteBtn = document.querySelector("#promo-paste-btn, #pr54-paste, .v829-paste-btn, [data-promo-paste]");
-                if (!pasteBtn && input.parentElement) {{
-                  pasteBtn = document.createElement("button");
-                  pasteBtn.type = "button";
-                  pasteBtn.className = "v829-paste-btn";
-                  pasteBtn.setAttribute("data-promo-paste", "1");
-                  pasteBtn.textContent = "Вставить";
-                  input.insertAdjacentElement("afterend", pasteBtn);
-                }}
-                if (pasteBtn && pasteBtn.dataset.v829Bound !== "1") {{
-                  pasteBtn.dataset.v829Bound = "1";
-                  pasteBtn.addEventListener("click", () => pasteLastCopied(input));
-                }}
-              }}
-              syncPromoState(input);
-            }}
-
-            window.v829BuildWithdrawPayload = function (itemOrAmount) {{
-              const reqId = "wd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 9);
-              if (typeof itemOrAmount === "number") {{
-                const amt = Math.floor(itemOrAmount);
-                return {{ request_id: reqId, amount: amt, stars: amt }};
-              }}
-              const obj = itemOrAmount && typeof itemOrAmount === "object" ? itemOrAmount : {{ item_id: itemOrAmount }};
-              const id = String(obj.item_id || obj.gift_id || obj.gid || obj.id || "").trim();
-              return {{
-                request_id: reqId,
-                item_id: id,
-                gift_id: String(obj.gift_id || obj.gid || id),
-                gid: String(obj.gid || obj.gift_id || id),
-              }};
-            }};
-
-            window.v829SubmitWithdraw = async function (url, itemOrAmount) {{
-              const payload = window.v829BuildWithdrawPayload(itemOrAmount);
-              const lockKey = payload.item_id || ("stars_" + payload.amount);
-              if (inFlightWithdrawals.has(lockKey)) {{
-                return {{ ok: false, error: "in_flight" }};
-              }}
-              inFlightWithdrawals.add(lockKey);
-              try {{
-                const res = await fetch(url, {{
-                  method: "POST",
-                  headers: {{ "Content-Type": "application/json" }},
-                  body: JSON.stringify(payload),
-                }});
-                return await res.json();
-              }} finally {{
-                inFlightWithdrawals.delete(lockKey);
-              }}
-            }};
-
-            const observer = new MutationObserver(mountPromoControls);
-            observer.observe(document.documentElement, {{ childList: true, subtree: true }});
-            if (document.readyState === "loading") {{
-              document.addEventListener("DOMContentLoaded", mountPromoControls);
-            }} else {{
-              mountPromoControls();
-            }}
-          }})();
+            const obs = new MutationObserver(bindPromo);
+            obs.observe(document.documentElement, { childList: true, subtree: true });
+            bindPromo();
+          })();
           </script>
-          <!-- {PATCH_TAG}_END -->'''
+          <!-- V830_PROMO_WD_END -->"""
 
-          client_block = "\n".join(
+          html_code = re.sub(
+              r"\n?<!-- V830_PROMO_WD_START -->.*?<!-- V830_PROMO_WD_END -->\n?",
+              "\n",
+              html_code,
+              flags=re.S,
+          )
+          addon_clean = "\n".join(
               line[10:] if line.startswith("          ") else line
-              for line in client_patch.splitlines()
+              for line in addon.splitlines()
           )
           body_close = "</body>"
           if body_close in html_code:
-              html_code = html_code.replace(body_close, client_block + "\n" + body_close, 1)
+              html_code = html_code.replace(body_close, addon_clean + "\n" + body_close, 1)
           else:
-              html_code = html_code.rstrip() + "\n" + client_block + "\n"
+              html_code = html_code.rstrip() + "\n" + addon_clean + "\n"
           html_path.write_text(html_code, encoding="utf-8")
           PY
 
@@ -492,8 +309,8 @@ jobs:
           const fs = require("fs");
           const vm = require("vm");
           const html = fs.readFileSync("index.html", "utf8");
-          const m = html.match(/<script id="v829-promo-withdraw-js">([\s\S]*?)<\/script>/);
-          if (!m) throw new Error("Patched script block missing");
+          const m = html.match(/<script id="v830-pw-js">([\s\S]*?)<\/script>/);
+          if (!m) throw new Error("v830 script block missing");
           new vm.Script(m[1]);
           JS
 
@@ -502,5 +319,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@github.com"
           git add bot.py index.html
-          git diff --cached --quiet || git commit -m "chore: apply v829 promo and withdrawals patch"
+          git diff --cached --quiet || git commit -m "chore: apply v830 promo and withdrawals patch"
           git push
