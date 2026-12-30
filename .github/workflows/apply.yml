@@ -33,10 +33,11 @@ jobs:
           html_path = Path("index.html")
           h = html_path.read_text(encoding="utf-8")
 
-          # 1. Replace sanitize() regex with safe Unicode escapes so Cyrillic is never stripped
+          # 1. Replace sanitize() regex using lambda replacement so \u escapes are kept verbatim
+          repl_san = 'const sanitize = (raw) => String(raw || "").toUpperCase().replace(/[^A-Z\\u0410-\\u042f\\u04010-9_-]/g, "").slice(0, 20);'
           h_new, n_san = re.subn(
               r"const sanitize = \(raw\) => String\(raw \|\| \"\"\)\.toUpperCase\(\)\.replace\([^)]+\)\.slice\(0, 20\);",
-              'const sanitize = (raw) => String(raw || "").toUpperCase().replace(/[^A-Z\\u0410-\\u042f\\u04010-9_-]/g, "").slice(0, 20);',
+              lambda _m: repl_san,
               h,
               count=1,
           )
@@ -56,7 +57,7 @@ jobs:
           new_oninput = (
               "                const handleEdit = (ev) => {\n"
               "                  if (ev && ev.isComposing) {\n"
-              "                    const rawLen = Math.min(20, String(inp.value || \"\").trim().length);\n"
+              '                    const rawLen = Math.min(20, String(inp.value || "").trim().length);\n'
               '                    const lenEl = document.getElementById("pr54-len");\n'
               '                    const cta = document.getElementById("pr54-cta");\n'
               '                    if (lenEl) lenEl.textContent = rawLen + " / 20";\n'
