@@ -1,4 +1,4 @@
-name: Mishka V921 Inventory 25 Neon Enhancements & Palettes
+name: Mishka V922 Arena 30 Neon Enhancements
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v921-${{ github.ref }}
+  group: mishka-v922-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v921 inventory neon pack and custom palettes
+      - name: Apply v922 30 neon arena enhancements
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -42,232 +42,321 @@ jobs:
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
           for pat in (
-              r'\n?<style id="v920-inv-neon-css">.*?</style>\n?',
-              r'\n?<script id="v920-inv-neon-js">.*?</script>\n?',
-              r'\n?<style id="v921-inv-neon-css">.*?</style>\n?',
-              r'\n?<script id="v921-inv-neon-js">.*?</script>\n?',
+              r'\n?<style id="v922-arena-neon-css">.*?</style>\n?',
+              r'\n?<script id="v922-arena-neon-js">.*?</script>\n?',
           ):
               html = re.sub(pat, "\n", html, flags=re.S)
 
-          css_v921 = r"""<style id="v921-inv-neon-css">
-          @keyframes u21In {
-            from { opacity: 0; transform: translateY(5px) scale(0.985); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-          }
-          @keyframes u21Border {
+          css_v922 = r"""<style id="v922-arena-neon-css">
+          @keyframes ar22Flow {
             0% { background-position: 0% 50%; }
             100% { background-position: 200% 50%; }
           }
-          #v827-upg[data-u19-pal="cyber"] {
-            --u19-c: #00f5d4 !important;
-            --u19-c2: #b5179e !important;
+          @keyframes ar22Sheen {
+            0% { transform: translateX(-130%) skewX(-20deg); }
+            100% { transform: translateX(240%) skewX(-20deg); }
           }
-          #v827-upg[data-u19-pal="sunset"] {
-            --u19-c: #ff4d6d !important;
-            --u19-c2: #ffb703 !important;
+          @keyframes ar22Pulse {
+            0%, 100% { box-shadow: 0 0 calc(14px * var(--ar22-glow, 1)) color-mix(in srgb, var(--ar22-c) 38%, transparent); }
+            50% { box-shadow: 0 0 calc(26px * var(--ar22-glow, 1)) color-mix(in srgb, var(--ar22-c2) 55%, transparent); }
           }
-          #u19-inv-sum {
-            position: relative;
-            border: 1px solid transparent !important;
+          #arena-screen {
+            --ar22-c: #ff4d6d;
+            --ar22-c2: #38e8ff;
+            --ar22-glow: 1;
             background:
-              linear-gradient(155deg, rgba(11, 20, 44, 0.96), rgba(6, 10, 24, 0.98)) padding-box,
-              linear-gradient(90deg, var(--u19-c, #00f5d4), var(--u19-c2, #b5179e), var(--u19-c, #00f5d4)) border-box !important;
-            background-size: 100% 100%, 200% 100% !important;
-            animation: u21Border 4.5s linear infinite;
-          }
-          #u21-sharebar {
-            display: block;
-            width: 100%;
-            height: 4px;
-            margin-top: 6px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.09);
-            overflow: hidden;
-          }
-          #u21-sharebar > i {
-            display: block;
-            height: 100%;
-            width: 0%;
-            border-radius: 999px;
-            background: linear-gradient(90deg, var(--u19-c, #00f5d4), var(--u19-c2, #b5179e));
-          }
-          #u21-panel {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            padding: 8px;
-            border-radius: 12px;
-            background: rgba(9, 16, 36, 0.9);
-            border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 32%, transparent);
-          }
-          #u21-search-row {
-            position: relative;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-          }
-          #u21-find {
-            flex: 1;
-            min-width: 0;
-            height: 31px;
-            padding: 0 26px 0 9px;
-            border-radius: 8px;
-            border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 34%, transparent);
-            background: #060b1a;
-            color: #f8fafc;
-            font-size: 11.5px;
-            font-weight: 700;
-            outline: none;
-          }
-          #u21-fclr {
-            position: absolute;
-            right: 42px;
-            width: 20px;
-            height: 20px;
-            border: 0;
-            border-radius: 999px;
-            background: rgba(148, 163, 184, 0.24);
-            color: #f8fafc;
-            font-size: 12px;
-            font-weight: 900;
-            padding: 0;
-            display: none;
-          }
-          #u21-view {
-            flex: 0 0 34px;
-            height: 31px;
-            border-radius: 8px;
-            border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 38%, transparent);
-            background: #0f1b3b;
-            color: var(--u19-c, #00f5d4);
-            font-size: 13px;
-            font-weight: 900;
-          }
-          #u21-bar {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 5px;
-          }
-          .u21-btn {
-            height: 28px;
-            padding: 0 5px;
-            border-radius: 8px;
-            border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 34%, transparent);
-            background: #101d3f;
-            color: #e2e8f0;
-            font-size: 10px;
-            font-weight: 800;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            touch-action: manipulation;
-          }
-          .u21-btn:active {
-            transform: scale(0.95);
-            border-color: var(--u19-c2, #b5179e);
-          }
-          #u21-tiers {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            font-size: 10px;
-            font-weight: 800;
-            color: #94a3b8;
+              radial-gradient(circle at 50% 10%, color-mix(in srgb, var(--ar22-c) 20%, transparent), transparent 46%),
+              linear-gradient(rgba(56, 232, 255, 0.035) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(255, 77, 109, 0.035) 1px, transparent 1px),
+              #060916 !important;
+            background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
             font-variant-numeric: tabular-nums;
           }
-          #v827-inv .v827-inv-item {
+          #arena-screen[data-ar22-pal="cyber"] {
+            --ar22-c: #00f5d4;
+            --ar22-c2: #b5179e;
+          }
+          #arena-screen[data-ar22-pal="sunset"] {
+            --ar22-c: #ff4d6d;
+            --ar22-c2: #ffb703;
+          }
+          #arena-screen.ar22-soft {
+            --ar22-glow: 0.45;
+          }
+          #ar-bal {
+            background: rgba(12, 18, 40, 0.88) !important;
+            border: 1px solid color-mix(in srgb, var(--ar22-c2) 48%, rgba(250, 204, 21, 0.45)) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 0 calc(14px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c2) 26%, transparent);
+          }
+          #ar-panel {
+            border: 2px solid transparent !important;
+            background:
+              linear-gradient(#0b1024, #0b1024) padding-box,
+              linear-gradient(120deg, var(--ar22-c), var(--ar22-c2), #fde047, var(--ar22-c)) border-box !important;
+            background-size: 100% 100%, 240% 240% !important;
+            animation: ar22Flow 5.5s linear infinite;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48), 0 0 calc(22px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c) 24%, transparent);
+          }
+          #ar-panel::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgba(6, 9, 22, 0.16), transparent 36%, rgba(6, 9, 22, 0.34));
+            z-index: 2;
+          }
+          #ar-panel .ar-seg + .ar-seg {
+            border-left: 1.5px solid rgba(255, 255, 255, 0.48);
+          }
+          #ar-panel .ar-ava {
             position: relative;
-            border-left: 3px solid var(--u18-item, var(--u19-c, #00f5d4)) !important;
-            animation: u21In 0.18s ease both;
+            z-index: 3;
+            border: 2.5px solid #ffffff !important;
+            box-shadow: 0 0 calc(16px * var(--ar22-glow)) rgba(255, 255, 255, 0.45), 0 4px 14px rgba(0, 0, 0, 0.5) !important;
           }
-          #v827-inv .v827-inv-item.u21-active-src {
-            box-shadow: 0 0 0 1.5px var(--u19-c, #00f5d4), 0 0 16px color-mix(in srgb, var(--u19-c, #00f5d4) 36%, transparent) !important;
+          #ar-panel .ar-amt {
+            z-index: 3;
+            background: rgba(6, 10, 24, 0.78) !important;
+            border: 1px solid color-mix(in srgb, var(--ar22-c2) 45%, transparent);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
           }
-          .u21-rar {
-            display: inline-block;
-            margin-right: 5px;
-            padding: 1px 5px;
-            border-radius: 999px;
-            font-size: 8.5px;
-            font-weight: 900;
-            letter-spacing: 0.4px;
-            color: var(--u19-c, #00f5d4);
-            background: rgba(5, 10, 26, 0.85);
-            border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 45%, transparent);
-            vertical-align: 1px;
+          #ar-total {
+            background: rgba(8, 12, 28, 0.92) !important;
+            border: 1.5px solid var(--ar22-c2) !important;
+            animation: ar22Pulse 2.6s ease-in-out infinite;
           }
-          #v827-inv .v827-ib.u21-use {
-            border-color: var(--u19-c, #00f5d4) !important;
-            color: var(--u19-c, #00f5d4) !important;
+          #ar-ball {
+            background: radial-gradient(circle at 32% 28%, #ffffff, #fde047 52%, var(--ar22-c)) !important;
+            box-shadow: 0 0 18px #fde047, 0 0 30px var(--ar22-c2) !important;
           }
-          #v827-inv .v827-ib.u21-sell {
-            border-color: rgba(253, 224, 71, 0.55) !important;
-            color: #fef08a !important;
+          #ar-status {
+            color: #e2e8f0 !important;
+            text-shadow: 0 0 calc(10px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c2) 45%, transparent);
           }
-          #v827-inv .v827-ib.u21-wd {
-            border-color: color-mix(in srgb, var(--u19-c2, #b5179e) 65%, transparent) !important;
+          #ar-timerbar {
+            background: rgba(14, 22, 46, 0.92) !important;
+            border: 1px solid color-mix(in srgb, var(--ar22-c2) 30%, transparent);
           }
-          #v827-inv.u21-grid {
-            display: grid !important;
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            gap: 7px !important;
+          #ar-timerfill {
+            background: linear-gradient(90deg, var(--ar22-c2), #fde047, var(--ar22-c)) !important;
+            box-shadow: 0 0 12px var(--ar22-c);
           }
-          #v827-inv.u21-grid > .v829-inv-bar,
-          #v827-inv.u21-grid > #u19-inv-sum,
-          #v827-inv.u21-grid > #u21-panel,
-          #v827-inv.u21-grid > #u21-empty {
-            grid-column: 1 / -1;
-          }
-          #v827-inv.u21-grid .v827-inv-item {
-            flex-direction: column !important;
-            align-items: stretch !important;
-            padding: 8px !important;
-          }
-          #v827-inv.u21-grid .v827-inv-btns {
+          #ar22-hud {
             width: 100%;
-            flex-wrap: wrap;
+            max-width: 430px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 7px;
           }
-          #v827-inv.u21-grid .v827-ib {
-            flex: 1 1 44%;
-            height: 27px !important;
-            padding: 0 5px !important;
-            font-size: 10.5px !important;
-          }
-          #u21-empty {
-            display: none;
-            padding: 16px 10px;
+          .ar22-kpi {
+            padding: 6px 8px;
             border-radius: 11px;
-            border: 1px dashed color-mix(in srgb, var(--u19-c, #00f5d4) 38%, transparent);
+            background: rgba(11, 18, 40, 0.9);
+            border: 1px solid color-mix(in srgb, var(--ar22-c2) 32%, transparent);
             text-align: center;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #94a3b8;
+          }
+          .ar22-kpi b {
+            display: block;
+            font-size: 12.5px;
+            color: #f8fafc;
+          }
+          .ar22-kpi span {
+            display: block;
+            font-size: 9.5px;
+            color: #93a8cf;
+          }
+          #ar-players {
+            background: linear-gradient(155deg, rgba(16, 24, 52, 0.92), rgba(8, 12, 28, 0.96)) !important;
+            border: 1px solid color-mix(in srgb, var(--ar22-c2) 30%, transparent) !important;
+          }
+          #ar-players::-webkit-scrollbar {
+            width: 4px;
+          }
+          #ar-players::-webkit-scrollbar-thumb {
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--ar22-c2) 55%, transparent);
+          }
+          #ar-players .ap-row.mine {
+            border-left: 3px solid var(--ar22-c2);
+            background: color-mix(in srgb, var(--ar22-c2) 14%, transparent) !important;
+            padding-left: 7px;
+          }
+          #ar-players .ap-chance {
+            color: var(--ar22-c2) !important;
+          }
+          #ar-stake {
+            background: #070d1f !important;
+            border: 1.5px solid color-mix(in srgb, var(--ar22-c2) 45%, transparent) !important;
+            border-radius: 12px !important;
+          }
+          #ar-stake:focus {
+            border-color: var(--ar22-c2) !important;
+            box-shadow: 0 0 calc(14px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c2) 40%, transparent);
+          }
+          .ar22-step {
+            height: 40px;
+            min-width: 44px;
+            border-radius: 11px;
+            border: 1px solid color-mix(in srgb, var(--ar22-c2) 42%, transparent);
+            background: rgba(12, 20, 44, 0.92);
+            color: var(--ar22-c2);
+            font-size: 13px;
+            font-weight: 900;
+            pointer-events: auto;
+            touch-action: manipulation;
+          }
+          .ar22-step:active {
+            transform: scale(0.95);
+          }
+          #ar-chips .ar-chip {
+            background: rgba(14, 22, 48, 0.92) !important;
+            color: #e2e8f0 !important;
+            border: 1px solid color-mix(in srgb, var(--ar22-c2) 28%, transparent) !important;
+          }
+          #ar-chips .ar-chip.sel {
+            background: linear-gradient(135deg, var(--ar22-c), var(--ar22-c2)) !important;
+            color: #061018 !important;
+            border-color: transparent !important;
+            box-shadow: 0 0 calc(14px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c) 40%, transparent);
+          }
+          #ar22-quick {
+            width: 100%;
+            max-width: 430px;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 5px;
+            margin-bottom: 8px;
+          }
+          .ar22-qbtn {
+            height: 29px;
+            padding: 0 3px;
+            border-radius: 9px;
+            border: 1px solid color-mix(in srgb, var(--ar22-c2) 34%, transparent);
+            background: rgba(11, 19, 42, 0.92);
+            color: #e2e8f0;
+            font-size: 9.5px;
+            font-weight: 900;
+            pointer-events: auto;
+            touch-action: manipulation;
+          }
+          .ar22-qbtn:active {
+            transform: scale(0.95);
+            border-color: var(--ar22-c);
+          }
+          #ar-action {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(120deg, var(--ar22-c), var(--ar22-c2), #fde047) !important;
+            background-size: 220% 220% !important;
+            color: #061018 !important;
+            box-shadow: 0 8px 24px color-mix(in srgb, var(--ar22-c) 34%, transparent) !important;
+          }
+          #ar-action::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 40%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+            animation: ar22Sheen 3.2s ease-in-out infinite;
+            pointer-events: none;
+          }
+          #ar-action.cancel {
+            background: linear-gradient(135deg, #fb7185, #be123c) !important;
+            color: #ffffff !important;
+          }
+          #ar-action.cool {
+            background: rgba(20, 30, 58, 0.88) !important;
+            color: #93a8cf !important;
+            border: 1px solid rgba(142, 182, 255, 0.24) !important;
+            box-shadow: none !important;
+          }
+          #ar-action.cool::after {
+            display: none;
+          }
+          #ar-hash {
+            color: #93a8cf !important;
+            cursor: pointer;
+            pointer-events: auto;
+          }
+          #ar22-tape {
+            width: 100%;
+            max-width: 430px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            margin-top: 6px;
+            min-height: 24px;
+          }
+          #ar22-tape::-webkit-scrollbar {
+            display: none;
+          }
+          .ar22-win-chip {
+            flex: 0 0 auto;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #e2e8f0;
+            background: rgba(12, 20, 44, 0.9);
+            border: 1px solid color-mix(in srgb, var(--ar22-c2) 38%, transparent);
+          }
+          #ar-res {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+          }
+          #ar-res-card {
+            background: linear-gradient(160deg, rgba(18, 28, 58, 0.97), rgba(8, 12, 28, 0.98)) !important;
+            border-top: 2px solid var(--ar22-c2);
+            box-shadow: 0 -10px 32px color-mix(in srgb, var(--ar22-c2) 24%, transparent);
+          }
+          #ar-res-mult {
+            box-shadow: 0 0 14px rgba(46, 204, 113, 0.45);
+          }
+          #ar-res-close {
+            background: linear-gradient(120deg, var(--ar22-c2), #34f5b5) !important;
+            color: #061018 !important;
           }
           @media (prefers-reduced-motion: reduce) {
-            #u19-inv-sum, #v827-inv .v827-inv-item {
+            #ar-panel, #ar-total, #ar-action::after {
               animation: none !important;
             }
           }
-          body.v980-reduce #u19-inv-sum,
-          body.v980-reduce #v827-inv .v827-inv-item {
+          body.v980-reduce #ar-panel,
+          body.v980-reduce #ar-total,
+          body.v980-reduce #ar-action::after {
             animation: none !important;
           }
           </style>
           """
-          html = html.replace("</head>", css_v921 + "\n</head>", 1)
+          html = html.replace("</head>", css_v922 + "\n</head>", 1)
 
-          js_v921 = r"""<script id="v921-inv-neon-js">
+          js_v922 = r"""<script id="v922-arena-neon-js">
           (() => {
             "use strict";
-            if (window.__v921InvNeon) return;
-            window.__v921InvNeon = 25;
+            if (window.__v922ArenaNeon) return;
+            window.__v922ArenaNeon = 30;
 
-            const GRID_KEY = "u21Grid";
-            let isGrid = false;
-            try { isGrid = localStorage.getItem(GRID_KEY) === "1"; } catch (_) {}
-            let searchText = "";
-            let syncing = false;
+            const PAL_KEY = "ar22Pal";
+            const GLOW_KEY = "ar22Soft";
+            const PALS = ["auto", "cyber", "sunset"];
+            const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
+
+            let pal = "auto";
+            let soft = false;
+            try {
+              const sp = localStorage.getItem(PAL_KEY) || "auto";
+              if (PALS.includes(sp)) pal = sp;
+              soft = localStorage.getItem(GLOW_KEY) === "1";
+            } catch (_) {}
+
+            const winnersTape = [];
+            let lastRoundSeen = -1;
 
             const buzz = () => {
               try {
@@ -275,196 +364,188 @@ jobs:
               } catch (_) {}
             };
 
-            function rarityLabel(price) {
-              if (price >= 120) return "TOP";
-              if (price >= 60) return "EPIC";
-              if (price >= 30) return "RARE";
-              return "BASE";
-            }
-
-            function pickStakeByMode(preferMax) {
-              const rows = Array.from(document.querySelectorAll("#v827-inv .v827-inv-item"));
-              const cands = [];
-              rows.forEach((row) => {
-                const useBtn = Array.from(row.querySelectorAll(".v827-ib")).find((b) => b.textContent === "В ставку");
-                const pm = String(row.textContent || "").match(/·\s*(\d+)/);
-                if (useBtn && !useBtn.disabled && pm) {
-                  cands.push({ price: Number(pm[1]), btn: useBtn });
-                }
-              });
-              if (!cands.length) return;
-              cands.sort((a, b) => (preferMax ? b.price - a.price : a.price - b.price));
+            function setStakeClamped(nextVal) {
+              const inp = document.getElementById("ar-stake");
+              if (!inp) return;
+              const v = Math.max(10, Math.min(500, Math.round(Number(nextVal) || 10)));
+              inp.value = String(v);
+              if (typeof window.arStakeInput === "function") window.arStakeInput();
               buzz();
-              cands[0].btn.click();
+              syncArena22();
             }
 
-            function enhanceInv() {
-              if (syncing) return;
-              const box = document.getElementById("v827-inv");
-              if (!box) return;
-              syncing = true;
-              try {
-                box.classList.toggle("u21-grid", isGrid);
+            function renderTape() {
+              const host = document.getElementById("ar22-tape");
+              if (!host) return;
+              host.innerHTML = "";
+              winnersTape.slice(0, 8).forEach((w) => {
+                const chip = document.createElement("span");
+                chip.className = "ar22-win-chip";
+                chip.textContent = w;
+                host.appendChild(chip);
+              });
+            }
 
-                let panel = document.getElementById("u21-panel");
-                if (!panel) {
-                  panel = document.createElement("div");
-                  panel.id = "u21-panel";
-                  panel.innerHTML =
-                    '<div id="u21-search-row">' +
-                      '<input id="u21-find" type="search" autocomplete="off" placeholder="Поиск по названию или цене...">' +
-                      '<button id="u21-fclr" type="button" aria-label="Очистить">×</button>' +
-                      '<button id="u21-view" type="button" aria-label="Сетка или список">⊞</button>' +
-                    "</div>" +
-                    '<div id="u21-bar">' +
-                      '<button id="u21-best" class="u21-btn" type="button">Лучший в ставку</button>' +
-                      '<button id="u21-low" class="u21-btn" type="button">Мин. в ставку</button>' +
-                      '<button id="u21-copy" class="u21-btn" type="button">Копировать</button>' +
-                    "</div>" +
-                    '<div id="u21-tiers"><span>Тиры: —</span><span id="u21-shown">Показано: 0</span></div>';
+            function syncArena22() {
+              const scr = document.getElementById("arena-screen");
+              if (!scr) return;
+              scr.setAttribute("data-ar22-pal", pal);
+              scr.classList.toggle("ar22-soft", soft);
 
-                  panel.querySelector("#u21-find").oninput = (e) => {
-                    searchText = String(e.target.value || "").trim().toLowerCase();
-                    enhanceInv();
-                  };
-                  panel.querySelector("#u21-fclr").onclick = () => {
-                    searchText = "";
-                    const inp = document.getElementById("u21-find");
-                    if (inp) inp.value = "";
-                    buzz();
-                    enhanceInv();
-                  };
-                  panel.querySelector("#u21-view").onclick = () => {
-                    isGrid = !isGrid;
-                    try { localStorage.setItem(GRID_KEY, isGrid ? "1" : "0"); } catch (_) {}
-                    buzz();
-                    enhanceInv();
-                  };
-                  panel.querySelector("#u21-best").onclick = () => pickStakeByMode(true);
-                  panel.querySelector("#u21-low").onclick = () => pickStakeByMode(false);
-                  panel.querySelector("#u21-copy").onclick = () => {
-                    const list = Array.from(box.querySelectorAll(".v827-inv-item"))
-                      .filter((r) => r.style.display !== "none")
-                      .map((r) => String(r.firstChild ? r.firstChild.textContent : "").trim());
-                    const btn = document.getElementById("u21-copy");
-                    try {
-                      navigator.clipboard.writeText(list.join("\n") || "Инвентарь пуст");
-                      if (btn) {
-                        btn.textContent = "Скопировано";
-                        setTimeout(() => { btn.textContent = "Копировать"; }, 1200);
-                      }
-                    } catch (_) {}
-                    buzz();
-                  };
-                }
+              const pBtn = document.getElementById("ar22-pal");
+              if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
+              const gBtn = document.getElementById("ar22-glow");
+              if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
 
-                const filterBar = box.querySelector(".v829-inv-bar");
-                if (filterBar && panel.previousElementSibling !== filterBar) {
-                  filterBar.insertAdjacentElement("afterend", panel);
-                } else if (!filterBar && box.firstChild !== panel) {
-                  box.insertBefore(panel, box.firstChild);
-                }
+              const rnd = typeof arState !== "undefined" && arState ? arState.round : null;
+              const players = rnd && Array.isArray(rnd.players) ? rnd.players : [];
+              const maxp = (rnd && rnd.maxp) || 4;
+              const total = players.reduce((acc, p) => acc + Number(p.stake || 0), 0);
+              const stake = Math.max(10, Math.min(500, parseInt((document.getElementById("ar-stake") || {}).value || "10", 10) || 10));
+              const myUidVal = typeof myUid === "function" ? myUid() : "";
+              const mine = players.find((p) => String(p.uid) === String(myUidVal));
+              const projTotal = mine ? total : total + stake;
+              const myStake = mine ? Number(mine.stake || stake) : stake;
+              const chance = projTotal > 0 ? (myStake / projTotal) * 100 : 0;
+              const estMult = myStake > 0 && projTotal > 0 ? (projTotal * 0.95) / myStake : 1;
 
-                const clrBtn = document.getElementById("u21-fclr");
-                if (clrBtn) clrBtn.style.display = searchText ? "block" : "none";
-                const viewBtn = document.getElementById("u21-view");
-                if (viewBtn) viewBtn.textContent = isGrid ? "☰" : "⊞";
+              const seatsEl = document.getElementById("ar22-seats");
+              if (seatsEl) seatsEl.textContent = players.length + " / " + maxp;
+              const chEl = document.getElementById("ar22-chance");
+              if (chEl) chEl.textContent = chance.toFixed(1) + "%";
+              const mxEl = document.getElementById("ar22-mult");
+              if (mxEl) mxEl.textContent = "×" + estMult.toFixed(2);
 
-                const useSel = document.getElementById("v827-use-item");
-                const activeLabel =
-                  useSel && useSel.value && useSel.options[useSel.selectedIndex]
-                    ? String(useSel.options[useSel.selectedIndex].textContent || "").split("(")[0].trim()
-                    : "";
-
-                const counts = { 18: 0, 30: 0, 60: 0, 120: 0 };
-                let topValue = 0;
-                let totalValue = 0;
-                let shown = 0;
-
-                const rows = Array.from(box.querySelectorAll(".v827-inv-item"));
-                rows.forEach((row, idx) => {
-                  row.style.animationDelay = Math.min(240, idx * 24) + "ms";
-                  const left = row.firstElementChild;
-                  const rawTxt = left ? String(left.textContent || "") : "";
-                  const pm = rawTxt.match(/·\s*(\d+)/);
-                  const price = pm ? Number(pm[1]) : 0;
-                  if (Object.prototype.hasOwnProperty.call(counts, price)) counts[price] += 1;
-                  totalValue += price;
-                  if (price >= 120) topValue += price;
-
-                  if (left && !left.querySelector(".u21-rar")) {
-                    const tag = document.createElement("span");
-                    tag.className = "u21-rar";
-                    tag.textContent = rarityLabel(price);
-                    left.insertBefore(tag, left.firstChild);
-                  }
-
-                  row.querySelectorAll(".v827-ib").forEach((b) => {
-                    const bt = String(b.textContent || "").trim();
-                    if (bt === "В ставку") b.classList.add("u21-use");
-                    else if (bt.startsWith("+")) b.classList.add("u21-sell");
-                    else if (bt === "Вывести") b.classList.add("u21-wd");
-                  });
-
-                  const matchQ = !searchText || rawTxt.toLowerCase().includes(searchText);
-                  row.style.display = matchQ ? "" : "none";
-                  if (matchQ) shown += 1;
-                  row.classList.toggle("u21-active-src", Boolean(activeLabel && rawTxt.includes(activeLabel)));
-                });
-
-                const tiersEl = document.querySelector("#u21-tiers > span:first-child");
-                if (tiersEl) {
-                  tiersEl.textContent =
-                    "18:" + counts[18] + " · 30:" + counts[30] + " · 60:" + counts[60] + " · 120:" + counts[120];
-                }
-                const shownEl = document.getElementById("u21-shown");
-                if (shownEl) shownEl.textContent = "Показано: " + shown;
-
-                const sumBanner = document.getElementById("u19-inv-sum");
-                if (sumBanner) {
-                  let sb = document.getElementById("u21-sharebar");
-                  if (!sb) {
-                    sb = document.createElement("span");
-                    sb.id = "u21-sharebar";
-                    sb.innerHTML = "<i></i>";
-                    sumBanner.appendChild(sb);
-                  }
-                  const fill = sb.firstElementChild;
-                  if (fill) {
-                    const pct = totalValue > 0 ? Math.round((topValue / totalValue) * 100) : 0;
-                    fill.style.width = pct + "%";
-                  }
-                }
-
-                let emptyEl = document.getElementById("u21-empty");
-                if (!emptyEl) {
-                  emptyEl = document.createElement("div");
-                  emptyEl.id = "u21-empty";
-                  emptyEl.textContent = "По фильтру подарков не найдено";
-                  box.appendChild(emptyEl);
-                }
-                emptyEl.style.display = rows.length > 0 && shown === 0 ? "block" : "none";
-              } finally {
-                syncing = false;
+              if (rnd && rnd.phase === "finished" && rnd.result && rnd.id !== lastRoundSeen) {
+                lastRoundSeen = rnd.id;
+                const nm = String(rnd.result.name || "Игрок").slice(0, 12);
+                const m = Number(rnd.result.mult || 1).toFixed(2);
+                const win = Number(rnd.result.win || 0);
+                winnersTape.unshift(nm + " ×" + m + " +" + win);
+                if (winnersTape.length > 8) winnersTape.length = 8;
+                renderTape();
               }
             }
 
-            const invEl = document.getElementById("v827-inv");
-            if (invEl && typeof MutationObserver !== "undefined") {
-              new MutationObserver(() => {
-                if (!syncing) enhanceInv();
-              }).observe(invEl, { childList: true });
+            function mountArena22() {
+              const scr = document.getElementById("arena-screen");
+              const playersBox = document.getElementById("ar-players");
+              const stakeLine = document.getElementById("ar-stake-line");
+              const stakeInp = document.getElementById("ar-stake");
+              const chips = document.getElementById("ar-chips");
+              const hashEl = document.getElementById("ar-hash");
+              if (!scr || !playersBox || !stakeLine || !stakeInp) return;
+
+              if (!document.getElementById("ar22-hud")) {
+                const hud = document.createElement("div");
+                hud.id = "ar22-hud";
+                hud.innerHTML =
+                  '<div class="ar22-kpi"><b id="ar22-seats">0 / 4</b><span>Места</span></div>' +
+                  '<div class="ar22-kpi"><b id="ar22-chance">0.0%</b><span>Твой шанс</span></div>' +
+                  '<div class="ar22-kpi"><b id="ar22-mult">×1.00</b><span>Прогноз</span></div>';
+                playersBox.insertAdjacentElement("beforebegin", hud);
+              }
+
+              if (!document.getElementById("ar22-minus")) {
+                const minus = document.createElement("button");
+                minus.id = "ar22-minus";
+                minus.type = "button";
+                minus.className = "ar22-step";
+                minus.textContent = "−10";
+                minus.onclick = () => setStakeClamped((parseInt(stakeInp.value, 10) || 10) - 10);
+
+                const plus = document.createElement("button");
+                plus.id = "ar22-plus";
+                plus.type = "button";
+                plus.className = "ar22-step";
+                plus.textContent = "+10";
+                plus.onclick = () => setStakeClamped((parseInt(stakeInp.value, 10) || 10) + 10);
+
+                stakeLine.insertBefore(minus, stakeInp);
+                stakeInp.insertAdjacentElement("afterend", plus);
+                stakeInp.addEventListener("input", syncArena22);
+              }
+
+              if (chips && !document.getElementById("ar22-quick")) {
+                const q = document.createElement("div");
+                q.id = "ar22-quick";
+                q.innerHTML =
+                  '<button id="ar22-min" class="ar22-qbtn" type="button">MIN</button>' +
+                  '<button id="ar22-x2" class="ar22-qbtn" type="button">×2</button>' +
+                  '<button id="ar22-half" class="ar22-qbtn" type="button">50%</button>' +
+                  '<button id="ar22-max" class="ar22-qbtn" type="button">MAX</button>' +
+                  '<button id="ar22-pal" class="ar22-qbtn" type="button">АВТО</button>' +
+                  '<button id="ar22-glow" class="ar22-qbtn" type="button">ЯРК</button>';
+                chips.insertAdjacentElement("afterend", q);
+
+                document.getElementById("ar22-min").onclick = () => setStakeClamped(10);
+                document.getElementById("ar22-x2").onclick = () => setStakeClamped((parseInt(stakeInp.value, 10) || 10) * 2);
+                document.getElementById("ar22-half").onclick = () => {
+                  const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 100;
+                  setStakeClamped(Math.min(500, Math.floor(bal * 0.5)));
+                };
+                document.getElementById("ar22-max").onclick = () => {
+                  const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 500;
+                  setStakeClamped(Math.min(500, bal));
+                };
+                document.getElementById("ar22-pal").onclick = () => {
+                  pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
+                  try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
+                  buzz();
+                  syncArena22();
+                };
+                document.getElementById("ar22-glow").onclick = () => {
+                  soft = !soft;
+                  try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
+                  buzz();
+                  syncArena22();
+                };
+              }
+
+              if (hashEl && !document.getElementById("ar22-tape")) {
+                const tape = document.createElement("div");
+                tape.id = "ar22-tape";
+                hashEl.insertAdjacentElement("afterend", tape);
+                hashEl.addEventListener("click", () => {
+                  const txt = String(hashEl.textContent || "").trim();
+                  if (!txt || txt.endsWith("—")) return;
+                  try {
+                    navigator.clipboard.writeText(txt);
+                    if (typeof toast === "function") toast("Хэш скопирован");
+                  } catch (_) {}
+                  buzz();
+                });
+                renderTape();
+              }
+
+              syncArena22();
             }
 
+            const prevOpen = window.openArena;
+            if (typeof prevOpen === "function") {
+              window.openArena = function () {
+                const out = prevOpen.apply(this, arguments);
+                setTimeout(mountArena22, 30);
+                return out;
+              };
+            }
+            const prevRender = window.renderArena;
+            if (typeof prevRender === "function") {
+              window.renderArena = function () {
+                const out = prevRender.apply(this, arguments);
+                syncArena22();
+                return out;
+              };
+            }
             document.addEventListener("click", (e) => {
-              if (e.target && e.target.closest && e.target.closest("#v827-t-inv, #v827-inv button")) {
-                setTimeout(enhanceInv, 30);
+              if (e.target && e.target.closest && e.target.closest("#arena-screen button")) {
+                setTimeout(syncArena22, 20);
               }
             });
           })();
           </script>
           """
-          html = html.replace("</body>", js_v921 + "\n</body>", 1)
+          html = html.replace("</body>", js_v922 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -481,7 +562,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v921 applied inventory neon pack and custom palettes")
+          print("[OK] v922 applied 30 neon arena enhancements")
           PY
 
       - name: Push changes
@@ -492,7 +573,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v921 inventory 25 neon enhancements and custom palettes [skip ci]"
+            git commit -m "chore: apply v922 30 neon arena enhancements [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
