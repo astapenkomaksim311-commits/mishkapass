@@ -5,6 +5,7 @@ on:
     paths:
       - "bot.py"
       - "index.html"
+      - ".github/workflows/apply.yml"
       - ".github/workflows/mishka_ui_fix.yml"
   workflow_dispatch:
 
@@ -119,10 +120,14 @@ jobs:
                   "  document.addEventListener('pointerdown', (e) => {\n",
               )
 
+              av_tpl = (
+                  '<div class="card-info">$'
+                  + '{ {snow:"Снежинка",star:"Звезда",bear:"Мишка",gift:"Подарок",rocket:"Ракета",crown:"Корона",fire:"Огонь",gem:"Кристалл",santa:"Санта",tree:"Ёлка"}[a.id]||"Аватарка" }</div>'
+              )
               html = replace_once(
                   html,
                   '<div class="card-info">${a.e} Аватарка</div>',
-                  '<div class="card-info">${{snow:"Снежинка",star:"Звезда",bear:"Мишка",gift:"Подарок",rocket:"Ракета",crown:"Корона",fire:"Огонь",gem:"Кристалл",santa:"Санта",tree:"Ёлка"}[a.id]||"Аватарка"}</div>',
+                  av_tpl,
               )
 
               html = replace_once(
