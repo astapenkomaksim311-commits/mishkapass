@@ -14552,8 +14552,8 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 </script>
 <!-- V840_WHEEL_END -->
 
-<!-- V846_CLEAN_START -->
-<style id="v846-css">
+<!-- V847_UNIFIED_START -->
+<style id="v847-css">
 #v6-menu-root [data-group="grid"] {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 8px !important;
@@ -14565,17 +14565,26 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
   gap: 10px !important;
   padding: 9px 14px !important;
 }
+#v6-menu-root button,
 #v6-menu-root .v960-hero,
 #v6-menu-root .v960-game,
 #v6-menu-root .v960-tile,
 #v6-menu-root .v960-pass,
 #v6-menu-root .v960-feed,
 #v6-menu-root .v960-fbtn,
-#v6-menu-root .v960-adm {
-  transform: none !important;
+#v6-menu-root .v960-adm,
+#v6-menu-root .v960-bal,
+#v6-menu-root .v960-chip {
   animation: none !important;
-  border: 1.5px solid rgba(96, 165, 250, 0.34) !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  transition: opacity 90ms ease !important;
+  transform: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+#v6-menu-root .v960-pressed,
+#v6-menu-root button:active {
+  transform: none !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  opacity: 0.88 !important;
 }
 #v6-menu-root .v960-game::after,
 #v6-menu-root .v960-tile::after,
@@ -14583,53 +14592,8 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 #v6-menu-root .v960-fbtn::after,
 #v6-menu-root .v960-adm::after {
   display: none !important;
-  animation: none !important;
 }
-#v6-menu-root .v960-game.g-run {
-  background: linear-gradient(145deg, #1d4ed8, #0c2356) !important;
-  border-color: rgba(56, 232, 255, 0.5) !important;
-}
-#v6-menu-root .v960-game.g-crash {
-  background: linear-gradient(145deg, #047857, #062c25) !important;
-  border-color: rgba(52, 245, 181, 0.5) !important;
-}
-#v6-menu-root .v960-game.g-tower {
-  background: linear-gradient(145deg, #6d28d9, #241250) !important;
-  border-color: rgba(192, 132, 252, 0.5) !important;
-}
-#v6-menu-root .v960-game.g-arena {
-  background: linear-gradient(145deg, #be123c, #3f0e1e) !important;
-  border-color: rgba(251, 113, 133, 0.5) !important;
-}
-#v6-menu-root .v960-tile,
-#v6-menu-root .v960-fbtn,
-#v6-menu-root .v960-feed {
-  background: linear-gradient(160deg, rgba(19, 30, 62, 0.96), rgba(8, 13, 30, 0.98)) !important;
-}
-#v6-menu-root .v960-pass {
-  background: linear-gradient(120deg, rgba(132, 78, 12, 0.96), rgba(56, 26, 108, 0.96)) !important;
-  border-color: rgba(253, 224, 71, 0.58) !important;
-}
-#v6-menu-root .v960-adm {
-  background: linear-gradient(125deg, #fef08a, #f59e0b) !important;
-  border-color: #fef08a !important;
-}
-#v6-menu-root .v960-game:active,
-#v6-menu-root .v960-tile:active,
-#v6-menu-root .v960-pass:active,
-#v6-menu-root .v960-fbtn:active {
-  transform: scale(0.97) !important;
-  transition: transform 90ms ease !important;
-}
-#v6-menu-root .v960-ic,
-#v6-menu-root .ti {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  animation: none !important;
-  transform: none !important;
-}
-.v846-ico {
+.v847-ico {
   width: 24px;
   height: 24px;
   display: inline-block;
@@ -14637,45 +14601,45 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
   flex-shrink: 0;
   overflow: visible;
 }
-.v846-ico.xs {
-  width: 14px;
-  height: 14px;
-  vertical-align: -2px;
+.v847-ico.xs {
+  width: 15px;
+  height: 15px;
+  vertical-align: -2.5px;
 }
-.v846-ico.sm {
-  width: 17px;
-  height: 17px;
-  vertical-align: -3px;
+.v847-ico.sm {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3.5px;
 }
-.v846-ico.lg {
+.v847-ico.lg {
   width: 28px;
   height: 28px;
   vertical-align: -6px;
 }
-.v846-star {
-  filter: drop-shadow(0 0 5px rgba(253, 224, 71, 0.72));
+.v847-star {
+  filter: drop-shadow(0 0 5px rgba(253, 224, 71, 0.78));
 }
 </style>
-<script id="v846-js">
+<script id="v847-js">
 (() => {
   "use strict";
-  if (window.__v846Ready) return;
-  window.__v846Ready = 1;
+  if (window.__v847Ready) return;
+  window.__v847Ready = 1;
 
-  const STAR_BODY =
+  const STAR =
     '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" ' +
     'fill="#fde047" fill-opacity=".34" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>' +
     '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" ' +
     'fill="#fef9c3" fill-opacity=".68"/>';
 
-  const GIFT_BODY =
+  const GIFT =
     '<rect x="4" y="10.5" width="16" height="9.8" rx="2.2" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="1.7"/>' +
     '<rect x="3" y="7" width="18" height="3.6" rx="1.2" fill="#38e8ff" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.6"/>' +
     '<line x1="12" y1="7" x2="12" y2="20.3" stroke="#fde047" stroke-width="1.9"/>' +
     '<path d="M12 7C9.4 7 7.6 5.5 8.1 3.9C8.6 2.5 10.8 3.2 12 7ZM12 7C14.6 7 16.4 5.5 15.9 3.9C15.4 2.5 13.2 3.2 12 7Z" ' +
     'fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/>';
 
-  const MODE_ICONS = {
+  const ICONS = {
     runner:
       '<path d="M3 18h6M2 13h4" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round"/>' +
       '<circle cx="15" cy="6.5" r="2.2" fill="#fef08a"/>' +
@@ -14710,14 +14674,14 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     quests:
       '<rect x="5" y="4.5" width="14" height="16" rx="2.6" fill="#38e8ff" fill-opacity=".14" stroke="#7dd3fc" stroke-width="1.7"/>' +
       '<path d="M8.8 12.6l2.2 2.2 4.4-4.8" fill="none" stroke="#34f5b5" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
-    gifts: GIFT_BODY,
+    gifts: GIFT,
     daily:
       '<path d="M12 3c2.8 3.6 6 6.1 6 10.2a6 6 0 1 1-12 0c0-2.4 1.3-4.6 2.8-6.3.2 1.6 1 2.5 2 2.7C10.5 7.2 11 4.9 12 3z" fill="#fb923c" fill-opacity=".42" stroke="#fde047" stroke-width="1.7" stroke-linejoin="round"/>',
     wheel:
       '<circle cx="12" cy="12" r="8.8" fill="#38e8ff" fill-opacity=".14" stroke="#fde047" stroke-width="1.8"/>' +
       '<path d="M12 3.2v17.6M3.2 12h17.6M5.8 5.8l12.4 12.4M18.2 5.8L5.8 18.2" stroke="#7dd3fc" stroke-width="1.4"/>' +
       '<circle cx="12" cy="12" r="2.6" fill="#34f5b5"/>',
-    topup: STAR_BODY,
+    topup: STAR,
     withdraw:
       '<rect x="3.5" y="5.5" width="12.5" height="13" rx="2.4" fill="#34f5b5" fill-opacity=".16" stroke="#6ee7b7" stroke-width="1.7"/>' +
       '<path d="M11 12h9.5m0 0l-3.2-3.2M20.5 12l-3.2 3.2" fill="none" stroke="#fef08a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -14743,60 +14707,109 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
       '<circle cx="12" cy="12" r="3.2" fill="#0f172a" stroke="#fde047" stroke-width="1.7"/>',
     admin:
       '<path d="M6.5 16.5h11l-1.3-2V10a4.2 4.2 0 1 0-8.4 0v4.5z" fill="#1e1b4b" fill-opacity=".24" stroke="#1e1b4b" stroke-width="1.8" stroke-linejoin="round"/>' +
-      '<circle cx="12" cy="19" r="1.4" fill="#1e1b4b"/>'
+      '<circle cx="12" cy="19" r="1.4" fill="#1e1b4b"/>',
+    bag:
+      '<path d="M6.5 9h11l1 11h-13z" fill="#fb7185" fill-opacity=".28" stroke="#fda4af" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M9 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="#fde047" stroke-width="1.7"/>',
+    eye:
+      '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z" fill="#38e8ff" fill-opacity=".14" stroke="#7dd3fc" stroke-width="1.6"/>' +
+      '<circle cx="12" cy="12" r="2.8" fill="#fde047"/>',
+    sound:
+      '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>',
+    shield:
+      '<path d="M12 3l7.5 3v5.5c0 4.7-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.8-7.5-9.5V6z" fill="#38e8ff" fill-opacity=".2" stroke="#7dd3fc" stroke-width="1.7"/>' +
+      '<path d="M9 12l2.1 2.1L15.2 10" fill="none" stroke="#34f5b5" stroke-width="1.8" stroke-linecap="round"/>',
+    bolt:
+      '<polygon points="13,2.5 5.5,13 11.5,13 10.5,21.5 18.5,10.5 12.5,10.5" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>',
+    bear:
+      '<circle cx="7" cy="7" r="2.5" fill="#d97706" stroke="#fde68a" stroke-width="1.3"/>' +
+      '<circle cx="17" cy="7" r="2.5" fill="#d97706" stroke="#fde68a" stroke-width="1.3"/>' +
+      '<circle cx="12" cy="13" r="6.2" fill="#b45309" stroke="#fde68a" stroke-width="1.5"/>' +
+      '<circle cx="9.8" cy="12" r=".9" fill="#0f172a"/>' +
+      '<circle cx="14.2" cy="12" r=".9" fill="#0f172a"/>' +
+      '<ellipse cx="12" cy="14.5" rx="2.3" ry="1.6" fill="#fde68a"/>'
   };
 
-  const INLINE_GLYPHS = {
-    "⭐": STAR_BODY,
-    "🎁": GIFT_BODY,
-    "🏆": MODE_ICONS.lb,
-    "👑": MODE_ICONS.pass,
-    "🚀": MODE_ICONS.crash,
-    "🎲": MODE_ICONS.dice,
-    "🎡": MODE_ICONS.wheel,
-    "🔔": MODE_ICONS.admin,
-    "⚙": MODE_ICONS.settings,
-    "✦": MODE_ICONS.avatars
+  const GLYPH_MAP = {
+    "⭐": STAR,
+    "★": STAR,
+    "◆": STAR,
+    "🎁": GIFT,
+    "🏂": ICONS.runner,
+    "🚀": ICONS.crash,
+    "🏰": ICONS.tower,
+    "🏟": ICONS.arena,
+    "📦": ICONS.cases,
+    "⬆": ICONS.upgrade,
+    "🎲": ICONS.dice,
+    "👑": ICONS.pass,
+    "📋": ICONS.quests,
+    "📜": ICONS.quests,
+    "🔥": ICONS.daily,
+    "🎡": ICONS.wheel,
+    "💸": ICONS.withdraw,
+    "✨": ICONS.avatars,
+    "✦": ICONS.avatars,
+    "🏆": ICONS.lb,
+    "🥇": ICONS.lb,
+    "🥈": ICONS.lb,
+    "🥉": ICONS.lb,
+    "📊": ICONS.stats,
+    "📈": ICONS.stats,
+    "🎟": ICONS.promo,
+    "🤝": ICONS.ref,
+    "⚙": ICONS.settings,
+    "🔔": ICONS.admin,
+    "🎒": ICONS.bag,
+    "👁": ICONS.eye,
+    "🙈": ICONS.eye,
+    "🔊": ICONS.sound,
+    "🔇": ICONS.sound,
+    "♪": ICONS.sound,
+    "🎵": ICONS.sound,
+    "🛡": ICONS.shield,
+    "🔍": ICONS.shield,
+    "⚡": ICONS.bolt,
+    "🧸": ICONS.bear
   };
+  const GLYPH_KEYS = Object.keys(GLYPH_MAP);
 
-  const INLINE_KEYS = Object.keys(INLINE_GLYPHS);
-
-  function iconHtml(name, cls) {
-    const starCls = name === "topup" ? " v846-star" : "";
-    return '<svg class="v846-ico' + (cls ? " " + cls : "") + starCls + '" viewBox="0 0 24 24" aria-hidden="true">' + (MODE_ICONS[name] || STAR_BODY) + '</svg>';
+  function svgMarkup(body, cls, isStar) {
+    return (
+      '<svg class="v847-ico' + (cls ? " " + cls : "") + (isStar ? " v847-star" : "") +
+      '" viewBox="0 0 24 24" aria-hidden="true">' + body + '</svg>'
+    );
   }
 
-  function inlineSvgNode(ch) {
-    const span = document.createElement("span");
-    const extra = ch === "⭐" ? " v846-star" : "";
-    span.innerHTML = '<svg class="v846-ico xs' + extra + '" viewBox="0 0 24 24" aria-hidden="true">' + INLINE_GLYPHS[ch] + '</svg>';
-    return span.firstChild;
-  }
-
-  function replaceInlineGlyphs(container) {
+  function replaceGlyphs(container) {
     if (!container) return;
     const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
-    const targets = Array.of();
-    let n;
-    while ((n = walker.nextNode())) {
-      const p = n.parentElement;
+    const hit = Array.of();
+    let cur;
+    while ((cur = walker.nextNode())) {
+      const p = cur.parentElement;
       if (!p) continue;
-      const t = p.tagName;
-      if (t === "SCRIPT" || t === "STYLE" || t === "INPUT" || t === "TEXTAREA" || t === "OPTION" || p.closest("svg")) continue;
-      const s = n.nodeValue || "";
-      if (INLINE_KEYS.some((k) => s.includes(k))) targets.push(n);
+      const tag = p.tagName;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "INPUT" || tag === "TEXTAREA" || tag === "OPTION" || tag === "TEXT" || tag === "TSPAN" || p.closest("svg")) continue;
+      const val = cur.nodeValue || "";
+      if (GLYPH_KEYS.some((k) => val.includes(k))) hit.push(cur);
     }
-    targets.forEach((tn) => {
+    hit.forEach((tn) => {
       const clean = (tn.nodeValue || "").replace(/️/g, "");
       const frag = document.createDocumentFragment();
       let buf = "";
       for (const ch of Array.from(clean)) {
-        if (INLINE_GLYPHS[ch]) {
+        if (GLYPH_MAP[ch]) {
           if (buf) {
             frag.appendChild(document.createTextNode(buf));
             buf = "";
           }
-          frag.appendChild(inlineSvgNode(ch));
+          const holder = document.createElement("span");
+          const isStar = ch === "⭐" || ch === "★" || ch === "◆";
+          const big = tn.parentElement && tn.parentElement.closest(".modal-header");
+          holder.innerHTML = svgMarkup(GLYPH_MAP[ch], big ? "lg" : "xs", isStar);
+          frag.appendChild(holder.firstChild);
         } else {
           buf += ch;
         }
@@ -14806,55 +14819,87 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     });
   }
 
-  function decorateMenuOnce() {
+  function decorateAll(scope) {
     const root = document.getElementById("v6-menu-root");
-    if (!root) return;
-    root.querySelectorAll("[data-mode]").forEach((btn) => {
-      const mode = btn.getAttribute("data-mode");
-      if (!MODE_ICONS[mode]) return;
-      const slot = btn.querySelector(".v960-ic, .ti");
-      if (slot && !slot.dataset.v846) {
-        slot.dataset.v846 = "1";
-        slot.innerHTML = iconHtml(mode, btn.classList.contains("v960-game") ? "lg" : "");
-      } else if (mode === "pass" && !btn.dataset.v846Pass) {
-        btn.dataset.v846Pass = "1";
-        const t = btn.querySelector("div > div");
-        if (t) t.innerHTML = iconHtml("pass", "sm") + " Mishka Pass";
-      } else if ((mode === "ref" || mode === "settings") && !btn.dataset.v846Foot) {
-        btn.dataset.v846Foot = "1";
-        const txt = String(btn.textContent || "").replace(/^[^\p{L}\d+]+/u, "").trim();
-        btn.innerHTML = iconHtml(mode, "sm") + " " + txt;
+    if (root) {
+      root.querySelectorAll("[data-mode]").forEach((btn) => {
+        const mode = btn.getAttribute("data-mode");
+        if (!ICONS[mode]) return;
+        const slot = btn.querySelector(".v960-ic, .ti");
+        if (slot && !slot.dataset.v847) {
+          slot.dataset.v847 = "1";
+          slot.innerHTML = svgMarkup(ICONS[mode], btn.classList.contains("v960-game") ? "lg" : "", mode === "topup");
+        } else if (mode === "pass" && !btn.dataset.v847Pass) {
+          btn.dataset.v847Pass = "1";
+          const t = btn.querySelector("div > div");
+          if (t) t.innerHTML = svgMarkup(ICONS.pass, "sm", false) + " Mishka Pass";
+        } else if ((mode === "ref" || mode === "settings") && !btn.dataset.v847Foot) {
+          btn.dataset.v847Foot = "1";
+          const txt = String(btn.textContent || "").replace(/^[^\p{L}\d+]+/u, "").trim();
+          btn.innerHTML = svgMarkup(ICONS[mode], "sm", false) + " " + txt;
+        }
+      });
+      const adm = root.querySelector(".v960-adm");
+      if (adm && !adm.dataset.v847) {
+        adm.dataset.v847 = "1";
+        adm.innerHTML = svgMarkup(ICONS.admin, "sm", false) + " Заявки игроков (админ)";
       }
-    });
-    const adm = root.querySelector(".v960-adm");
-    if (adm && !adm.dataset.v846) {
-      adm.dataset.v846 = "1";
-      adm.innerHTML = iconHtml("admin", "sm") + " Заявки игроков (админ)";
-    }
-    const wHdr = document.querySelector("#v840-wheel .modal-header");
-    if (wHdr && !wHdr.dataset.v846) {
-      wHdr.dataset.v846 = "1";
-      wHdr.innerHTML = iconHtml("wheel", "lg") + " Колесо Фортуны";
     }
     const wSvg = document.getElementById("w842-svg");
     if (wSvg) {
       wSvg.querySelectorAll("text").forEach((el) => {
-        if (String(el.textContent || "").trim() === "◆") el.textContent = "★";
+        const s = String(el.textContent || "").trim();
+        if (s === "◆" || s === "⭐") el.textContent = "★";
       });
     }
-    replaceInlineGlyphs(root);
+    replaceGlyphs(scope || document.body);
   }
 
-  const prevHud = window.updateHUD;
-  window.updateHUD = function () {
-    const out = typeof prevHud === "function" ? prevHud.apply(this, arguments) : undefined;
-    decorateMenuOnce();
-    return out;
-  };
+  window.__v847Decorate = decorateAll;
 
-  decorateMenuOnce();
+  const HOOK_FNS = Array.of(
+    "updateHUD",
+    "openLeaderboard",
+    "renderStats",
+    "renderGifts",
+    "openQuestsV6",
+    "renderAdmin",
+    "fetchRequests",
+    "openWheelV840",
+    "openCases500",
+    "openUpgrade",
+    "openUpgrade500",
+    "openDiceV6",
+    "openSettingsV7",
+    "topUpStars",
+    "openWithdraw",
+    "renderPromo",
+    "openCrash",
+    "openTower",
+    "openArena",
+    "openPass500",
+    "inviteFriend",
+    "renderAvatars"
+  );
+  HOOK_FNS.forEach((name) => {
+    const orig = window[name];
+    if (typeof orig !== "function" || orig.__v847Wrapped) return;
+    const wrapped = function () {
+      const res = orig.apply(this, arguments);
+      if (res && typeof res.then === "function") {
+        res.then(() => decorateAll(document.body)).catch(() => {});
+      } else {
+        decorateAll(document.body);
+      }
+      return res;
+    };
+    wrapped.__v847Wrapped = 1;
+    window[name] = wrapped;
+  });
+
+  decorateAll(document.body);
 })();
 </script>
-<!-- V846_CLEAN_END -->
+<!-- V847_UNIFIED_END -->
 </body>
 </html>
