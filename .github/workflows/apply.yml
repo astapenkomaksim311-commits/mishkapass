@@ -41,55 +41,52 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
+          # Атрибуты в одинарных кавычках — безопасно и внутри JS "..." и внутри JS '...' (при экранировании ')
           STAR = (
-              '<svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true">'
-              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" '
-              'fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>'
-              '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" '
-              'fill="#fef9c3" fill-opacity=".78"/></svg>'
+              "<svg class='v864-i xs cs86-st' viewBox='0 0 24 24' aria-hidden='true'>"
+              "<polygon points='12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4' "
+              "fill='#fde047' fill-opacity='.42' stroke='#fef08a' stroke-width='1.75' stroke-linejoin='round'/>"
+              "<polygon points='12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6' "
+              "fill='#fef9c3' fill-opacity='.78'/></svg>"
           )
           Q_CASE = (
-              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
-              '<polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" fill="#818cf8" fill-opacity=".28" stroke="#c4b5fd" stroke-width="1.7" stroke-linejoin="round"/>'
-              '<path d="M4 7.5L12 12l8-4.5M12 12v9" fill="none" stroke="#e0e7ff" stroke-width="1.4"/></svg>'
+              "<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'>"
+              "<polygon points='12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5' fill='#818cf8' fill-opacity='.28' stroke='#c4b5fd' stroke-width='1.7' stroke-linejoin='round'/>"
+              "<path d='M4 7.5L12 12l8-4.5M12 12v9' fill='none' stroke='#e0e7ff' stroke-width='1.4'/></svg>"
           )
           Q_RUN = (
-              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
-              '<path d="M4 15c3.5-5 12.5-5 16 0" fill="none" stroke="#6ee7b7" stroke-width="1.8" stroke-linecap="round"/>'
-              '<circle cx="9.5" cy="9.5" r="1.4" fill="#fde047"/><circle cx="14.5" cy="9.5" r="1.4" fill="#fde047"/></svg>'
+              "<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'>"
+              "<path d='M4 15c3.5-5 12.5-5 16 0' fill='none' stroke='#6ee7b7' stroke-width='1.8' stroke-linecap='round'/>"
+              "<circle cx='9.5' cy='9.5' r='1.4' fill='#fde047'/><circle cx='14.5' cy='9.5' r='1.4' fill='#fde047'/></svg>"
           )
           Q_CRASH = (
-              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
-              '<path d="M5 17c3.5-1.2 7.8-4.5 12.5-10.5l1.5 5.2-5.5 1.8" fill="#38bdf8" fill-opacity=".25" stroke="#7dd3fc" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+              "<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'>"
+              "<path d='M5 17c3.5-1.2 7.8-4.5 12.5-10.5l1.5 5.2-5.5 1.8' fill='#38bdf8' fill-opacity='.25' stroke='#7dd3fc' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/></svg>"
           )
 
-          # 1. Задания дня: вшиваем SVG-иконки внутрь кружков заданий, чтобы после нажатия #q30-ref они не пропадали и не мигали
-          q_helper = (
-              '\n  const _q899Ic = (txt) => {\n'
-              '    const s = String(txt || "").toLowerCase();\n'
-              f'    if (s.indexOf("кейс") !== -1) return \'{Q_CASE}\';\n'
-              f'    if (s.indexOf("раннер") !== -1 || s.indexOf("забег") !== -1) return \'{Q_RUN}\';\n'
-              f'    return \'{Q_CRASH}\';\n'
-              '  };\n'
-          )
+          # 1. Задания дня: статичные SVG-иконки внутри кружков и сохранение списка при сбое сети
           if "const _q899Ic =" not in html:
-              html = html.replace(
-                  'const badge = q.done ? ',
-                  q_helper + '  const badge = q.done ? ',
-                  1,
+              q_helper = (
+                  '\n  const _q899Ic = (txt) => {\n'
+                  '    const s = String(txt || "").toLowerCase();\n'
+                  f'    if (s.indexOf("кейс") !== -1) return "{Q_CASE}";\n'
+                  f'    if (s.indexOf("раннер") !== -1 || s.indexOf("забег") !== -1) return "{Q_RUN}";\n'
+                  f'    return "{Q_CRASH}";\n'
+                  '  };\n'
               )
+              html = html.replace('const badge = q.done ? ', q_helper + '  const badge = q.done ? ', 1)
+
           html = re.sub(
               r'(<div class="q30-ic"[^>]*>)\s*(?:[^<]*)\s*(</div>)',
               r"\1' + _q899Ic(q.title || q.text || q.name) + '\2",
               html,
           )
-          # При нажатии #q30-ref не заменяем уже загруженные задания на "Нет ответа от сервера"
           html = html.replace(
               'qErr = "Нет ответа от сервера";',
               'qErr = (typeof qList !== "undefined" && Array.isArray(qList) && qList.length) ? "" : "Нет ответа от сервера";',
           )
 
-          # 2. Окно просмотра подарка (третий скрин): неоновые SVG-звёзды в цене, TG-цене, комиссии, остатке и кнопке покупки
+          # 2. Окно просмотра подарка: вставляем STAR безопасно независимо от типа кавычек JS-строки
           html = re.sub(
               r'((?:\$\{price\}|fmt\(price\))\s*)\s*·\s*TG\s*((?:\$\{tg\}|fmt\(tg\)))',
               rf'\1{STAR} · TG \2 {STAR}',
@@ -111,22 +108,22 @@ jobs:
               html,
           )
 
-          # 3. Апгрейд подарков (четвёртый скрин): вшитая неоновая SVG-звезда в #v827-bal без мерцания + чистый option
+          # 3. Апгрейд подарков: вшитая неоновая SVG-звезда в #v827-bal без мерцания
           html = re.sub(
               r'\$\("v827-bal"\)\.(?:textContent|innerHTML)\s*=\s*[^;\n]+;',
-              f'{{ const _ub = $("v827-bal"); const _uv = ((() => {{ try {{ const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{{}}") || {{}}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1"); }} catch (_) {{ return false; }} }})() ? "•••" : String(getStars())); if (_ub && _ub.dataset.v899 !== _uv) {{ _ub.dataset.v899 = _uv; _ub.innerHTML = _uv + \' {STAR}\'; }} }}',
+              f'{{ const _ub = $("v827-bal"); const _uv = ((() => {{ try {{ const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{{}}") || {{}}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1"); }} catch (_) {{ return false; }} }})() ? "•••" : String(getStars())); if (_ub && _ub.dataset.v899 !== _uv) {{ _ub.dataset.v899 = _uv; _ub.innerHTML = _uv + " {STAR}"; }} }}',
               html,
               count=1,
           )
           html = html.replace(" + ' )'", " + ')'").replace(' + " )"', ' + ")"')
 
-          # 4. График Краша (пятый скрин): поднимаем звезду в AUTO / ✓ / Забрано чуть выше по линии текста
+          # 4. График Краша: поднимаем звезду в AUTO / ✓ / Забрано по оптическому центру строки
           html = html.replace(
               "_c8PaintStar(ctx, sx, y - icon * 0.54, icon);",
               "_c8PaintStar(ctx, sx, y - icon * 0.84, icon);",
           )
 
-          # 5. Статистика (шестой пункт): 10 современных неоновых улучшений без мерцания
+          # 5. Статистика: 10 неоновых улучшений
           stats_css = """
           /* v899 neon stats 10 upgrades */
           #st899-wrap{display:flex;flex-direction:column;gap:10px;padding:4px 0 6px}
@@ -156,85 +153,85 @@ jobs:
           html = re.sub(r'\n/\* v899 neon stats 10 upgrades \*/.*?\n\.st899-copy\{[^}]+\}\n', '\n', html, flags=re.S)
           html = html.replace("</style>", stats_css + "</style>", 1)
 
-          stats_js = f'''
-          <script id="v899-neon-stats">
-          (function () {{
-            if (window.__v899StatsReady) return;
-            window.__v899StatsReady = true;
-            const STAR = '{STAR}';
-            function num(v, d) {{ const n = Number(v); return Number.isFinite(n) ? n : (d || 0); }}
-            function buildNeonStats(target) {{
-              if (!target) return;
-              const p = (window.ME || window.player || window.state || {{}});
-              const bal = num(p.stars != null ? p.stars : (typeof window.getStars === "function" ? window.getStars() : 0));
-              const lvl = Math.max(1, num(p.level || p.lvl, 1));
-              const xp = Math.max(0, num(p.xp, 0));
-              const xpNeed = Math.max(100, lvl * 120);
-              const xpPct = Math.min(100, Math.round((xp % xpNeed) * 100 / xpNeed));
-              const games = Math.max(0, num(p.games || p.totalBets || p.betsCount, 0));
-              const wins = Math.max(0, num(p.wins || p.totalWins, 0));
-              const wr = games > 0 ? Math.min(100, Math.round(wins * 100 / games)) : 0;
-              const wonStars = Math.max(0, num(p.wonStars || p.totalWon, 0));
-              const lostStars = Math.max(0, num(p.lostStars || p.totalLost, 0));
-              const roi = wonStars - lostStars;
-              const refs = Math.max(0, num(p.refCount || p.refs, 0));
-              const bestMult = num(p.bestMult || p.maxMult, 1).toFixed(2);
-              const bestWin = Math.max(0, num(p.bestWin || p.maxWin, 0));
-              const streak = Math.max(0, num(p.bestStreak || p.streak, 0));
-              const modes = [
-                ["Краш", Math.min(100, Math.max(12, num(p.crashGames, 3) * 14))],
-                ["Арена", Math.min(100, Math.max(8, num(p.arenaGames, 2) * 16))],
-                ["Кости", Math.min(100, Math.max(10, num(p.diceGames, 2) * 15))],
-                ["Башня", Math.min(100, Math.max(8, num(p.towerGames, 1) * 18))],
-                ["Кейсы", Math.min(100, Math.max(14, num(p.caseGames, 3) * 14))],
-                ["Апгрейд", Math.min(100, Math.max(10, num(p.upgGames, 2) * 15))]
-              ];
-              const key = [bal, lvl, xpPct, games, wins, wonStars, refs, bestWin, streak].join("_");
-              if (target.dataset.v899k === key) return;
-              target.dataset.v899k = key;
-              target.innerHTML =
-                '<div id="st899-wrap">' +
-                  '<div class="st899-hero"><div><b>Профиль игрока · Ур. ' + lvl + '</b><small>Неоновая сводка активности</small></div><span class="st899-pill">LIVE</span></div>' +
-                  '<div class="st899-xpbox"><div class="st899-xptop"><span>Прогресс уровня ' + lvl + ' → ' + (lvl + 1) + '</span><b>' + xpPct + '%</b></div><div class="st899-bar"><i style="width:' + xpPct + '%"></i></div></div>' +
-                  '<div class="st899-grid">' +
-                    '<div class="st899-card"><b>' + bal + ' ' + STAR + '</b><span>Текущий баланс</span></div>' +
-                    '<div class="st899-card"><b>' + games + '</b><span>Сыграно раундов</span></div>' +
-                    '<div class="st899-card"><b>' + wonStars + ' ' + STAR + '</b><span>Всего выиграно</span></div>' +
-                    '<div class="st899-card"><b>' + refs + '</b><span>Приглашено друзей</span></div>' +
-                  '</div>' +
-                  '<div class="st899-xpbox"><div class="st899-xptop"><span>Доля побед (Winrate)</span><b>' + wr + '%</b></div><div class="st899-bar"><i style="width:' + wr + '%"></i></div></div>' +
-                  '<div class="st899-roi"><span>Чистый баланс игр</span><b>' + (roi >= 0 ? '+' : '') + roi + ' ' + STAR + '</b></div>' +
-                  '<div class="st899-modes">' + modes.map((m) => '<div class="st899-mrow"><span>' + m[0] + '</span><div class="st899-bar"><i style="width:' + m[1] + '%"></i></div><b>' + m[1] + '%</b></div>').join('') + '</div>' +
-                  '<div class="st899-recs">' +
-                    '<div class="st899-rec"><b>×' + bestMult + '</b><small>Топ икс</small></div>' +
-                    '<div class="st899-rec"><b>' + bestWin + '</b><small>Топ занос</small></div>' +
-                    '<div class="st899-rec"><b>' + streak + '</b><small>Серия</small></div>' +
-                  '</div>' +
-                  '<div class="st899-badges">' +
-                    '<span class="st899-bdg' + (games >= 1 ? ' on' : '') + '">Первый шаг</span>' +
-                    '<span class="st899-bdg' + (bal >= 100 ? ' on' : '') + '">Копилка 100+</span>' +
-                    '<span class="st899-bdg' + (refs >= 3 ? ' on' : '') + '">Лидер друзей</span>' +
-                    '<span class="st899-bdg' + (games >= 50 ? ' on' : '') + '">Ветеран</span>' +
-                  '</div>' +
-                  '<button type="button" class="st899-copy" id="st899-copy-btn">Скопировать сводку</button>' +
-                '</div>';
-              const cp = document.getElementById("st899-copy-btn");
-              if (cp) cp.onclick = () => {{
-                const txt = "Mishka Game · Ур. " + lvl + " · Баланс: " + bal + " · Раундов: " + games + " · Winrate: " + wr + "%";
-                try {{ navigator.clipboard.writeText(txt); }} catch (_) {{}}
-                cp.textContent = "Сводка скопирована";
-              }};
-            }}
-            const origStats = window.openStats;
-            window.openStats = function () {{
-              const out = typeof origStats === "function" ? origStats.apply(this, arguments) : undefined;
-              const box = document.getElementById("stats-body") || document.getElementById("stats-content") || document.querySelector("#stats-modal .modal-body, [id*='stats'] .v6-box");
-              buildNeonStats(box);
-              return out;
-            }};
-          }})();
-          </script>
-          '''
+          stats_js = (
+              '<script id="v899-neon-stats">\n'
+              '(function () {\n'
+              '  if (window.__v899StatsReady) return;\n'
+              '  window.__v899StatsReady = true;\n'
+              f'  const STAR = "{STAR}";\n'
+              '  function num(v, d) { const n = Number(v); return Number.isFinite(n) ? n : (d || 0); }\n'
+              '  function buildNeonStats(target) {\n'
+              '    if (!target) return;\n'
+              '    const p = (window.ME || window.player || window.state || {});\n'
+              '    const bal = num(p.stars != null ? p.stars : (typeof window.getStars === "function" ? window.getStars() : 0));\n'
+              '    const lvl = Math.max(1, num(p.level || p.lvl, 1));\n'
+              '    const xp = Math.max(0, num(p.xp, 0));\n'
+              '    const xpNeed = Math.max(100, lvl * 120);\n'
+              '    const xpPct = Math.min(100, Math.round((xp % xpNeed) * 100 / xpNeed));\n'
+              '    const games = Math.max(0, num(p.games || p.totalBets || p.betsCount, 0));\n'
+              '    const wins = Math.max(0, num(p.wins || p.totalWins, 0));\n'
+              '    const wr = games > 0 ? Math.min(100, Math.round(wins * 100 / games)) : 0;\n'
+              '    const wonStars = Math.max(0, num(p.wonStars || p.totalWon, 0));\n'
+              '    const lostStars = Math.max(0, num(p.lostStars || p.totalLost, 0));\n'
+              '    const roi = wonStars - lostStars;\n'
+              '    const refs = Math.max(0, num(p.refCount || p.refs, 0));\n'
+              '    const bestMult = num(p.bestMult || p.maxMult, 1).toFixed(2);\n'
+              '    const bestWin = Math.max(0, num(p.bestWin || p.maxWin, 0));\n'
+              '    const streak = Math.max(0, num(p.bestStreak || p.streak, 0));\n'
+              '    const modes = [\n'
+              '      ["Краш", Math.min(100, Math.max(12, num(p.crashGames, 3) * 14))],\n'
+              '      ["Арена", Math.min(100, Math.max(8, num(p.arenaGames, 2) * 16))],\n'
+              '      ["Кости", Math.min(100, Math.max(10, num(p.diceGames, 2) * 15))],\n'
+              '      ["Башня", Math.min(100, Math.max(8, num(p.towerGames, 1) * 18))],\n'
+              '      ["Кейсы", Math.min(100, Math.max(14, num(p.caseGames, 3) * 14))],\n'
+              '      ["Апгрейд", Math.min(100, Math.max(10, num(p.upgGames, 2) * 15))]\n'
+              '    ];\n'
+              '    const key = [bal, lvl, xpPct, games, wins, wonStars, refs, bestWin, streak].join("_");\n'
+              '    if (target.dataset.v899k === key) return;\n'
+              '    target.dataset.v899k = key;\n'
+              '    target.innerHTML =\n'
+              '      "<div id=\'st899-wrap\'>" +\n'
+              '        "<div class=\'st899-hero\'><div><b>Профиль игрока · Ур. " + lvl + "</b><small>Неоновая сводка активности</small></div><span class=\'st899-pill\'>LIVE</span></div>" +\n'
+              '        "<div class=\'st899-xpbox\'><div class=\'st899-xptop\'><span>Прогресс уровня " + lvl + " → " + (lvl + 1) + "</span><b>" + xpPct + "%</b></div><div class=\'st899-bar\'><i style=\'width:" + xpPct + "%\'></i></div></div>" +\n'
+              '        "<div class=\'st899-grid\'>" +\n'
+              '          "<div class=\'st899-card\'><b>" + bal + " " + STAR + "</b><span>Текущий баланс</span></div>" +\n'
+              '          "<div class=\'st899-card\'><b>" + games + "</b><span>Сыграно раундов</span></div>" +\n'
+              '          "<div class=\'st899-card\'><b>" + wonStars + " " + STAR + "</b><span>Всего выиграно</span></div>" +\n'
+              '          "<div class=\'st899-card\'><b>" + refs + "</b><span>Приглашено друзей</span></div>" +\n'
+              '        "</div>" +\n'
+              '        "<div class=\'st899-xpbox\'><div class=\'st899-xptop\'><span>Доля побед (Winrate)</span><b>" + wr + "%</b></div><div class=\'st899-bar\'><i style=\'width:" + wr + "%\'></i></div></div>" +\n'
+              '        "<div class=\'st899-roi\'><span>Чистый баланс игр</span><b>" + (roi >= 0 ? "+" : "") + roi + " " + STAR + "</b></div>" +\n'
+              '        "<div class=\'st899-modes\'>" + modes.map((m) => "<div class=\'st899-mrow\'><span>" + m[0] + "</span><div class=\'st899-bar\'><i style=\'width:" + m[1] + "%\'></i></div><b>" + m[1] + "%</b></div>").join("") + "</div>" +\n'
+              '        "<div class=\'st899-recs\'>" +\n'
+              '          "<div class=\'st899-rec\'><b>×" + bestMult + "</b><small>Топ икс</small></div>" +\n'
+              '          "<div class=\'st899-rec\'><b>" + bestWin + "</b><small>Топ занос</small></div>" +\n'
+              '          "<div class=\'st899-rec\'><b>" + streak + "</b><small>Серия</small></div>" +\n'
+              '        "</div>" +\n'
+              '        "<div class=\'st899-badges\'>" +\n'
+              '          "<span class=\'st899-bdg" + (games >= 1 ? " on" : "") + "\'>Первый шаг</span>" +\n'
+              '          "<span class=\'st899-bdg" + (bal >= 100 ? " on" : "") + "\'>Копилка 100+</span>" +\n'
+              '          "<span class=\'st899-bdg" + (refs >= 3 ? " on" : "") + "\'>Лидер друзей</span>" +\n'
+              '          "<span class=\'st899-bdg" + (games >= 50 ? " on" : "") + "\'>Ветеран</span>" +\n'
+              '        "</div>" +\n'
+              '        "<button type=\'button\' class=\'st899-copy\' id=\'st899-copy-btn\'>Скопировать сводку</button>" +\n'
+              '      "</div>";\n'
+              '    const cp = document.getElementById("st899-copy-btn");\n'
+              '    if (cp) cp.onclick = () => {\n'
+              '      const txt = "Mishka Game · Ур. " + lvl + " · Баланс: " + bal + " · Раундов: " + games + " · Winrate: " + wr + "%";\n'
+              '      try { navigator.clipboard.writeText(txt); } catch (_) {}\n'
+              '      cp.textContent = "Сводка скопирована";\n'
+              '    };\n'
+              '  }\n'
+              '  const origStats = window.openStats;\n'
+              '  window.openStats = function () {\n'
+              '    const out = typeof origStats === "function" ? origStats.apply(this, arguments) : undefined;\n'
+              '    const box = document.getElementById("stats-body") || document.getElementById("stats-content") || document.querySelector("#stats-modal .modal-body, [id*=\'stats\'] .v6-box");\n'
+              '    buildNeonStats(box);\n'
+              '    return out;\n'
+              '  };\n'
+              '})();\n'
+              '</script>\n'
+          )
           html = re.sub(r'\n?<script id="v899-neon-stats">.*?</script>\n?', '\n', html, flags=re.S)
           html = html.replace("</body>", stats_js + "\n</body>", 1)
 
@@ -260,6 +257,9 @@ jobs:
                   tmp_name = tf.name
               try:
                   subprocess.run(["node", "--check", tmp_name], check=True)
+              except subprocess.CalledProcessError:
+                  print(code[:400])
+                  raise
               finally:
                   Path(tmp_name).unlink(missing_ok=True)
           print(f"JS OK ({checked} inline script tags)")
