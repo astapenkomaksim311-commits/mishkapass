@@ -1,4 +1,4 @@
-name: Mishka V902 Fix Frame Races Upgrade, Crash, Wheel & Quests
+name: Mishka V903 Remove Top-Left Back, Stats Tile & Fix Dice Sound Flicker
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v902-${{ github.ref }}
+  group: mishka-v903-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v902 frame-exact fixes safely
+      - name: Apply v903 fixes with per-patch node --check
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -66,79 +66,77 @@ jobs:
               else:
                   print("[REVERT] ", name)
 
-          STAR = (
-              "<svg class='v864-i xs cs86-st' viewBox='0 0 24 24' aria-hidden='true'>"
-              "<polygon points='12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4' "
-              "fill='#fde047' fill-opacity='.42' stroke='#fef08a' stroke-width='1.75' stroke-linejoin='round'/>"
-              "<polygon points='12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6' "
-              "fill='#fef9c3' fill-opacity='.78'/></svg>"
+          css = (
+              "\n/* v903 hide top-left back buttons in Arena/Crash/Tower and Stats tile in menu */\n"
+              "#ar-back,#tw-back,#c8-back,.ar-back,.tw-back,.c8-back,"
+              "#arena-screen button[aria-label='Назад'],"
+              "#tower-screen button[aria-label='Назад'],"
+              "#crash-screen button[aria-label='Назад'],"
+              "#c8-root button[aria-label='Назад']{display:none!important}\n"
+              ".v903-gone{display:none!important}\n"
           )
-          Q_CASE = "<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'><polygon points='12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5' fill='#818cf8' fill-opacity='.28' stroke='#c4b5fd' stroke-width='1.7' stroke-linejoin='round'/><path d='M4 7.5L12 12l8-4.5M12 12v9' fill='none' stroke='#e0e7ff' stroke-width='1.4'/></svg>"
-          Q_RUN = "<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 15c3.5-5 12.5-5 16 0' fill='none' stroke='#6ee7b7' stroke-width='1.8' stroke-linecap='round'/><circle cx='9.5' cy='9.5' r='1.4' fill='#fde047'/><circle cx='14.5' cy='9.5' r='1.4' fill='#fde047'/></svg>"
-          Q_CRASH = "<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'><path d='M5 17c3.5-1.2 7.8-4.5 12.5-10.5l1.5 5.2-5.5 1.8' fill='#38bdf8' fill-opacity='.25' stroke='#7dd3fc' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/></svg>"
-
-          # 1. Фикс V901: не скрывать весь контейнер Колеса — прятать только сам <details>
           try_step(
-              "wheel keep screen visible and hide only details",
-              lambda s: s.replace(
-                  "if(t.includes('Шансы секторов, EV и история')&&t.length<1400){el.classList.add('v901-hide');}",
-                  "if(el.tagName==='DETAILS'&&t.includes('Шансы секторов, EV и история')){el.classList.add('v901-hide');el.open=false;}",
-              ),
+              "v903 css",
+              lambda s: re.sub(r"\n/\* v903 hide top-left.*?\.v903-gone\{[^}]+\}\n", "\n", s, flags=re.S).replace("</style>", css + "</style>", 1),
           )
 
-          # 2. Синхронный замок баланса Апгрейда (звезда не исчезает ни на 1 кадр), маска Краша и иконки/ошибка Заданий
           rt = (
-              '<script id="v902-frame-locks">\n'
+              '<script id="v903-fixes">\n'
               "(function(){\n"
-              "if(window.__v902Ok)return;window.__v902Ok=true;\n"
-              f'const STAR="{STAR}",QC="{Q_CASE}",QR="{Q_RUN}",QK="{Q_CRASH}";\n'
-              "function isMasked(){\n"
-              "  try{const p=JSON.parse(localStorage.getItem('mishkaPrefsV7')||'{}')||{};return p.hideBal!=null?Boolean(p.hideBal):(localStorage.getItem('m260HideBal')==='1');}catch(_){return false;}\n"
-              "}\n"
-              "function lockUpgradeBal(){\n"
-              "  const el=document.getElementById('v827-bal');\n"
-              "  if(!el||el.dataset.v902Lock)return;\n"
-              "  el.dataset.v902Lock='1';\n"
-              "  const desc=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');\n"
-              "  const paint=(val)=>{\n"
-              "    const clean=String(val==null?'':val).replace(/[^\\d•]/g,'')||'0';\n"
-              "    el.innerHTML=clean+' '+STAR;\n"
-              "  };\n"
-              "  paint(el.textContent);\n"
-              "  Object.defineProperty(el,'textContent',{configurable:true,get(){return desc.get.call(el);},set(v){paint(v);}});\n"
-              "  Object.defineProperty(el,'innerText',{configurable:true,get(){return desc.get.call(el);},set(v){paint(v);}});\n"
-              "}\n"
-              "function lockCrashMask(){\n"
-              "  const cb=document.getElementById('c8-bal-val');\n"
-              "  if(!cb)return;\n"
-              "  if(isMasked()&&cb.textContent!=='•••')cb.textContent='•••';\n"
-              "}\n"
-              "function healQuests(){\n"
-              "  document.querySelectorAll('.v901-hide').forEach(x=>{if(x.tagName!=='DETAILS'&&x.textContent&&x.textContent.includes('Сброс:'))x.classList.remove('v901-hide');});\n"
-              "  const ics=document.querySelectorAll('.q30-ic');\n"
-              "  ics.forEach(ic=>{\n"
-              "    if(!ic.querySelector('svg')){\n"
-              "      const rowTxt=((ic.parentElement&&ic.parentElement.textContent)||'').toLowerCase();\n"
-              "      ic.innerHTML=rowTxt.includes('кейс')?QC:(rowTxt.includes('раннер')||rowTxt.includes('забег')?QR:QK);\n"
-              "    }\n"
-              "  });\n"
-              "  if(ics.length>0){\n"
-              "    document.querySelectorAll('div,span,p').forEach(el=>{\n"
-              "      if((el.textContent||'').trim()==='Нет ответа от сервера'&&el.parentElement){\n"
-              "        el.parentElement.style.display='none';\n"
+              "if(window.__v903Ok)return;window.__v903Ok=true;\n"
+              "function hideTargets(){\n"
+              "  ['arena-screen','tower-screen','crash-screen','c8-root'].forEach(id=>{\n"
+              "    const root=document.getElementById(id);if(!root)return;\n"
+              "    root.querySelectorAll('button').forEach(b=>{\n"
+              "      const t=(b.textContent||'').trim();\n"
+              "      const r=b.getBoundingClientRect();\n"
+              "      if((t==='←'||t==='‹'||t==='<'||b.getAttribute('aria-label')==='Назад')&&r.width>0&&r.top<120&&r.left<120){\n"
+              "        b.classList.add('v903-gone');\n"
               "      }\n"
               "    });\n"
-              "  }\n"
+              "  });\n"
+              "  document.querySelectorAll('button,div').forEach(el=>{\n"
+              "    if(el.classList.contains('v903-gone'))return;\n"
+              "    const t=(el.textContent||'').replace(/\\s+/g,' ').trim();\n"
+              "    if(t==='Стата'&&el.tagName==='BUTTON')el.classList.add('v903-gone');\n"
+              "  });\n"
               "}\n"
-              "function run(){lockUpgradeBal();lockCrashMask();healQuests();}\n"
+              "function lockDiceSound(){\n"
+              "  const btn=document.getElementById('v900-snd');\n"
+              "  if(!btn||btn.dataset.v903Lock)return;\n"
+              "  btn.dataset.v903Lock='1';\n"
+              "  let userOn=btn.classList.contains('on');\n"
+              "  const saved=localStorage.getItem('mishkaDiceSnd903');\n"
+              "  if(saved==='1'||saved==='0')userOn=saved==='1';\n"
+              "  let lockedHtml=btn.innerHTML;\n"
+              "  btn.addEventListener('click',()=>{\n"
+              "    userOn=!userOn;\n"
+              "    try{localStorage.setItem('mishkaDiceSnd903',userOn?'1':'0');}catch(_){}\n"
+              "    setTimeout(()=>{lockedHtml=btn.innerHTML;},0);\n"
+              "  },true);\n"
+              "  const desc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');\n"
+              "  Object.defineProperty(btn,'innerHTML',{\n"
+              "    configurable:true,\n"
+              "    get(){return desc.get.call(btn);},\n"
+              "    set(v){\n"
+              "      const s=String(v||'');\n"
+              "      const looksOff=s.includes('#fb7185');\n"
+              "      if(userOn&&looksOff){desc.set.call(btn,lockedHtml);btn.classList.add('on');return;}\n"
+              "      if(!userOn&&!looksOff){desc.set.call(btn,lockedHtml);btn.classList.remove('on');return;}\n"
+              "      lockedHtml=s;\n"
+              "      desc.set.call(btn,s);\n"
+              "    }\n"
+              "  });\n"
+              "}\n"
+              "function run(){hideTargets();lockDiceSound();}\n"
               "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();\n"
-              "setInterval(run,120);\n"
+              "document.addEventListener('click',()=>setTimeout(run,20),true);\n"
               "})();\n"
               "</script>\n"
           )
           try_step(
-              "v902 frame-lock runtime",
-              lambda s: re.sub(r'\n?<script id="v902-frame-locks">.*?</script>\n?', "\n", s, flags=re.S).replace("</body>", rt + "</body>", 1),
+              "v903 runtime",
+              lambda s: re.sub(r'\n?<script id="v903-fixes">.*?</script>\n?', "\n", s, flags=re.S).replace("</body>", rt + "</body>", 1),
           )
           idx.write_text(html, encoding="utf-8")
           PY
@@ -151,7 +149,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v902 frame-exact locks for upgrade crash wheel and quests [skip ci]"
+            git commit -m "chore: apply v903 hide back and stats tile and lock dice sound [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
