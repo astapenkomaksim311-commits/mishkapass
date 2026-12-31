@@ -4122,7 +4122,7 @@ maskAllBalancesNow();
           : '<button class="v6-act gold" onclick="buyPass500()">Купить платный Royal за ' + r.price + ' </button>') +
       '</div>' +
       '<div class="v6-tabs">' +
-        '<button class="v6-tab' + (passTrack === "free" ? " on" : "") + '" onclick="switchPassTrackV7(\'free\')">🎁 Бесплатно</button>' +
+        '<button class="v6-tab' + (passTrack === "free" ? " on" : "") + '" onclick="switchPassTrackV7(\'free\')"><svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="9.8" rx="2.2" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="1.7"/><rect x="3" y="7" width="18" height="3.6" rx="1.2" fill="#38e8ff" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.6"/><line x1="12" y1="7" x2="12" y2="20.3" stroke="#fde047" stroke-width="1.9"/><path d="M12 7C9.4 7 7.6 5.5 8.1 3.9C8.6 2.5 10.8 3.2 12 7ZM12 7C14.6 7 16.4 5.5 15.9 3.9C15.4 2.5 13.2 3.2 12 7Z" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/></svg> Бесплатно</button>' +
         '<button class="v6-tab' + (passTrack === "royal" ? " on" : "") + '" onclick="switchPassTrackV7(\'royal\')"> Платно (Royal)</button>' +
       '</div>' +
       levels.map((lv) => {
@@ -4134,7 +4134,7 @@ maskAllBalancesNow();
             '<div class="v6-between">' +
               '<div>' +
                 '<b>Уровень ' + lv.lvl + '</b>' +
-                '<div style="font-size:12px;color:' + (passTrack === "royal" ? "#ffd45e" : "#8eeeff") + '">' + rew.label + '</div>' +
+                '<div style="font-size:12px;color:' + (passTrack === "royal" ? "#ffd45e" : "#8eeeff") + '">' + String(rew.label || '').replace(/^(\d+)\s+зв\.$/, '$1 <svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>') + '</div>' +
               '</div>' +
               (done
                 ? '<span class="v6-badge" style="color:#2ff5b2;border-color:rgba(47,245,178,0.45)">Забрано ✓</span>'
@@ -8436,7 +8436,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
   <div id="v850-top">
     <b> Кейсы</b>
     <div style="display:flex;align-items:center;gap:8px">
-      <span id="v850-bal">0 </span>
+      <span id="v850-bal">0 <svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg></span>
       <button id="v850-close" class="v827-ibtn" type="button" aria-label="Закрыть">✕</button>
     </div>
   </div>
@@ -8460,7 +8460,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
       <button class="v850-cbtn" type="button" data-cc="3">×3</button>
       <button class="v850-cbtn" type="button" data-cc="5">×5</button>
     </div>
-    <button id="v850-open" type="button">Открыть ×1 за 25 </button>
+    <button id="v850-open" type="button">Открыть ×1 за 25 <svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg></button>
     <div id="v850-res" style="min-height:20px;text-align:center;font-size:13px;font-weight:900"></div>
     <details id="v850-more">
       <summary>Подробнее</summary>
@@ -8557,7 +8557,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
       m.odds.concat(m.odds).slice(0, 14).forEach(([v]) => {
         const cell = document.createElement("div");
         cell.className = "v850-cell " + rarityCls(v, m.price);
-        cell.textContent = v > 0 ? (v + " ") : "Пусто";
+        cell.innerHTML = v > 0 ? ('<span class="cs86-val">' + v + ' <svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg></span>') : "Пусто";
         tr.appendChild(cell);
       });
       wrap.appendChild(box);
@@ -8566,12 +8566,12 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
   function paint() {
     const m = META[st.tier];
     const bal = typeof state !== "undefined" ? Math.floor(Number(state.stars || 0)) : 0;
-    $("v850-bal").textContent = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? "•••" : bal) + " ";
+    $("v850-bal").innerHTML = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? "•••" : bal) + ' <svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
     $("v850-chest").textContent = m.icon;
     const needCost = m.price * st.cnt;
     const openBtn = $("v850-open");
-    if (bal < needCost) { openBtn.classList.add("low"); openBtn.textContent = "Не хватает " + (needCost - bal) + " "; }
-    else { openBtn.classList.remove("low"); openBtn.textContent = "Открыть ×" + st.cnt + " за " + needCost + " "; }
+    if (bal < needCost) { openBtn.classList.add("low"); openBtn.innerHTML = "Не хватает " + (needCost - bal) + ' <svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>'; }
+    else { openBtn.classList.remove("low"); openBtn.innerHTML = "Открыть ×" + st.cnt + " за " + needCost + ' <svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>'; }
     document.querySelectorAll(".v850-tier").forEach((b) => {
       b.classList.toggle("on", b.dataset.ct === st.tier);
       b.disabled = st.busy;
@@ -8585,7 +8585,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
     $("v850-pfill").style.width = (pv * 10) + "%";
     const oddsEl = $("v850-odds");
     if (oddsEl) {
-      oddsEl.innerHTML = m.odds.map(([v, p]) => '<div class="v6-odd"><span>' + (v > 0 ? (" " + v) : "Пусто") + '</span><span style="color:#fde047">' + p + "%</span></div>").join("");
+      oddsEl.innerHTML = m.odds.map(([v, p]) => '<div class="v6-odd"><span>' + (v > 0 ? ('<span class="cs86-val">' + v + ' <svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg></span>') : "Пусто") + '</span><span style="color:#fde047">' + p + "%</span></div>").join("");
     }
     const sb = $("v850-stats");
     if (sb) {
@@ -8700,7 +8700,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
           const cell = document.createElement("div");
           cell.className = "v850-cell " + rarityCls(v, m.price);
           cell.dataset.cidx = String(cIdx);
-          cell.textContent = v > 0 ? (v + " ") : "Пусто";
+          cell.innerHTML = v > 0 ? ('<span class="cs86-val">' + v + ' <svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg></span>') : "Пусто";
           tr.appendChild(cell);
         });
         wrap.appendChild(box);
@@ -10246,7 +10246,7 @@ body.v980-reduce .v990-live-dot,body.v980-reduce #v960-feed-left,body.v980-reduc
       const el = document.getElementById(id);
       if (el) el.textContent = balPlain;
     });
-    ['v827-bal', 'v850-bal', 'v900-bal'].forEach((id) => {
+    ['v827-bal', 'v900-bal'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.textContent = balStar;
     });
@@ -10395,7 +10395,7 @@ body.v980-reduce .v990-live-dot,body.v980-reduce #v960-feed-left,body.v980-reduc
         const v = hideBal ? '•••' : String(stars);
         if (el && el.textContent !== v) el.textContent = v;
       });
-      ['v827-bal', 'v850-bal', 'v900-bal'].forEach((id) => {
+      ['v827-bal', 'v900-bal'].forEach((id) => {
         const el = document.getElementById(id);
         const v = hideBal ? '••• ' : (stars + ' ');
         if (el && el.textContent !== v) el.textContent = v;
@@ -14680,7 +14680,6 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
   }
 
   function renderAll() {
-    if (window.__v890LockIcons) window.__v890LockIcons();
     const menu = document.getElementById("v6-menu-root");
     if (menu) {
       menu.querySelectorAll("[data-mode]").forEach((btn) => {
@@ -14905,268 +14904,5 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 })();
 </script>
 <!-- V864_ONE_END -->
-
-<script id="v887-cases-and-bal-fix">
-(function () {
-  if (window.__v887Installed) return;
-  window.__v887Installed = true;
-  const STAR = '<svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
-
-  function fixRawSvgText(root) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const hit = [];
-    let node;
-    while ((node = walker.nextNode())) {
-      const v = node.nodeValue || "";
-      if (v.indexOf('<svg class="cs86-ic"') !== -1 && node.parentElement && node.parentElement.tagName !== "SCRIPT" && node.parentElement.tagName !== "STYLE") {
-        hit.push(node.parentElement);
-      }
-    }
-    for (const el of hit) {
-      const raw = (el.textContent || "").trim();
-      if (raw.startsWith("<svg") && raw.endsWith("</svg>")) {
-        el.innerHTML = raw;
-      }
-    }
-  }
-
-  function patchCasesDom() {
-    const box = document.getElementById("v850-cases") || document.querySelector("[id^='v850']");
-    if (!box) return;
-    fixRawSvgText(box);
-
-    // Ячейки рулетки (работает сразу для x1, x3 и x5 лент одновременно)
-    box.querySelectorAll("div, span, b").forEach((el) => {
-      if (el.children.length > 0 || el.dataset.v887s) return;
-      const t = (el.textContent || "").trim();
-      if (/^(5|10|20|25|40|50|100|200|250|300|400|500|1000|2000|2500|5000|15000)$/.test(t)) {
-        el.dataset.v887s = t;
-        el.innerHTML = '<span class="cs86-val">' + t + ' ' + STAR + '</span>';
-      }
-    });
-
-    // Кнопки "Не хватает ..." / "Открыть ..." внутри кейсов
-    box.querySelectorAll("button").forEach((btn) => {
-      if (btn.classList.contains("v850-tier")) return;
-      const txt = (btn.textContent || "").replace(/⭐/g, "").trim();
-      if (/^(Не хватает|Открыть)\b/.test(txt) && /\d/.test(txt)) {
-        const clean = txt.replace(/\s+/g, " ");
-        const hasStar = !!btn.querySelector("svg.cs86-st");
-        if (btn.dataset.v887b !== clean || !hasStar) {
-          if (hasStar && (btn.textContent || "").replace(/\s+/g, " ").trim() === clean) {
-            btn.dataset.v887b = clean;
-            return;
-          }
-          btn.dataset.v887b = clean;
-          btn.innerHTML = clean + " " + STAR;
-        }
-      }
-    });
-  }
-
-  function stabiliseBalancePills() {
-    document.querySelectorAll("#v850-bal, #c8-bal-val, #ar-stars, #tw-stars").forEach((el) => {
-      const p = el.parentElement;
-      if (!p) return;
-      const digits = (el.textContent || "").replace(/\s+/g, "");
-      if (p.dataset.v887bal === digits && p.querySelector("svg")) return;
-      p.dataset.v887bal = digits;
-    });
-  }
-
-  // Защита от лишнего мигания: не дёргаем перерисовку, если ничего не поменялось
-  let queued = false;
-  function runOnce() {
-    queued = false;
-    patchCasesDom();
-    stabiliseBalancePills();
-  }
-  function schedule() {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(runOnce);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", runOnce, { once: true });
-  } else {
-    runOnce();
-  }
-  document.addEventListener("click", schedule, true);
-  if (typeof MutationObserver !== "undefined" && document.documentElement) {
-    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
-  }
-})();
-</script>
-
-
-<script id="v888-pass-fix">
-(function () {
-  if (window.__v888Installed) return;
-  window.__v888Installed = true;
-  const STAR_DARK = '<svg class="v864-i xs ps88-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-
-  function stabiliseRoyalBtn() {
-    document.querySelectorAll("button").forEach((btn) => {
-      const raw = (btn.textContent || "").replace(/⭐/g, "").replace(/\s+/g, " ").trim();
-      const m = raw.match(/^Купить платный Royal за (\d+)$/);
-      if (!m) return;
-      const key = "royal_" + m[1];
-      if (btn.dataset.v888 === key && btn.querySelector("svg.ps88-st")) return;
-      btn.dataset.v888 = key;
-      btn.dataset.v864Skip = "1";
-      btn.innerHTML = "Купить платный Royal за " + m[1] + " " + STAR_DARK;
-    });
-  }
-
-  function syncClaimAllBtn() {
-    document.querySelectorAll("button").forEach((btn) => {
-      const id = btn.id || "";
-      const txt = (btn.textContent || "").replace(/\s+/g, " ").trim();
-      const isClaimAll = /claim[-_]?all/i.test(id) || txt === "Все награды забраны" || /^Забрать все/i.test(txt);
-      if (!isClaimAll) return;
-
-      const scope = btn.closest("[id*='pass'], .modal, .sheet, body") || document;
-      let readyCount = 0;
-      scope.querySelectorAll("button").forEach((b) => {
-        if (b === btn) return;
-        const bt = (b.textContent || "").replace(/\s+/g, " ").trim();
-        if (!b.disabled && /^(Забрать|Получить)$/i.test(bt)) readyCount++;
-      });
-
-      if (readyCount > 0) {
-        const want = "Забрать все награды (" + readyCount + ")";
-        btn.disabled = false;
-        btn.removeAttribute("disabled");
-        if (btn.dataset.v888ca !== want) {
-          btn.dataset.v888ca = want;
-          btn.textContent = want;
-        }
-      }
-
-      if (!btn.dataset.v888Bound) {
-        btn.dataset.v888Bound = "1";
-        btn.addEventListener("click", function (ev) {
-          const curScope = btn.closest("[id*='pass'], .modal, .sheet, body") || document;
-          const singles = [];
-          curScope.querySelectorAll("button").forEach((b) => {
-            if (b === btn || b.disabled) return;
-            const bt = (b.textContent || "").replace(/\s+/g, " ").trim();
-            if (/^(Забрать|Получить)$/i.test(bt)) singles.push(b);
-          });
-          if (singles.length === 1) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            singles[0].click();
-          }
-        }, true);
-      }
-    });
-  }
-
-  let queued = false;
-  function run() {
-    queued = false;
-    stabiliseRoyalBtn();
-    syncClaimAllBtn();
-  }
-  function schedule() {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(run);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", run, { once: true });
-  } else {
-    run();
-  }
-  document.addEventListener("click", schedule, true);
-  if (typeof MutationObserver !== "undefined" && document.documentElement) {
-    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
-  }
-})();
-</script>
-
-
-<script id="v890-lock-icons">
-(function () {
-  if (window.__v890Installed) return;
-  window.__v890Installed = true;
-  const STAR = '<svg class="v864-i xs v864-s cs86-st" data-v890="1" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
-  const GIFT = '<svg class="v864-i xs" data-v890="1" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9.5" width="17" height="11" rx="2" fill="#38bdf8" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.7"/><rect x="2.5" y="6.2" width="19" height="3.6" rx="1.2" fill="#fde047" fill-opacity=".28" stroke="#fef08a" stroke-width="1.6"/><path d="M12 6.2v14.3M12 6.2c-2.2-3-5.2-2.2-4.6 0M12 6.2c2.2-3 5.2-2.2 4.6 0" fill="none" stroke="#fef08a" stroke-width="1.6" stroke-linecap="round"/></svg>';
-
-  function setStableHtml(el, key, markup) {
-    if (!el) return;
-    if (el.dataset.v890Key === key && el.querySelector("svg[data-v890='1']")) return;
-    window.__v890Mutating = true;
-    try {
-      el.dataset.v890Key = key;
-      el.dataset.v864Skip = "1";
-      el.innerHTML = markup;
-    } finally {
-      window.__v890Mutating = false;
-    }
-  }
-
-  function lockAll() {
-    // Вкладка "Бесплатно" с фиксированным подарком
-    document.querySelectorAll("button").forEach((btn) => {
-      const t = (btn.textContent || "").replace(/\s+/g, " ").trim();
-      if (t === "Бесплатно" || t === "🎁 Бесплатно") {
-        setStableHtml(btn, "tab_free", GIFT + " <span>Бесплатно</span>");
-        return;
-      }
-      if (/^Купить платный Royal за \d+/.test(t)) {
-        const price = (t.match(/\d+/) || ["150"])[0];
-        setStableHtml(btn, "royal_" + price, "Купить платный Royal за " + price + " " + STAR);
-        return;
-      }
-      if (/^(Не хватает|Открыть)\b/.test(t) && /\d/.test(t)) {
-        const clean = t.replace(/⭐/g, "").replace(/\s+/g, " ").trim();
-        setStableHtml(btn, "case_cta_" + clean, clean + " " + STAR);
-      }
-    });
-
-    // Награды уровней Mishka Pass (2, 3, 4, 5 ...) — фиксируем SVG-звезду один раз на значение
-    document.querySelectorAll("[id*='pass'] small, [id*='pass'] span, [id*='pass'] div").forEach((el) => {
-      if (el.children.length > 1) return;
-      if (el.children.length === 1 && el.children[0].tagName.toLowerCase() !== "svg") return;
-      const t = (el.textContent || "").replace(/⭐/g, "").trim();
-      if (/^\d{1,5}$/.test(t) && el.closest("[id*='pass']")) {
-        const parentTxt = (el.parentElement && el.parentElement.textContent) || "";
-        if (/Уровень\s+\d+/.test(parentTxt)) {
-          setStableHtml(el, "pass_rw_" + t, t + " " + STAR);
-        }
-      }
-    });
-
-    // Верхняя плашка баланса в Кейсах (не пересоздаём SVG, пока число то же)
-    const balSpan = document.getElementById("v850-bal");
-    if (balSpan && balSpan.parentElement) {
-      const pill = balSpan.parentElement;
-      if (!pill.querySelector("svg[data-v890='1']")) {
-        window.__v890Mutating = true;
-        try {
-          pill.querySelectorAll("svg").forEach((s) => s.remove());
-          pill.insertAdjacentHTML("beforeend", " " + STAR);
-          pill.dataset.v864Skip = "1";
-        } finally {
-          window.__v890Mutating = false;
-        }
-      }
-    }
-  }
-
-  window.__v890LockIcons = lockAll;
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", lockAll, { once: true });
-  } else {
-    lockAll();
-  }
-})();
-</script>
-
 </body>
 </html>
