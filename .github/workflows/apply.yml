@@ -1,4 +1,4 @@
-name: Mishka V876 Wheel CSS Cleanup
+name: Mishka V877 Restore Star Symbols
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v876-apply-${{ github.ref }}
+  group: mishka-v877-apply-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v876 wheel CSS cleanup in index.html
+      - name: Apply v877 star symbol fixes in index.html
         run: |
           python3 - <<'PY'
           import sys
@@ -43,10 +43,7 @@ jobs:
           missing = []
 
           def patch_one(label: str, text: str, old: str, new: str) -> str:
-              if new and new in text:
-                  print(f"[ALREADY] {label}")
-                  return text
-              if not new and old not in text:
+              if new in text:
                   print(f"[ALREADY] {label}")
                   return text
               if old in text:
@@ -63,47 +60,56 @@ jobs:
 
           html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Убрать промежуточные 248px и inset: 34px из V1038
+          # 1. Окно пополнения (базовый шаблон)
           html = patch_one(
-              "index: remove overridden 248px wheel size in v1038",
+              "index: restore star in topUpStars card label",
               html,
-              '#v827-wheel{width:248px!important;height:248px!important;margin:6px auto 12px!important;border-radius:50%;background:radial-gradient(circle at 50% 42%,rgba(30,46,92,.48),rgba(7,11,26,.94) 72%);box-shadow:inset 0 0 26px rgba(0,0,0,.62),0 10px 28px rgba(0,0,0,.42)}\n'
-              '#v827-wheel svg{width:248px!important;height:248px!important;overflow:visible}\n',
-              '#v827-wheel{border-radius:50%;background:radial-gradient(circle at 50% 42%,rgba(30,46,92,.48),rgba(7,11,26,.94) 72%);box-shadow:inset 0 0 26px rgba(0,0,0,.62),0 10px 28px rgba(0,0,0,.42)}\n',
+              '<div class="card-info">Пополнить на ${n} </div>',
+              '<div class="card-info">Пополнить на ${n} ⭐</div>',
           )
 
+          # 2. Тосты активации промокода
           html = patch_one(
-              "index: remove overridden inset:34px on #v827-center in v1038",
+              "index: restore star in promo activation status and toast",
               html,
-              '#v827-center{inset:34px!important;background:radial-gradient(circle at 50% 28%,#17254d,#080d20 76%)!important;',
-              '#v827-center{background:radial-gradient(circle at 50% 28%,#17254d,#080d20 76%)!important;',
+              "if(st)st.innerText=' Активировано: +'+r.reward+' ';\n"
+              "toast(' Промокод активирован! +'+r.reward+' ');sfx('gift');haptic('success');",
+              "if(st)st.innerText='✅ Активировано: +'+r.reward+' ⭐';\n"
+              "toast('✅ Промокод активирован! +'+r.reward+' ⭐');sfx('gift');haptic('success');",
           )
 
-          # 2. Убрать промежуточные 214px и inset: 30px из V1044
+          # 3. Проверка диапазона вывода звёзд
           html = patch_one(
-              "index: remove overridden 214px wheel rules in v1044",
+              "index: restore star in withdraw range toast",
               html,
-              '#v827-wheel {\n'
-              '  width: 214px !important;\n'
-              '  height: 214px !important;\n'
-              '  margin: 2px auto 6px !important;\n'
-              '}\n'
-              '#v827-wheel svg {\n'
-              '  width: 214px !important;\n'
-              '  height: 214px !important;\n'
-              '}\n'
-              '#v827-center {\n'
-              '  inset: 30px !important;\n'
-              '}\n',
-              '',
+              "if(isNaN(n)||n<WD_MIN||n>WD_MAX){toast(`Вывод от ${WD_MIN} до ${WD_MAX} `,true);haptic('heavy');return}",
+              "if(isNaN(n)||n<WD_MIN||n>WD_MAX){toast(`Вывод от ${WD_MIN} до ${WD_MAX} ⭐`,true);haptic('heavy');return}",
           )
 
-          # 3. Зафиксировать единый финальный размер и нижний отступ в V1046
+          # 4. Тост успешного кэшаута в Краше
           html = patch_one(
-              "index: unify final 244px wheel size and bottom margin in v1046",
+              "index: restore star in crash cashout toast",
               html,
-              '#v827-wheel { width: 244px !important; height: 244px !important; margin: 4px auto 8px !important; }\n',
-              '#v827-wheel { width: 244px !important; height: 244px !important; margin: 4px auto 28px !important; }\n',
+              "toast(` Забрал x${r.mult.toFixed(2)} → +${r.win} `);sfx('cash');haptic('success');updateHUD()",
+              "toast(`✅ Забрал x${r.mult.toFixed(2)} → +${r.win} ⭐`);sfx('cash');haptic('success');updateHUD()",
+          )
+
+          # 5. Заголовок и кнопка пополнения в V1052
+          html = patch_one(
+              "index: restore star in V1052 topup pay button",
+              html,
+              'payBtn.textContent = busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " ");',
+              'payBtn.textContent = busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " ⭐");',
+          )
+
+          # 6. Кнопка вывода в V834
+          html = patch_one(
+              "index: restore star in V834 withdraw confirm button",
+              html,
+              '  ? "Точно вывести " + fmt(num) + " ?"\n'
+              '  : "Отправить заявку · " + fmt(num) + " ";',
+              '  ? "Точно вывести " + fmt(num) + " ⭐?"\n'
+              '  : "Отправить заявку · " + fmt(num) + " ⭐";',
           )
 
           idx_path.write_text(html, encoding="utf-8")
@@ -145,7 +151,7 @@ jobs:
           rm -rf __pycache__
           git add index.html bot.py
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v876 wheel css cleanup [skip ci]"
+            git commit -m "chore: apply v877 restore star symbols [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "All patches were already present in repository"
