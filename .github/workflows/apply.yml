@@ -1,4 +1,4 @@
-name: Mishka V874 CORS & Imports Cleanup
+name: Mishka V875 Dead Code Cleanup
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v874-apply-${{ github.ref }}
+  group: mishka-v875-apply-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v874 bot cleanup
+      - name: Apply v875 dead code cleanup in index.html
         run: |
           python3 - <<'PY'
           import sys
@@ -43,7 +43,10 @@ jobs:
           missing = []
 
           def patch_one(label: str, text: str, old: str, new: str) -> str:
-              if new in text:
+              if new and new in text:
+                  print(f"[ALREADY] {label}")
+                  return text
+              if not new and old not in text:
                   print(f"[ALREADY] {label}")
                   return text
               if old in text:
@@ -53,69 +56,66 @@ jobs:
               missing.append(label)
               return text
 
-          bot_path = Path("bot.py")
-          if not bot_path.is_file():
-              print("ERROR: bot.py not found")
+          idx_path = Path("index.html")
+          if not idx_path.is_file():
+              print("ERROR: index.html not found")
               sys.exit(1)
 
-          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+          html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Поднять импорты io, PIL, Path, sqlite3, ThreadPoolExecutor и re в шапку bot.py
-          bot = patch_one(
-              "bot: move scattered module imports to top header",
-              bot,
-              'import telebot\n'
-              'import json\n',
-              'import telebot\n'
-              'import json\n'
-              'import io\n'
-              'import re as _re_bc\n'
-              'import sqlite3 as _sqlite3_v837\n'
-              'from pathlib import Path\n'
-              'from concurrent.futures import ThreadPoolExecutor, as_completed\n'
-              'from PIL import Image, ImageDraw, ImageFont, ImageFilter\n',
+          # 1. Убрать CSS-селектор скрытия несуществующих старых дочерних узлов #crash-screen
+          html = patch_one(
+              "index: remove obsolete legacy #crash-screen child hide selector",
+              html,
+              '#crash-screen > .close-modal,\n'
+              '#crash-screen > #cr-top,\n'
+              '#crash-screen > #cr-cvwrap,\n'
+              '#crash-screen > #cr-chips,\n'
+              '#crash-screen > #cr-timerline,\n'
+              '#crash-screen > #cr-bets,\n'
+              '#crash-screen > #cr-action {\n'
+              '  display: none !important;\n'
+              '}\n',
+              '',
           )
 
-          for label, old_imp in (
-              ("bot: remove inline PIL imports", 'import io\nfrom PIL import Image, ImageDraw, ImageFont, ImageFilter\n'),
-              ("bot: remove inline Path import", 'from pathlib import Path\n\nLEDGER_500'),
-              ("bot: remove inline concurrent.futures imports", 'from concurrent.futures import ThreadPoolExecutor, as_completed\nimport re as _re_bc\n'),
-              ("bot: remove inline sqlite3 import", 'import sqlite3 as _sqlite3_v837\nACTIVITY_DB'),
-          ):
-              if label.endswith("PIL imports"):
-                  if old_imp in bot and bot.count('from PIL import Image') > 1:
-                      bot = bot.replace(old_imp, '', 1)
-                      print(f"[APPLIED] {label}")
-                  else:
-                      print(f"[ALREADY] {label}")
-              elif label.endswith("Path import"):
-                  if bot.count('from pathlib import Path') > 1:
-                      bot = bot.replace(old_imp, 'LEDGER_500', 1)
-                      print(f"[APPLIED] {label}")
-                  else:
-                      print(f"[ALREADY] {label}")
-              elif label.endswith("concurrent.futures imports"):
-                  if bot.count('from concurrent.futures import ThreadPoolExecutor') > 1:
-                      bot = bot.replace(old_imp, '', 1)
-                      print(f"[APPLIED] {label}")
-                  else:
-                      print(f"[ALREADY] {label}")
-              elif label.endswith("sqlite3 import"):
-                  if bot.count('import sqlite3 as _sqlite3_v837') > 1:
-                      bot = bot.replace(old_imp, 'ACTIVITY_DB', 1)
-                      print(f"[APPLIED] {label}")
-                  else:
-                      print(f"[ALREADY] {label}")
-
-          # 2. Ограничить Access-Control-Allow-Origin значением PUBLIC_URL вместо "*"
-          bot = patch_one(
-              "bot: restrict Access-Control-Allow-Origin to PUBLIC_URL",
-              bot,
-              '        self.send_header("Access-Control-Allow-Origin", "*")\n',
-              '        self.send_header("Access-Control-Allow-Origin", PUBLIC_URL)\n',
+          # 2. Убрать пустые функции-заглушки crashTick / updateCrashFx / drawCrash
+          html = patch_one(
+              "index: remove empty legacy crash stub functions",
+              html,
+              'function crashTick(){}\n'
+              'function updateCrashFx(){}\n'
+              'function drawCrash(){}\n',
+              '',
           )
 
-          bot_path.write_text(bot, encoding="utf-8")
+          # 3. Убрать пустые функции-заглушки runnerTick / drawRunner
+          html = patch_one(
+              "index: remove empty legacy runner stub functions",
+              html,
+              'function runnerTick(){}\n'
+              'function drawRunner(){}\n',
+              '',
+          )
+
+          # 4. Упростить ветки isRunner / isCrash в mainLoop без вызовов удалённых заглушек
+          html = patch_one(
+              "index: remove deleted stub calls from mainLoop",
+              html,
+              'if(isRunner){\n'
+              'if(!paused){runnerAcc+=dt;\n'
+              'while(runnerAcc>=STEP){if(!rOver)runnerTick();updateFx();runnerAcc-=STEP}}\n'
+              'drawRunner()}\n'
+              'else if(isCrash){crashTick();crashAcc+=dt;\n'
+              'while(crashAcc>=STEP){updateCrashFx();crashAcc-=STEP}\n'
+              'drawCrash()}\n',
+              'if(isRunner){\n'
+              'if(!paused){runnerAcc+=dt;\n'
+              'while(runnerAcc>=STEP){updateFx();runnerAcc-=STEP}}}\n'
+              'else if(isCrash){crashAcc=0}\n',
+          )
+
+          idx_path.write_text(html, encoding="utf-8")
 
           if missing:
               print("FAILED patches:", missing)
@@ -154,7 +154,7 @@ jobs:
           rm -rf __pycache__
           git add index.html bot.py
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v874 cors and imports cleanup [skip ci]"
+            git commit -m "chore: apply v875 dead code cleanup [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "All patches were already present in repository"
