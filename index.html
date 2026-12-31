@@ -3619,6 +3619,244 @@ body.v980-reduce #v7-pass-body .p26-lvl {
 }
 </style>
 
+<style id="v927-dice-neon-css">
+@keyframes d27Flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@keyframes d27Sheen {
+  0% { transform: translateX(-130%) skewX(-20deg); }
+  100% { transform: translateX(240%) skewX(-20deg); }
+}
+#v900-dice {
+  --d27: #34f5b5;
+  --d27b: #38e8ff;
+  --d27-glow: 1;
+  background:
+    radial-gradient(circle at 50% 8%, color-mix(in srgb, var(--d27) 20%, transparent), transparent 46%),
+    linear-gradient(rgba(52, 245, 181, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 232, 255, 0.035) 1px, transparent 1px),
+    #050814 !important;
+  background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
+  font-variant-numeric: tabular-nums;
+}
+#v900-dice[data-d27-pal="cyber"] {
+  --d27: #00f5d4;
+  --d27b: #b5179e;
+}
+#v900-dice[data-d27-pal="sunset"] {
+  --d27: #ff4d6d;
+  --d27b: #ffb703;
+}
+#v900-dice.d27-soft {
+  --d27-glow: 0.45;
+}
+#v900-top {
+  position: relative;
+  background: rgba(7, 11, 26, 0.86) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--d27) 34%, transparent) !important;
+}
+#v900-top::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--d27), var(--d27b), transparent);
+  background-size: 200% 100%;
+  animation: d27Flow 3.8s linear infinite;
+  pointer-events: none;
+}
+#v900-top > b {
+  background: linear-gradient(90deg, #f8fafc, var(--d27), var(--d27b), #f8fafc);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: d27Flow 6s linear infinite;
+}
+#v900-bal {
+  border-color: color-mix(in srgb, var(--d27) 50%, rgba(250, 204, 21, 0.45)) !important;
+  box-shadow: 0 0 calc(14px * var(--d27-glow)) color-mix(in srgb, var(--d27) 26%, transparent);
+}
+#v900-close {
+  border-color: color-mix(in srgb, var(--d27b) 46%, transparent) !important;
+  color: var(--d27b) !important;
+}
+#v900-snd.on {
+  border-color: var(--d27) !important;
+  box-shadow: 0 0 calc(10px * var(--d27-glow)) color-mix(in srgb, var(--d27) 30%, transparent);
+}
+#v900-body::-webkit-scrollbar {
+  width: 4px;
+}
+#v900-body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--d27) 55%, transparent);
+}
+#v900-arena {
+  border: 1.5px solid transparent !important;
+  background:
+    linear-gradient(160deg, rgba(16, 26, 56, 0.95), rgba(7, 11, 26, 0.98)) padding-box,
+    linear-gradient(120deg, var(--d27), var(--d27b), #fde047, var(--d27)) border-box !important;
+  background-size: 100% 100%, 240% 240% !important;
+  animation: d27Flow 5.6s linear infinite;
+}
+#v900-arena.win {
+  box-shadow: 0 0 calc(26px * var(--d27-glow)) rgba(52, 245, 181, 0.46) !important;
+}
+#v900-arena.lose {
+  box-shadow: 0 0 calc(24px * var(--d27-glow)) rgba(251, 113, 133, 0.42) !important;
+}
+#v900-m1,
+#v900-m2 {
+  box-shadow: 0 0 calc(14px * var(--d27-glow)) color-mix(in srgb, var(--d27) 42%, transparent), 0 6px 14px rgba(0, 0, 0, 0.42) !important;
+}
+#v900-b1,
+#v900-b2 {
+  box-shadow: 0 0 calc(12px * var(--d27-glow)) color-mix(in srgb, var(--d27b) 36%, transparent), 0 6px 14px rgba(0, 0, 0, 0.42) !important;
+}
+#v900-dice .v900-pip.red.on {
+  box-shadow: 0 0 6px rgba(244, 63, 94, 0.7);
+}
+#d27-hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.d27-kpi {
+  padding: 6px 5px;
+  border-radius: 11px;
+  background: rgba(11, 18, 40, 0.9);
+  border: 1px solid color-mix(in srgb, var(--d27) 30%, transparent);
+  text-align: center;
+}
+.d27-kpi b {
+  display: block;
+  font-size: 12px;
+  color: #f8fafc;
+}
+.d27-kpi span {
+  display: block;
+  font-size: 9.5px;
+  color: #93a8cf;
+}
+#d27-prog {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+#d27-prog > i {
+  display: block;
+  height: 100%;
+  width: 10%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--d27), var(--d27b), #fde047);
+  box-shadow: 0 0 10px var(--d27);
+  transition: width 0.2s ease;
+}
+#v900-dice .v900-card {
+  background: linear-gradient(155deg, rgba(14, 22, 48, 0.94), rgba(8, 12, 28, 0.97)) !important;
+  border: 1px solid color-mix(in srgb, var(--d27) 32%, transparent) !important;
+}
+#v900-bet:focus {
+  border-color: var(--d27) !important;
+  box-shadow: 0 0 calc(14px * var(--d27-glow)) color-mix(in srgb, var(--d27) 38%, transparent);
+}
+#v900-dice .v900-btn.on {
+  border-color: var(--d27) !important;
+  background: color-mix(in srgb, var(--d27) 20%, #0b142c) !important;
+  color: #ffffff !important;
+}
+#d27-tools {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+.d27-tbtn {
+  height: 29px;
+  padding: 0 3px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--d27) 34%, transparent);
+  background: rgba(11, 19, 42, 0.92);
+  color: #e2e8f0;
+  font-size: 9.5px;
+  font-weight: 900;
+  touch-action: manipulation;
+}
+.d27-tbtn:active {
+  transform: scale(0.95);
+  border-color: var(--d27b);
+}
+#v900-go:not(:disabled) {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--d27), var(--d27b), #fde047) !important;
+  background-size: 220% 220% !important;
+  color: #051214 !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--d27) 36%, transparent) !important;
+}
+#v900-go:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: d27Sheen 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+#v900-res:not(:empty) {
+  padding: 6px 10px;
+  border-radius: 11px;
+  background: rgba(10, 18, 40, 0.9);
+  border: 1px solid color-mix(in srgb, var(--d27) 38%, transparent);
+}
+#d27-tape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-height: 22px;
+}
+.d27-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.d27-chip.w {
+  color: #6ee7b7;
+  border-color: rgba(52, 245, 181, 0.55);
+  background: rgba(6, 78, 59, 0.45);
+}
+.d27-chip.l {
+  color: #fecdd3;
+  border-color: rgba(251, 113, 133, 0.55);
+  background: rgba(136, 19, 55, 0.42);
+}
+.d27-chip:first-child {
+  box-shadow: 0 0 10px currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  #v900-top::after, #v900-top > b, #v900-arena, #v900-go:not(:disabled)::after {
+    animation: none !important;
+  }
+}
+body.v980-reduce #v900-top::after,
+body.v980-reduce #v900-top > b,
+body.v980-reduce #v900-arena,
+body.v980-reduce #v900-go:not(:disabled)::after {
+  animation: none !important;
+}
+</style>
+
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -18845,6 +19083,193 @@ setInterval(run,120);
       setTimeout(decoratePass26, 40);
     }
   });
+})();
+</script>
+
+<script id="v927-dice-neon-js">
+(() => {
+  "use strict";
+  if (window.__v927DiceNeon) return;
+  window.__v927DiceNeon = 30;
+
+  const PAL_KEY = "d27Pal";
+  const GLOW_KEY = "d27Soft";
+  const PALS = Array.of("auto", "cyber", "sunset");
+  const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
+
+  let pal = "auto";
+  let soft = false;
+  let wins = 0;
+  let losses = 0;
+  let lastRes = "";
+  const tape = Array.of();
+
+  try {
+    const saved = localStorage.getItem(PAL_KEY) || "auto";
+    if (PALS.includes(saved)) pal = saved;
+    soft = localStorage.getItem(GLOW_KEY) === "1";
+  } catch (_) {}
+
+  const buzz = () => {
+    try {
+      if (typeof window.haptic === "function") window.haptic("light");
+    } catch (_) {}
+  };
+
+  function stepDiceBet(delta) {
+    const inp = document.getElementById("v900-bet");
+    if (!inp) return;
+    const cur = parseInt(inp.value || "10", 10) || 10;
+    const next = Math.max(1, Math.min(100, cur + delta));
+    inp.value = String(next);
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+    buzz();
+    syncDice27();
+  }
+
+  function renderTape() {
+    const host = document.getElementById("d27-tape");
+    if (!host) return;
+    host.innerHTML = "";
+    tape.slice(0, 8).forEach((item) => {
+      const chip = document.createElement("span");
+      chip.className = "d27-chip " + (item.win ? "w" : "l");
+      chip.textContent = item.label;
+      host.appendChild(chip);
+    });
+  }
+
+  function syncDice27() {
+    const root = document.getElementById("v900-dice");
+    const inp = document.getElementById("v900-bet");
+    if (!root || !inp) return;
+
+    root.setAttribute("data-d27-pal", pal);
+    root.classList.toggle("d27-soft", soft);
+
+    const bet = Math.max(1, Math.min(100, parseInt(inp.value || "10", 10) || 10));
+    const bEl = document.getElementById("d27-bet");
+    if (bEl) bEl.textContent = bet + " зв.";
+    const pEl = document.getElementById("d27-pay");
+    if (pEl) pEl.textContent = (bet * 2) + " зв.";
+    const sEl = document.getElementById("d27-wl");
+    if (sEl) sEl.textContent = wins + " / " + losses;
+
+    const fill = document.querySelector("#d27-prog > i");
+    if (fill) fill.style.width = bet + "%";
+
+    const pBtn = document.getElementById("d27-pal");
+    if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
+    const gBtn = document.getElementById("d27-glow");
+    if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
+
+    const resEl = document.getElementById("v900-res");
+    const resStr = resEl ? String(resEl.textContent || "").trim() : "";
+    if (resStr && resStr !== lastRes && /Победа|Промах/.test(resStr)) {
+      lastRes = resStr;
+      const won = resStr.startsWith("Победа");
+      const sm = resStr.match(/(\d+:\d+)/);
+      if (won) wins += 1;
+      else losses += 1;
+      tape.unshift({ win: won, label: (won ? "W " : "L ") + (sm ? sm[1] : "") });
+      if (tape.length > 8) tape.length = 8;
+      renderTape();
+      const wlNow = document.getElementById("d27-wl");
+      if (wlNow) wlNow.textContent = wins + " / " + losses;
+    }
+  }
+
+  function mountDice27() {
+    const arena = document.getElementById("v900-arena");
+    const card = document.querySelector("#v900-dice .v900-card");
+    const resEl = document.getElementById("v900-res");
+    const inp = document.getElementById("v900-bet");
+    if (!arena || !card || !resEl || !inp) return;
+
+    if (!document.getElementById("d27-hud")) {
+      const hud = document.createElement("div");
+      hud.id = "d27-hud";
+      hud.innerHTML =
+        '<div class="d27-kpi"><b id="d27-bet">10 зв.</b><span>Ставка</span></div>' +
+        '<div class="d27-kpi"><b id="d27-pay">20 зв.</b><span>Выплата ×2</span></div>' +
+        '<div class="d27-kpi"><b id="d27-wl">0 / 0</b><span>W / L</span></div>';
+      arena.insertAdjacentElement("afterend", hud);
+
+      const prog = document.createElement("div");
+      prog.id = "d27-prog";
+      prog.innerHTML = "<i></i>";
+      hud.insertAdjacentElement("afterend", prog);
+    }
+
+    if (!document.getElementById("d27-tools")) {
+      const tools = document.createElement("div");
+      tools.id = "d27-tools";
+      tools.innerHTML =
+        '<button id="d27-m1" class="d27-tbtn" type="button">−1</button>' +
+        '<button id="d27-p1" class="d27-tbtn" type="button">+1</button>' +
+        '<button id="d27-turbo" class="d27-tbtn" type="button">ТУРБО</button>' +
+        '<button id="d27-pal" class="d27-tbtn" type="button">АВТО</button>' +
+        '<button id="d27-glow" class="d27-tbtn" type="button">ЯРК</button>';
+      card.insertAdjacentElement("afterend", tools);
+
+      document.getElementById("d27-m1").onclick = () => stepDiceBet(-1);
+      document.getElementById("d27-p1").onclick = () => stepDiceBet(1);
+      document.getElementById("d27-turbo").onclick = () => {
+        const chk = document.getElementById("v900-turbo");
+        if (chk) {
+          chk.checked = !chk.checked;
+          if (typeof chk.onchange === "function") chk.onchange({ target: chk });
+        }
+        buzz();
+        syncDice27();
+      };
+      document.getElementById("d27-pal").onclick = () => {
+        pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
+        try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
+        buzz();
+        syncDice27();
+      };
+      document.getElementById("d27-glow").onclick = () => {
+        soft = !soft;
+        try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
+        buzz();
+        syncDice27();
+      };
+      inp.addEventListener("input", syncDice27);
+    }
+
+    if (!document.getElementById("d27-tape")) {
+      const tp = document.createElement("div");
+      tp.id = "d27-tape";
+      resEl.insertAdjacentElement("afterend", tp);
+      renderTape();
+    }
+
+    syncDice27();
+  }
+
+  const prevOpen = window.openDiceV6;
+  if (typeof prevOpen === "function") {
+    window.openDiceV6 = function () {
+      const out = prevOpen.apply(this, arguments);
+      setTimeout(mountDice27, 25);
+      return out;
+    };
+    window.openDice = window.openDiceV6;
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#v900-dice button")) {
+      setTimeout(syncDice27, 30);
+    }
+  });
+  const resNode = document.getElementById("v900-res");
+  if (resNode && typeof MutationObserver !== "undefined") {
+    new MutationObserver(syncDice27).observe(resNode, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
 })();
 </script>
 
