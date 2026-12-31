@@ -1,4 +1,4 @@
-name: Mishka V892 Zero Flicker Cases & Pass
+name: Mishka V893 Bake Star on Pass Royal Button
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v892-${{ github.ref }}
+  group: mishka-v893-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Fix chest SVG innerHTML, bake history stars and eliminate iOS drop-shadow click flicker
+      - name: Bake matching SVG star into Pass Royal button
         run: |
           python3 - <<'PY'
           import re
@@ -49,72 +49,17 @@ jobs:
               'fill="#fef9c3" fill-opacity=".78"/></svg>'
           )
 
-          # 1. Фикс сырого текста "<svg class='cs86-ic'...>" над рулеткой: textContent -> innerHTML с кешем по тиру
-          old_chest = '$("v850-chest").textContent = m.icon;'
-          new_chest = (
-              'const _ch = $("v850-chest"); '
-              'if (_ch && _ch.dataset.v892t !== st.tier) { _ch.dataset.v892t = st.tier; _ch.innerHTML = m.icon; }'
-          )
-          if old_chest in html:
-              html = html.replace(old_chest, new_chest, 1)
-              print("[APPLIED] v850-chest textContent -> cached innerHTML")
-          else:
-              print("[CHECK]   v850-chest already updated")
-
-          # 2. Вшиваем SVG-звезду в строки истории открытий кейсов (+0, +25, +50 ...)
-          old_hrow = '"</span><b>+" + (it.win || 0) + " </b>";'
-          new_hrow = f'"</span><b class=\\"cs86-val\\">+" + (it.win || 0) + \' {STAR}</b>\';'
-          if old_hrow in html:
-              html = html.replace(old_hrow, new_hrow, 1)
-              print("[APPLIED] v850-hist baked SVG stars")
-
-          # 3. Убираем двойную перерисовку на кликах и обход уже вшитых узлов #v850-cases / #v7-pass в V864
-          html = html.replace(
-              '  document.addEventListener("click", () => {\n'
-              '    Promise.resolve().then(renderAll);\n'
-              '    setTimeout(renderAll, 30);\n'
-              '  });',
-              '  document.addEventListener("click", (e) => {\n'
-              '    if (e.target && e.target.closest && e.target.closest("#v850-cases, #v7-pass")) return;\n'
-              '    Promise.resolve().then(renderAll);\n'
-              '  }, { passive: true });',
-          )
-          html = html.replace(
-              '    oneStarEnd(document.getElementById("v850-bal"));\n'
-              '    oneStarEnd(document.getElementById("v850-open"));\n',
-              '',
-          )
-          html = re.sub(
-              r'\s*document\.querySelectorAll\("#v7-pass \.v6-act\.gold"\)\.forEach\(oneStarEnd\);\n'
-              r'\s*document\.querySelectorAll\("#v7-pass \.v6-tab"\)\.forEach\(.*?\n\s*\}\);\n'
-              r'\s*document\.querySelectorAll\("#v7-pass-body \.v6-box div"\)\.forEach\(.*?\n\s*\}\);',
-              '',
+          html, n = re.subn(
+              r"(Купить платный Royal за\s*'\s*\+\s*r\.price\s*\+\s*')\s*(?:<svg.*?</svg>|⭐)?\s*(</button>')",
+              rf"\1 {STAR}\2",
               html,
               flags=re.S,
           )
-
-          # 4. Убираем iOS WebKit flicker от filter: drop-shadow() на SVG при нажатиях и перерисовках
-          anti_flicker_css = (
-              "\n/* v892 zero-flicker static SVG icons on iOS WebKit */\n"
-              ".v864-s, .cs86-ic, .cs86-st, .v864-i {\n"
-              "  filter: none !important;\n"
-              "  -webkit-filter: none !important;\n"
-              "  transition: none !important;\n"
-              "  animation: none !important;\n"
-              "  transform: translateZ(0);\n"
-              "  backface-visibility: hidden;\n"
-              "  -webkit-backface-visibility: hidden;\n"
-              "}\n"
-              "#v850-chest { transition: none !important; }\n"
-              "#v850-chest .cs86-ic { width: 34px !important; height: 34px !important; }\n"
-              ".v850-hrow > span { display: inline-flex; align-items: center; gap: 5px; }\n"
-              ".v850-hrow > b { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }\n"
-          )
-          html = re.sub(r'\n/\* v892 zero-flicker.*?-webkit-backface-visibility: hidden;\n\}\n.*?\n.*?\n.*?\n', '\n', html, flags=re.S)
-          html = html.replace("</style>", anti_flicker_css + "</style>", 1)
+          print(f"[{'APPLIED' if n else 'CHECK'}] Pass Royal button star ({n})")
+          if n == 0:
+              raise SystemExit("Royal button template not found")
 
           idx.write_text(html, encoding="utf-8")
-          print("[DONE] v892 applied")
           PY
 
       - name: Verify Python and inline JS syntax
@@ -148,7 +93,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v892 zero flicker cases and pass icons [skip ci]"
+            git commit -m "chore: apply v893 bake star on pass royal button [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
