@@ -1,4 +1,4 @@
-name: Mishka V897 All 8 Screens Static Icons & Fixes
+name: Mishka V898 Fix Refresh Flicker & Remove Upgrade Sub
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v897-${{ github.ref }}
+  group: mishka-v898-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,10 +32,9 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v897 fixes across all 8 screens in index.html
+      - name: Apply v898 fixes in index.html
         run: |
           python3 - <<'PY'
-          import re
           from pathlib import Path
 
           idx = Path("index.html")
@@ -48,175 +47,103 @@ jobs:
               '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" '
               'fill="#fef9c3" fill-opacity=".78"/></svg>'
           )
-          GIFT = (
-              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
-              '<rect x="4" y="10.5" width="16" height="9.8" rx="2.2" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="1.7"/>'
-              '<rect x="3" y="7" width="18" height="3.6" rx="1.2" fill="#38e8ff" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.6"/>'
-              '<line x1="12" y1="7" x2="12" y2="20.3" stroke="#fde047" stroke-width="1.9"/>'
-              '<path d="M12 7C9.4 7 7.6 5.5 8.1 3.9C8.6 2.5 10.8 3.2 12 7ZM12 7C14.6 7 16.4 5.5 15.9 3.9C15.4 2.5 13.2 3.2 12 7Z" '
-              'fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+          REF = (
+              '<svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true">'
+              '<path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" '
+              'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          )
+          DICE = (
+              '<svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true">'
+              '<rect x="4" y="5" width="10" height="10" rx="2.4" fill="#38e8ff" fill-opacity=".22" stroke="#7dd3fc" stroke-width="1.6"/>'
+              '<rect x="10" y="9" width="10" height="10" rx="2.4" fill="#0f172a" stroke="#34f5b5" stroke-width="1.6"/>'
+              '<circle cx="13" cy="12" r="1.2" fill="#fde047"/>'
+              '<circle cx="17" cy="16" r="1.2" fill="#fde047"/></svg>'
           )
 
-          def put(s):
-              return s.replace("__STAR__", STAR).replace("__GIFT__", GIFT)
-
-          # 1. ПРОМОКОД: звёзды в KPI, надёжный запрос с повтором и сохранение статуса после renderPromo()
-          html = re.sub(
-              r'<div class="pr54-kpi"><b>.*?</b><span>Баланс</span></div>',
-              put('<div class="pr54-kpi"><b>\' + (isMasked() ? "•••" : (fmt(balNow()) + \' __STAR__\')) + \'</b><span>Баланс</span></div>'),
-              html,
-              count=1,
-              flags=re.S,
-          )
-          html = re.sub(
-              r'<div class="pr54-kpi"><b class="mint">\+.*?</b><span>Получено</span></div>',
-              put('<div class="pr54-kpi"><b class="mint">+\' + fmt(gotSum) + \' __STAR__</b><span>Получено</span></div>'),
-              html,
-              count=1,
-              flags=re.S,
+          # 1. Вшиваем статичные SVG прямо в шаблоны Подарков (#g32-ref, #g50-rand, цены и баланс)
+          html = html.replace(
+              '<button type="button" id="g32-ref" class="g32-ibtn" aria-label="Обновить"></button>',
+              f'<button type="button" id="g32-ref" class="g32-ibtn" aria-label="Обновить">{REF}</button>',
           )
           html = html.replace(
-              '      const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/promo", {\n'
-              '        method: "POST",\n'
-              '        headers: { "Content-Type": "application/json", "X-Init-Data": idata() },\n'
-              '        body: JSON.stringify({\n'
-              'initData: idata(),\n'
-              'code,\n'
-              'reqId: "pr834_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)\n'
-              '        })\n'
-              '      });\n'
-              '      const r = await res.json().catch(() => null);',
-              '      const _prReq = "pr834_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);\n'
-              '      const _prUrl = (typeof API !== "undefined" ? API : (location.protocol.startsWith("http") ? location.origin : "")) + "/api/promo";\n'
-              '      let r = null;\n'
-              '      for (let _try = 0; _try < 2 && !r; _try++) {\n'
-              '        try {\n'
-              '          const res = await fetch(_prUrl, {\n'
-              '            method: "POST",\n'
-              '            headers: { "Content-Type": "application/json", "X-Init-Data": idata() },\n'
-              '            body: JSON.stringify({ initData: idata(), code, reqId: _prReq })\n'
-              '          });\n'
-              '          r = await res.json().catch(() => null);\n'
-              '        } catch (_) {}\n'
-              '      }',
+              "rb.textContent = \"\";",
+              f"rb.innerHTML = '{DICE}';",
           )
           html = html.replace(
-              '    const st = document.getElementById("promo-status");\n'
-              '    if (st) {\n'
-              '      st.className = prErr ? "err" : "";\n'
-              '      st.textContent = prMsg;\n'
-              '    }',
-              '    const st = document.getElementById("promo-status");\n'
-              '    if (st) {\n'
-              '      st.className = prErr ? "err" : "";\n'
-              '      if (prMsg && prMsg.indexOf("<svg") !== -1) st.innerHTML = prMsg;\n'
-              '      else st.textContent = prMsg;\n'
-              '    }',
+              "refBtn.classList.add(\"g50-spin\");\nsetTimeout(() => refBtn.classList.remove(\"g50-spin\"), 750);",
+              "",
           )
           html = html.replace(
-              '        window.renderPromo();\n'
-              '        prMsg = "+" + fmt(rew) + "  начислено";',
-              put('        window.renderPromo();\n        prMsg = "+" + fmt(rew) + \' __STAR__ начислено\';'),
+              '<div class="g32-kpi"><b>\' + (masked ? "•••" : (fmt(bal) + " ")) + \'</b><span>Баланс</span></div>',
+              f'<div class="g32-kpi"><b>\' + (masked ? "•••" : (fmt(bal) + \' {STAR}\')) + \'</b><span>Баланс</span></div>',
+          )
+          html = html.replace(
+              '\'<div class="g32-price"> \' + fmt(price) + \'</div>\'',
+              f'\'<div class="g32-price">\' + fmt(price) + \' {STAR}</div>\'',
+          )
+          html = html.replace(
+              '["fav", " " + favs.size],',
+              f'["fav", \'{STAR} \' + favs.size],',
+          )
+          html = html.replace(
+              '["p25", "≤25 "],',
+              f'["p25", \'≤25 {STAR}\'],',
+          )
+          html = html.replace(
+              '["p60", "26–60 "],',
+              f'["p60", \'26–60 {STAR}\'],',
+          )
+          html = html.replace(
+              '["p120", "61+ "]',
+              f'["p120", \'61+ {STAR}\']',
           )
 
-          # 2, 3, 5, 7. Единый статичный CSS: скрыть LIVE-ленту, убрать анимации/мерцание в Подарках, Заданиях и Апгрейде
-          v897_css = (
-              "\n/* v897 remove LIVE strip and eliminate flicker in Gifts, Quests & Upgrade */\n"
-              "#v6-menu-root .v960-feed { display: none !important; }\n"
-              "#gifts-shop *, #gifts-shop *::before, #gifts-shop *::after,\n"
-              "#v6-quests *, #v6-quests *::before, #v6-quests *::after,\n"
-              "#v827-emoji, #w45-orbit, #w45-glint, #v827-wheel.w38-hi svg {\n"
-              "  animation: none !important;\n"
-              "  transition: none !important;\n"
-              "}\n"
-              ".v829-fbtn, .v827-ib, #v827-bal, #v827-roll {\n"
-              "  display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap;\n"
-              "}\n"
-              "#v827-roll { display: flex !important; }\n"
-          )
-          html = re.sub(r'\n/\* v897 remove LIVE strip.*?\n#v827-roll \{ display: flex !important; \}\n', '\n', html, flags=re.S)
-          html = html.replace("</style>", v897_css + "</style>", 1)
-
-          # Отключаем повторную перерисовку V864 по #gifts-shop и #v6-quests
+          # 2. Вшиваем статичные SVG прямо в шаблон Заданий дня (#q30-ref, KPI и бейджи наград)
           html = html.replace(
-              'closest("#v850-cases, #v7-pass")',
-              'closest("#v850-cases, #v7-pass, #gifts-shop, #v6-quests, #v827-upg")',
+              '<button class="q30-btn" type="button" id="q30-ref" aria-label="Обновить"></button>',
+              f'<button class="q30-btn" type="button" id="q30-ref" aria-label="Обновить">{REF}</button>',
           )
-
-          # 4. Убираем ночной фон с луной, звёздами и горами в menuTick()
-          html = re.sub(
-              r'function menuTick\(\)\{.*?\nctx\.fillStyle=\'#16213a\';ctx\.fillRect\(0,H-26,W,26\)\}',
-              "function menuTick(){ctx.fillStyle='#070d1f';ctx.fillRect(0,0,W,H)}",
-              html,
-              count=1,
-              flags=re.S,
+          html = html.replace(
+              'const badge = q.done ? ("✓ +" + q.rew + " ") : ("+" + q.rew + " ");',
+              f'const badge = q.done ? ("✓ +" + q.rew + \' {STAR}\') : ("+" + q.rew + \' {STAR}\');',
+          )
+          html = html.replace(
+              '<div class="q30-kpi"><b>+\' + fmt(gotStars) + \' </b><span>Начислено</span></div>',
+              f'<div class="q30-kpi"><b>+\' + fmt(gotStars) + \' {STAR}</b><span>Начислено</span></div>',
+          )
+          html = html.replace(
+              '<div class="q30-kpi"><b>\' + fmt(maxStars) + \' </b><span>Всего</span></div>',
+              f'<div class="q30-kpi"><b>\' + fmt(maxStars) + \' {STAR}</b><span>Всего</span></div>',
+          )
+          html = html.replace(
+              '(bonusOn ? "✓ +3 " : "+3 ")',
+              f'(bonusOn ? \'✓ +3 {STAR}\' : \'+3 {STAR}\')',
+          )
+          html = html.replace(
+              '("осталось +" + fmt(remStars) + " ")',
+              f'(\'осталось +\' + fmt(remStars) + \' {STAR}\')',
           )
 
-          # 5 & 8. Апгрейд и Инвентарь: вшитые неоновые SVG-звёзды везде
+          # Убираем двойной вызов renderAll() в window.fetch после обновления Подарков и Заданий
           html = html.replace(
-              '''$("v827-bal").textContent = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? "•••" : getStars()) + " ";''',
-              put('''$("v827-bal").innerHTML = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? "•••" : getStars()) + ' __STAR__';'''),
-          )
-          html = html.replace(
-              '$("v827-sub").textContent = g.name + " · " + g.price + " ";',
-              put('$("v827-sub").innerHTML = g.name + " · " + g.price + \' __STAR__\';'),
-          )
-          html = html.replace(
-              '"Множитель ×" + mult + " · Лимит 75%: до " + cap + "  (ставка " + stake + " )";',
-              put('"Множитель ×" + mult + " · Лимит 75%: до " + cap + \' __STAR__ (ставка \' + stake + \' __STAR__)\';'),
-          )
-          html = html.replace(
-              '$("v827-meta").textContent =',
-              '$("v827-meta").innerHTML =',
-          )
-          html = html.replace(
-              '$("v827-roll").textContent = src\n'
-              '      ? ("Апгрейд " + src.emoji + (extra > 0 ? " + " + extra + " " : ""))\n'
-              '      : ("Крутить за " + extra + " ");',
-              put(
-                  '$("v827-roll").innerHTML = src\n'
-                  '      ? ("Апгрейд " + src.emoji + (extra > 0 ? (" + " + extra + \' __STAR__\') : ""))\n'
-                  '      : ("Крутить за " + extra + \' __STAR__\');'
-              ),
-          )
-          html = html.replace(
-              "fb.textContent = pr === 0 ? ('Все (' + totalVal + ' )') : (pr + ' ');",
-              put("fb.innerHTML = pr === 0 ? ('Все (' + totalVal + ' __STAR__)') : (pr + ' __STAR__');"),
-          )
-          html = html.replace(
-              "sa.textContent = armed ? ('Точно? +' + totalVal + ' ') : 'Продать всё';",
-              put("sa.innerHTML = armed ? ('Точно? +' + totalVal + ' __STAR__') : 'Продать всё';"),
-          )
-          html = html.replace(
-              "left.textContent = item.emoji + ' ' + item.name + ' · ' + item.price + ' ';",
-              put("left.innerHTML = item.emoji + ' ' + item.name + ' · ' + item.price + ' __STAR__';"),
-          )
-          html = html.replace(
-              "sell.textContent = '+' + item.price + ' ';",
-              put("sell.innerHTML = '+' + item.price + ' __STAR__';"),
-          )
-          html = html.replace(
-              "fb.textContent = pr + '  (' + cnt + ')';",
-              put("fb.innerHTML = pr + ' __STAR__ (' + cnt + ')';"),
-          )
-          html = html.replace(
-              "tb.textContent = 'Продать тир +' + tSum + ' ';",
-              put("tb.innerHTML = 'Продать тир +' + tSum + ' __STAR__';"),
+              "|quests|gifts|",
+              "|",
           )
 
-          # 6. Тост "Бонус дня": неоновый SVG-подарок вместо эмодзи 🎁
+          # 3. Убираем #v827-sub (Мишка · 18 со звездой) внутри круга Апгрейда
           html = html.replace(
-              "function toast(t,e){const el=$('toast');if(!el)return;el.innerText=t;el.className=e?'err':'';el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',e?3500:2400)}",
-              put(
-                  "function toast(t,e){const el=$('toast');if(!el)return;"
-                  "const s=String(t||'');"
-                  "if(s.indexOf('🎁')!==-1){el.innerHTML=s.replace(/🎁/g,'__GIFT__');}else{el.innerText=s;}"
-                  "el.className=e?'err':'';el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',e?3500:2400)}"
-              ),
+              f'$("v827-sub").innerHTML = g.name + " · " + g.price + \' {STAR}\';',
+              '$("v827-sub").textContent = "";',
           )
+          v898_css = (
+              "\n/* v898 hide #v827-sub inside upgrade wheel */\n"
+              "#v827-sub { display: none !important; }\n"
+          )
+          if "#v827-sub { display: none !important; }" not in html:
+              html = html.replace("</style>", v898_css + "</style>", 1)
 
           idx.write_text(html, encoding="utf-8")
-          print("[DONE] v897 applied")
+          print("[DONE] v898 applied")
           PY
 
       - name: Verify Python and inline JS syntax
@@ -250,7 +177,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v897 all 8 screens static icons and fixes [skip ci]"
+            git commit -m "chore: apply v898 fix refresh flicker and remove upgrade sub [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
