@@ -3,10 +3,6 @@ name: Mishka V880 Neon Stars Topup & Withdraw
 on:
   push:
     paths:
-      - "bot.py"
-      - "index.html"
-      - "amvera.yml"
-      - "requirements.txt"
       - ".github/workflows/apply.yml"
   workflow_dispatch:
 
@@ -37,7 +33,6 @@ jobs:
           node-version: "20"
 
       - name: Apply v880 baked neon SVG stars in Topup and Withdraw
-        if: github.event_name == 'workflow_dispatch'
         run: |
           python3 - <<'PY'
           import sys
@@ -59,7 +54,6 @@ jobs:
           idx_path = Path("index.html")
           html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Вшитая неоновая SVG-звезда и стабильное обновление в V1052 (Пополнить звёзды)
           html = patch_one(
               "index: bake neon SVG star into V1052 topup syncDynamic",
               html,
@@ -75,18 +69,14 @@ jobs:
               '    const _tuStar = \'<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>\';\n'
               '    const _tuStarDark = \'<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>\';\n'
               '    const _setHtmlOnce = (el, key, markup) => { if (el && el.dataset.v880 !== key) { el.dataset.v880 = key; el.innerHTML = markup; } };\n'
-              '    const _sBal = mask ? "•••" : (fmt(bal) + " " + _tuStar);\n'
-              '    const _sAdd = "+" + fmt(amount) + " " + _tuStar;\n'
-              '    const _sAft = mask ? "•••" : (fmt(bal + amount) + " " + _tuStar);\n'
-              '    _setHtmlOnce(kBal, (mask ? "m" : String(bal)), _sBal);\n'
-              '    _setHtmlOnce(kAdd, String(amount), _sAdd);\n'
-              '    _setHtmlOnce(kAft, (mask ? "m" : String(bal + amount)), _sAft);\n'
+              '    _setHtmlOnce(kBal, (mask ? "m" : String(bal)), mask ? "•••" : (fmt(bal) + " " + _tuStar));\n'
+              '    _setHtmlOnce(kAdd, String(amount), "+" + fmt(amount) + " " + _tuStar);\n'
+              '    _setHtmlOnce(kAft, (mask ? "m" : String(bal + amount)), mask ? "•••" : (fmt(bal + amount) + " " + _tuStar));\n'
               '    if (pFill) pFill.style.width = ((amount / MAX_V) * 100).toFixed(1) + "%";\n'
               '    if (rng && document.activeElement !== rng) rng.value = String(amount);\n'
               '    if (payBtn) {\n'
               '      payBtn.disabled = busy;\n'
-              '      const _pk = busy ? "busy" : ("pay_" + amount);\n'
-              '      _setHtmlOnce(payBtn, _pk, busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " " + _tuStarDark));\n'
+              '      _setHtmlOnce(payBtn, busy ? "busy" : ("pay_" + amount), busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " " + _tuStarDark));\n'
               '    }\n',
           )
 
@@ -109,7 +99,6 @@ jobs:
               'PRESETS.map((n) => \'<button type="button" class="tu52-chip" data-val="\' + n + \'">\' + n + \' \' + _tuChipStar + \'</button>\').join("") +',
           )
 
-          # 2. Вшитая неоновая SVG-звезда и иконка обновления в V834 (Вывод звёзд)
           html = patch_one(
               "index: add shared neon SVG star helper in V834 withdraw",
               html,
@@ -135,7 +124,7 @@ jobs:
           )
 
           html = patch_one(
-              "index: bake neon SVG star into V834 syncWd KPI and CTA",
+              "index: bake neon SVG star into V834 syncWd invalid KPI and CTA",
               html,
               '    if (kBal) kBal.textContent = mask ? "•••" : fmt(bal) + " ";\n'
               '    if (!valid) {\n'
@@ -259,14 +248,13 @@ jobs:
           print(f"JS OK ({checked} inline script tags)")
           PY
 
-      - name: Push changes (workflow_dispatch only)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Push changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git rm -r --cached --ignore-unmatch __pycache__
           rm -rf __pycache__
-          git add index.html bot.py amvera.yml requirements.txt
+          git add index.html
           if ! git diff --cached --quiet; then
             git commit -m "chore: apply v880 baked neon SVG stars [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
