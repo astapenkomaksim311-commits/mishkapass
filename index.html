@@ -1422,14 +1422,6 @@ button[data-mode='avatars'],button[data-mode='stats'],#avatars,#stats{display:no
 .v906-ava-img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border-radius:999px!important;object-fit:cover!important;display:block!important;z-index:2!important}
 .v906-ava-let{position:absolute!important;inset:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;border-radius:999px!important;background:linear-gradient(145deg,#1d4ed8,#4338ca);color:#f8fafc;font-weight:900;line-height:1;z-index:1!important}
 
-/* v915 wheel origin + exact Pass row inline-flex alignment */
-[id^='w842-wheel'],[id^='w843-wheel'],.w842-wheel,.w843-wheel{
-  transform-origin: 50% 50% !important;
-  transform-box: fill-box !important;
-  transition-property: transform !important;
-  transition-timing-function: cubic-bezier(0.12, 0.85, 0.18, 1) !important;
-  will-change: transform !important;
-}
 .ps915-row{
   display: inline-flex !important;
   align-items: center !important;
@@ -1682,6 +1674,29 @@ window.__v1004SfxScale = function () {
 };
 </script>
 <!-- @V1004:AUDIO:END -->
+<style id="v916-css">
+#w842-rotor {
+  transform-origin: 50% 50% !important;
+  will-change: transform !important;
+}
+#v7-pass-body .v6-box .v6-between > div > div {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  line-height: 1.2 !important;
+  margin-top: 2px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+#v7-pass-body .v6-box .v6-between > div > div svg.cs86-st,
+#v7-pass-body .v6-box .v6-between > div > div svg.v864-i {
+  width: 13px !important;
+  height: 13px !important;
+  margin: 0 !important;
+  vertical-align: 0 !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+}
+</style>
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -4211,7 +4226,7 @@ maskAllBalancesNow();
         '<div class="v6-between"><b>Уровень ' + r.curLvl + " из " + levels.length + '</b><span class="v6-badge">' + r.xp + " / " + r.maxXp + ' XP</span></div>' +
         '<div class="v6-progress"><i style="width:' + pct + '%"></i></div>' +
         (allClaimed
-          ? '<div class="v6-badge" style="text-align:center;color:#2ff5b2;border-color:rgba(47,245,178,0.45)"> Все награды забраны</div>'
+          ? '<div class="v6-badge" style="text-align:center;color:#2ff5b2;border-color:rgba(47,245,178,0.45)"> ' + (r.royal ? "Все награды забраны" : "Бесплатные награды забраны") + '</div>'
           : '<button class="v6-act" onclick="claimAllPassV7()">Забрать все доступные награды</button>') +
         (r.royal
           ? '<div class="v6-badge" style="text-align:center;color:#ffd45e;border-color:rgba(255,212,94,0.45)"> Платная дорожка Royal активна</div>'
@@ -15279,50 +15294,69 @@ setInterval(run,120);
   }
 })();
 </script>
-<script id="v915-wheel-and-pass">
-(function(){
-  if(window.__v915Ok)return;window.__v915Ok=true;
-  const STAR="<svg class='v864-i xs cs86-st' viewBox='0 0 24 24' aria-hidden='true'><polygon points='12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4' fill='#fde047' fill-opacity='.42' stroke='#fef08a' stroke-width='1.75' stroke-linejoin='round'/><polygon points='12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6' fill='#fef9c3' fill-opacity='.78'/></svg>";
-  function alignPass(){
-    const body=document.getElementById('v7-pass-body');
-    if(!body)return;
-    body.querySelectorAll('.v6-box div').forEach(el=>{
-      if(el.querySelector('.ps915-row'))return;
-      const raw=(el.textContent||'').replace(/⭐/g,'').trim();
-      const m=raw.match(/^(\d{1,5})(?:\s*зв\.?)?$/);
-      if(!m)return;
-      if(!el.querySelector('svg')&&!el.textContent.includes('⭐')&&!raw.includes('зв'))return;
-      el.innerHTML='<span class="ps915-row"><span>'+m[1]+'</span>'+STAR+'</span>';
-    });
-  }
-  let spinning=false;
-  function spinFallback(){
-    const w=document.querySelector('#w843-wheel, #w842-wheel, .w843-wheel, .w842-wheel');
-    if(!w||spinning)return;
-    const before=getComputedStyle(w).transform;
-    setTimeout(()=>{
-      const after=getComputedStyle(w).transform;
-      if(before!==after)return;
-      spinning=true;
-      const cur=Number(w.dataset.v915Deg||0);
-      const target=cur+1440+Math.floor(Math.random()*360);
-      w.dataset.v915Deg=String(target);
-      const t0=performance.now(),dur=3600;
-      function step(now){
-        const p=Math.min(1,(now-t0)/dur);
-        const ease=1-Math.pow(1-p,3);
-        w.style.transform='rotate('+(cur+(target-cur)*ease).toFixed(2)+'deg)';
-        if(p<1)requestAnimationFrame(step);else spinning=false;
+<script id="v916-runtime">
+(() => {
+  "use strict";
+  if (window.__v916Ready) return;
+  window.__v916Ready = 1;
+
+  let rafId = 0;
+  let activeTarget = null;
+
+  const observer = new MutationObserver(() => {
+    const rotor = document.getElementById("w842-rotor");
+    if (!rotor) return;
+    const inlineTr = String(rotor.style.transform || "");
+    const m = inlineTr.match(/rotate\(([\-0-9.]+)deg\)/);
+    if (!m) return;
+    const targetDeg = parseFloat(m[1]);
+    if (!Number.isFinite(targetDeg)) return;
+
+    const durMatch = String(rotor.style.transition || "").match(/([0-9.]+)s/);
+    const durSec = durMatch ? parseFloat(durMatch[1]) : 0;
+    if (durSec < 0.5 || activeTarget === targetDeg) return;
+
+    activeTarget = targetDeg;
+    cancelAnimationFrame(rafId);
+
+    const startDeg = Number(rotor.dataset.v916Deg || 0);
+    const durMs = Math.max(400, Math.round(durSec * 1000));
+    const t0 = performance.now();
+
+    rotor.style.transition = "none";
+
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / durMs);
+      const eased = 1 - Math.pow(1 - p, 4);
+      const cur = startDeg + (targetDeg - startDeg) * eased;
+      rotor.style.transform = "rotate(" + cur.toFixed(2) + "deg)";
+      if (p < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        rotor.dataset.v916Deg = String(targetDeg);
+        rotor.style.transform = "rotate(" + targetDeg.toFixed(2) + "deg)";
+        activeTarget = null;
+        rafId = 0;
       }
-      requestAnimationFrame(step);
-    },120);
+    };
+    rafId = requestAnimationFrame(step);
+  });
+
+  const mount = () => {
+    const rotor = document.getElementById("w842-rotor");
+    if (rotor && !rotor.dataset.v916Obs) {
+      rotor.dataset.v916Obs = "1";
+      const m = String(rotor.style.transform || "").match(/rotate\(([\-0-9.]+)deg\)/);
+      rotor.dataset.v916Deg = m ? m[1] : "0";
+      observer.observe(rotor, { attributes: true, attributeFilter: ["style"] });
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mount, { once: true });
+  } else {
+    mount();
   }
-  document.addEventListener('click',e=>{
-    const btn=e.target&&e.target.closest&&e.target.closest('button');
-    if(btn&&/Крутить|SPIN/i.test(btn.textContent||''))spinFallback();
-    setTimeout(alignPass,30);
-  },true);
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',alignPass,{once:true});else alignPass();
 })();
 </script>
 </body>
