@@ -14738,15 +14738,6 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     "⭐": STAR,
     "★": STAR,
     "◆": STAR,
-    "🎁": GIFT,
-    "🧸": GIFT,
-    "💝": GIFT,
-    "🌹": GIFT,
-    "🎂": GIFT,
-    "💐": GIFT,
-    "🍾": GIFT,
-    "💍": GIFT,
-    "💎": GIFT,
     "🏂": ICONS.runner,
     "🏔": ICONS.runner,
     "🚀": ICONS.crash,
@@ -14766,7 +14757,6 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     "💸": ICONS.withdraw,
     "💵": ICONS.withdraw,
     "📤": ICONS.withdraw,
-    "🛒": GIFT,
     "✨": ICONS.avatars,
     "✦": ICONS.avatars,
     "❄": ICONS.avatars,
@@ -14827,7 +14817,7 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
       const p = cur.parentElement;
       if (!p) continue;
       const tag = p.tagName;
-      if (tag === "SCRIPT" || tag === "STYLE" || tag === "INPUT" || tag === "TEXTAREA" || tag === "OPTION" || tag === "TEXT" || tag === "TSPAN" || p.closest("svg")) continue;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "INPUT" || tag === "TEXTAREA" || tag === "OPTION" || tag === "TEXT" || tag === "TSPAN" || p.closest("svg,#gifts-shop,#g32-pop,#v827-upg")) continue;
       const val = cur.nodeValue || "";
       if (GLYPH_KEYS.some((k) => val.includes(k))) hit.push(cur);
     }
@@ -14891,10 +14881,6 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
           numTxt +
           ' <b style="margin-left:3px;padding:0 5px;border-radius:999px;background:rgba(250,204,21,.32);color:#fff;font-size:12px;line-height:1.35">+</b>';
       }
-    }
-    const upgEmoji = document.getElementById("v827-emoji");
-    if (upgEmoji) {
-      upgEmoji.innerHTML = svgMarkup(GIFT, "xl", false);
     }
     const wSvg = document.getElementById("w842-svg");
     if (wSvg) {
