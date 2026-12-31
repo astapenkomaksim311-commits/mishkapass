@@ -1,4 +1,4 @@
-name: Mishka V890 Lock Pass & Cases Neon SVG Icons
+name: Mishka V891 Static Baked Icons Pass & Cases
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v890-${{ github.ref }}
+  group: mishka-v891-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Bake and lock neon stars and gift icon in Pass and Cases
+      - name: Bake icons directly into Pass and Cases templates and remove observer fights
         run: |
           python3 - <<'PY'
           import re
@@ -41,136 +41,79 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          neon_star = (
-              '<svg class="v864-i xs v864-s cs86-st" data-v890="1" viewBox="0 0 24 24" aria-hidden="true">'
+          STAR = (
+              '<svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true">'
               '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" '
               'fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>'
               '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" '
               'fill="#fef9c3" fill-opacity=".72"/></svg>'
           )
-
-          gift_svg = (
-              '<svg class="v864-i xs" data-v890="1" viewBox="0 0 24 24" aria-hidden="true">'
-              '<rect x="3.5" y="9.5" width="17" height="11" rx="2" fill="#38bdf8" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.7"/>'
-              '<rect x="2.5" y="6.2" width="19" height="3.6" rx="1.2" fill="#fde047" fill-opacity=".28" stroke="#fef08a" stroke-width="1.6"/>'
-              '<path d="M12 6.2v14.3M12 6.2c-2.2-3-5.2-2.2-4.6 0M12 6.2c2.2-3 5.2-2.2 4.6 0" fill="none" stroke="#fef08a" stroke-width="1.6" stroke-linecap="round"/></svg>'
+          GIFT = (
+              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
+              '<rect x="4" y="10.5" width="16" height="9.8" rx="2.2" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="1.7"/>'
+              '<rect x="3" y="7" width="18" height="3.6" rx="1.2" fill="#38e8ff" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.6"/>'
+              '<line x1="12" y1="7" x2="12" y2="20.3" stroke="#fde047" stroke-width="1.9"/>'
+              '<path d="M12 7C9.4 7 7.6 5.5 8.1 3.9C8.6 2.5 10.8 3.2 12 7ZM12 7C14.6 7 16.4 5.5 15.9 3.9C15.4 2.5 13.2 3.2 12 7Z" '
+              'fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/></svg>'
           )
 
-          # 1. В V888 переводим кнопку "Купить платный Royal за ..." на ту же неоновую жёлтую SVG-звезду
-          html = re.sub(
-              r"const ROYAL_STAR = '.*?';",
-              f"const ROYAL_STAR = '{neon_star}';",
-              html,
-              count=1,
-              flags=re.S,
-          )
-          html = re.sub(
-              r'Купить платный Royal за\s*\$\{[^}]+\}\s*(?:⭐|<svg[^>]*data-v888-fixed="1"[^>]*>.*?</svg>)',
-              lambda m: re.sub(r'\s*(?:⭐|<svg.*?</svg>)', '', m.group(0)).rstrip() + ' ' + neon_star,
-              html,
-              flags=re.S,
-          )
+          # 1. Полностью убираем конфликтующие MutationObserver-скрипты V887 / V888 / V890
+          for sid in ("v887-cases-and-bal-fix", "v888-pass-fix", "v890-lock-icons"):
+              html, n = re.subn(rf'\n*<script id="{sid}">.*?</script>\n*', '\n', html, flags=re.S)
+              print(f"[REMOVED] {sid}: {n}")
+          html = html.replace("    if (window.__v890LockIcons) window.__v890LockIcons();\n", "")
 
-          # 2. Запрещаем V864 renderAll() трогать уже вшитые узлы V890 (убирает мерцание подарка, уровней Pass, баланса и кнопки кейсов)
-          html, n_guard = re.subn(
-              r'(function renderAll\(\)\s*\{)',
-              r'\1\n    if (window.__v890LockIcons) window.__v890LockIcons();',
-              html,
-              count=1,
-          )
-          print(f"[APPLIED] V864 renderAll lock hook: {n_guard}")
-
-          # 3. Защита MutationObserver в V864 от зацикливания на собственных SVG-вставках
+          # 2. Вшиваем иконки прямо в шаблон renderPassV7() (кнопка Royal, вкладка Бесплатно, награды уровней)
           html = html.replace(
-              'if (_v864ObsLock) return;',
-              'if (_v864ObsLock || window.__v890Mutating) return;',
+              "'\">Купить платный Royal за ' + r.price + ' </button>'",
+              f"'\">Купить платный Royal за ' + r.price + ' {STAR}</button>'",
+          )
+          html = html.replace(
+              "'\" onclick=\"buyPass500()\">Купить платный Royal за ' + r.price + ' </button>'",
+              f"'\" onclick=\"buyPass500()\">Купить платный Royal за ' + r.price + ' {STAR}</button>'",
+          )
+          html = html.replace(
+              "switchPassTrackV7(\\'free\\')\">🎁 Бесплатно</button>",
+              f"switchPassTrackV7(\\'free\\')\">{GIFT} Бесплатно</button>",
+          )
+          html = html.replace(
+              "\">\' + rew.label + \'</div>",
+              f"\">' + String(rew.label || '').replace(/^(\\d+)\\s+зв\\.$/, '$1 {STAR}') + '</div>",
           )
 
-          lock_script = f'''
-          <script id="v890-lock-icons">
-          (function () {{
-            if (window.__v890Installed) return;
-            window.__v890Installed = true;
-            const STAR = '{neon_star}';
-            const GIFT = '{gift_svg}';
+          # 3. Вшиваем SVG-звезду прямо в шаблон Кейсов (#v850-bal, #v850-open, рулетка, шансы)
+          html = html.replace(
+              '<span id="v850-bal">0 </span>',
+              f'<span id="v850-bal">0 {STAR}</span>',
+          )
+          html = html.replace(
+              '<button id="v850-open" type="button">Открыть ×1 за 25 </button>',
+              f'<button id="v850-open" type="button">Открыть ×1 за 25 {STAR}</button>',
+          )
+          html = html.replace(
+              'cell.textContent = v > 0 ? (v + " ") : "Пусто";',
+              f'cell.innerHTML = v > 0 ? (\'<span class="cs86-val">\' + v + \' {STAR}</span>\') : "Пусто";',
+          )
+          html = html.replace(
+              '''$("v850-bal").textContent = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? "•••" : bal) + " ";''',
+              f'''$("v850-bal").innerHTML = ((() => {{ try {{ const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{{}}') || {{}}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); }} catch (_) {{ return false; }} }})() ? "•••" : bal) + ' {STAR}';''',
+          )
+          html = html.replace(
+              'if (bal < needCost) { openBtn.classList.add("low"); openBtn.textContent = "Не хватает " + (needCost - bal) + " "; }\n'
+              '    else { openBtn.classList.remove("low"); openBtn.textContent = "Открыть ×" + st.cnt + " за " + needCost + " "; }',
+              f'if (bal < needCost) {{ openBtn.classList.add("low"); openBtn.innerHTML = "Не хватает " + (needCost - bal) + \' {STAR}\'; }}\n'
+              f'    else {{ openBtn.classList.remove("low"); openBtn.innerHTML = "Открыть ×" + st.cnt + " за " + needCost + \' {STAR}\'; }}',
+          )
+          html = html.replace(
+              '''(v > 0 ? (" " + v) : "Пусто")''',
+              f'''(v > 0 ? ('<span class="cs86-val">' + v + ' {STAR}</span>') : "Пусто")''',
+          )
 
-            function setStableHtml(el, key, markup) {{
-              if (!el) return;
-              if (el.dataset.v890Key === key && el.querySelector("svg[data-v890='1']")) return;
-              window.__v890Mutating = true;
-              try {{
-                el.dataset.v890Key = key;
-                el.dataset.v864Skip = "1";
-                el.innerHTML = markup;
-              }} finally {{
-                window.__v890Mutating = false;
-              }}
-            }}
-
-            function lockAll() {{
-              // Вкладка "Бесплатно" с фиксированным подарком
-              document.querySelectorAll("button").forEach((btn) => {{
-                const t = (btn.textContent || "").replace(/\\s+/g, " ").trim();
-                if (t === "Бесплатно" || t === "🎁 Бесплатно") {{
-                  setStableHtml(btn, "tab_free", GIFT + " <span>Бесплатно</span>");
-                  return;
-                }}
-                if (/^Купить платный Royal за \\d+/.test(t)) {{
-                  const price = (t.match(/\\d+/) || ["150"])[0];
-                  setStableHtml(btn, "royal_" + price, "Купить платный Royal за " + price + " " + STAR);
-                  return;
-                }}
-                if (/^(Не хватает|Открыть)\\b/.test(t) && /\\d/.test(t)) {{
-                  const clean = t.replace(/⭐/g, "").replace(/\\s+/g, " ").trim();
-                  setStableHtml(btn, "case_cta_" + clean, clean + " " + STAR);
-                }}
-              }});
-
-              // Награды уровней Mishka Pass (2, 3, 4, 5 ...) — фиксируем SVG-звезду один раз на значение
-              document.querySelectorAll("[id*='pass'] small, [id*='pass'] span, [id*='pass'] div").forEach((el) => {{
-                if (el.children.length > 1) return;
-                if (el.children.length === 1 && el.children[0].tagName.toLowerCase() !== "svg") return;
-                const t = (el.textContent || "").replace(/⭐/g, "").trim();
-                if (/^\\d{{1,5}}$/.test(t) && el.closest("[id*='pass']")) {{
-                  const parentTxt = (el.parentElement && el.parentElement.textContent) || "";
-                  if (/Уровень\\s+\\d+/.test(parentTxt)) {{
-                    setStableHtml(el, "pass_rw_" + t, t + " " + STAR);
-                  }}
-                }}
-              }});
-
-              // Верхняя плашка баланса в Кейсах (не пересоздаём SVG, пока число то же)
-              const balSpan = document.getElementById("v850-bal");
-              if (balSpan && balSpan.parentElement) {{
-                const pill = balSpan.parentElement;
-                if (!pill.querySelector("svg[data-v890='1']")) {{
-                  window.__v890Mutating = true;
-                  try {{
-                    pill.querySelectorAll("svg").forEach((s) => s.remove());
-                    pill.insertAdjacentHTML("beforeend", " " + STAR);
-                    pill.dataset.v864Skip = "1";
-                  }} finally {{
-                    window.__v890Mutating = false;
-                  }}
-                }}
-              }}
-            }}
-
-            window.__v890LockIcons = lockAll;
-
-            if (document.readyState === "loading") {{
-              document.addEventListener("DOMContentLoaded", lockAll, {{ once: true }});
-            }} else {{
-              lockAll();
-            }}
-          }})();
-          </script>
-          '''
-
-          html = re.sub(r'\n?<script id="v890-lock-icons">.*?</script>\n?', '\n', html, flags=re.S)
-          html = html.replace("</body>", lock_script + "\n</body>", 1)
+          # 4. Не даём V990 и V992 затирать #v850-bal голым текстом без SVG
+          html = html.replace("['v827-bal', 'v850-bal', 'v900-bal']", "['v827-bal', 'v900-bal']")
 
           idx.write_text(html, encoding="utf-8")
+          print("[DONE] v891 applied cleanly")
           PY
 
       - name: Verify Python and inline JS syntax
@@ -204,7 +147,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v890 lock pass and cases neon svg icons [skip ci]"
+            git commit -m "chore: apply v891 static baked icons in pass and cases [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
