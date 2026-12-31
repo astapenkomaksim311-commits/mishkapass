@@ -1566,6 +1566,9 @@ window.__v1004SfxScale = function () {
 };
 </script>
 <!-- @V1004:AUDIO:END -->
+<!-- V863_UNBLOCK_START -->
+<style id="v863-boot-css">#mishka-boot{display:none!important}</style>
+<!-- V863_UNBLOCK_END -->
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -15093,100 +15096,6 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 })();
 </script>
 <!-- V857_FINAL_END -->
-<!-- V861_SYNC_START -->
-<script id="v861-js">
-(() => {
-  "use strict";
-  if (window.__v861) return;
-  window.__v861 = 1;
-
-  const ST = '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".34" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".68"/>';
-  const SND_ON = '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>';
-  const SND_OFF = '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#475569" fill-opacity=".45" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9l5 6M21 9l-5 6" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round"/>';
-  const starSvg = '<svg class="v857-i xs v857-s" viewBox="0 0 24 24" aria-hidden="true">' + ST + '</svg>';
-  const sndSvg = (on) => '<svg class="v857-i" viewBox="0 0 24 24" aria-hidden="true">' + (on ? SND_ON : SND_OFF) + '</svg>';
-
-  function patchNow() {
-    const dSnd = document.getElementById("v900-snd");
-    if (dSnd && !dSnd.querySelector("svg")) {
-      dSnd.innerHTML = sndSvg(dSnd.classList.contains("on"));
-    }
-
-    const feedL = document.getElementById("v960-feed-left");
-    if (feedL) {
-      feedL.childNodes.forEach((n) => {
-        if (n.nodeType === 3) {
-          const next = String(n.nodeValue || "").replace(/^\s*[.·•]+\s*/, " ");
-          if (next !== n.nodeValue) n.nodeValue = next;
-        }
-      });
-    }
-    const feedAmt = document.getElementById("v960-feed-amt");
-    if (feedAmt && !feedAmt.querySelector("svg") && /^\s*\+\d/.test(feedAmt.textContent || "")) {
-      feedAmt.insertAdjacentHTML("beforeend", " " + starSvg);
-    }
-
-    const cOpen = document.getElementById("v850-open");
-    if (cOpen && !cOpen.querySelector("svg") && /\d/.test(cOpen.textContent || "")) {
-      cOpen.insertAdjacentHTML("beforeend", " " + starSvg);
-    }
-
-    document.querySelectorAll("#v7-pass .v6-act.gold").forEach((b) => {
-      if (!b.querySelector("svg") && /\d/.test(b.textContent || "")) {
-        b.insertAdjacentHTML("beforeend", " " + starSvg);
-      }
-    });
-
-    const c8Cta = document.getElementById("c8-cta");
-    if (c8Cta && !c8Cta.querySelector("svg")) {
-      const t = String(c8Cta.textContent || "");
-      if (/^Поставить\s+\d+/.test(t)) {
-        c8Cta.innerHTML = t.replace(/^(Поставить\s+\d+)/, "$1 " + starSvg);
-      }
-    }
-    const c8Bk = document.getElementById("c841-bank");
-    if (c8Bk && !c8Bk.querySelector("svg") && /Банк:\s*\d+/.test(c8Bk.textContent || "")) {
-      c8Bk.insertAdjacentHTML("beforeend", " " + starSvg);
-    }
-
-    const upgMeta = document.getElementById("v827-meta");
-    if (upgMeta && !upgMeta.querySelector("svg")) {
-      upgMeta.innerHTML = String(upgMeta.textContent || "")
-        .replace(/до\s+(\d+)\s*\(/, "до $1 " + starSvg + " (")
-        .replace(/ставка\s+(\d+)\s*\)/, "ставка $1 " + starSvg + ")");
-    }
-
-    if (typeof window.__v855Paint === "function") window.__v855Paint();
-    if (typeof window.__v857Sync === "function") window.__v857Sync();
-  }
-
-  ["switchPassTrackV7", "openPass500", "openCases500", "openDiceV6", "renderGifts", "openUpgrade"].forEach((fn) => {
-    const orig = window[fn];
-    if (typeof orig !== "function" || orig.__v861W) return;
-    const wrapped = function () {
-      const r = orig.apply(this, arguments);
-      Promise.resolve().then(patchNow);
-      return r;
-    };
-    wrapped.__v861W = 1;
-    window[fn] = wrapped;
-  });
-
-  ["gifts-container", "v7-pass-body", "v960-feed-next", "v850-cases", "v900-dice", "v827-meta", "c841-bank"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (!el || typeof MutationObserver === "undefined") return;
-    let lock = false;
-    new MutationObserver(() => {
-      if (lock) return;
-      lock = true;
-      try { patchNow(); } finally { lock = false; }
-    }).observe(el, { childList: true });
-  });
-
-  patchNow();
-})();
-</script>
-<!-- V861_SYNC_END -->
 <!-- V862_DIRECT_START -->
 <script id="v862-js">
 (() => {
