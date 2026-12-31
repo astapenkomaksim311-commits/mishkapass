@@ -1,4 +1,4 @@
-name: Mishka V918 Upgrade 25 Neon Enhancements
+name: Mishka V919 Upgrade 25 More Neon Enhancements
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v918-${{ github.ref }}
+  group: mishka-v919-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v918 25 neon upgrade improvements
+      - name: Apply v919 25 more neon upgrade improvements
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -41,459 +41,492 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          html = re.sub(r'\n?<style id="v918-upg-neon-css">.*?</style>\n?', "\n", html, flags=re.S)
-          html = re.sub(r'\n?<script id="v918-upg-neon-js">.*?</script>\n?', "\n", html, flags=re.S)
+          html = re.sub(r'\n?<style id="v919-upg-neon-css">.*?</style>\n?', "\n", html, flags=re.S)
+          html = re.sub(r'\n?<script id="v919-upg-neon-js">.*?</script>\n?', "\n", html, flags=re.S)
 
-          css_v918 = """<style id="v918-upg-neon-css">
-          @keyframes u18Scan {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
+          css_v919 = """<style id="v919-upg-neon-css">
+          @keyframes u19Laser {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
           }
-          @keyframes u18Sheen {
-            0% { transform: translateX(-130%) skewX(-20deg); }
-            100% { transform: translateX(240%) skewX(-20deg); }
+          @keyframes u19Counter {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
           }
-          @keyframes u18Pulse {
-            0%, 100% { opacity: 0.72; transform: scale(1); }
-            50% { opacity: 1; transform: scale(1.03); }
+          @keyframes u19Pop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.12); }
+            100% { transform: scale(1); }
           }
-          @keyframes u18Spark {
-            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-            100% { transform: translate(calc(-50% + var(--ux)), calc(-50% + var(--uy))) scale(0.15); opacity: 0; }
+          @keyframes u19Launch {
+            0% { box-shadow: 0 0 0 0 var(--u19-c, var(--u18, #38e8ff)); }
+            100% { box-shadow: 0 0 0 18px transparent; }
           }
-          /* #1 Неоновый фон и сетка */
-          #v827-upg {
-            --u18: #38e8ff;
-            --u18-glow: 1;
-            background:
-              radial-gradient(circle at 50% 14%, color-mix(in srgb, var(--u18) 20%, transparent), transparent 46%),
-              linear-gradient(rgba(56, 232, 255, 0.04) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(167, 125, 255, 0.04) 1px, transparent 1px),
-              #060a18 !important;
-            background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
+          /* #47 Палитры неона */
+          #v827-upg[data-u19-pal="cyber"] {
+            --u19-c: #22d3ee;
+            --u19-c2: #a855f7;
           }
-          #v827-upg.u18-soft {
-            --u18-glow: 0.45;
+          #v827-upg[data-u19-pal="sunset"] {
+            --u19-c: #fb7185;
+            --u19-c2: #facc15;
           }
-          /* #2 Стеклянная шапка */
+          #v827-upg[data-u19-pal="auto"] {
+            --u19-c: var(--u18, #38e8ff);
+            --u19-c2: #34f5b5;
+          }
+          /* #26 Градиентный неоновый заголовок */
+          #v827-title {
+            background: linear-gradient(90deg, #f8fafc, var(--u19-c, #38e8ff), var(--u19-c2, #34f5b5), #f8fafc);
+            background-size: 200% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent !important;
+            animation: u19Laser 6s linear infinite;
+          }
+          /* #27 Неоновая кнопка закрытия */
+          #v827-close {
+            border-color: color-mix(in srgb, var(--u19-c, #38e8ff) 48%, transparent) !important;
+            color: var(--u19-c, #38e8ff) !important;
+            box-shadow: 0 0 calc(10px * var(--u18-glow, 1)) color-mix(in srgb, var(--u19-c, #38e8ff) 25%, transparent);
+          }
+          /* #28 Лазерная линия под шапкой */
           #v827-top {
-            background: rgba(8, 13, 30, 0.82) !important;
-            backdrop-filter: blur(14px) !important;
-            -webkit-backdrop-filter: blur(14px) !important;
-            border-bottom: 1px solid color-mix(in srgb, var(--u18) 38%, transparent) !important;
-            box-shadow: 0 6px 22px rgba(0, 0, 0, 0.36);
-          }
-          /* #3 Неоновая капсула баланса */
-          #v827-bal {
-            border-color: color-mix(in srgb, var(--u18) 55%, rgba(250, 204, 21, 0.5)) !important;
-            box-shadow: 0 0 calc(14px * var(--u18-glow)) color-mix(in srgb, var(--u18) 28%, transparent);
-          }
-          /* #4 Вкладки */
-          #v827-tabs .v827-tab {
-            background: rgba(14, 22, 48, 0.86) !important;
-            border: 1px solid rgba(142, 182, 255, 0.22) !important;
-            transition: border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
-          }
-          #v827-tabs .v827-tab.is-active {
-            background: linear-gradient(135deg, color-mix(in srgb, var(--u18) 32%, #0c1f36), rgba(52, 245, 181, 0.24)) !important;
-            border-color: var(--u18) !important;
-            color: #f8fafc !important;
-            box-shadow: 0 0 calc(16px * var(--u18-glow)) color-mix(in srgb, var(--u18) 36%, transparent);
-          }
-          /* #6 Внешнее гало колеса и #9 угловые маркеры */
-          #u18-halo {
-            position: absolute;
-            inset: -12px;
-            border-radius: 50%;
-            pointer-events: none;
-            border: 1px solid color-mix(in srgb, var(--u18) 32%, transparent);
-            box-shadow: 0 0 calc(28px * var(--u18-glow)) color-mix(in srgb, var(--u18) 30%, transparent);
-            animation: u18Pulse 3.2s ease-in-out infinite;
-          }
-          #v827-wheel.w45-spin #u18-halo {
-            animation-duration: 0.9s;
-          }
-          #u18-corners {
-            position: absolute;
-            inset: -10px;
-            pointer-events: none;
-            background:
-              linear-gradient(var(--u18), var(--u18)) left 18px top 0 / 12px 2px no-repeat,
-              linear-gradient(var(--u18), var(--u18)) right 18px top 0 / 12px 2px no-repeat,
-              linear-gradient(var(--u18), var(--u18)) left 18px bottom 0 / 12px 2px no-repeat,
-              linear-gradient(var(--u18), var(--u18)) right 18px bottom 0 / 12px 2px no-repeat;
-            opacity: 0.72;
-          }
-          /* #8 Сканер-кольцо */
-          #u18-scan {
-            transform-origin: 110px 110px;
-            animation: u18Scan 11s linear infinite;
-          }
-          /* #10 Бейдж риска */
-          #u18-risk {
             position: relative;
-            z-index: 4;
-            margin-top: 2px;
-            padding: 1px 7px;
+          }
+          #v827-top::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -1px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--u19-c, #38e8ff), var(--u19-c2, #34f5b5), transparent);
+            background-size: 200% 100%;
+            animation: u19Laser 3.6s linear infinite;
+            pointer-events: none;
+          }
+          /* #29 Свечение подарка в центре */
+          #v827-emoji {
+            filter: drop-shadow(0 0 calc(12px * var(--u18-glow, 1)) color-mix(in srgb, var(--u19-c, #38e8ff) 65%, transparent)) !important;
+          }
+          /* #30 Встречное кольцо */
+          #u19-counter {
+            transform-origin: 110px 110px;
+            animation: u19Counter 16s linear infinite;
+          }
+          /* #31 Вспышка обода при запуске */
+          #v827-wheel.u19-launch {
+            animation: u19Launch 0.55s ease-out;
+          }
+          /* #32-#34 Карточка цели и сегментный метр риска */
+          #u19-target {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 10px;
+            margin-bottom: 7px;
+            border-radius: 12px;
+            background: linear-gradient(145deg, rgba(14, 24, 52, 0.9), rgba(7, 11, 26, 0.95));
+            border: 1px solid color-mix(in srgb, var(--u19-c, #38e8ff) 36%, transparent);
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #e2e8f0;
+            font-variant-numeric: tabular-nums;
+          }
+          #u19-profit {
+            color: var(--u19-c2, #34f5b5);
+            white-space: nowrap;
+          }
+          #u19-wl {
+            padding: 2px 7px;
             border-radius: 999px;
-            font-size: 8.5px;
-            font-weight: 900;
-            letter-spacing: 0.5px;
-            color: var(--u18);
-            background: rgba(5, 10, 26, 0.84);
-            border: 1px solid color-mix(in srgb, var(--u18) 52%, transparent);
+            font-size: 10px;
+            background: rgba(5, 10, 26, 0.85);
+            border: 1px solid color-mix(in srgb, var(--u19-c, #38e8ff) 42%, transparent);
+            color: var(--u19-c, #38e8ff);
+            white-space: nowrap;
           }
-          /* #11 Аура стрелки при вращении */
-          #v827-wheel.w45-spin #v827-needle {
-            box-shadow: 0 0 18px var(--u18), 0 0 8px #ffffff !important;
+          #u19-meter {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 4px;
+            margin-bottom: 7px;
           }
-          /* #12 Полоска прогресса к 75% */
-          #u18-capbar {
-            width: 100%;
+          #u19-meter > i {
+            display: block;
             height: 4px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.08);
-            overflow: hidden;
-            margin: -2px 0 8px;
+            background: rgba(255, 255, 255, 0.1);
+            transition: background 0.18s ease, box-shadow 0.18s ease;
           }
-          #u18-capbar > i {
-            display: block;
-            height: 100%;
-            width: 0%;
-            border-radius: 999px;
-            background: linear-gradient(90deg, var(--u18), #fde047);
-            box-shadow: 0 0 10px var(--u18);
-            transition: width 0.2s ease;
+          #u19-meter > i.on {
+            background: linear-gradient(90deg, var(--u19-c, #38e8ff), var(--u19-c2, #34f5b5));
+            box-shadow: 0 0 8px var(--u19-c, #38e8ff);
           }
-          /* #13 Быстрые чипы шанса */
-          #u18-qpct {
+          /* #35-#38 и #47 Панель неоновых действий */
+          #u19-bar {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
             margin-bottom: 8px;
           }
-          .u18-qbtn {
-            height: 30px;
+          .u19-btn {
+            height: 29px;
+            padding: 0 4px;
             border-radius: 9px;
-            border: 1px solid color-mix(in srgb, var(--u18) 34%, rgba(255, 255, 255, 0.14));
-            background: rgba(12, 20, 44, 0.9);
+            border: 1px solid color-mix(in srgb, var(--u19-c, #38e8ff) 36%, rgba(255, 255, 255, 0.14));
+            background: rgba(11, 19, 42, 0.92);
             color: #e2e8f0;
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 900;
             touch-action: manipulation;
           }
-          .u18-qbtn.on {
-            border-color: var(--u18);
-            background: color-mix(in srgb, var(--u18) 22%, #091326);
-            color: #ffffff;
-            box-shadow: 0 0 calc(12px * var(--u18-glow)) color-mix(in srgb, var(--u18) 36%, transparent);
+          .u19-btn:active {
+            transform: scale(0.95);
+            border-color: var(--u19-c, #38e8ff);
           }
-          /* #14-#17 Карточка ставки, инпут, шаги и селекты */
-          #v827-card {
-            background: linear-gradient(155deg, rgba(16, 26, 56, 0.92), rgba(8, 12, 28, 0.96)) !important;
-            border: 1px solid color-mix(in srgb, var(--u18) 34%, rgba(142, 182, 255, 0.2)) !important;
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+          /* #39-#40 Подсветка селектов */
+          #v827-variant.u19-flash,
+          #v827-use-item.u19-has-item {
+            border-color: var(--u19-c2, #34f5b5) !important;
+            box-shadow: 0 0 12px color-mix(in srgb, var(--u19-c2, #34f5b5) 42%, transparent);
           }
-          #v827-input:focus {
-            border-color: var(--u18) !important;
-            box-shadow: 0 0 calc(14px * var(--u18-glow)) color-mix(in srgb, var(--u18) 40%, transparent);
+          /* #41-#42 Лента последних исходов сессии */
+          #u19-tape {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-height: 22px;
+            margin-top: 6px;
           }
-          #v828-minus,
-          #v828-plus {
-            border-color: color-mix(in srgb, var(--u18) 38%, transparent) !important;
-            color: var(--u18) !important;
-            box-shadow: 0 0 calc(10px * var(--u18-glow)) color-mix(in srgb, var(--u18) 18%, transparent);
-          }
-          #v827-use-item,
-          #v827-variant {
-            border-color: color-mix(in srgb, var(--u18) 30%, rgba(255, 255, 255, 0.16)) !important;
-          }
-          /* #18-#19 Неоновая кнопка запуска с бликом */
-          #v827-roll {
-            position: relative;
-            overflow: hidden;
-            background: linear-gradient(120deg, var(--u18), #34f5b5, #fde047) !important;
-            color: #051116 !important;
-            box-shadow: 0 8px 24px color-mix(in srgb, var(--u18) 34%, transparent) !important;
-          }
-          #v827-roll::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            width: 40%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
-            animation: u18Sheen 3.2s ease-in-out infinite;
-            pointer-events: none;
-          }
-          #v827-roll:disabled {
-            opacity: 0.72 !important;
-            filter: saturate(1.25);
-          }
-          /* #20 Искры результата */
-          #u18-fx {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            z-index: 9;
-          }
-          .u18-sp {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            width: 6px;
-            height: 6px;
-            border-radius: 2px;
-            animation: u18Spark 0.75s cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
-          }
-          /* #21 Плашка статуса */
-          #v827-status {
-            padding: 5px 10px;
-            border-radius: 10px;
-            background: rgba(10, 18, 40, 0.78);
-            border: 1px solid color-mix(in srgb, var(--u18) 26%, transparent);
-          }
-          /* #22 и #24 Мини-инструменты в шапке */
-          #u18-streak {
-            padding: 3px 7px;
+          .u19-chip {
+            min-width: 24px;
+            height: 20px;
+            padding: 0 6px;
             border-radius: 999px;
             font-size: 10px;
             font-weight: 900;
-            color: var(--u18);
-            border: 1px solid color-mix(in srgb, var(--u18) 38%, transparent);
-            background: rgba(12, 20, 44, 0.85);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+          }
+          .u19-chip.w {
+            color: #6ee7b7;
+            border-color: rgba(52, 245, 181, 0.55);
+            background: rgba(6, 78, 59, 0.45);
+          }
+          .u19-chip.l {
+            color: #fecdd3;
+            border-color: rgba(251, 113, 133, 0.55);
+            background: rgba(136, 19, 55, 0.42);
+          }
+          .u19-chip:first-child {
+            box-shadow: 0 0 10px currentColor;
+          }
+          /* #43 Анимация множителя */
+          #w45-mult-pill.u19-pop {
+            animation: u19Pop 0.28s ease;
+          }
+          /* #44 Неоновый скроллбар */
+          #v827-body::-webkit-scrollbar {
+            width: 4px;
+          }
+          #v827-body::-webkit-scrollbar-thumb {
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--u19-c, #38e8ff) 55%, transparent);
+          }
+          /* #45-#46 Инвентарь */
+          #v827-inv .v827-ib {
+            background: rgba(15, 27, 58, 0.9) !important;
+            border: 1px solid color-mix(in srgb, var(--u19-c, #38e8ff) 42%, transparent) !important;
+            color: #f8fafc !important;
+          }
+          #u19-inv-sum {
+            padding: 7px 10px;
+            border-radius: 11px;
+            text-align: center;
+            font-size: 11.5px;
+            font-weight: 900;
+            color: var(--u19-c2, #34f5b5);
+            background: rgba(10, 18, 42, 0.9);
+            border: 1px solid color-mix(in srgb, var(--u19-c2, #34f5b5) 42%, transparent);
             font-variant-numeric: tabular-nums;
           }
-          #u18-glow-btn {
-            height: 30px;
-            padding: 0 7px;
-            border-radius: 8px;
-            border: 1px solid color-mix(in srgb, var(--u18) 38%, transparent);
-            background: rgba(12, 20, 44, 0.9);
-            color: #e2e8f0;
-            font-size: 10px;
-            font-weight: 800;
+          /* #49 Узкие экраны */
+          @media (max-width: 360px) {
+            #u19-bar {
+              gap: 3px;
+            }
+            .u19-btn {
+              font-size: 9.5px;
+              height: 27px;
+            }
           }
-          /* #23 Неоновые карточки инвентаря по тиру цены */
-          #v827-inv .v827-inv-item {
-            background: linear-gradient(145deg, rgba(16, 26, 56, 0.92), rgba(8, 12, 28, 0.96)) !important;
-            border: 1px solid var(--u18-item, rgba(56, 232, 255, 0.32)) !important;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
-          }
-          /* #25 Режим сниженного движения */
+          /* #50 Сниженное движение */
           @media (prefers-reduced-motion: reduce) {
-            #u18-halo, #u18-scan, #v827-roll::after, .u18-sp {
+            #v827-title, #v827-top::after, #u19-counter, #v827-wheel.u19-launch, #w45-mult-pill.u19-pop {
               animation: none !important;
             }
           }
-          body.v980-reduce #u18-halo,
-          body.v980-reduce #u18-scan,
-          body.v980-reduce #v827-roll::after,
-          body.v980-reduce .u18-sp {
+          body.v980-reduce #v827-title,
+          body.v980-reduce #v827-top::after,
+          body.v980-reduce #u19-counter,
+          body.v980-reduce #v827-wheel.u19-launch,
+          body.v980-reduce #w45-mult-pill.u19-pop {
             animation: none !important;
           }
           </style>
           """
-          html = html.replace("</head>", css_v918 + "</head>", 1)
+          html = html.replace("</head>", css_v919 + "</head>", 1)
 
-          js_v918 = """<script id="v918-upg-neon-js">
+          js_v919 = """<script id="v919-upg-neon-js">
           (() => {
             "use strict";
-            if (window.__v918UpgNeon) return;
-            window.__v918UpgNeon = 25;
+            if (window.__v919UpgNeon) return;
+            window.__v919UpgNeon = 25;
 
             const NS = ["http:/", "www.w3.org", "2000", "svg"].join("/");
-            const GLOW_KEY = "u18SoftGlow";
-            let softGlow = false;
-            try { softGlow = localStorage.getItem(GLOW_KEY) === "1"; } catch (_) {}
-            let sessionRolls = 0;
+            const PAL_KEY = "u19Pal";
+            const PALS = ["auto", "cyber", "sunset"];
+            const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
+            let pal = "auto";
+            try {
+              const saved = localStorage.getItem(PAL_KEY) || "auto";
+              if (PALS.includes(saved)) pal = saved;
+            } catch (_) {}
 
-            function riskMeta(pct) {
-              if (pct >= 40) return { color: "#34f5b5", label: "ОПТИМУМ" };
-              if (pct >= 15) return { color: "#38e8ff", label: "СРЕДНИЙ" };
-              if (pct >= 5) return { color: "#fbbf24", label: "ВЫСОКИЙ" };
-              return { color: "#fb7185", label: "ЭКСТРИМ" };
-            }
+            const tape = [];
+            let wins = 0;
+            let losses = 0;
+            let lastMultText = "";
 
-            function spawnSparks(win) {
-              const host = document.getElementById("u18-fx");
-              if (!host || document.body.classList.contains("v980-reduce")) return;
-              const palette = win
-                ? ["#34f5b5", "#38e8ff", "#fde047", "#a7f3d0"]
-                : ["#fb7185", "#f43f5e", "#fbbf24"];
-              const count = win ? 22 : 12;
-              for (let i = 0; i < count; i++) {
-                const sp = document.createElement("i");
-                sp.className = "u18-sp";
-                const ang = (Math.PI * 2 * i) / count + Math.random() * 0.25;
-                const dist = 76 + Math.random() * 64;
-                sp.style.background = palette[i % palette.length];
-                sp.style.setProperty("--ux", (Math.cos(ang) * dist).toFixed(1) + "px");
-                sp.style.setProperty("--uy", (Math.sin(ang) * dist).toFixed(1) + "px");
-                host.appendChild(sp);
-                setTimeout(() => sp.remove(), 780);
-              }
-            }
+            const buzz = () => {
+              try {
+                if (typeof window.haptic === "function") window.haptic("light");
+              } catch (_) {}
+            };
 
-            function applyPercentPreset(targetPct) {
+            function setInputExtra(nextVal) {
               const inp = document.getElementById("v827-input");
               const rollBtn = document.getElementById("v827-roll");
               if (!inp || (rollBtn && rollBtn.disabled)) return;
-              const maxAttr = Math.max(1, parseInt(inp.getAttribute("max") || "90", 10) || 90);
               const minAttr = Math.max(0, parseInt(inp.getAttribute("min") || "1", 10) || 0);
-              const val = Math.max(minAttr, Math.min(maxAttr, Math.round((targetPct / 75) * maxAttr)));
-              inp.value = String(val);
+              const maxAttr = Math.max(minAttr, parseInt(inp.getAttribute("max") || "90", 10) || 90);
+              const clamped = Math.max(minAttr, Math.min(maxAttr, Math.round(nextVal)));
+              inp.value = String(clamped);
               inp.dispatchEvent(new Event("input", { bubbles: true }));
-              if (typeof window.haptic === "function") window.haptic("light");
+              buzz();
             }
 
-            function colorizeInventory() {
-              document.querySelectorAll("#v827-inv .v827-inv-item").forEach((row) => {
-                const txt = row.textContent || "";
-                const col = txt.includes("120")
-                  ? "rgba(253, 224, 71, 0.56)"
-                  : txt.includes("60")
-                  ? "rgba(192, 132, 252, 0.52)"
-                  : txt.includes("30")
-                  ? "rgba(56, 232, 255, 0.46)"
-                  : "rgba(52, 245, 181, 0.42)";
-                row.style.setProperty("--u18-item", col);
+            function renderTape() {
+              const host = document.getElementById("u19-tape");
+              if (host) {
+                host.innerHTML = tape
+                  .slice(0, 6)
+                  .map((r) => '<span class="u19-chip ' + (r === "W" ? "w" : "l") + '">' + r + "</span>")
+                  .join("");
+              }
+              const wl = document.getElementById("u19-wl");
+              if (wl) wl.textContent = "W:" + wins + " L:" + losses;
+            }
+
+            function updateInvSum() {
+              const box = document.getElementById("v827-inv");
+              if (!box) return;
+              let banner = document.getElementById("u19-inv-sum");
+              const items = Array.from(box.querySelectorAll(".v827-inv-item"));
+              if (!items.length) {
+                if (banner) banner.remove();
+                return;
+              }
+              let total = 0;
+              items.forEach((row) => {
+                const m = String(row.textContent || "").match(/·\s*(\d+)/);
+                if (m) total += Number(m[1]);
               });
+              if (!banner) {
+                banner = document.createElement("div");
+                banner.id = "u19-inv-sum";
+                box.insertBefore(banner, box.firstChild);
+              }
+              banner.textContent = "Ценность инвентаря: " + total + " зв.";
             }
 
-            function syncTheme() {
+            function syncV19() {
               const root = document.getElementById("v827-upg");
               const chEl = document.getElementById("v827-chance");
+              const metaEl = document.getElementById("v827-meta");
+              const varSel = document.getElementById("v827-variant");
+              const useSel = document.getElementById("v827-use-item");
               if (!root || !chEl) return;
-              root.classList.toggle("u18-soft", softGlow);
+
+              root.setAttribute("data-u19-pal", pal);
               const pct = Math.max(0, Math.min(75, parseFloat(String(chEl.textContent || "0").replace(",", ".")) || 0));
-              const meta = riskMeta(pct);
-              root.style.setProperty("--u18", meta.color);
-
-              const riskEl = document.getElementById("u18-risk");
-              if (riskEl) riskEl.textContent = meta.label;
-
-              const capFill = document.querySelector("#u18-capbar > i");
-              if (capFill) capFill.style.width = ((pct / 75) * 100).toFixed(1) + "%";
-
-              document.querySelectorAll("#u18-qpct .u18-qbtn").forEach((b) => {
-                const target = Number(b.dataset.upct || 0);
-                b.classList.toggle("on", Math.abs(pct - target) <= 1.2);
+              const litCount = Math.max(1, Math.min(5, Math.ceil((pct / 75) * 5)));
+              document.querySelectorAll("#u19-meter > i").forEach((seg, i) => {
+                seg.classList.toggle("on", i < litCount);
               });
 
-              const gBtn = document.getElementById("u18-glow-btn");
-              if (gBtn) gBtn.textContent = softGlow ? "Неон: Мягкий" : "Неон: Яркий";
+              const profEl = document.getElementById("u19-profit");
+              if (profEl && varSel && metaEl) {
+                const opt = varSel.options[varSel.selectedIndex];
+                const pm = opt ? String(opt.textContent || "").match(/\((\d+)/) : null;
+                const sm = String(metaEl.textContent || "").match(/ставка\s*(\d+)/i);
+                const price = pm ? Number(pm[1]) : 0;
+                const stake = sm ? Number(sm[1]) : 0;
+                const net = Math.max(0, price - stake);
+                profEl.textContent = price > 0 ? ("Цель " + price + " · +" + net + " зв.") : "Цель: авто";
+              }
 
-              const sBadge = document.getElementById("u18-streak");
-              if (sBadge) sBadge.textContent = "Спинов: " + sessionRolls;
+              if (useSel) {
+                useSel.classList.toggle("u19-has-item", Boolean(useSel.value));
+              }
 
-              colorizeInventory();
+              const mp = document.getElementById("w45-mult-pill");
+              if (mp && mp.textContent !== lastMultText) {
+                lastMultText = mp.textContent || "";
+                mp.classList.remove("u19-pop");
+                void mp.offsetWidth;
+                mp.classList.add("u19-pop");
+              }
+
+              const pBtn = document.getElementById("u19-pal-btn");
+              if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
+
+              updateInvSum();
             }
 
-            function mount() {
+            function mountV19() {
               const root = document.getElementById("v827-upg");
-              const right = document.getElementById("v827-right");
               const wheel = document.getElementById("v827-wheel");
-              const core = document.getElementById("v827-center");
-              const meta = document.getElementById("v827-meta");
+              const qpct = document.getElementById("u18-qpct");
+              const status = document.getElementById("v827-status");
               const svg = wheel && wheel.querySelector("svg");
-              if (!root || !wheel || !core || !svg) return;
+              if (!root || !wheel || !svg) return;
 
-              if (right && !document.getElementById("u18-streak")) {
-                const st = document.createElement("span");
-                st.id = "u18-streak";
-                st.textContent = "Спинов: 0";
-                right.insertBefore(st, right.firstChild);
-
-                const gb = document.createElement("button");
-                gb.id = "u18-glow-btn";
-                gb.type = "button";
-                gb.onclick = () => {
-                  softGlow = !softGlow;
-                  try { localStorage.setItem(GLOW_KEY, softGlow ? "1" : "0"); } catch (_) {}
-                  syncTheme();
-                };
-                right.insertBefore(gb, right.firstChild);
+              if (!document.getElementById("u19-counter")) {
+                const c = document.createElementNS(NS, "circle");
+                c.setAttribute("id", "u19-counter");
+                c.setAttribute("cx", "110");
+                c.setAttribute("cy", "110");
+                c.setAttribute("r", "102");
+                c.setAttribute("fill", "none");
+                c.setAttribute("stroke", "var(--u19-c2, #34f5b5)");
+                c.setAttribute("stroke-opacity", "0.35");
+                c.setAttribute("stroke-width", "1.1");
+                c.setAttribute("stroke-dasharray", "6 10");
+                svg.appendChild(c);
               }
 
-              if (!document.getElementById("u18-halo")) {
-                const halo = document.createElement("div");
-                halo.id = "u18-halo";
-                wheel.appendChild(halo);
-              }
-              if (!document.getElementById("u18-corners")) {
-                const corners = document.createElement("div");
-                corners.id = "u18-corners";
-                wheel.appendChild(corners);
-              }
-              if (!document.getElementById("u18-fx")) {
-                const fx = document.createElement("div");
-                fx.id = "u18-fx";
-                wheel.appendChild(fx);
-              }
-              if (!document.getElementById("u18-scan")) {
-                const sc = document.createElementNS(NS, "circle");
-                sc.setAttribute("id", "u18-scan");
-                sc.setAttribute("cx", "110");
-                sc.setAttribute("cy", "110");
-                sc.setAttribute("r", "79");
-                sc.setAttribute("fill", "none");
-                sc.setAttribute("stroke", "var(--u18, #38e8ff)");
-                sc.setAttribute("stroke-opacity", "0.45");
-                sc.setAttribute("stroke-width", "1.4");
-                sc.setAttribute("stroke-dasharray", "28 96 14 110");
-                svg.appendChild(sc);
-              }
-              if (!document.getElementById("u18-risk")) {
-                const rk = document.createElement("span");
-                rk.id = "u18-risk";
-                rk.textContent = "ЭКСТРИМ";
-                core.appendChild(rk);
-              }
-              if (meta && !document.getElementById("u18-capbar")) {
+              if (qpct && !document.getElementById("u19-target")) {
+                const tgt = document.createElement("div");
+                tgt.id = "u19-target";
+                tgt.innerHTML =
+                  '<span id="u19-profit">Цель: авто</span>' +
+                  '<span id="u19-wl">W:0 L:0</span>';
+                qpct.insertAdjacentElement("beforebegin", tgt);
+
+                const meter = document.createElement("div");
+                meter.id = "u19-meter";
+                meter.innerHTML = "<i></i><i></i><i></i><i></i><i></i>";
+                tgt.insertAdjacentElement("afterend", meter);
+
                 const bar = document.createElement("div");
-                bar.id = "u18-capbar";
-                bar.innerHTML = "<i></i>";
-                meta.insertAdjacentElement("afterend", bar);
+                bar.id = "u19-bar";
+                bar.innerHTML =
+                  '<button id="u19-min" class="u19-btn" type="button">MIN</button>' +
+                  '<button id="u19-x2" class="u19-btn" type="button">×2</button>' +
+                  '<button id="u19-max" class="u19-btn" type="button">MAX</button>' +
+                  '<button id="u19-rnd" class="u19-btn" type="button">RND</button>' +
+                  '<button id="u19-pal-btn" class="u19-btn" type="button">АВТО</button>';
+                qpct.insertAdjacentElement("afterend", bar);
 
-                const q = document.createElement("div");
-                q.id = "u18-qpct";
-                [10, 25, 50, 75].forEach((p) => {
-                  const b = document.createElement("button");
-                  b.type = "button";
-                  b.className = "u18-qbtn";
-                  b.dataset.upct = String(p);
-                  b.textContent = p + "%";
-                  b.onclick = () => applyPercentPreset(p);
-                  q.appendChild(b);
-                });
-                bar.insertAdjacentElement("afterend", q);
+                document.getElementById("u19-min").onclick = () => {
+                  const inp = document.getElementById("v827-input");
+                  const minAttr = inp ? parseInt(inp.getAttribute("min") || "1", 10) : 1;
+                  setInputExtra(minAttr);
+                };
+                document.getElementById("u19-x2").onclick = () => {
+                  const inp = document.getElementById("v827-input");
+                  const cur = inp ? parseInt(inp.value || "1", 10) || 1 : 1;
+                  setInputExtra(cur * 2);
+                };
+                document.getElementById("u19-max").onclick = () => {
+                  const inp = document.getElementById("v827-input");
+                  const maxAttr = inp ? parseInt(inp.getAttribute("max") || "90", 10) || 90 : 90;
+                  const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : maxAttr;
+                  setInputExtra(Math.min(maxAttr, bal));
+                };
+                document.getElementById("u19-rnd").onclick = () => {
+                  const inp = document.getElementById("v827-input");
+                  const maxAttr = inp ? parseInt(inp.getAttribute("max") || "90", 10) || 90 : 90;
+                  const rndPct = 5 + Math.floor(Math.random() * 71);
+                  setInputExtra((rndPct / 75) * maxAttr);
+                };
+                document.getElementById("u19-pal-btn").onclick = () => {
+                  pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
+                  try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
+                  buzz();
+                  syncV19();
+                };
               }
 
-              if (wheel.dataset.u18Obs !== "1") {
-                wheel.dataset.u18Obs = "1";
-                new MutationObserver(() => {
-                  if (wheel.classList.contains("flash-win")) spawnSparks(true);
-                  else if (wheel.classList.contains("flash-miss")) spawnSparks(false);
-                }).observe(wheel, { attributes: true, attributeFilter: ["class"] });
+              if (status && !document.getElementById("u19-tape")) {
+                const tp = document.createElement("div");
+                tp.id = "u19-tape";
+                status.insertAdjacentElement("afterend", tp);
+                renderTape();
+              }
+
+              const varSel = document.getElementById("v827-variant");
+              if (varSel && varSel.dataset.u19Bind !== "1") {
+                varSel.dataset.u19Bind = "1";
+                varSel.addEventListener("change", () => {
+                  varSel.classList.add("u19-flash");
+                  setTimeout(() => varSel.classList.remove("u19-flash"), 420);
+                  syncV19();
+                });
               }
 
               const rollBtn = document.getElementById("v827-roll");
-              if (rollBtn && rollBtn.dataset.u18Bind !== "1") {
-                rollBtn.dataset.u18Bind = "1";
+              if (rollBtn && rollBtn.dataset.u19Bind !== "1") {
+                rollBtn.dataset.u19Bind = "1";
                 rollBtn.addEventListener("click", () => {
-                  sessionRolls += 1;
-                  syncTheme();
+                  wheel.classList.remove("u19-launch");
+                  void wheel.offsetWidth;
+                  wheel.classList.add("u19-launch");
                 });
               }
 
-              syncTheme();
+              if (wheel.dataset.u19Obs !== "1") {
+                wheel.dataset.u19Obs = "1";
+                new MutationObserver(() => {
+                  if (wheel.classList.contains("flash-win")) {
+                    wins += 1;
+                    tape.unshift("W");
+                    if (tape.length > 6) tape.length = 6;
+                    renderTape();
+                  } else if (wheel.classList.contains("flash-miss")) {
+                    losses += 1;
+                    tape.unshift("L");
+                    if (tape.length > 6) tape.length = 6;
+                    renderTape();
+                  }
+                }).observe(wheel, { attributes: true, attributeFilter: ["class"] });
+              }
+
+              syncV19();
             }
 
             const prevOpen = window.openUpgrade;
             if (typeof prevOpen === "function") {
               window.openUpgrade = function () {
                 const out = prevOpen.apply(this, arguments);
-                setTimeout(mount, 40);
+                setTimeout(mountV19, 65);
                 return out;
               };
               window.openUpgrade500 = window.openUpgrade;
@@ -501,17 +534,17 @@ jobs:
               window.openUpgradeV7 = window.openUpgrade;
             }
             document.addEventListener("input", (e) => {
-              if (e.target && e.target.id === "v827-input") setTimeout(syncTheme, 0);
+              if (e.target && e.target.id === "v827-input") setTimeout(syncV19, 0);
             });
             document.addEventListener("click", (e) => {
               if (e.target && e.target.closest && e.target.closest("#v827-upg button")) {
-                setTimeout(syncTheme, 25);
+                setTimeout(syncV19, 30);
               }
             });
           })();
           </script>
           """
-          html = html.replace("</body>", js_v918 + "</body>", 1)
+          html = html.replace("</body>", js_v919 + "</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -528,7 +561,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v918 applied 25 neon upgrade enhancements")
+          print("[OK] v919 applied 25 more neon upgrade enhancements")
           PY
 
       - name: Push changes
@@ -539,7 +572,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v918 25 neon upgrade enhancements [skip ci]"
+            git commit -m "chore: apply v919 25 more neon upgrade enhancements [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
