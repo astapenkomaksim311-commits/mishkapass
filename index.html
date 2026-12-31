@@ -15083,7 +15083,7 @@ function hideCircledSections(){
     const t=(el.textContent||'').replace(/\s+/g,' ').trim();
     if(el.tagName==='DETAILS'&&(t.startsWith('Подробнее')||t.startsWith('Шансы секторов'))){el.classList.add('v901-hide');el.open=false;return;}
     if(t.startsWith('История кодов')&&t.includes('Очистить')&&t.length<120){el.classList.add('v901-hide');return;}
-    if(t.includes('Шансы секторов, EV и история')&&t.length<1400){el.classList.add('v901-hide');}
+    if(el.tagName==='DETAILS'&&t.includes('Шансы секторов, EV и история')){el.classList.add('v901-hide');el.open=false;}
   });
 }
 function syncSingleUpgradeBal(){
@@ -15144,6 +15144,53 @@ function paintStats901(){
 function tick(){hideCircledSections();syncSingleUpgradeBal();paintStats901();}
 document.addEventListener('click',()=>setTimeout(tick,25),true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick,{once:true});else tick();
+})();
+</script>
+<script id="v902-frame-locks">
+(function(){
+if(window.__v902Ok)return;window.__v902Ok=true;
+const STAR="<svg class='v864-i xs cs86-st' viewBox='0 0 24 24' aria-hidden='true'><polygon points='12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4' fill='#fde047' fill-opacity='.42' stroke='#fef08a' stroke-width='1.75' stroke-linejoin='round'/><polygon points='12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6' fill='#fef9c3' fill-opacity='.78'/></svg>",QC="<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'><polygon points='12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5' fill='#818cf8' fill-opacity='.28' stroke='#c4b5fd' stroke-width='1.7' stroke-linejoin='round'/><path d='M4 7.5L12 12l8-4.5M12 12v9' fill='none' stroke='#e0e7ff' stroke-width='1.4'/></svg>",QR="<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 15c3.5-5 12.5-5 16 0' fill='none' stroke='#6ee7b7' stroke-width='1.8' stroke-linecap='round'/><circle cx='9.5' cy='9.5' r='1.4' fill='#fde047'/><circle cx='14.5' cy='9.5' r='1.4' fill='#fde047'/></svg>",QK="<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'><path d='M5 17c3.5-1.2 7.8-4.5 12.5-10.5l1.5 5.2-5.5 1.8' fill='#38bdf8' fill-opacity='.25' stroke='#7dd3fc' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/></svg>";
+function isMasked(){
+  try{const p=JSON.parse(localStorage.getItem('mishkaPrefsV7')||'{}')||{};return p.hideBal!=null?Boolean(p.hideBal):(localStorage.getItem('m260HideBal')==='1');}catch(_){return false;}
+}
+function lockUpgradeBal(){
+  const el=document.getElementById('v827-bal');
+  if(!el||el.dataset.v902Lock)return;
+  el.dataset.v902Lock='1';
+  const desc=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');
+  const paint=(val)=>{
+    const clean=String(val==null?'':val).replace(/[^\d•]/g,'')||'0';
+    el.innerHTML=clean+' '+STAR;
+  };
+  paint(el.textContent);
+  Object.defineProperty(el,'textContent',{configurable:true,get(){return desc.get.call(el);},set(v){paint(v);}});
+  Object.defineProperty(el,'innerText',{configurable:true,get(){return desc.get.call(el);},set(v){paint(v);}});
+}
+function lockCrashMask(){
+  const cb=document.getElementById('c8-bal-val');
+  if(!cb)return;
+  if(isMasked()&&cb.textContent!=='•••')cb.textContent='•••';
+}
+function healQuests(){
+  document.querySelectorAll('.v901-hide').forEach(x=>{if(x.tagName!=='DETAILS'&&x.textContent&&x.textContent.includes('Сброс:'))x.classList.remove('v901-hide');});
+  const ics=document.querySelectorAll('.q30-ic');
+  ics.forEach(ic=>{
+    if(!ic.querySelector('svg')){
+      const rowTxt=((ic.parentElement&&ic.parentElement.textContent)||'').toLowerCase();
+      ic.innerHTML=rowTxt.includes('кейс')?QC:(rowTxt.includes('раннер')||rowTxt.includes('забег')?QR:QK);
+    }
+  });
+  if(ics.length>0){
+    document.querySelectorAll('div,span,p').forEach(el=>{
+      if((el.textContent||'').trim()==='Нет ответа от сервера'&&el.parentElement){
+        el.parentElement.style.display='none';
+      }
+    });
+  }
+}
+function run(){lockUpgradeBal();lockCrashMask();healQuests();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();
+setInterval(run,120);
 })();
 </script>
 </body>
