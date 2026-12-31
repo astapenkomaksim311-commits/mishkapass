@@ -1970,6 +1970,242 @@ body.v980-reduce .u18-sp {
   animation: none !important;
 }
 </style>
+<style id="v919-upg-neon-css">
+@keyframes u19Laser {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@keyframes u19Counter {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes u19Pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes u19Launch {
+  0% { box-shadow: 0 0 0 0 var(--u19-c, var(--u18, #38e8ff)); }
+  100% { box-shadow: 0 0 0 18px transparent; }
+}
+/* #47 Палитры неона */
+#v827-upg[data-u19-pal="cyber"] {
+  --u19-c: #22d3ee;
+  --u19-c2: #a855f7;
+}
+#v827-upg[data-u19-pal="sunset"] {
+  --u19-c: #fb7185;
+  --u19-c2: #facc15;
+}
+#v827-upg[data-u19-pal="auto"] {
+  --u19-c: var(--u18, #38e8ff);
+  --u19-c2: #34f5b5;
+}
+/* #26 Градиентный неоновый заголовок */
+#v827-title {
+  background: linear-gradient(90deg, #f8fafc, var(--u19-c, #38e8ff), var(--u19-c2, #34f5b5), #f8fafc);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: u19Laser 6s linear infinite;
+}
+/* #27 Неоновая кнопка закрытия */
+#v827-close {
+  border-color: color-mix(in srgb, var(--u19-c, #38e8ff) 48%, transparent) !important;
+  color: var(--u19-c, #38e8ff) !important;
+  box-shadow: 0 0 calc(10px * var(--u18-glow, 1)) color-mix(in srgb, var(--u19-c, #38e8ff) 25%, transparent);
+}
+/* #28 Лазерная линия под шапкой */
+#v827-top {
+  position: relative;
+}
+#v827-top::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--u19-c, #38e8ff), var(--u19-c2, #34f5b5), transparent);
+  background-size: 200% 100%;
+  animation: u19Laser 3.6s linear infinite;
+  pointer-events: none;
+}
+/* #29 Свечение подарка в центре */
+#v827-emoji {
+  filter: drop-shadow(0 0 calc(12px * var(--u18-glow, 1)) color-mix(in srgb, var(--u19-c, #38e8ff) 65%, transparent)) !important;
+}
+/* #30 Встречное кольцо */
+#u19-counter {
+  transform-origin: 110px 110px;
+  animation: u19Counter 16s linear infinite;
+}
+/* #31 Вспышка обода при запуске */
+#v827-wheel.u19-launch {
+  animation: u19Launch 0.55s ease-out;
+}
+/* #32-#34 Карточка цели и сегментный метр риска */
+#u19-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 7px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(14, 24, 52, 0.9), rgba(7, 11, 26, 0.95));
+  border: 1px solid color-mix(in srgb, var(--u19-c, #38e8ff) 36%, transparent);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+#u19-profit {
+  color: var(--u19-c2, #34f5b5);
+  white-space: nowrap;
+}
+#u19-wl {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  background: rgba(5, 10, 26, 0.85);
+  border: 1px solid color-mix(in srgb, var(--u19-c, #38e8ff) 42%, transparent);
+  color: var(--u19-c, #38e8ff);
+  white-space: nowrap;
+}
+#u19-meter {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin-bottom: 7px;
+}
+#u19-meter > i {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+}
+#u19-meter > i.on {
+  background: linear-gradient(90deg, var(--u19-c, #38e8ff), var(--u19-c2, #34f5b5));
+  box-shadow: 0 0 8px var(--u19-c, #38e8ff);
+}
+/* #35-#38 и #47 Панель неоновых действий */
+#u19-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.u19-btn {
+  height: 29px;
+  padding: 0 4px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--u19-c, #38e8ff) 36%, rgba(255, 255, 255, 0.14));
+  background: rgba(11, 19, 42, 0.92);
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 900;
+  touch-action: manipulation;
+}
+.u19-btn:active {
+  transform: scale(0.95);
+  border-color: var(--u19-c, #38e8ff);
+}
+/* #39-#40 Подсветка селектов */
+#v827-variant.u19-flash,
+#v827-use-item.u19-has-item {
+  border-color: var(--u19-c2, #34f5b5) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--u19-c2, #34f5b5) 42%, transparent);
+}
+/* #41-#42 Лента последних исходов сессии */
+#u19-tape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 22px;
+  margin-top: 6px;
+}
+.u19-chip {
+  min-width: 24px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.u19-chip.w {
+  color: #6ee7b7;
+  border-color: rgba(52, 245, 181, 0.55);
+  background: rgba(6, 78, 59, 0.45);
+}
+.u19-chip.l {
+  color: #fecdd3;
+  border-color: rgba(251, 113, 133, 0.55);
+  background: rgba(136, 19, 55, 0.42);
+}
+.u19-chip:first-child {
+  box-shadow: 0 0 10px currentColor;
+}
+/* #43 Анимация множителя */
+#w45-mult-pill.u19-pop {
+  animation: u19Pop 0.28s ease;
+}
+/* #44 Неоновый скроллбар */
+#v827-body::-webkit-scrollbar {
+  width: 4px;
+}
+#v827-body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--u19-c, #38e8ff) 55%, transparent);
+}
+/* #45-#46 Инвентарь */
+#v827-inv .v827-ib {
+  background: rgba(15, 27, 58, 0.9) !important;
+  border: 1px solid color-mix(in srgb, var(--u19-c, #38e8ff) 42%, transparent) !important;
+  color: #f8fafc !important;
+}
+#u19-inv-sum {
+  padding: 7px 10px;
+  border-radius: 11px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--u19-c2, #34f5b5);
+  background: rgba(10, 18, 42, 0.9);
+  border: 1px solid color-mix(in srgb, var(--u19-c2, #34f5b5) 42%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+/* #49 Узкие экраны */
+@media (max-width: 360px) {
+  #u19-bar {
+    gap: 3px;
+  }
+  .u19-btn {
+    font-size: 9.5px;
+    height: 27px;
+  }
+}
+/* #50 Сниженное движение */
+@media (prefers-reduced-motion: reduce) {
+  #v827-title, #v827-top::after, #u19-counter, #v827-wheel.u19-launch, #w45-mult-pill.u19-pop {
+    animation: none !important;
+  }
+}
+body.v980-reduce #v827-title,
+body.v980-reduce #v827-top::after,
+body.v980-reduce #u19-counter,
+body.v980-reduce #v827-wheel.u19-launch,
+body.v980-reduce #w45-mult-pill.u19-pop {
+  animation: none !important;
+}
+</style>
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -15901,6 +16137,266 @@ setInterval(run,120);
   document.addEventListener("click", (e) => {
     if (e.target && e.target.closest && e.target.closest("#v827-upg button")) {
       setTimeout(syncTheme, 25);
+    }
+  });
+})();
+</script>
+<script id="v919-upg-neon-js">
+(() => {
+  "use strict";
+  if (window.__v919UpgNeon) return;
+  window.__v919UpgNeon = 25;
+
+  const NS = ["http:/", "www.w3.org", "2000", "svg"].join("/");
+  const PAL_KEY = "u19Pal";
+  const PALS = ["auto", "cyber", "sunset"];
+  const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
+  let pal = "auto";
+  try {
+    const saved = localStorage.getItem(PAL_KEY) || "auto";
+    if (PALS.includes(saved)) pal = saved;
+  } catch (_) {}
+
+  const tape = [];
+  let wins = 0;
+  let losses = 0;
+  let lastMultText = "";
+
+  const buzz = () => {
+    try {
+      if (typeof window.haptic === "function") window.haptic("light");
+    } catch (_) {}
+  };
+
+  function setInputExtra(nextVal) {
+    const inp = document.getElementById("v827-input");
+    const rollBtn = document.getElementById("v827-roll");
+    if (!inp || (rollBtn && rollBtn.disabled)) return;
+    const minAttr = Math.max(0, parseInt(inp.getAttribute("min") || "1", 10) || 0);
+    const maxAttr = Math.max(minAttr, parseInt(inp.getAttribute("max") || "90", 10) || 90);
+    const clamped = Math.max(minAttr, Math.min(maxAttr, Math.round(nextVal)));
+    inp.value = String(clamped);
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+    buzz();
+  }
+
+  function renderTape() {
+    const host = document.getElementById("u19-tape");
+    if (host) {
+      host.innerHTML = tape
+        .slice(0, 6)
+        .map((r) => '<span class="u19-chip ' + (r === "W" ? "w" : "l") + '">' + r + "</span>")
+        .join("");
+    }
+    const wl = document.getElementById("u19-wl");
+    if (wl) wl.textContent = "W:" + wins + " L:" + losses;
+  }
+
+  function updateInvSum() {
+    const box = document.getElementById("v827-inv");
+    if (!box) return;
+    let banner = document.getElementById("u19-inv-sum");
+    const items = Array.from(box.querySelectorAll(".v827-inv-item"));
+    if (!items.length) {
+      if (banner) banner.remove();
+      return;
+    }
+    let total = 0;
+    items.forEach((row) => {
+      const m = String(row.textContent || "").match(/·\s*(\d+)/);
+      if (m) total += Number(m[1]);
+    });
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "u19-inv-sum";
+      box.insertBefore(banner, box.firstChild);
+    }
+    banner.textContent = "Ценность инвентаря: " + total + " зв.";
+  }
+
+  function syncV19() {
+    const root = document.getElementById("v827-upg");
+    const chEl = document.getElementById("v827-chance");
+    const metaEl = document.getElementById("v827-meta");
+    const varSel = document.getElementById("v827-variant");
+    const useSel = document.getElementById("v827-use-item");
+    if (!root || !chEl) return;
+
+    root.setAttribute("data-u19-pal", pal);
+    const pct = Math.max(0, Math.min(75, parseFloat(String(chEl.textContent || "0").replace(",", ".")) || 0));
+    const litCount = Math.max(1, Math.min(5, Math.ceil((pct / 75) * 5)));
+    document.querySelectorAll("#u19-meter > i").forEach((seg, i) => {
+      seg.classList.toggle("on", i < litCount);
+    });
+
+    const profEl = document.getElementById("u19-profit");
+    if (profEl && varSel && metaEl) {
+      const opt = varSel.options[varSel.selectedIndex];
+      const pm = opt ? String(opt.textContent || "").match(/\((\d+)/) : null;
+      const sm = String(metaEl.textContent || "").match(/ставка\s*(\d+)/i);
+      const price = pm ? Number(pm[1]) : 0;
+      const stake = sm ? Number(sm[1]) : 0;
+      const net = Math.max(0, price - stake);
+      profEl.textContent = price > 0 ? ("Цель " + price + " · +" + net + " зв.") : "Цель: авто";
+    }
+
+    if (useSel) {
+      useSel.classList.toggle("u19-has-item", Boolean(useSel.value));
+    }
+
+    const mp = document.getElementById("w45-mult-pill");
+    if (mp && mp.textContent !== lastMultText) {
+      lastMultText = mp.textContent || "";
+      mp.classList.remove("u19-pop");
+      void mp.offsetWidth;
+      mp.classList.add("u19-pop");
+    }
+
+    const pBtn = document.getElementById("u19-pal-btn");
+    if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
+
+    updateInvSum();
+  }
+
+  function mountV19() {
+    const root = document.getElementById("v827-upg");
+    const wheel = document.getElementById("v827-wheel");
+    const qpct = document.getElementById("u18-qpct");
+    const status = document.getElementById("v827-status");
+    const svg = wheel && wheel.querySelector("svg");
+    if (!root || !wheel || !svg) return;
+
+    if (!document.getElementById("u19-counter")) {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("id", "u19-counter");
+      c.setAttribute("cx", "110");
+      c.setAttribute("cy", "110");
+      c.setAttribute("r", "102");
+      c.setAttribute("fill", "none");
+      c.setAttribute("stroke", "var(--u19-c2, #34f5b5)");
+      c.setAttribute("stroke-opacity", "0.35");
+      c.setAttribute("stroke-width", "1.1");
+      c.setAttribute("stroke-dasharray", "6 10");
+      svg.appendChild(c);
+    }
+
+    if (qpct && !document.getElementById("u19-target")) {
+      const tgt = document.createElement("div");
+      tgt.id = "u19-target";
+      tgt.innerHTML =
+        '<span id="u19-profit">Цель: авто</span>' +
+        '<span id="u19-wl">W:0 L:0</span>';
+      qpct.insertAdjacentElement("beforebegin", tgt);
+
+      const meter = document.createElement("div");
+      meter.id = "u19-meter";
+      meter.innerHTML = "<i></i><i></i><i></i><i></i><i></i>";
+      tgt.insertAdjacentElement("afterend", meter);
+
+      const bar = document.createElement("div");
+      bar.id = "u19-bar";
+      bar.innerHTML =
+        '<button id="u19-min" class="u19-btn" type="button">MIN</button>' +
+        '<button id="u19-x2" class="u19-btn" type="button">×2</button>' +
+        '<button id="u19-max" class="u19-btn" type="button">MAX</button>' +
+        '<button id="u19-rnd" class="u19-btn" type="button">RND</button>' +
+        '<button id="u19-pal-btn" class="u19-btn" type="button">АВТО</button>';
+      qpct.insertAdjacentElement("afterend", bar);
+
+      document.getElementById("u19-min").onclick = () => {
+        const inp = document.getElementById("v827-input");
+        const minAttr = inp ? parseInt(inp.getAttribute("min") || "1", 10) : 1;
+        setInputExtra(minAttr);
+      };
+      document.getElementById("u19-x2").onclick = () => {
+        const inp = document.getElementById("v827-input");
+        const cur = inp ? parseInt(inp.value || "1", 10) || 1 : 1;
+        setInputExtra(cur * 2);
+      };
+      document.getElementById("u19-max").onclick = () => {
+        const inp = document.getElementById("v827-input");
+        const maxAttr = inp ? parseInt(inp.getAttribute("max") || "90", 10) || 90 : 90;
+        const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : maxAttr;
+        setInputExtra(Math.min(maxAttr, bal));
+      };
+      document.getElementById("u19-rnd").onclick = () => {
+        const inp = document.getElementById("v827-input");
+        const maxAttr = inp ? parseInt(inp.getAttribute("max") || "90", 10) || 90 : 90;
+        const rndPct = 5 + Math.floor(Math.random() * 71);
+        setInputExtra((rndPct / 75) * maxAttr);
+      };
+      document.getElementById("u19-pal-btn").onclick = () => {
+        pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
+        try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
+        buzz();
+        syncV19();
+      };
+    }
+
+    if (status && !document.getElementById("u19-tape")) {
+      const tp = document.createElement("div");
+      tp.id = "u19-tape";
+      status.insertAdjacentElement("afterend", tp);
+      renderTape();
+    }
+
+    const varSel = document.getElementById("v827-variant");
+    if (varSel && varSel.dataset.u19Bind !== "1") {
+      varSel.dataset.u19Bind = "1";
+      varSel.addEventListener("change", () => {
+        varSel.classList.add("u19-flash");
+        setTimeout(() => varSel.classList.remove("u19-flash"), 420);
+        syncV19();
+      });
+    }
+
+    const rollBtn = document.getElementById("v827-roll");
+    if (rollBtn && rollBtn.dataset.u19Bind !== "1") {
+      rollBtn.dataset.u19Bind = "1";
+      rollBtn.addEventListener("click", () => {
+        wheel.classList.remove("u19-launch");
+        void wheel.offsetWidth;
+        wheel.classList.add("u19-launch");
+      });
+    }
+
+    if (wheel.dataset.u19Obs !== "1") {
+      wheel.dataset.u19Obs = "1";
+      new MutationObserver(() => {
+        if (wheel.classList.contains("flash-win")) {
+          wins += 1;
+          tape.unshift("W");
+          if (tape.length > 6) tape.length = 6;
+          renderTape();
+        } else if (wheel.classList.contains("flash-miss")) {
+          losses += 1;
+          tape.unshift("L");
+          if (tape.length > 6) tape.length = 6;
+          renderTape();
+        }
+      }).observe(wheel, { attributes: true, attributeFilter: ["class"] });
+    }
+
+    syncV19();
+  }
+
+  const prevOpen = window.openUpgrade;
+  if (typeof prevOpen === "function") {
+    window.openUpgrade = function () {
+      const out = prevOpen.apply(this, arguments);
+      setTimeout(mountV19, 65);
+      return out;
+    };
+    window.openUpgrade500 = window.openUpgrade;
+    window.openUpgradeV6 = window.openUpgrade;
+    window.openUpgradeV7 = window.openUpgrade;
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.id === "v827-input") setTimeout(syncV19, 0);
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#v827-upg button")) {
+      setTimeout(syncV19, 30);
     }
   });
 })();
