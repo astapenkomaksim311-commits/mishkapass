@@ -10369,13 +10369,15 @@ body.v980-reduce .v990-live-dot,body.v980-reduce #v960-feed-left,body.v980-reduc
       locking = false;
     }
   }
-  const origHud = window.updateHUD;
-  window.updateHUD = function () {
-    if (locking) return;
-    const out = typeof origHud === 'function' ? origHud.apply(this, arguments) : undefined;
-    applyState();
-    return out;
-  };
+  if (!window.__v990Ready) {
+    const origHud = window.updateHUD;
+    window.updateHUD = function () {
+      if (locking) return;
+      const out = typeof origHud === 'function' ? origHud.apply(this, arguments) : undefined;
+      applyState();
+      return out;
+    };
+  }
   applyState();
 })();
 </script>
@@ -11788,7 +11790,10 @@ else ctx.lineTo(x, y);
     }
   });
   document.addEventListener("visibilitychange", ensureWaterAudio);
-  setInterval(ensureWaterAudio, 450);
+  setInterval(() => {
+    const upg = document.getElementById("v827-upg");
+    if (!document.hidden && ((upg && upg.style.display === "flex") || wBus)) ensureWaterAudio();
+  }, 900);
 })();
 </script>
 <!-- @V1044:UPG:END -->
@@ -12996,9 +13001,10 @@ if (card.dataset.g50 === curSig) return;
     new MutationObserver(enhanceCatalog).observe(gBox, { childList: true });
   }
   setInterval(() => {
+    if (document.hidden) return;
     const shop = document.getElementById("gifts-shop");
     if (shop && shop.style.display === "flex") enhancePopup();
-  }, 180);
+  }, 450);
 })();
 </script>
 <!-- @V1050:GIFTS20:END -->
@@ -14857,7 +14863,7 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
   });
   setInterval(() => {
     if (!document.hidden) renderAll();
-  }, 900);
+  }, 2500);
   renderAll();
 })();
 </script>
