@@ -1,4 +1,4 @@
-name: Mishka V894 Dice, Arena & Wheel Baked Neon Icons
+name: Mishka V895 Dice Preset Stars & Remove Details
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v894-${{ github.ref }}
+  group: mishka-v895-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Fix Dice flicker, Arena neon stars and Wheel baked neon stars & buttons
+      - name: Bake neon SVG stars on Dice presets and remove v900-more block
         run: |
           python3 - <<'PY'
           import re
@@ -48,135 +48,73 @@ jobs:
               '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" '
               'fill="#fef9c3" fill-opacity=".78"/></svg>'
           )
-          SND_ON = (
-              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
-              '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/>'
-              '<path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/></svg>'
-          )
-          SND_OFF = (
-              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
-              '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#475569" fill-opacity=".45" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/>'
-              '<path d="M16 9l5 6M21 9l-5 6" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round"/></svg>'
-          )
-          BOLT = (
-              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
-              '<polygon points="13,2.5 5.5,13 11.5,13 10.5,21.5 18.5,10.5 12.5,10.5" '
-              'fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/></svg>'
-          )
 
-          # === 1. КОСТИ ×2: убираем моргание баланса #v900-bal и кнопки звука #v900-snd ===
-          html = html.replace(
-              "$('v900-bal').textContent = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? '•••' : bal) + ' ';",
-              f"{{ const _db = $('v900-bal'); const _dv = ((() => {{ try {{ const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{{}}') || {{}}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); }} catch (_) {{ return false; }} }})() ? '•••' : String(bal)); if (_db && _db.dataset.v894 !== _dv) {{ _db.dataset.v894 = _dv; _db.innerHTML = _dv + ' {STAR}'; }} }}",
+          # 1. Вшиваем неоновую SVG-звезду в 5 пресетов ставок (1, 5, 10, 25, 100)
+          old_presets = (
+              '<div class="v900-presets">'
+              '<button class="v900-btn" type="button" data-set="1">1 </button>'
+              '<button class="v900-btn" type="button" data-set="5">5 </button>'
+              '<button class="v900-btn on" type="button" data-set="10">10 </button>'
+              '<button class="v900-btn" type="button" data-set="25">25 </button>'
+              '<button class="v900-btn" type="button" data-set="100">100 </button>'
+              '</div>'
           )
-          html = html.replace(
-              "$('v900-snd').classList.toggle('on', st.sound);",
-              f"{{ const _ds = $('v900-snd'); if (_ds) {{ _ds.classList.toggle('on', st.sound); const _sk = st.sound ? 'on' : 'off'; if (_ds.dataset.v894 !== _sk) {{ _ds.dataset.v894 = _sk; _ds.innerHTML = st.sound ? '{SND_ON}' : '{SND_OFF}'; }} }} }}",
+          new_presets = (
+              '<div class="v900-presets">'
+              f'<button class="v900-btn" type="button" data-set="1">1 {STAR}</button>'
+              f'<button class="v900-btn" type="button" data-set="5">5 {STAR}</button>'
+              f'<button class="v900-btn on" type="button" data-set="10">10 {STAR}</button>'
+              f'<button class="v900-btn" type="button" data-set="25">25 {STAR}</button>'
+              f'<button class="v900-btn" type="button" data-set="100">100 {STAR}</button>'
+              '</div>'
           )
-          html = html.replace("['v827-bal', 'v900-bal']", "['v827-bal']")
-          html = html.replace(
-              "    const dSnd = document.getElementById(\"v900-snd\");\n"
-              "    if (dSnd) dSnd.innerHTML = svg(dSnd.classList.contains(\"on\") ? \"sndOn\" : \"sndOff\");\n"
-              "    oneStarEnd(document.getElementById(\"v900-bal\"));\n",
-              "",
-          )
+          if old_presets in html:
+              html = html.replace(old_presets, new_presets, 1)
+              print("[APPLIED] v900 preset stars")
+          else:
+              print("[CHECK]   v900 preset stars already present")
 
-          # === 2. АРЕНА: меняем тёмную звезду на ту же неоновую жёлтую, что наверху ===
-          dark_star_svg = (
-              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
-              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" '
-              'fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+          # Выравниваем кнопки пресетов в одну строку без переноса звезды на 100
+          old_pcss = ".v900-presets{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}"
+          new_pcss = (
+              ".v900-presets{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}"
+              ".v900-presets .v900-btn{padding:0 2px;display:inline-flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap}"
+              ".v900-presets .cs86-st{margin-left:1px!important}"
           )
-          html = html.replace(f"const AR_STAR_DARK='{dark_star_svg}';", f"const AR_STAR_DARK='{STAR}';")
-          for n in ("10", "50", "100", "500"):
-              html = html.replace(
-                  f'onclick="arSetStake({n})">{n} {dark_star_svg}</button>',
-                  f'onclick="arSetStake({n})">{n} {STAR}</button>',
-              )
-          html = html.replace(
-              f'onclick="arAction()">Занять место 10 {dark_star_svg}</button>',
-              f'onclick="arAction()">Занять место 10 {STAR}</button>',
-          )
+          if old_pcss in html and ".v900-presets .v900-btn" not in html:
+              html = html.replace(old_pcss, new_pcss, 1)
 
-          # === 3. КОЛЕСО ФОРТУНЫ: неоновые звёзды везде + ноль моргания на кнопках Тихо и Турбо ===
-          html = html.replace(
-              'if ($("w842-k-sum")) $("w842-k-sum").textContent = sum + " ";',
-              f'if ($("w842-k-sum") && $("w842-k-sum").dataset.v894 !== String(sum)) {{ $("w842-k-sum").dataset.v894 = String(sum); $("w842-k-sum").innerHTML = sum + \' {STAR}\'; }}',
-          )
-          html = html.replace(
-              'if ($("w842-k-best")) $("w842-k-best").textContent = best + " ";',
-              f'if ($("w842-k-best") && $("w842-k-best").dataset.v894 !== String(best)) {{ $("w842-k-best").dataset.v894 = String(best); $("w842-k-best").innerHTML = best + \' {STAR}\'; }}',
-          )
-          html = html.replace(
-              '"EV сектора: 4.66  · Твой средний дроп: " + avg.toFixed(2) + " ";',
-              f'"EV сектора: 4.66 " + \'{STAR}\' + " · Твой средний дроп: " + avg.toFixed(2) + \' {STAR}\';',
-          )
-          html = html.replace(
-              '\'<span class="w843-chip">+\' + Number(x.reward || 0) + \' </span>\'',
-              f'\'<span class="w843-chip">+\' + Number(x.reward || 0) + \' {STAR}</span>\'',
-          )
-          html = html.replace(
-              "'<div class=\"w842-odd\"><span>' + s.val + '  · ' + s.rar + '</span>",
-              f"'<div class=\"w842-odd\"><span>' + s.val + ' {STAR} · ' + s.rar + '</span>",
-          )
-          html = html.replace(
-              "'</span><b style=\"color:#fde047\">+' + Number(x.reward || 0) + ' </b></div>'",
-              f"'</span><b style=\"color:#fde047\">+' + Number(x.reward || 0) + ' {STAR}</b></div>'",
-          )
-          # Неоновая звезда прямо внутри каждого сектора SVG-колеса
-          html = html.replace(
-              '      const tStar = mk("text", {\n'
-              '        x: "0", y: "13", fill: s.fg, "font-size": "12",\n'
-              '        "font-weight": "900", "text-anchor": "middle", "dominant-baseline": "central"\n'
-              '      });\n'
-              '      tStar.textContent = "";\n'
-              '      g.appendChild(tVal);\n'
-              '      g.appendChild(tStar);',
-              '      const tStar = mk("polygon", {\n'
-              '        points: "0,7 1.9,11.1 6.3,11.6 3.1,14.6 3.9,19 0,16.8 -3.9,19 -3.1,14.6 -6.3,11.6 -1.9,11.1",\n'
-              '        fill: "#fde047", "fill-opacity": ".55", stroke: "#fef08a", "stroke-width": "1.2", "stroke-linejoin": "round"\n'
-              '      });\n'
-              '      g.appendChild(tVal);\n'
-              '      g.appendChild(tStar);',
-          )
-          # Вшиваем SVG-иконки прямо в paintControls() для #w842-turbo и #w843-tone без перезаписи каждую секунду
-          html = html.replace(
-              '    if ($("w842-turbo")) {\n'
-              '      $("w842-turbo").classList.toggle("on", turbo);\n'
-              '      $("w842-turbo").textContent = turbo ? " Турбо: ВКЛ" : " Турбо";\n'
-              '    }\n'
-              '    if ($("w843-tone")) {\n'
-              '      const labels = { wood: " Дерево", crystal: " Кристалл", off: " Тихо" };\n'
-              '      $("w843-tone").textContent = labels[toneMode] || " Дерево";\n'
-              '      $("w843-tone").classList.toggle("on", toneMode !== "off");\n'
-              '    }',
-              f'    if ($("w842-turbo")) {{\n'
-              f'      const _tb = $("w842-turbo");\n'
-              f'      _tb.classList.toggle("on", turbo);\n'
-              f'      const _tk = turbo ? "1" : "0";\n'
-              f'      if (_tb.dataset.v894 !== _tk) {{ _tb.dataset.v894 = _tk; _tb.innerHTML = \'{BOLT}\' + (turbo ? " Турбо: ВКЛ" : " Турбо"); }}\n'
-              f'    }}\n'
-              f'    if ($("w843-tone")) {{\n'
-              f'      const _tn = $("w843-tone");\n'
-              f'      const labels = {{ wood: " Дерево", crystal: " Кристалл", off: " Тихо" }};\n'
-              f'      _tn.classList.toggle("on", toneMode !== "off");\n'
-              f'      if (_tn.dataset.v894 !== toneMode) {{ _tn.dataset.v894 = toneMode; _tn.innerHTML = (toneMode === "off" ? \'{SND_OFF}\' : \'{SND_ON}\') + (labels[toneMode] || " Дерево"); }}\n'
-              f'    }}',
-          )
-          html = re.sub(
-              r'\s*const wTone = document\.getElementById\("w843-tone"\);\n'
-              r'\s*if \(wTone && !wTone\.querySelector\("svg"\)\) \{\n'
-              r'.*?\n\s*\}\n'
-              r'\s*const wTurbo = document\.getElementById\("w842-turbo"\);\n'
-              r'\s*if \(wTurbo && !wTurbo\.querySelector\("svg"\)\) \{\n'
-              r'.*?\n\s*\}',
+          # 2. Полностью удаляем блок <details id="v900-more">...</details>
+          html, n_more = re.subn(
+              r'\s*<details id="v900-more">.*?</details>',
               '',
               html,
+              count=1,
               flags=re.S,
           )
+          print(f"[APPLIED] removed #v900-more: {n_more}")
+
+          # 3. Защищаем обращения к удалённым узлам внутри #v900-more от TypeError
+          html = html.replace(
+              "    const hb = $('v900-hist'); hb.innerHTML = '';\n",
+              "    const hb = $('v900-hist'); if (hb) hb.innerHTML = '';\n",
+          )
+          html = html.replace(
+              "      hb.appendChild(r);\n    });\n",
+              "      if (hb) hb.appendChild(r);\n    });\n",
+          )
+          html = html.replace(
+              "    $('v900-stats').innerHTML =",
+              "    if ($('v900-stats')) $('v900-stats').innerHTML =",
+          )
+          html = html.replace(
+              "    $('v900-meta').textContent =",
+              "    if ($('v900-meta')) $('v900-meta').textContent =",
+          )
+          for el_id in ("v900-q", "v900-rot", "v900-copy"):
+              html = html.replace(f"$('{el_id}').on", f"if ($('{el_id}')) $('{el_id}').on")
 
           idx.write_text(html, encoding="utf-8")
-          print("[DONE] v894 applied")
           PY
 
       - name: Verify Python and inline JS syntax
@@ -210,7 +148,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v894 dice arena and wheel baked neon icons [skip ci]"
+            git commit -m "chore: apply v895 dice preset stars and remove details [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
