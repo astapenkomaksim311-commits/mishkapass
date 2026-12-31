@@ -4818,6 +4818,7 @@ maskAllBalancesNow();
         }
         if (typeof sound !== "undefined" && sound) sound.on = soundEnabled;
       } catch (_) {}
+      if (window.__v864Render) window.__v864Render();
       if (!soundEnabled) stopHum();
       else ensureHum();
     });
@@ -5317,10 +5318,7 @@ maskAllBalancesNow();
         if (flyElapsed0 < 250) liveMult = 1.0;
       }
       const flyElapsed = Math.min(roundFlyMs, flyElapsed0 + (performance.now() - flyT0Local));
-      const rawStep = multFromMs(flyElapsed);
-      if (rawStep > liveMult) {
-        liveMult = Math.min(rawStep, Math.round((liveMult + 0.01) * 100) / 100);
-      }
+      liveMult = Math.min(roundCrashMult, multFromMs(flyElapsed));
       smoothMultDisplay = liveMult;
       if (flyElapsed >= roundFlyMs) {
         if (boomLocalIdx !== roundIdx) {
@@ -5576,8 +5574,8 @@ maskAllBalancesNow();
     const btn = document.getElementById('c8-btn-sfx');
     if (btn) {
       btn.classList.toggle('on', soundEnabled);
-      btn.textContent = soundEnabled ? '' : '';
     }
+    if (window.__v864Render) window.__v864Render();
   };
   window.openCrash = function () {
     mountShell();
@@ -9051,7 +9049,8 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
   window.__v982DiceAudio = function (sfxOn) {
     st.sound = Boolean(sfxOn);
     const btn = $('v900-snd');
-    if (btn) { btn.classList.toggle('on', st.sound); btn.textContent = st.sound ? '' : ''; }
+    if (btn) { btn.classList.toggle('on', st.sound); }
+    if (window.__v864Render) window.__v864Render();
   };
   window.openDiceV6 = function () { $('v900-dice').style.display = 'flex'; renderSpecs(); paint(); fetchCommit(); };
   window.openDice = window.openDiceV6;
@@ -9447,6 +9446,7 @@ body.v960-menu-on #hud{opacity:0!important;pointer-events:none!important;visibil
         root.className = ((THEMES.at(thIdx) || '') + (isCompact() ? ' v960-compact' : '')).trim();
       };
     }
+    if (typeof window.__v864Render === 'function') window.__v864Render();
   }
   document.addEventListener('pointerdown', (e) => {
     const btn = e.target && e.target.closest ? e.target.closest('#v6-menu-root button') : null;

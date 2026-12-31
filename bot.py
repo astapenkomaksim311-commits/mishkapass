@@ -795,7 +795,7 @@ def feed_win(mode, uid, name, bet, mult, win, extra="", img="", meta=None):
         }
         m_title, sub_st, s3_lbl, s3_val = mode_map.get(img, ("Игра", "Победа", "Множитель", f"×{float(mult):.2f}"))
         link = f'<a href="tg://user?id={int(uid)}">{esc(shown_name)}</a>' if uid else esc(shown_name)
-        caption = f" <b>{link}</b> выигрывает <b>{feed_money(win)} зв.</b> в режиме «{m_title}» · с наступающим 2027!"
+        caption = f"<b>{link}</b> выигрывает <b>{feed_money(win)} зв.</b> в режиме «{m_title}» · с наступающим 2027!"
         if extra:
             caption += f"\n{extra}"
         try:
@@ -1353,7 +1353,7 @@ def cr_settle_auto(idx, ms):
             save_players(immediate=True)
     for u, nm, amt, mx2, wn in fed:
         cap_x = f"×{cr_mult_of(idx):.2f}".replace(".", ",")
-        feed_win(" <b>Краш</b>", u, nm, amt, mx2, wn, img="crash",
+        feed_win("<b>Краш</b>", u, nm, amt, mx2, wn, img="crash",
                  meta={"auto": True, "crash_at": cap_x})
         push_live_win("crash", f"+{wn} зв.", "🚀", u, "Краш")
 
@@ -2349,7 +2349,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 _base_dir = os.path.dirname(os.path.abspath(__file__))
                 _live_cands = [p for p in (os.path.join(_base_dir, 'index.html'), '/data/index.html') if os.path.isfile(p)]
                 if _live_cands:
-                    _newest = _live_cands[0]
+                    _newest = max(_live_cands, key=os.path.getmtime)
                     _mt = os.path.getmtime(_newest)
                     if _newest != getattr(ApiHandler, '_cached_html_path', '') or _mt != getattr(ApiHandler, '_cached_html_mtime', 0):
                         with open(_newest, 'rb') as f:
@@ -2614,6 +2614,9 @@ class ApiHandler(BaseHTTPRequestHandler):
                             return
                         if int(me.get("stars", 0) or 0) < price:
                             self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))
+                            return
+                        if not _claim_req_once(uid, data, f"buygift_{mg['id']}"):
+                            self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Покупка уже обработана"}, ensure_ascii=False).encode("utf-8"))
                             return
                         me["stars"] = int(me.get("stars", 0) or 0) - price
                         _sync_ledger_balance(uid, me["stars"], reason="buygift_tg", req_id=data.get("reqId"))
