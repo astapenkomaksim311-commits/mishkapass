@@ -1,4 +1,4 @@
-name: Mishka V920 Inventory 25 Neon Enhancements & Palettes
+name: Mishka V921 Inventory 25 Neon Enhancements & Palettes
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v920-${{ github.ref }}
+  group: mishka-v921-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v920 inventory neon pack and custom palettes
+      - name: Apply v921 inventory neon pack and custom palettes
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -41,15 +41,20 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          html = re.sub(r'\n?<style id="v920-inv-neon-css">.*?</style>\n?', "\n", html, flags=re.S)
-          html = re.sub(r'\n?<script id="v920-inv-neon-js">.*?</script>\n?', "\n", html, flags=re.S)
+          for pat in (
+              r'\n?<style id="v920-inv-neon-css">.*?</style>\n?',
+              r'\n?<script id="v920-inv-neon-js">.*?</script>\n?',
+              r'\n?<style id="v921-inv-neon-css">.*?</style>\n?',
+              r'\n?<script id="v921-inv-neon-js">.*?</script>\n?',
+          ):
+              html = re.sub(pat, "\n", html, flags=re.S)
 
-          css_v920 = """<style id="v920-inv-neon-css">
-          @keyframes u20In {
+          css_v921 = r"""<style id="v921-inv-neon-css">
+          @keyframes u21In {
             from { opacity: 0; transform: translateY(5px) scale(0.985); }
             to { opacity: 1; transform: translateY(0) scale(1); }
           }
-          @keyframes u20Border {
+          @keyframes u21Border {
             0% { background-position: 0% 50%; }
             100% { background-position: 200% 50%; }
           }
@@ -68,9 +73,9 @@ jobs:
               linear-gradient(155deg, rgba(11, 20, 44, 0.96), rgba(6, 10, 24, 0.98)) padding-box,
               linear-gradient(90deg, var(--u19-c, #00f5d4), var(--u19-c2, #b5179e), var(--u19-c, #00f5d4)) border-box !important;
             background-size: 100% 100%, 200% 100% !important;
-            animation: u20Border 4.5s linear infinite;
+            animation: u21Border 4.5s linear infinite;
           }
-          #u20-sharebar {
+          #u21-sharebar {
             display: block;
             width: 100%;
             height: 4px;
@@ -79,14 +84,14 @@ jobs:
             background: rgba(255, 255, 255, 0.09);
             overflow: hidden;
           }
-          #u20-sharebar > i {
+          #u21-sharebar > i {
             display: block;
             height: 100%;
             width: 0%;
             border-radius: 999px;
             background: linear-gradient(90deg, var(--u19-c, #00f5d4), var(--u19-c2, #b5179e));
           }
-          #u20-panel {
+          #u21-panel {
             display: flex;
             flex-direction: column;
             gap: 6px;
@@ -95,13 +100,13 @@ jobs:
             background: rgba(9, 16, 36, 0.9);
             border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 32%, transparent);
           }
-          #u20-search-row {
+          #u21-search-row {
             position: relative;
             display: flex;
             align-items: center;
             gap: 5px;
           }
-          #u20-find {
+          #u21-find {
             flex: 1;
             min-width: 0;
             height: 31px;
@@ -114,7 +119,7 @@ jobs:
             font-weight: 700;
             outline: none;
           }
-          #u20-fclr {
+          #u21-fclr {
             position: absolute;
             right: 42px;
             width: 20px;
@@ -128,7 +133,7 @@ jobs:
             padding: 0;
             display: none;
           }
-          #u20-view {
+          #u21-view {
             flex: 0 0 34px;
             height: 31px;
             border-radius: 8px;
@@ -138,12 +143,12 @@ jobs:
             font-size: 13px;
             font-weight: 900;
           }
-          #u20-bar {
+          #u21-bar {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 5px;
           }
-          .u20-btn {
+          .u21-btn {
             height: 28px;
             padding: 0 5px;
             border-radius: 8px;
@@ -157,11 +162,11 @@ jobs:
             text-overflow: ellipsis;
             touch-action: manipulation;
           }
-          .u20-btn:active {
+          .u21-btn:active {
             transform: scale(0.95);
             border-color: var(--u19-c2, #b5179e);
           }
-          #u20-tiers {
+          #u21-tiers {
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -174,12 +179,12 @@ jobs:
           #v827-inv .v827-inv-item {
             position: relative;
             border-left: 3px solid var(--u18-item, var(--u19-c, #00f5d4)) !important;
-            animation: u20In 0.18s ease both;
+            animation: u21In 0.18s ease both;
           }
-          #v827-inv .v827-inv-item.u20-active-src {
+          #v827-inv .v827-inv-item.u21-active-src {
             box-shadow: 0 0 0 1.5px var(--u19-c, #00f5d4), 0 0 16px color-mix(in srgb, var(--u19-c, #00f5d4) 36%, transparent) !important;
           }
-          .u20-rar {
+          .u21-rar {
             display: inline-block;
             margin-right: 5px;
             padding: 1px 5px;
@@ -192,44 +197,44 @@ jobs:
             border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 45%, transparent);
             vertical-align: 1px;
           }
-          #v827-inv .v827-ib.u20-use {
+          #v827-inv .v827-ib.u21-use {
             border-color: var(--u19-c, #00f5d4) !important;
             color: var(--u19-c, #00f5d4) !important;
           }
-          #v827-inv .v827-ib.u20-sell {
+          #v827-inv .v827-ib.u21-sell {
             border-color: rgba(253, 224, 71, 0.55) !important;
             color: #fef08a !important;
           }
-          #v827-inv .v827-ib.u20-wd {
+          #v827-inv .v827-ib.u21-wd {
             border-color: color-mix(in srgb, var(--u19-c2, #b5179e) 65%, transparent) !important;
           }
-          #v827-inv.u20-grid {
+          #v827-inv.u21-grid {
             display: grid !important;
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 7px !important;
           }
-          #v827-inv.u20-grid > .v829-inv-bar,
-          #v827-inv.u20-grid > #u19-inv-sum,
-          #v827-inv.u20-grid > #u20-panel,
-          #v827-inv.u20-grid > #u20-empty {
+          #v827-inv.u21-grid > .v829-inv-bar,
+          #v827-inv.u21-grid > #u19-inv-sum,
+          #v827-inv.u21-grid > #u21-panel,
+          #v827-inv.u21-grid > #u21-empty {
             grid-column: 1 / -1;
           }
-          #v827-inv.u20-grid .v827-inv-item {
+          #v827-inv.u21-grid .v827-inv-item {
             flex-direction: column !important;
             align-items: stretch !important;
             padding: 8px !important;
           }
-          #v827-inv.u20-grid .v827-inv-btns {
+          #v827-inv.u21-grid .v827-inv-btns {
             width: 100%;
             flex-wrap: wrap;
           }
-          #v827-inv.u20-grid .v827-ib {
+          #v827-inv.u21-grid .v827-ib {
             flex: 1 1 44%;
             height: 27px !important;
             padding: 0 5px !important;
             font-size: 10.5px !important;
           }
-          #u20-empty {
+          #u21-empty {
             display: none;
             padding: 16px 10px;
             border-radius: 11px;
@@ -250,15 +255,15 @@ jobs:
           }
           </style>
           """
-          html = html.replace("</head>", css_v920 + "</head>", 1)
+          html = html.replace("</head>", css_v921 + "\n</head>", 1)
 
-          js_v920 = """<script id="v920-inv-neon-js">
+          js_v921 = r"""<script id="v921-inv-neon-js">
           (() => {
             "use strict";
-            if (window.__v920InvNeon) return;
-            window.__v920InvNeon = 25;
+            if (window.__v921InvNeon) return;
+            window.__v921InvNeon = 25;
 
-            const GRID_KEY = "u20Grid";
+            const GRID_KEY = "u21Grid";
             let isGrid = false;
             try { isGrid = localStorage.getItem(GRID_KEY) === "1"; } catch (_) {}
             let searchText = "";
@@ -288,7 +293,7 @@ jobs:
                 }
               });
               if (!cands.length) return;
-              cands.sort((a, b) => preferMax ? b.price - a.price : a.price - b.price);
+              cands.sort((a, b) => (preferMax ? b.price - a.price : a.price - b.price));
               buzz();
               cands[0].btn.click();
             }
@@ -299,49 +304,49 @@ jobs:
               if (!box) return;
               syncing = true;
               try {
-                box.classList.toggle("u20-grid", isGrid);
+                box.classList.toggle("u21-grid", isGrid);
 
-                let panel = document.getElementById("u20-panel");
+                let panel = document.getElementById("u21-panel");
                 if (!panel) {
                   panel = document.createElement("div");
-                  panel.id = "u20-panel";
+                  panel.id = "u21-panel";
                   panel.innerHTML =
-                    '<div id="u20-search-row">' +
-                      '<input id="u20-find" type="search" autocomplete="off" placeholder="Поиск по названию или цене...">' +
-                      '<button id="u20-fclr" type="button" aria-label="Очистить">×</button>' +
-                      '<button id="u20-view" type="button" aria-label="Сетка или список">⊞</button>' +
+                    '<div id="u21-search-row">' +
+                      '<input id="u21-find" type="search" autocomplete="off" placeholder="Поиск по названию или цене...">' +
+                      '<button id="u21-fclr" type="button" aria-label="Очистить">×</button>' +
+                      '<button id="u21-view" type="button" aria-label="Сетка или список">⊞</button>' +
                     "</div>" +
-                    '<div id="u20-bar">' +
-                      '<button id="u20-best" class="u20-btn" type="button">Лучший в ставку</button>' +
-                      '<button id="u20-low" class="u20-btn" type="button">Мин. в ставку</button>' +
-                      '<button id="u20-copy" class="u20-btn" type="button">Копировать</button>' +
+                    '<div id="u21-bar">' +
+                      '<button id="u21-best" class="u21-btn" type="button">Лучший в ставку</button>' +
+                      '<button id="u21-low" class="u21-btn" type="button">Мин. в ставку</button>' +
+                      '<button id="u21-copy" class="u21-btn" type="button">Копировать</button>' +
                     "</div>" +
-                    '<div id="u20-tiers"><span>Тиры: —</span><span id="u20-shown">Показано: 0</span></div>';
+                    '<div id="u21-tiers"><span>Тиры: —</span><span id="u21-shown">Показано: 0</span></div>';
 
-                  panel.querySelector("#u20-find").oninput = (e) => {
+                  panel.querySelector("#u21-find").oninput = (e) => {
                     searchText = String(e.target.value || "").trim().toLowerCase();
                     enhanceInv();
                   };
-                  panel.querySelector("#u20-fclr").onclick = () => {
+                  panel.querySelector("#u21-fclr").onclick = () => {
                     searchText = "";
-                    const inp = document.getElementById("u20-find");
+                    const inp = document.getElementById("u21-find");
                     if (inp) inp.value = "";
                     buzz();
                     enhanceInv();
                   };
-                  panel.querySelector("#u20-view").onclick = () => {
+                  panel.querySelector("#u21-view").onclick = () => {
                     isGrid = !isGrid;
                     try { localStorage.setItem(GRID_KEY, isGrid ? "1" : "0"); } catch (_) {}
                     buzz();
                     enhanceInv();
                   };
-                  panel.querySelector("#u20-best").onclick = () => pickStakeByMode(true);
-                  panel.querySelector("#u20-low").onclick = () => pickStakeByMode(false);
-                  panel.querySelector("#u20-copy").onclick = () => {
+                  panel.querySelector("#u21-best").onclick = () => pickStakeByMode(true);
+                  panel.querySelector("#u21-low").onclick = () => pickStakeByMode(false);
+                  panel.querySelector("#u21-copy").onclick = () => {
                     const list = Array.from(box.querySelectorAll(".v827-inv-item"))
                       .filter((r) => r.style.display !== "none")
                       .map((r) => String(r.firstChild ? r.firstChild.textContent : "").trim());
-                    const btn = document.getElementById("u20-copy");
+                    const btn = document.getElementById("u21-copy");
                     try {
                       navigator.clipboard.writeText(list.join("\n") || "Инвентарь пуст");
                       if (btn) {
@@ -360,9 +365,9 @@ jobs:
                   box.insertBefore(panel, box.firstChild);
                 }
 
-                const clrBtn = document.getElementById("u20-fclr");
+                const clrBtn = document.getElementById("u21-fclr");
                 if (clrBtn) clrBtn.style.display = searchText ? "block" : "none";
-                const viewBtn = document.getElementById("u20-view");
+                const viewBtn = document.getElementById("u21-view");
                 if (viewBtn) viewBtn.textContent = isGrid ? "☰" : "⊞";
 
                 const useSel = document.getElementById("v827-use-item");
@@ -383,44 +388,44 @@ jobs:
                   const rawTxt = left ? String(left.textContent || "") : "";
                   const pm = rawTxt.match(/·\s*(\d+)/);
                   const price = pm ? Number(pm[1]) : 0;
-                  if (price in counts) counts[price] += 1;
+                  if (Object.prototype.hasOwnProperty.call(counts, price)) counts[price] += 1;
                   totalValue += price;
                   if (price >= 120) topValue += price;
 
-                  if (left && !left.querySelector(".u20-rar")) {
+                  if (left && !left.querySelector(".u21-rar")) {
                     const tag = document.createElement("span");
-                    tag.className = "u20-rar";
+                    tag.className = "u21-rar";
                     tag.textContent = rarityLabel(price);
                     left.insertBefore(tag, left.firstChild);
                   }
 
                   row.querySelectorAll(".v827-ib").forEach((b) => {
                     const bt = String(b.textContent || "").trim();
-                    if (bt === "В ставку") b.classList.add("u20-use");
-                    else if (bt.startsWith("+")) b.classList.add("u20-sell");
-                    else if (bt === "Вывести") b.classList.add("u20-wd");
+                    if (bt === "В ставку") b.classList.add("u21-use");
+                    else if (bt.startsWith("+")) b.classList.add("u21-sell");
+                    else if (bt === "Вывести") b.classList.add("u21-wd");
                   });
 
                   const matchQ = !searchText || rawTxt.toLowerCase().includes(searchText);
                   row.style.display = matchQ ? "" : "none";
                   if (matchQ) shown += 1;
-                  row.classList.toggle("u20-active-src", Boolean(activeLabel && rawTxt.includes(activeLabel)));
+                  row.classList.toggle("u21-active-src", Boolean(activeLabel && rawTxt.includes(activeLabel)));
                 });
 
-                const tiersEl = document.querySelector("#u20-tiers > span:first-child");
+                const tiersEl = document.querySelector("#u21-tiers > span:first-child");
                 if (tiersEl) {
                   tiersEl.textContent =
                     "18:" + counts[18] + " · 30:" + counts[30] + " · 60:" + counts[60] + " · 120:" + counts[120];
                 }
-                const shownEl = document.getElementById("u20-shown");
+                const shownEl = document.getElementById("u21-shown");
                 if (shownEl) shownEl.textContent = "Показано: " + shown;
 
                 const sumBanner = document.getElementById("u19-inv-sum");
                 if (sumBanner) {
-                  let sb = document.getElementById("u20-sharebar");
+                  let sb = document.getElementById("u21-sharebar");
                   if (!sb) {
                     sb = document.createElement("span");
-                    sb.id = "u20-sharebar";
+                    sb.id = "u21-sharebar";
                     sb.innerHTML = "<i></i>";
                     sumBanner.appendChild(sb);
                   }
@@ -431,10 +436,10 @@ jobs:
                   }
                 }
 
-                let emptyEl = document.getElementById("u20-empty");
+                let emptyEl = document.getElementById("u21-empty");
                 if (!emptyEl) {
                   emptyEl = document.createElement("div");
-                  emptyEl.id = "u20-empty";
+                  emptyEl.id = "u21-empty";
                   emptyEl.textContent = "По фильтру подарков не найдено";
                   box.appendChild(emptyEl);
                 }
@@ -459,7 +464,7 @@ jobs:
           })();
           </script>
           """
-          html = html.replace("</body>", js_v920 + "</body>", 1)
+          html = html.replace("</body>", js_v921 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -476,7 +481,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v920 applied inventory neon pack and custom palettes")
+          print("[OK] v921 applied inventory neon pack and custom palettes")
           PY
 
       - name: Push changes
@@ -487,7 +492,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v920 inventory 25 neon enhancements and custom palettes [skip ci]"
+            git commit -m "chore: apply v921 inventory 25 neon enhancements and custom palettes [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
