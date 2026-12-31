@@ -1,4 +1,4 @@
-name: Mishka V871 Index Performance Fixes
+name: Mishka V872 Referral & BuyGift Fixes
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v871-apply-${{ github.ref }}
+  group: mishka-v872-apply-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v871 index performance fixes
+      - name: Apply v872 bot fixes
         run: |
           python3 - <<'PY'
           import sys
@@ -53,78 +53,75 @@ jobs:
               missing.append(label)
               return text
 
-          idx_path = Path("index.html")
-          if not idx_path.is_file():
-              print("ERROR: index.html not found")
+          bot_path = Path("bot.py")
+          if not bot_path.is_file():
+              print("ERROR: bot.py not found")
               sys.exit(1)
 
-          html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Реже крутить глобальный обход SVG-иконок V864 (900 мс -> 2500 мс)
-          html = patch_one(
-              "index: throttle v864 global icon scan to 2500ms",
-              html,
-              '  setInterval(() => {\n'
-              '    if (!document.hidden) renderAll();\n'
-              '  }, 900);\n',
-              '  setInterval(() => {\n'
-              '    if (!document.hidden) renderAll();\n'
-              '  }, 2500);\n',
+          # 1. Запретить реферальный бонус уже существующим аккаунтам в /start
+          bot = patch_one(
+              "bot: mark existing user refChecked without granting newbie/join bonus",
+              bot,
+              '        if not is_brand_new and ref and ref.isdigit() and ref != uid and ref in PLAYERS:\n'
+              '            _cur_p = PLAYERS[uid]\n'
+              '            if not _cur_p.get("refBy") and not _cur_p.get("refChecked"):\n'
+              '                _cur_p["refBy"] = ref\n'
+              '                _cur_p["refChecked"] = True\n'
+              '                _cur_p["stars"] = int(_cur_p.get("stars", 0) or 0) + REF_NEWBIE_BONUS\n'
+              '                _inv_p = PLAYERS[ref]\n'
+              '                _inv_p["stars"] = int(_inv_p.get("stars", 0) or 0) + REF_JOIN_BONUS\n'
+              '                _inv_p["refCount"] = int(_inv_p.get("refCount", 0) or 0) + 1\n'
+              '                _inv_p["refEarned"] = round(float(_inv_p.get("refEarned", 0) or 0) + REF_JOIN_BONUS, 2)\n'
+              '                reward_to_inviter = True\n'
+              '                save_players(immediate=True)\n',
+              '        if not is_brand_new:\n'
+              '            _cur_p = PLAYERS[uid]\n'
+              '            if not _cur_p.get("refChecked"):\n'
+              '                _cur_p["refChecked"] = True\n'
+              '                save_players()\n',
           )
 
-          # 2. Не гонять ensureWaterAudio когда экран Апгрейда закрыт или вкладка скрыта
-          html = patch_one(
-              "index: guard ensureWaterAudio interval when upgrade modal is closed",
-              html,
-              '  document.addEventListener("visibilitychange", ensureWaterAudio);\n'
-              '  setInterval(ensureWaterAudio, 450);\n',
-              '  document.addEventListener("visibilitychange", ensureWaterAudio);\n'
-              '  setInterval(() => {\n'
-              '    const upg = document.getElementById("v827-upg");\n'
-              '    if (!document.hidden && ((upg && upg.style.display === "flex") || wBus)) ensureWaterAudio();\n'
-              '  }, 900);\n',
+          # 2. Вынести send_real_gift в фоновый поток в /api/buygift
+          bot = patch_one(
+              "bot: send real gift in background thread in /api/buygift",
+              bot,
+              '                    sent = send_real_gift(uid, mg["id"])\n'
+              '                    if sent:\n'
+              '                        try:\n'
+              '                            bot.send_message(int(uid), "🎁 Настоящий подарок Telegram отправлен тебе!\\nПроверь чат с ботом ❤️")\n'
+              '                        except Exception:\n'
+              '                            pass\n'
+              '                        notify_admin(f"🎁 Реальный подарок отправлен: {esc(user.get(\'username\') or uid)} — {_gift_display_name(mg[\'id\'])} ({mg[\'tg\']} зв. в TG, продан за {price} зв.)")\n'
+              '                    else:\n'
+              '                        req = {"uid": uid, "type": "buy",\n'
+              '                               "gift": f"{_gift_display_name(mg[\'id\'])} ({mg[\'tg\']} зв.)",\n'
+              '                               "n": price, "name": display_name(user),\n'
+              '                               "username": (user.get("username") or "").lstrip("@")}\n'
+              '                        add_request(req)\n'
+              '                        notify_admin_request(req)\n'
+              '                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": sent}).encode("utf-8"))\n',
+              '                    def _deliver_bought_gift(_uid, _user, _mg, _price):\n'
+              '                        sent = send_real_gift(_uid, _mg["id"])\n'
+              '                        if sent:\n'
+              '                            try:\n'
+              '                                bot.send_message(int(_uid), "🎁 Настоящий подарок Telegram отправлен тебе!\\nПроверь чат с ботом ❤️")\n'
+              '                            except Exception:\n'
+              '                                pass\n'
+              '                            notify_admin(f"🎁 Реальный подарок отправлен: {esc(_user.get(\'username\') or _uid)} — {_gift_display_name(_mg[\'id\'])} ({_mg[\'tg\']} зв. в TG, продан за {_price} зв.)")\n'
+              '                        else:\n'
+              '                            req = {"uid": _uid, "type": "buy",\n'
+              '                                   "gift": f"{_gift_display_name(_mg[\'id\'])} ({_mg[\'tg\']} зв.)",\n'
+              '                                   "n": _price, "name": display_name(_user),\n'
+              '                                   "username": (_user.get("username") or "").lstrip("@")}\n'
+              '                            add_request(req)\n'
+              '                            notify_admin_request(req)\n'
+              '                    threading.Thread(target=_deliver_bought_gift, args=(uid, dict(user), dict(mg), price), daemon=True).start()\n'
+              '                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": True}).encode("utf-8"))\n',
           )
 
-          # 3. Не вызывать enhancePopup каждые 180 мс, если модалка магазина не открыта
-          html = patch_one(
-              "index: throttle gifts popup enhancement interval to 450ms",
-              html,
-              '  setInterval(() => {\n'
-              '    const shop = document.getElementById("gifts-shop");\n'
-              '    if (shop && shop.style.display === "flex") enhancePopup();\n'
-              '  }, 180);\n',
-              '  setInterval(() => {\n'
-              '    if (document.hidden) return;\n'
-              '    const shop = document.getElementById("gifts-shop");\n'
-              '    if (shop && shop.style.display === "flex") enhancePopup();\n'
-              '  }, 450);\n',
-          )
-
-          # 4. Убрать повторную обёртку V992 вокруг updateHUD, если V990 уже синхронизирует баланс
-          html = patch_one(
-              "index: skip duplicate updateHUD wrapper in v992",
-              html,
-              "  const origHud = window.updateHUD;\n"
-              "  window.updateHUD = function () {\n"
-              "    if (locking) return;\n"
-              "    const out = typeof origHud === 'function' ? origHud.apply(this, arguments) : undefined;\n"
-              "    applyState();\n"
-              "    return out;\n"
-              "  };\n"
-              "  applyState();\n",
-              "  if (!window.__v990Ready) {\n"
-              "    const origHud = window.updateHUD;\n"
-              "    window.updateHUD = function () {\n"
-              "      if (locking) return;\n"
-              "      const out = typeof origHud === 'function' ? origHud.apply(this, arguments) : undefined;\n"
-              "      applyState();\n"
-              "      return out;\n"
-              "    };\n"
-              "  }\n"
-              "  applyState();\n",
-          )
-
-          idx_path.write_text(html, encoding="utf-8")
+          bot_path.write_text(bot, encoding="utf-8")
 
           if missing:
               print("FAILED patches:", missing)
@@ -163,7 +160,7 @@ jobs:
           rm -rf __pycache__
           git add index.html bot.py
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v871 index performance fixes [skip ci]"
+            git commit -m "chore: apply v872 referral and buygift fixes [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "All patches were already present in repository"
