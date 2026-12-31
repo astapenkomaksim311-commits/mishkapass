@@ -2653,21 +2653,23 @@ class ApiHandler(BaseHTTPRequestHandler):
                         me["ts"] = time.time()
                         save_players(immediate=True)
                         stars = me["stars"]
-                    sent = send_real_gift(uid, mg["id"])
-                    if sent:
-                        try:
-                            bot.send_message(int(uid), "🎁 Настоящий подарок Telegram отправлен тебе!\nПроверь чат с ботом ❤️")
-                        except Exception:
-                            pass
-                        notify_admin(f"🎁 Реальный подарок отправлен: {esc(user.get('username') or uid)} — {_gift_display_name(mg['id'])} ({mg['tg']} зв. в TG, продан за {price} зв.)")
-                    else:
-                        req = {"uid": uid, "type": "buy",
-                               "gift": f"{_gift_display_name(mg['id'])} ({mg['tg']} зв.)",
-                               "n": price, "name": display_name(user),
-                               "username": (user.get("username") or "").lstrip("@")}
-                        add_request(req)
-                        notify_admin_request(req)
-                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": sent}).encode("utf-8"))
+                    def _deliver_bought_gift(_uid, _user, _mg, _price):
+                        sent = send_real_gift(_uid, _mg["id"])
+                        if sent:
+                            try:
+                                bot.send_message(int(_uid), "🎁 Настоящий подарок Telegram отправлен тебе!\nПроверь чат с ботом ❤️")
+                            except Exception:
+                                pass
+                            notify_admin(f"🎁 Реальный подарок отправлен: {esc(_user.get('username') or _uid)} — {_gift_display_name(_mg['id'])} ({_mg['tg']} зв. в TG, продан за {_price} зв.)")
+                        else:
+                            req = {"uid": _uid, "type": "buy",
+                                   "gift": f"{_gift_display_name(_mg['id'])} ({_mg['tg']} зв.)",
+                                   "n": _price, "name": display_name(_user),
+                                   "username": (_user.get("username") or "").lstrip("@")}
+                            add_request(req)
+                            notify_admin_request(req)
+                    threading.Thread(target=_deliver_bought_gift, args=(uid, dict(user), dict(mg), price), daemon=True).start()
+                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": True}).encode("utf-8"))
                     return
                 g = GIFT_CATALOG.get(gid)
                 if not g:
@@ -4311,18 +4313,11 @@ def cmd_start(message):
     reward_to_inviter = False
     with LOCK:
         is_brand_new = (uid not in PLAYERS)
-        if not is_brand_new and ref and ref.isdigit() and ref != uid and ref in PLAYERS:
+        if not is_brand_new:
             _cur_p = PLAYERS[uid]
-            if not _cur_p.get("refBy") and not _cur_p.get("refChecked"):
-                _cur_p["refBy"] = ref
+            if not _cur_p.get("refChecked"):
                 _cur_p["refChecked"] = True
-                _cur_p["stars"] = int(_cur_p.get("stars", 0) or 0) + REF_NEWBIE_BONUS
-                _inv_p = PLAYERS[ref]
-                _inv_p["stars"] = int(_inv_p.get("stars", 0) or 0) + REF_JOIN_BONUS
-                _inv_p["refCount"] = int(_inv_p.get("refCount", 0) or 0) + 1
-                _inv_p["refEarned"] = round(float(_inv_p.get("refEarned", 0) or 0) + REF_JOIN_BONUS, 2)
-                reward_to_inviter = True
-                save_players(immediate=True)
+                save_players()
         if is_brand_new:
             PLAYERS[uid] = {
                 "id": uid,
