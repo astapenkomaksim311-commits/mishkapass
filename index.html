@@ -1386,6 +1386,23 @@
 .s900-bdg{padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid rgba(148,163,184,.28);color:#64748b;background:rgba(10,18,38,.7)}
 .s900-bdg.on{color:#fef08a;border-color:rgba(253,224,71,.55);background:rgba(250,204,21,.14)}
 .s900-cp{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,.5);background:rgba(14,165,233,.2);color:#e0f2fe;font-weight:800;font-size:13px}
+
+/* v901 clean blocks, safe top offset, single upgrade star, clickable live stats */
+#v900-upg-star{display:none!important}
+#arena-screen,#tower-screen,#crash-screen,#c8-root{padding-top:max(56px,calc(env(safe-area-inset-top,0px) + 46px))!important;box-sizing:border-box!important}
+.v901-hide{display:none!important}
+#v901-stats{display:flex;flex-direction:column;gap:9px;margin-top:8px;position:relative;z-index:5;pointer-events:auto}
+#v901-stats *{pointer-events:auto}
+.v901-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.v901-tab{padding:8px 6px;border-radius:11px;border:1px solid rgba(56,189,248,.35);background:rgba(10,18,38,.84);color:#cbd5e1;font-size:12px;font-weight:800;cursor:pointer}
+.v901-tab.on{background:rgba(14,165,233,.28);color:#fef08a;border-color:#fde047}
+.v901-card{padding:11px 12px;border-radius:14px;background:rgba(10,18,38,.88);border:1px solid rgba(56,189,248,.34)}
+.v901-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.v901-k b{display:inline-flex;align-items:center;gap:4px;font-size:16px;color:#fde047;font-weight:900}
+.v901-k span{display:block;font-size:11px;color:#cbd5e1;margin-top:2px}
+.v901-bar{height:8px;border-radius:999px;background:#172542;overflow:hidden;margin-top:5px}
+.v901-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#34f5b5,#fde047)}
+.v901-btn{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,.5);background:rgba(14,165,233,.22);color:#e0f2fe;font-weight:800;font-size:13px;cursor:pointer}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -15004,14 +15021,7 @@ if(typeof window.fetch==='function'&&!window.__v900Fetch){
     });
   };
 }
-function pinUpgradeStar(){
-  const el=document.getElementById('v827-bal');if(!el||!el.parentNode)return;
-  if(!document.getElementById('v900-upg-star')){
-    const sp=document.createElement('span');sp.id='v900-upg-star';sp.style.cssText='display:inline-flex;align-items:center;margin-left:3px;flex-shrink:0';sp.innerHTML=STAR;
-    el.parentNode.insertBefore(sp,el.nextSibling);
-  }
-  if(el.querySelector('svg'))el.textContent=(el.textContent||'0').trim();
-}
+function pinUpgradeStar(){const d=document.getElementById('v900-upg-star');if(d)d.remove();}
 function hideDiceExtras(){
   document.querySelectorAll('button').forEach(b=>{
     const t=(b.textContent||'').replace(/\s+/g,' ').trim();
@@ -15058,6 +15068,82 @@ function renderLiveStats(){
 }
 setInterval(()=>{pinUpgradeStar();hideDiceExtras();renderLiveStats();},350);
 document.addEventListener('DOMContentLoaded',()=>{pinUpgradeStar();hideDiceExtras();renderLiveStats();});
+})();
+</script>
+<script id="v901-runtime">
+(function(){
+if(window.__v901Ok)return;window.__v901Ok=true;
+const STAR="<svg class='v864-i xs cs86-st' viewBox='0 0 24 24' aria-hidden='true'><polygon points='12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4' fill='#fde047' fill-opacity='.42' stroke='#fef08a' stroke-width='1.75' stroke-linejoin='round'/><polygon points='12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6' fill='#fef9c3' fill-opacity='.78'/></svg>";
+const n=(v,d)=>{const x=Number(v);return Number.isFinite(x)?x:(d||0);};
+let curTab='all';
+function hideCircledSections(){
+  document.querySelectorAll('#v900-upg-star').forEach(x=>x.remove());
+  document.querySelectorAll('details,summary,div,section').forEach(el=>{
+    if(el.classList.contains('v901-hide')||el.children.length>14)return;
+    const t=(el.textContent||'').replace(/\s+/g,' ').trim();
+    if(el.tagName==='DETAILS'&&(t.startsWith('Подробнее')||t.startsWith('Шансы секторов'))){el.classList.add('v901-hide');el.open=false;return;}
+    if(t.startsWith('История кодов')&&t.includes('Очистить')&&t.length<120){el.classList.add('v901-hide');return;}
+    if(t.includes('Шансы секторов, EV и история')&&t.length<1400){el.classList.add('v901-hide');}
+  });
+}
+function syncSingleUpgradeBal(){
+  const el=document.getElementById('v827-bal');if(!el)return;
+  const raw=(el.textContent||'').replace(/[^\d•]/g,'')||String(typeof window.getStars==='function'?window.getStars():0);
+  if(el.dataset.v901v===raw&&el.querySelectorAll('svg').length===1)return;
+  el.dataset.v901v=raw;
+  el.innerHTML=raw+' '+STAR;
+}
+function paintStats901(){
+  const h=Array.from(document.querySelectorAll('h1,h2,h3,div')).find(x=>x.children.length===0&&(x.textContent||'').trim()==='Статистика игрока');
+  if(!h||!h.parentElement)return;
+  const host=h.parentElement;
+  Array.from(host.children).forEach(ch=>{if(ch!==h&&ch.id!=='v901-stats'&&/Забегов в Раннере|Профиль · Ур\./.test(ch.textContent||''))ch.classList.add('v901-hide');});
+  let box=document.getElementById('v901-stats');
+  if(!box){box=document.createElement('div');box.id='v901-stats';host.appendChild(box);}
+  const p=window.ME||window.player||window.state||{};
+  let ls={};try{ls=JSON.parse(localStorage.getItem('mishkaLiveStatsV900')||'{}')||{};}catch(_){}
+  const bal=n(p.stars!=null?p.stars:(typeof window.getStars==='function'?window.getStars():0));
+  const lvl=Math.max(1,n(p.level||p.lvl,1));
+  const runCnt=Math.max(n(p.runnerGames),n(ls.runner));
+  const runBest=Math.max(n(p.bestRun||p.runnerBest),n(ls.bestRun));
+  const crW=Math.max(n(p.crashWins),n(ls.crashW));
+  const arW=Math.max(n(p.arenaWins),n(ls.arenaW));
+  const diW=Math.max(n(p.diceWins),n(ls.diceW));
+  const csO=Math.max(n(p.casesOpened),n(ls.cases));
+  const upW=Math.max(n(p.upgWins),n(ls.upgW));
+  const inv=Array.isArray(p.inventory)?p.inventory.length:n(p.invCount);
+  const bm=Math.max(n(p.bestMult),n(ls.bestMult)).toFixed(2);
+  const key=[curTab,bal,lvl,runCnt,runBest,crW,arW,diW,csO,upW,inv,bm].join('_');
+  if(box.dataset.v901k===key)return;
+  box.dataset.v901k=key;
+  const tabs="<div class='v901-tabs'>"+
+    "<button type='button' class='v901-tab"+(curTab==='all'?' on':'')+"' data-t='all'>Обзор</button>"+
+    "<button type='button' class='v901-tab"+(curTab==='games'?' on':'')+"' data-t='games'>Режимы</button>"+
+    "<button type='button' class='v901-tab"+(curTab==='rec'?' on':'')+"' data-t='rec'>Рекорды</button></div>";
+  let body='';
+  if(curTab==='all'){
+    body="<div class='v901-grid'>"+
+      "<div class='v901-card v901-k'><b>"+bal+" "+STAR+"</b><span>Баланс аккаунта</span></div>"+
+      "<div class='v901-card v901-k'><b>Ур. "+lvl+"</b><span>Текущий уровень</span></div>"+
+      "<div class='v901-card v901-k'><b>"+inv+"</b><span>Подарков в инвентаре</span></div>"+
+      "<div class='v901-card v901-k'><b>"+csO+"</b><span>Открыто кейсов</span></div></div>";
+  }else if(curTab==='games'){
+    const rows=[['Краш',crW],['Арена',arW],['Кости',diW],['Апгрейд',upW],['Раннер',runCnt],['Кейсы',csO]];
+    const mx=Math.max(1,...rows.map(r=>r[1]));
+    body="<div class='v901-card' style='display:flex;flex-direction:column;gap:8px'>"+rows.map(r=>"<div><div style='display:flex;justify-content:space-between;font-size:12px'><span>"+r[0]+"</span><b>"+r[1]+"</b></div><div class='v901-bar'><i style='width:"+Math.round(r[1]*100/mx)+"%'></i></div></div>").join('')+"</div>";
+  }else{
+    body="<div class='v901-grid'>"+
+      "<div class='v901-card v901-k'><b>x"+bm+"</b><span>Лучший множитель</span></div>"+
+      "<div class='v901-card v901-k'><b>"+runBest+"</b><span>Рекорд забега</span></div></div>";
+  }
+  box.innerHTML=tabs+body+"<button type='button' class='v901-btn' id='v901-copy'>Скопировать сводку</button>";
+  box.querySelectorAll('.v901-tab').forEach(b=>{b.onclick=()=>{curTab=b.dataset.t;paintStats901();};});
+  const cp=document.getElementById('v901-copy');
+  if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText('Mishka · Ур. '+lvl+' · Баланс: '+bal+' · Икс: x'+bm+' · Рекорд: '+runBest);}catch(_){}cp.textContent='Скопировано';};
+}
+function tick(){hideCircledSections();syncSingleUpgradeBal();paintStats901();}
+document.addEventListener('click',()=>setTimeout(tick,25),true);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick,{once:true});else tick();
 })();
 </script>
 </body>
