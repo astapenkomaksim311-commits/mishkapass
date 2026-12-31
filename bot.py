@@ -1656,7 +1656,7 @@ def merge_user(user, data):
         rec.update({
             "id": uid,
             "username": (user.get("username") or "").lstrip("@"),
-            "name": user.get("first_name") or "Игрок",
+            "name": " ".join(x for x in ((user.get("first_name") or "").strip(), (user.get("last_name") or "").strip()) if x) or "Игрок",
             "stars": stars,
             "best": best_new,
             "_prevBest": prev_best,
@@ -2296,7 +2296,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 top = [
                     {
                         "id": p["id"],
-                        "name": "Стример" if p.get("hideNick") else (("@" + p["username"]) if p.get("username") else (p.get("name") or "Игрок")),
+                        "name": "Стример" if p.get("hideNick") else ((p.get("name") or "").strip() or (("@" + p["username"]) if p.get("username") else "Игрок")),
                         "best": int(p.get("best", 0) or 0),
                         "wallet": None if p.get("hideBal") else int(p.get("stars", 0) or 0),
                         "hideNick": bool(p.get("hideNick", False)),
@@ -4807,13 +4807,40 @@ def _bc_markup():
     return mk
 
 
-def _bc_send_one(target_id, src_chat_id, src_msg_id, text_body, markup):
+def _v912_slice_entities(raw_text, body_text, raw_entities):
+    if not raw_text or not body_text or not raw_entities:
+        return None
+    pos = raw_text.find(body_text)
+    if pos < 0:
+        return None
+    shift = len(raw_text[:pos].encode('utf-16-le')) // 2
+    body_u16 = len(body_text.encode('utf-16-le')) // 2
+    out = []
+    for ent in raw_entities:
+        try:
+            off = int(getattr(ent, 'offset', 0)) - shift
+            ln = int(getattr(ent, 'length', 0))
+            if off < 0 or off + ln > body_u16 or ln <= 0:
+                continue
+            d = ent.to_dict() if hasattr(ent, 'to_dict') else dict(ent)
+            d['offset'] = off
+            d['length'] = ln
+            out.append(telebot.types.MessageEntity.de_json(d))
+        except Exception:
+            continue
+    return out or None
+
+
+def _bc_send_one(target_id, src_chat_id, src_msg_id, text_body, markup, text_entities=None):
     for _attempt in range(3):
         try:
             if src_msg_id:
                 bot.copy_message(int(target_id), int(src_chat_id), int(src_msg_id), reply_markup=markup)
             else:
-                bot.send_message(int(target_id), text_body, disable_web_page_preview=True, reply_markup=markup)
+                kw = {'disable_web_page_preview': True, 'reply_markup': markup}
+                if text_entities:
+                    kw['entities'] = text_entities
+                bot.send_message(int(target_id), text_body, **kw)
             return "ok"
         except Exception as exc:
             msg = str(exc)
@@ -4939,6 +4966,7 @@ def cmd_sendall(message):
     try:
         status_msg = bot.send_message(message.chat.id, f" Запускаю рассылку на {total} пользователей…")
         markup = _bc_markup()
+        text_entities = _v912_slice_entities(message.text or '', text_body, getattr(message, 'entities', None))
     except Exception:
         with _BC_LOCK:
             _BC_RUNNING = False
@@ -4963,7 +4991,7 @@ def cmd_sendall(message):
             delay = slot - time.monotonic()
             if delay > 0:
                 time.sleep(delay)
-            return _bc_send_one(uid_str, src_chat_id, src_msg_id, text_body, markup)
+            return _bc_send_one(uid_str, src_chat_id, src_msg_id, text_body, markup, text_entities)
 
         try:
             with ThreadPoolExecutor(max_workers=24) as pool:
@@ -5399,6 +5427,11 @@ def _v911_sync_tg_color(uid_str):
             rec = PLAYERS.get(suid)
             if isinstance(rec, dict):
                 rec['tgColor'] = cid
+                _fn = (getattr(ch, 'first_name', None) or '').strip()
+                _ln = (getattr(ch, 'last_name', None) or '').strip()
+                _full_nm = ' '.join(x for x in (_fn, _ln) if x)
+                if _full_nm:
+                    rec['name'] = _full_nm
                 save_players()
         return cid
     except Exception:
