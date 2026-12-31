@@ -1,4 +1,4 @@
-name: Mishka V880 Neon Stars Topup & Withdraw
+name: Mishka V881 Fix WD_STAR Scope
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v880-${{ github.ref }}
+  group: mishka-v881-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v880 baked neon SVG stars in Topup and Withdraw
+      - name: Define WD_STAR, WD_REF and wdHtmlOnce inside V834 scope
         run: |
           python3 - <<'PY'
           import sys
@@ -54,165 +54,23 @@ jobs:
           idx_path = Path("index.html")
           html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          html = patch_one(
-              "index: bake neon SVG star into V1052 topup syncDynamic",
-              html,
-              '    if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ⭐");\n'
-              '    if (kAdd) kAdd.textContent = "+" + fmt(amount) + " ⭐";\n'
-              '    if (kAft) kAft.textContent = mask ? "•••" : (fmt(bal + amount) + " ⭐");\n'
-              '    if (pFill) pFill.style.width = ((amount / MAX_V) * 100).toFixed(1) + "%";\n'
-              '    if (rng && document.activeElement !== rng) rng.value = String(amount);\n'
-              '    if (payBtn) {\n'
-              '      payBtn.disabled = busy;\n'
-              '      payBtn.textContent = busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " ⭐");\n'
-              '    }\n',
-              '    const _tuStar = \'<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>\';\n'
-              '    const _tuStarDark = \'<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>\';\n'
-              '    const _setHtmlOnce = (el, key, markup) => { if (el && el.dataset.v880 !== key) { el.dataset.v880 = key; el.innerHTML = markup; } };\n'
-              '    _setHtmlOnce(kBal, (mask ? "m" : String(bal)), mask ? "•••" : (fmt(bal) + " " + _tuStar));\n'
-              '    _setHtmlOnce(kAdd, String(amount), "+" + fmt(amount) + " " + _tuStar);\n'
-              '    _setHtmlOnce(kAft, (mask ? "m" : String(bal + amount)), mask ? "•••" : (fmt(bal + amount) + " " + _tuStar));\n'
-              '    if (pFill) pFill.style.width = ((amount / MAX_V) * 100).toFixed(1) + "%";\n'
-              '    if (rng && document.activeElement !== rng) rng.value = String(amount);\n'
-              '    if (payBtn) {\n'
-              '      payBtn.disabled = busy;\n'
-              '      _setHtmlOnce(payBtn, busy ? "busy" : ("pay_" + amount), busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " " + _tuStarDark));\n'
-              '    }\n',
-          )
-
-          html = patch_one(
-              "index: bake neon SVG star into V1052 presets and history chips",
-              html,
-              '    const histHtml = hist.length\n'
-              '      ? \'<div class="tu52-hist">\' + hist.map((v) => \'<button type="button" class="tu52-hchip" data-hval="\' + v + \'"> \' + v + \' </button>\').join("") + \'</div>\'\n'
-              '      : "";\n',
-              '    const _tuChipStar = \'<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>\';\n'
-              '    const histHtml = hist.length\n'
-              '      ? \'<div class="tu52-hist">\' + hist.map((v) => \'<button type="button" class="tu52-hchip" data-hval="\' + v + \'">\' + v + \' \' + _tuChipStar + \'</button>\').join("") + \'</div>\'\n'
-              '      : "";\n',
-          )
-
-          html = patch_one(
-              "index: replace emoji star on V1052 preset buttons with neon SVG star",
-              html,
-              'PRESETS.map((n) => \'<button type="button" class="tu52-chip" data-val="\' + n + \'">\' + n + \' ⭐</button>\').join("") +',
-              'PRESETS.map((n) => \'<button type="button" class="tu52-chip" data-val="\' + n + \'">\' + n + \' \' + _tuChipStar + \'</button>\').join("") +',
-          )
-
-          html = patch_one(
-              "index: add shared neon SVG star helper in V834 withdraw",
-              html,
-              '  const buzz = (k) => { try { if (typeof window.haptic === "function") window.haptic(k || "light"); } catch (_) {} };\n',
-              '  const buzz = (k) => { try { if (typeof window.haptic === "function") window.haptic(k || "light"); } catch (_) {} };\n'
+          decl = (
               '  const WD_STAR = \'<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>\';\n'
               '  const WD_REF = \'<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>\';\n'
-              '  const wdHtmlOnce = (el, key, htmlStr) => { if (el && el.dataset.v880 !== key) { el.dataset.v880 = key; el.innerHTML = htmlStr; } };\n',
+              '  const wdHtmlOnce = (el, key, htmlStr) => { if (el && el.dataset.v880 !== key) { el.dataset.v880 = key; el.innerHTML = htmlStr; } };\n'
           )
 
-          html = patch_one(
-              "index: bake neon SVG star into V834 withdraw history rows",
-              html,
-              '        btn.innerHTML = "<span>" + String(it.d || "—") + "</span><b>" + fmt(it.n) + " </b>";\n',
-              '        btn.innerHTML = "<span>" + String(it.d || "—") + "</span><b>" + fmt(it.n) + " " + WD_STAR + "</b>";\n',
-          )
+          # Убираем копию, попавшую в V1032
+          if html.count(decl) >= 1:
+              html = html.replace(decl, "", 1)
+              print("[APPLIED] removed misplaced WD_STAR from V1032")
 
+          # Вставляем внутрь V834 сразу после PR_HIST_KEY
           html = patch_one(
-              "index: bake neon SVG star into V834 withdraw top rows",
+              "index: place WD_STAR, WD_REF and wdHtmlOnce inside V834",
               html,
-              'fmt(it.total) +\n" </b>";',
-              'fmt(it.total) +\n" " + WD_STAR + "</b>";',
-          )
-
-          html = patch_one(
-              "index: bake neon SVG star into V834 syncWd invalid KPI and CTA",
-              html,
-              '    if (kBal) kBal.textContent = mask ? "•••" : fmt(bal) + " ";\n'
-              '    if (!valid) {\n'
-              '      wdArmedAmt = 0;\n'
-              '      wdArmUntil = 0;\n'
-              '      if (kOut) kOut.textContent = raw ? "−" + fmt(num) + " " : "—";\n'
-              '      if (kRem) kRem.textContent = mask ? "•••" : "—";\n'
-              '      if (pFill) pFill.style.width = "0%";\n'
-              '      if (rng && document.activeElement !== rng) rng.value = String(MIN_W);\n'
-              '      if (cta) {\n'
-              '        cta.disabled = true;\n'
-              '        cta.className = "wd53-cta lack";\n'
-              '        cta.textContent = !raw\n'
-              '? "Введи от 50 до 1 000 "\n'
-              ': num < MIN_W\n'
-              '  ? "Минимум 50 "\n'
-              '  : "Максимум 1 000 ";\n'
-              '      }\n',
-              '    wdHtmlOnce(kBal, mask ? "m" : String(bal), mask ? "•••" : (fmt(bal) + " " + WD_STAR));\n'
-              '    if (!valid) {\n'
-              '      wdArmedAmt = 0;\n'
-              '      wdArmUntil = 0;\n'
-              '      wdHtmlOnce(kOut, raw ? ("-" + num) : "none", raw ? ("−" + fmt(num) + " " + WD_STAR) : "—");\n'
-              '      wdHtmlOnce(kRem, mask ? "m" : "none", mask ? "•••" : "—");\n'
-              '      if (pFill) pFill.style.width = "0%";\n'
-              '      if (rng && document.activeElement !== rng) rng.value = String(MIN_W);\n'
-              '      if (cta) {\n'
-              '        cta.disabled = true;\n'
-              '        cta.className = "wd53-cta lack";\n'
-              '        const _invKey = !raw ? "empty" : (num < MIN_W ? "low" : "hi");\n'
-              '        const _invHtml = !raw\n'
-              '? ("Введи от 50 до 1 000 " + WD_STAR)\n'
-              ': num < MIN_W\n'
-              '  ? ("Минимум 50 " + WD_STAR)\n'
-              '  : ("Максимум 1 000 " + WD_STAR);\n'
-              '        wdHtmlOnce(cta, _invKey, _invHtml);\n'
-              '      }\n',
-          )
-
-          html = patch_one(
-              "index: bake neon SVG star into V834 valid KPI and CTA states",
-              html,
-              '    if (kOut) kOut.textContent = "−" + fmt(num) + " ";\n'
-              '    if (kRem) kRem.textContent = mask ? "•••" : lack ? "Мало" : fmt(bal - num) + " ";\n'
-              '    if (pFill) pFill.style.width = (((num - MIN_W) / (MAX_W - MIN_W)) * 100).toFixed(1) + "%";\n'
-              '    if (rng && document.activeElement !== rng) rng.value = String(num);\n'
-              '    if (cta) {\n'
-              '      cta.disabled = wdBusy || lack;\n'
-              '      cta.className = "wd53-cta" + (armed ? " arm" : lack ? " lack" : "");\n'
-              '      cta.textContent = wdBusy\n'
-              '        ? "Отправляю…"\n'
-              '        : lack\n'
-              '? "Не хватает " + fmt(num - bal) + " "\n'
-              ': armed\n'
-              '  ? "Точно вывести " + fmt(num) + " ⭐?"\n'
-              '  : "Отправить заявку · " + fmt(num) + " ⭐";\n'
-              '    }\n',
-              '    wdHtmlOnce(kOut, "-" + num, "−" + fmt(num) + " " + WD_STAR);\n'
-              '    wdHtmlOnce(kRem, mask ? "m" : (lack ? "lack" : String(bal - num)), mask ? "•••" : (lack ? "Мало" : (fmt(bal - num) + " " + WD_STAR)));\n'
-              '    if (pFill) pFill.style.width = (((num - MIN_W) / (MAX_W - MIN_W)) * 100).toFixed(1) + "%";\n'
-              '    if (rng && document.activeElement !== rng) rng.value = String(num);\n'
-              '    if (cta) {\n'
-              '      cta.disabled = wdBusy || lack;\n'
-              '      cta.className = "wd53-cta" + (armed ? " arm" : lack ? " lack" : "");\n'
-              '      const _ck = wdBusy ? "busy" : (lack ? ("lack_" + (num - bal)) : (armed ? ("arm_" + num) : ("go_" + num)));\n'
-              '      const _ch = wdBusy\n'
-              '        ? "Отправляю…"\n'
-              '        : lack\n'
-              '? ("Не хватает " + fmt(num - bal) + " " + WD_STAR)\n'
-              ': armed\n'
-              '  ? ("Точно вывести " + fmt(num) + " " + WD_STAR + "?")\n'
-              '  : ("Отправить заявку · " + fmt(num) + " " + WD_STAR);\n'
-              '      wdHtmlOnce(cta, _ck, _ch);\n'
-              '    }\n',
-          )
-
-          html = patch_one(
-              "index: bake neon SVG star on V834 preset chips",
-              html,
-              'presets.map((v) => \'<button type="button" class="wd53-chip" data-wp="\' + v + \'">\' + v + \' </button>\').join("") +',
-              'presets.map((v) => \'<button type="button" class="wd53-chip" data-wp="\' + v + \'">\' + v + \' \' + WD_STAR + \'</button>\').join("") +',
-          )
-
-          html = patch_one(
-              "index: bake refresh SVG icon into V834 withdraw history refresh button",
-              html,
-              '\'<button id="wd53-href" type="button" class="wd53-chip" aria-label="Обновить историю"></button>\' +',
-              '\'<button id="wd53-href" type="button" class="wd53-chip" aria-label="Обновить историю">\' + WD_REF + \'</button>\' +',
+              '  const PR_HIST_KEY = "pr54Hist";\n',
+              '  const PR_HIST_KEY = "pr54Hist";\n' + decl,
           )
 
           idx_path.write_text(html, encoding="utf-8")
@@ -256,7 +114,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v880 baked neon SVG stars [skip ci]"
+            git commit -m "chore: fix WD_STAR scope inside V834 [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
