@@ -1,4 +1,4 @@
-name: Mishka V901 Clean Circled Blocks, Single Upgrade Star & Live Stats
+name: Mishka V902 Fix Frame Races Upgrade, Crash, Wheel & Quests
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v901-${{ github.ref }}
+  group: mishka-v902-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v901 safely with per-patch node --check
+      - name: Apply v902 frame-exact fixes safely
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -73,117 +73,72 @@ jobs:
               "<polygon points='12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6' "
               "fill='#fef9c3' fill-opacity='.78'/></svg>"
           )
+          Q_CASE = "<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'><polygon points='12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5' fill='#818cf8' fill-opacity='.28' stroke='#c4b5fd' stroke-width='1.7' stroke-linejoin='round'/><path d='M4 7.5L12 12l8-4.5M12 12v9' fill='none' stroke='#e0e7ff' stroke-width='1.4'/></svg>"
+          Q_RUN = "<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 15c3.5-5 12.5-5 16 0' fill='none' stroke='#6ee7b7' stroke-width='1.8' stroke-linecap='round'/><circle cx='9.5' cy='9.5' r='1.4' fill='#fde047'/><circle cx='14.5' cy='9.5' r='1.4' fill='#fde047'/></svg>"
+          Q_CRASH = "<svg class='v864-i xs' viewBox='0 0 24 24' aria-hidden='true'><path d='M5 17c3.5-1.2 7.8-4.5 12.5-10.5l1.5 5.2-5.5 1.8' fill='#38bdf8' fill-opacity='.25' stroke='#7dd3fc' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/></svg>"
 
-          css = (
-              "\n/* v901 clean blocks, safe top offset, single upgrade star, clickable live stats */\n"
-              "#v900-upg-star{display:none!important}\n"
-              "#arena-screen,#tower-screen,#crash-screen,#c8-root{padding-top:max(56px,calc(env(safe-area-inset-top,0px) + 46px))!important;box-sizing:border-box!important}\n"
-              ".v901-hide{display:none!important}\n"
-              "#v901-stats{display:flex;flex-direction:column;gap:9px;margin-top:8px;position:relative;z-index:5;pointer-events:auto}\n"
-              "#v901-stats *{pointer-events:auto}\n"
-              ".v901-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}\n"
-              ".v901-tab{padding:8px 6px;border-radius:11px;border:1px solid rgba(56,189,248,.35);background:rgba(10,18,38,.84);color:#cbd5e1;font-size:12px;font-weight:800;cursor:pointer}\n"
-              ".v901-tab.on{background:rgba(14,165,233,.28);color:#fef08a;border-color:#fde047}\n"
-              ".v901-card{padding:11px 12px;border-radius:14px;background:rgba(10,18,38,.88);border:1px solid rgba(56,189,248,.34)}\n"
-              ".v901-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}\n"
-              ".v901-k b{display:inline-flex;align-items:center;gap:4px;font-size:16px;color:#fde047;font-weight:900}\n"
-              ".v901-k span{display:block;font-size:11px;color:#cbd5e1;margin-top:2px}\n"
-              ".v901-bar{height:8px;border-radius:999px;background:#172542;overflow:hidden;margin-top:5px}\n"
-              ".v901-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#34f5b5,#fde047)}\n"
-              ".v901-btn{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,.5);background:rgba(14,165,233,.22);color:#e0f2fe;font-weight:800;font-size:13px;cursor:pointer}\n"
-          )
+          # 1. Фикс V901: не скрывать весь контейнер Колеса — прятать только сам <details>
           try_step(
-              "v901 css",
-              lambda s: re.sub(r"\n/\* v901 clean blocks.*?\.v901-btn\{[^}]+\}\n", "\n", s, flags=re.S).replace("</style>", css + "</style>", 1),
+              "wheel keep screen visible and hide only details",
+              lambda s: s.replace(
+                  "if(t.includes('Шансы секторов, EV и история')&&t.length<1400){el.classList.add('v901-hide');}",
+                  "if(el.tagName==='DETAILS'&&t.includes('Шансы секторов, EV и история')){el.classList.add('v901-hide');el.open=false;}",
+              ),
           )
 
-          # Убираем вставку дубля #v900-upg-star из V900
-          try_step(
-              "disable duplicate v900 upgrade star",
-              lambda s: re.sub(r"function pinUpgradeStar\(\)\{.*?\n\}", "function pinUpgradeStar(){const d=document.getElementById('v900-upg-star');if(d)d.remove();}", s, flags=re.S),
-          )
-
+          # 2. Синхронный замок баланса Апгрейда (звезда не исчезает ни на 1 кадр), маска Краша и иконки/ошибка Заданий
           rt = (
-              '<script id="v901-runtime">\n'
+              '<script id="v902-frame-locks">\n'
               "(function(){\n"
-              "if(window.__v901Ok)return;window.__v901Ok=true;\n"
-              f'const STAR="{STAR}";\n'
-              "const n=(v,d)=>{const x=Number(v);return Number.isFinite(x)?x:(d||0);};\n"
-              "let curTab='all';\n"
-              "function hideCircledSections(){\n"
-              "  document.querySelectorAll('#v900-upg-star').forEach(x=>x.remove());\n"
-              "  document.querySelectorAll('details,summary,div,section').forEach(el=>{\n"
-              "    if(el.classList.contains('v901-hide')||el.children.length>14)return;\n"
-              "    const t=(el.textContent||'').replace(/\\s+/g,' ').trim();\n"
-              "    if(el.tagName==='DETAILS'&&(t.startsWith('Подробнее')||t.startsWith('Шансы секторов'))){el.classList.add('v901-hide');el.open=false;return;}\n"
-              "    if(t.startsWith('История кодов')&&t.includes('Очистить')&&t.length<120){el.classList.add('v901-hide');return;}\n"
-              "    if(t.includes('Шансы секторов, EV и история')&&t.length<1400){el.classList.add('v901-hide');}\n"
+              "if(window.__v902Ok)return;window.__v902Ok=true;\n"
+              f'const STAR="{STAR}",QC="{Q_CASE}",QR="{Q_RUN}",QK="{Q_CRASH}";\n'
+              "function isMasked(){\n"
+              "  try{const p=JSON.parse(localStorage.getItem('mishkaPrefsV7')||'{}')||{};return p.hideBal!=null?Boolean(p.hideBal):(localStorage.getItem('m260HideBal')==='1');}catch(_){return false;}\n"
+              "}\n"
+              "function lockUpgradeBal(){\n"
+              "  const el=document.getElementById('v827-bal');\n"
+              "  if(!el||el.dataset.v902Lock)return;\n"
+              "  el.dataset.v902Lock='1';\n"
+              "  const desc=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');\n"
+              "  const paint=(val)=>{\n"
+              "    const clean=String(val==null?'':val).replace(/[^\\d•]/g,'')||'0';\n"
+              "    el.innerHTML=clean+' '+STAR;\n"
+              "  };\n"
+              "  paint(el.textContent);\n"
+              "  Object.defineProperty(el,'textContent',{configurable:true,get(){return desc.get.call(el);},set(v){paint(v);}});\n"
+              "  Object.defineProperty(el,'innerText',{configurable:true,get(){return desc.get.call(el);},set(v){paint(v);}});\n"
+              "}\n"
+              "function lockCrashMask(){\n"
+              "  const cb=document.getElementById('c8-bal-val');\n"
+              "  if(!cb)return;\n"
+              "  if(isMasked()&&cb.textContent!=='•••')cb.textContent='•••';\n"
+              "}\n"
+              "function healQuests(){\n"
+              "  document.querySelectorAll('.v901-hide').forEach(x=>{if(x.tagName!=='DETAILS'&&x.textContent&&x.textContent.includes('Сброс:'))x.classList.remove('v901-hide');});\n"
+              "  const ics=document.querySelectorAll('.q30-ic');\n"
+              "  ics.forEach(ic=>{\n"
+              "    if(!ic.querySelector('svg')){\n"
+              "      const rowTxt=((ic.parentElement&&ic.parentElement.textContent)||'').toLowerCase();\n"
+              "      ic.innerHTML=rowTxt.includes('кейс')?QC:(rowTxt.includes('раннер')||rowTxt.includes('забег')?QR:QK);\n"
+              "    }\n"
               "  });\n"
-              "}\n"
-              "function syncSingleUpgradeBal(){\n"
-              "  const el=document.getElementById('v827-bal');if(!el)return;\n"
-              "  const raw=(el.textContent||'').replace(/[^\\d•]/g,'')||String(typeof window.getStars==='function'?window.getStars():0);\n"
-              "  if(el.dataset.v901v===raw&&el.querySelectorAll('svg').length===1)return;\n"
-              "  el.dataset.v901v=raw;\n"
-              "  el.innerHTML=raw+' '+STAR;\n"
-              "}\n"
-              "function paintStats901(){\n"
-              "  const h=Array.from(document.querySelectorAll('h1,h2,h3,div')).find(x=>x.children.length===0&&(x.textContent||'').trim()==='Статистика игрока');\n"
-              "  if(!h||!h.parentElement)return;\n"
-              "  const host=h.parentElement;\n"
-              "  Array.from(host.children).forEach(ch=>{if(ch!==h&&ch.id!=='v901-stats'&&/Забегов в Раннере|Профиль · Ур\\./.test(ch.textContent||''))ch.classList.add('v901-hide');});\n"
-              "  let box=document.getElementById('v901-stats');\n"
-              "  if(!box){box=document.createElement('div');box.id='v901-stats';host.appendChild(box);}\n"
-              "  const p=window.ME||window.player||window.state||{};\n"
-              "  let ls={};try{ls=JSON.parse(localStorage.getItem('mishkaLiveStatsV900')||'{}')||{};}catch(_){}\n"
-              "  const bal=n(p.stars!=null?p.stars:(typeof window.getStars==='function'?window.getStars():0));\n"
-              "  const lvl=Math.max(1,n(p.level||p.lvl,1));\n"
-              "  const runCnt=Math.max(n(p.runnerGames),n(ls.runner));\n"
-              "  const runBest=Math.max(n(p.bestRun||p.runnerBest),n(ls.bestRun));\n"
-              "  const crW=Math.max(n(p.crashWins),n(ls.crashW));\n"
-              "  const arW=Math.max(n(p.arenaWins),n(ls.arenaW));\n"
-              "  const diW=Math.max(n(p.diceWins),n(ls.diceW));\n"
-              "  const csO=Math.max(n(p.casesOpened),n(ls.cases));\n"
-              "  const upW=Math.max(n(p.upgWins),n(ls.upgW));\n"
-              "  const inv=Array.isArray(p.inventory)?p.inventory.length:n(p.invCount);\n"
-              "  const bm=Math.max(n(p.bestMult),n(ls.bestMult)).toFixed(2);\n"
-              "  const key=[curTab,bal,lvl,runCnt,runBest,crW,arW,diW,csO,upW,inv,bm].join('_');\n"
-              "  if(box.dataset.v901k===key)return;\n"
-              "  box.dataset.v901k=key;\n"
-              "  const tabs=\"<div class='v901-tabs'>\"+\n"
-              "    \"<button type='button' class='v901-tab\"+(curTab==='all'?' on':'')+\"' data-t='all'>Обзор</button>\"+\n"
-              "    \"<button type='button' class='v901-tab\"+(curTab==='games'?' on':'')+\"' data-t='games'>Режимы</button>\"+\n"
-              "    \"<button type='button' class='v901-tab\"+(curTab==='rec'?' on':'')+\"' data-t='rec'>Рекорды</button></div>\";\n"
-              "  let body='';\n"
-              "  if(curTab==='all'){\n"
-              "    body=\"<div class='v901-grid'>\"+\n"
-              "      \"<div class='v901-card v901-k'><b>\"+bal+\" \"+STAR+\"</b><span>Баланс аккаунта</span></div>\"+\n"
-              "      \"<div class='v901-card v901-k'><b>Ур. \"+lvl+\"</b><span>Текущий уровень</span></div>\"+\n"
-              "      \"<div class='v901-card v901-k'><b>\"+inv+\"</b><span>Подарков в инвентаре</span></div>\"+\n"
-              "      \"<div class='v901-card v901-k'><b>\"+csO+\"</b><span>Открыто кейсов</span></div></div>\";\n"
-              "  }else if(curTab==='games'){\n"
-              "    const rows=[['Краш',crW],['Арена',arW],['Кости',diW],['Апгрейд',upW],['Раннер',runCnt],['Кейсы',csO]];\n"
-              "    const mx=Math.max(1,...rows.map(r=>r[1]));\n"
-              "    body=\"<div class='v901-card' style='display:flex;flex-direction:column;gap:8px'>\"+rows.map(r=>\"<div><div style='display:flex;justify-content:space-between;font-size:12px'><span>\"+r[0]+\"</span><b>\"+r[1]+\"</b></div><div class='v901-bar'><i style='width:\"+Math.round(r[1]*100/mx)+\"%'></i></div></div>\").join('')+\"</div>\";\n"
-              "  }else{\n"
-              "    body=\"<div class='v901-grid'>\"+\n"
-              "      \"<div class='v901-card v901-k'><b>x\"+bm+\"</b><span>Лучший множитель</span></div>\"+\n"
-              "      \"<div class='v901-card v901-k'><b>\"+runBest+\"</b><span>Рекорд забега</span></div></div>\";\n"
+              "  if(ics.length>0){\n"
+              "    document.querySelectorAll('div,span,p').forEach(el=>{\n"
+              "      if((el.textContent||'').trim()==='Нет ответа от сервера'&&el.parentElement){\n"
+              "        el.parentElement.style.display='none';\n"
+              "      }\n"
+              "    });\n"
               "  }\n"
-              "  box.innerHTML=tabs+body+\"<button type='button' class='v901-btn' id='v901-copy'>Скопировать сводку</button>\";\n"
-              "  box.querySelectorAll('.v901-tab').forEach(b=>{b.onclick=()=>{curTab=b.dataset.t;paintStats901();};});\n"
-              "  const cp=document.getElementById('v901-copy');\n"
-              "  if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText('Mishka · Ур. '+lvl+' · Баланс: '+bal+' · Икс: x'+bm+' · Рекорд: '+runBest);}catch(_){}cp.textContent='Скопировано';};\n"
               "}\n"
-              "function tick(){hideCircledSections();syncSingleUpgradeBal();paintStats901();}\n"
-              "document.addEventListener('click',()=>setTimeout(tick,25),true);\n"
-              "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick,{once:true});else tick();\n"
+              "function run(){lockUpgradeBal();lockCrashMask();healQuests();}\n"
+              "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();\n"
+              "setInterval(run,120);\n"
               "})();\n"
               "</script>\n"
           )
           try_step(
-              "v901 runtime",
-              lambda s: re.sub(r'\n?<script id="v901-runtime">.*?</script>\n?', "\n", s, flags=re.S).replace("</body>", rt + "</body>", 1),
+              "v902 frame-lock runtime",
+              lambda s: re.sub(r'\n?<script id="v902-frame-locks">.*?</script>\n?', "\n", s, flags=re.S).replace("</body>", rt + "</body>", 1),
           )
           idx.write_text(html, encoding="utf-8")
           PY
@@ -196,7 +151,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v901 clean blocks single upgrade star and live stats [skip ci]"
+            git commit -m "chore: apply v902 frame-exact locks for upgrade crash wheel and quests [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
