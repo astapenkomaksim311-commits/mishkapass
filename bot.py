@@ -788,14 +788,14 @@ def feed_win(mode, uid, name, bet, mult, win, extra="", img="", meta=None):
         mode_map = {
             "crash": ("Краш", "Автовывод" if meta.get("auto") else "Ручной вывод", "Краш раунда", meta.get("crash_at", f"×{float(mult):.2f}")),
             "tower": ("Башня", meta.get("floor_txt", "Проход этажа"), "Макс. этаж", "9 этажей"),
-            "arena": ("Арена", f"Шанс {meta.get('chance', '—')}%", "Банк раунда", f"{feed_money(meta.get('bank', win))} ⭐"),
+            "arena": ("Арена", f"Шанс {meta.get('chance', '—')}%", "Банк раунда", f"{feed_money(meta.get('bank', win))} "),
             "case": ("Кейсы", "Звёзды", "Кейс", meta.get("tier_name", "Mishka")),
             "upgrade": ("Апгрейд", "Реальный подарок", "Шанс", f"{meta.get('chance', '—')}%"),
             "dice": ("Кости", "Победа в дуэли", "Выплата", "×2,00"),
         }
         m_title, sub_st, s3_lbl, s3_val = mode_map.get(img, ("Игра", "Победа", "Множитель", f"×{float(mult):.2f}"))
         link = f'<a href="tg://user?id={int(uid)}">{esc(shown_name)}</a>' if uid else esc(shown_name)
-        caption = f"🎄 <b>{link}</b> выигрывает <b>{feed_money(win)} ⭐</b> в режиме «{m_title}» · с наступающим 2027!"
+        caption = f" <b>{link}</b> выигрывает <b>{feed_money(win)} </b> в режиме «{m_title}» · с наступающим 2027!"
         if extra:
             caption += f"\n{extra}"
         try:
@@ -1055,7 +1055,7 @@ def cmd_backup(message):
     ok = tg_push_backup(force=True)
     bot.send_message(
         message.chat.id,
-        f"✅ Снимок сохранён и закреплён ({len(PLAYERS)} игроков)." if ok else "⚠️ Нет данных или ошибка сохранения.",
+        f" Снимок сохранён и закреплён ({len(PLAYERS)} игроков)." if ok else "⚠️ Нет данных или ошибка сохранения.",
     )
 
 
@@ -1072,7 +1072,7 @@ def cmd_restore(message):
             snap = json.loads(raw.decode("utf-8"))
             if _apply_backup_dict(snap, overwrite=True):
                 tg_push_backup(force=True)
-                bot.send_message(message.chat.id, f"✅ Восстановлено из файла: {len(PLAYERS)} игроков.")
+                bot.send_message(message.chat.id, f" Восстановлено из файла: {len(PLAYERS)} игроков.")
                 return
         except Exception as e:
             bot.send_message(message.chat.id, f"❌ Ошибка чтения файла: {e}")
@@ -1352,9 +1352,9 @@ def cr_settle_auto(idx, ms):
             save_players(immediate=True)
     for u, nm, amt, mx2, wn in fed:
         cap_x = f"×{cr_mult_of(idx):.2f}".replace(".", ",")
-        feed_win("🚀 <b>Краш</b>", u, nm, amt, mx2, wn, img="crash",
+        feed_win(" <b>Краш</b>", u, nm, amt, mx2, wn, img="crash",
                  meta={"auto": True, "crash_at": cap_x})
-        push_live_win("crash", f"+{wn} ⭐", "🚀", u, "Краш")
+        push_live_win("crash", f"+{wn} ", "", u, "Краш")
 
 
 def crash_auto_loop():
@@ -1531,7 +1531,7 @@ def ensure_season():
                         _sync_ledger_balance(uid, p["stars"], reason=f"season_{prev}")
                 save_players(immediate=True)
                 try:
-                    bot.send_message(ADMIN_ID, f"🏆 Сезон {prev} завершён! Победитель: {winner}. Топ-10 получил звёзды.")
+                    bot.send_message(ADMIN_ID, f" Сезон {prev} завершён! Победитель: {winner}. Топ-10 получил звёзды.")
                 except Exception:
                     pass
         SEASON = {"num": wk, "paid": True}
@@ -1738,19 +1738,19 @@ def notify_admin_request(req):
         if req.get("type") == "stars":
             n = req.get("n", 0)
             markup.add(
-                InlineKeyboardButton("✅ Отправил", callback_data=f"wd_ok_{uid}_{n}"),
+                InlineKeyboardButton(" Отправил", callback_data=f"wd_ok_{uid}_{n}"),
                 InlineKeyboardButton("❌ Отклонить", callback_data=f"wd_no_{uid}_{n}"))
             bot.send_message(ADMIN_ID,
-                             f"💸💸💸 ВЫВОД ЗВЁЗД!\n\nИгрок: {name}\nID: <code>{uid}</code>\nСумма: {n} ⭐\n\n"
+                             f" ВЫВОД ЗВЁЗД!\n\nИгрок: {name}\nID: <code>{uid}</code>\nСумма: {n} \n\n"
                              f"👉 Переведи игроку {n} звёзд и нажми «Отправил».",
                              parse_mode="HTML", reply_markup=markup)
         elif req.get("type") == "buy":
             gift = esc(req.get("gift", "?"))
             stars = req.get("n", 0)
-            markup.add(InlineKeyboardButton("✅ Уведомление получено", callback_data=f"buy_ok_{uid}"))
+            markup.add(InlineKeyboardButton(" Уведомление получено", callback_data=f"buy_ok_{uid}"))
             bot.send_message(ADMIN_ID,
                              f"🛒🛒🛒 ПОКУПКА ПОДАРКА!\n\nИгрок: {name}\nID: <code>{uid}</code>\n"
-                             f"Подарок: {gift}\nСписано: {stars} ⭐\n\n"
+                             f"Подарок: {gift}\nСписано: {stars} \n\n"
                              f"👉 Отправь подарок игроку в Telegram и нажми «Уведомление получено».",
                              parse_mode="HTML", reply_markup=markup)
         else:
@@ -1760,10 +1760,10 @@ def notify_admin_request(req):
             _sfx_cb = f"{uid}_{_rid_cb}" if len(f"gft_auto_{uid}_{_rid_cb}".encode("utf-8")) <= 64 else uid
             markup.add(
                 InlineKeyboardButton("🎁 Подарить автоматически", callback_data=f"gft_auto_{_sfx_cb}"),
-                InlineKeyboardButton("✅ Отправил", callback_data=f"gft_ok_{_sfx_cb}"),
+                InlineKeyboardButton(" Отправил", callback_data=f"gft_ok_{_sfx_cb}"),
                 InlineKeyboardButton("❌ Отклонить", callback_data=f"gft_no_{_sfx_cb}"))
             bot.send_message(ADMIN_ID,
-                             f"🔔🔔🔔 ЗАЯВКА НА ВЫВОД ПОДАРКА!\n\nИгрок: {name}\nID: <code>{uid}</code>\nПодарок: {gift} ({stars} ⭐)\n\n"
+                             f" ЗАЯВКА НА ВЫВОД ПОДАРКА!\n\nИгрок: {name}\nID: <code>{uid}</code>\nПодарок: {gift} ({stars} )\n\n"
                              f"👉 Жми «Подарить автоматически», чтобы бот сам выдал подарок.",
                              parse_mode="HTML", reply_markup=markup)
     except Exception as e:
@@ -1794,13 +1794,13 @@ def cmd_setfeed(message):
         save_json(WIN_FEED_FILE, WIN_FEED)
         try:
             bot.send_message(int(WIN_FEED["id"]),
-                             "✅ Канал подключён! Сюда в прямом эфире полетят выигрыши игроков 🧸")
+                             " Канал подключён! Сюда в прямом эфире полетят выигрыши игроков 🧸")
         except Exception as e:
             bot.send_message(message.chat.id,
                              f"⚠️ Канал сохранён (id {WIN_FEED['id']}), но тест не прошёл: {e}\n"
                              "Добавь бота админом канала с правом «Публикация сообщений».")
         if not is_channel:
-            bot.send_message(message.chat.id, "✅ Канал подключён!")
+            bot.send_message(message.chat.id, " Канал подключён!")
     except Exception as e:
         print("setfeed error:", e)
 
@@ -1813,7 +1813,7 @@ def cmd_data(message):
     online = sum(1 for p in PLAYERS.values() if now - float(p.get("ts", 0) or 0) < ONLINE_SEC)
     named = sum(1 for p in PLAYERS.values() if p.get("username"))
     _act_v837 = get_activity_stats()  # V837
-    txt = (f"📊 <b>Данные сервера</b>\n\n"
+    txt = (f" <b>Данные сервера</b>\n\n"
            f"Игроков всего: <b>{len(PLAYERS)}</b>\n"
            f"За 24 часа: <b>{_act_v837['active_24h']}</b>\n"  # V837
            f"За 30 дней: <b>{_act_v837['active_30d']}</b>\n"  # V837
@@ -1845,8 +1845,8 @@ def cmd_promocode(message):
         lines = []
         for c, p in PROMOS.items():
             left = max(0, int(p.get("uses", 0)) - len(p.get("used", []) or []))
-            lines.append(f"«{c}» — {p.get('reward', 0)} ⭐, осталось {left}/{p.get('uses', 0)}")
-        txt = "🎟 Промокоды:\n" + ("\n".join(lines) if lines else "пока нет")
+            lines.append(f"«{c}» — {p.get('reward', 0)} , осталось {left}/{p.get('uses', 0)}")
+        txt = " Промокоды:\n" + ("\n".join(lines) if lines else "пока нет")
         bot.send_message(message.chat.id, txt)
         return
     code = parts[1].upper()
@@ -1863,7 +1863,7 @@ def cmd_promocode(message):
     with LOCK:
         PROMOS[code] = {"uses": uses, "used": [], "reward": reward}
         save_json(PROMOS_FILE, PROMOS)
-    bot.send_message(message.chat.id, f"✅ Промокод «{code}» создан: {uses} активаций по {reward} ⭐")
+    bot.send_message(message.chat.id, f" Промокод «{code}» создан: {uses} активаций по {reward} ")
 
 
 REF_JOIN_BONUS = 10
@@ -1890,7 +1890,7 @@ def _ref_reward_deposit(uid, stars_amount, friend_name):
         try:
             bot.send_message(
                 int(ref_id),
-                f"💎 Твой реферал {esc(friend_name)} совершил оплату! Тебе начислено <b>+{bonus} ⭐</b> (5%).",
+                f" Твой реферал {esc(friend_name)} совершил оплату! Тебе начислено <b>+{bonus} </b> (5%).",
                 parse_mode="HTML"
             )
         except Exception:
@@ -1913,13 +1913,13 @@ def got_payment(message):
         if item_id.startswith("boost"):
             days = {"boost1": 1, "boost2": 2, "boost3": 5}.get(item_id, 1)
             grant_or_create(uid, "boost", days)
-            text = "✅ Оплата прошла: буст x3!\nОткрой игру — буст активируется автоматически:"
+            text = " Оплата прошла: буст x3!\nОткрой игру — буст активируется автоматически:"
         elif item_id == "pass":
             grant_or_create(uid, "pass", 1)
             _ref_reward_deposit(uid, amount, name)
-            text = "👑 Оплата прошла: Mishka Pass активирован!\nОткрой игру и забирай награды Королевской дорожки:"
+            text = " Оплата прошла: Mishka Pass активирован!\nОткрой игру и забирай награды Королевской дорожки:"
         else:
-            text = "✅ Оплата прошла!\nОткрой игру:"
+            text = " Оплата прошла!\nОткрой игру:"
         notify_admin(f"💰 ПОКУПКА! Игрок {esc(name)} купил {esc(item_id)}.")
         markup = InlineKeyboardMarkup()
         markup.add(InlineKeyboardButton(
@@ -1938,7 +1938,7 @@ def got_payment(message):
         web_app=telebot.types.WebAppInfo(url=PUBLIC_URL)
     ))
     bot.send_message(message.chat.id,
-                     f"✅ Оплата прошла! {amount} ⭐ уже зачислены.\n"
+                     f" Оплата прошла! {amount}  уже зачислены.\n"
                      "Открой игру — звёзды будут на месте (перезайди, если она уже открыта):",
                      reply_markup=markup)
 
@@ -2019,11 +2019,11 @@ def cb_requests(c):
                         log_withdraw(uid, _wreq.get("name") or "", int(_wreq.get("n", 0) or 0))
                     remove_request(rid)
                 try:
-                    bot.send_message(int(uid), f"✅ Админ перевёл тебе {n} ⭐! Проверь баланс Telegram.")
+                    bot.send_message(int(uid), f" Админ перевёл тебе {n} ! Проверь баланс Telegram.")
                 except Exception:
                     pass
                 try:
-                    bot.edit_message_text("✅ Отмечено: звёзды переведены.", c.message.chat.id, c.message.message_id)
+                    bot.edit_message_text(" Отмечено: звёзды переведены.", c.message.chat.id, c.message.message_id)
                 except Exception:
                     pass
             else:
@@ -2056,11 +2056,11 @@ def cb_requests(c):
                 remove_request(rid)
             if d.startswith("gft_ok_"):
                 try:
-                    bot.send_message(int(uid), "✅ Подарок отправлен! Проверь свои подарки в Telegram.")
+                    bot.send_message(int(uid), " Подарок отправлен! Проверь свои подарки в Telegram.")
                 except Exception:
                     pass
                 try:
-                    bot.edit_message_text("✅ Отмечено: подарок выдан.", c.message.chat.id, c.message.message_id)
+                    bot.edit_message_text(" Отмечено: подарок выдан.", c.message.chat.id, c.message.message_id)
                 except Exception:
                     pass
             else:
@@ -2141,10 +2141,10 @@ def arena_draw(r):
                                 "stake": pl["stake"],
                                 "chance": round(100.0 * pl["stake"] / total, 2)}
                                for pl in r["players"]]}
-    feed_win("🏟 <b>Арена</b>", winner["uid"], winner["name"], int(winner["stake"]), float(mx), int(win),
-             extra=f"🏦 Банк: {feed_money(total)} ⭐ · Игроков: {len(r['players'])}", img="arena",
+    feed_win(" <b>Арена</b>", winner["uid"], winner["name"], int(winner["stake"]), float(mx), int(win),
+             extra=f"🏦 Банк: {feed_money(total)}  · Игроков: {len(r['players'])}", img="arena",
              meta={"chance": round(100.0 * winner["stake"] / total, 1), "bank": total})
-    push_live_win("arena", f"+{int(win)} ⭐", "🏟", winner["uid"], "Арена")
+    push_live_win("arena", f"+{int(win)} ", "", winner["uid"], "Арена")
 
 
 def arena_loop():
@@ -2458,7 +2458,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                             if _bp:
                                 _sync_ledger_balance(uid, _bp["stars"], reason="wd_reject_buy")
                         try:
-                            bot.send_message(int(uid), f"❌ Заявка отклонена — {req.get('n', 0)} ⭐ возвращены. Открой игру заново.")
+                            bot.send_message(int(uid), f"❌ Заявка отклонена — {req.get('n', 0)}  возвращены. Открой игру заново.")
                         except Exception:
                             pass
                     notify_admin(f"❌ Заявка отклонена в приложении (игрок {esc(req.get('name'))})")
@@ -2472,7 +2472,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     uid = str(req.get("uid") or "")
                     if req.get("type") in ("buy", "gift"):
                         try:
-                            bot.send_message(int(uid), "✅ Подарок отправлен админом! Проверь чат с ботом.")
+                            bot.send_message(int(uid), " Подарок отправлен админом! Проверь чат с ботом.")
                         except Exception:
                             pass
                 self._reply(200, b'{"ok": true}')
@@ -2583,10 +2583,10 @@ class ApiHandler(BaseHTTPRequestHandler):
                     if _pp:
                         _sync_ledger_balance(uid, stars_now, reason=f"promo_{code}", req_id=data.get("reqId"))
                 try:
-                    bot.send_message(int(uid), f"🎟 Промокод {code} активирован! +{reward} ⭐ уже в игре.")
+                    bot.send_message(int(uid), f" Промокод {code} активирован! +{reward}  уже в игре.")
                 except Exception:
                     pass
-                notify_admin(f"🎟 Промокод {code}: {esc(display_name(user))} (@{(user.get('username') or '').lstrip('@')}, ID {uid}) → +{reward} ⭐")
+                notify_admin(f" Промокод {code}: {esc(display_name(user))} (@{(user.get('username') or '').lstrip('@')}, ID {uid}) → +{reward} ")
                 self._reply(200, json.dumps({"ok": True, "reward": reward, "stars": stars_now}).encode("utf-8"))
 
             elif self.path.startswith("/api/buygift"):
@@ -2625,10 +2625,10 @@ class ApiHandler(BaseHTTPRequestHandler):
                             bot.send_message(int(uid), "🎁 Настоящий подарок Telegram отправлен тебе!\nПроверь чат с ботом ❤️")
                         except Exception:
                             pass
-                        notify_admin(f"🎁 Реальный подарок отправлен: {esc(user.get('username') or uid)} — {_gift_display_name(mg['id'])} ({mg['tg']} ⭐ в TG, продан за {price} ⭐)")
+                        notify_admin(f"🎁 Реальный подарок отправлен: {esc(user.get('username') or uid)} — {_gift_display_name(mg['id'])} ({mg['tg']}  в TG, продан за {price} )")
                     else:
                         req = {"uid": uid, "type": "buy",
-                               "gift": f"{_gift_display_name(mg['id'])} ({mg['tg']} ⭐)",
+                               "gift": f"{_gift_display_name(mg['id'])} ({mg['tg']} )",
                                "n": price, "name": display_name(user),
                                "username": (user.get("username") or "").lstrip("@")}
                         add_request(req)
@@ -2842,10 +2842,10 @@ class ApiHandler(BaseHTTPRequestHandler):
                         TOWER_GAMES.pop(uid, None)
                         tw_save_state()
                         tw_log("top", uid, bet=tbet, mult=mult, win=win, seed=seed)
-                        feed_win("🏰 <b>Башня</b>", uid, (me.get("name") if me else None) or "Игрок",
+                        feed_win(" <b>Башня</b>", uid, (me.get("name") if me else None) or "Игрок",
                                  int(tbet), float(mult), int(win),
-                                 extra="👑 <b>ДЖЕКПОТ!</b> Все 9 этажей пройдены", img="tower")
-                        push_live_win("tower", f"+{int(win)} ⭐", "🏰", uid, "Башня")
+                                 extra=" <b>ДЖЕКПОТ!</b> Все 9 этажей пройдены", img="tower")
+                        push_live_win("tower", f"+{int(win)} ", "", uid, "Башня")
                         self._reply(200, json.dumps({"ok": True, "top": True, "mult": mult, "win": win,
                                                      "stars": stars, "seed": seed, "hash": ghash}).encode("utf-8"))
                         return
@@ -2892,11 +2892,11 @@ class ApiHandler(BaseHTTPRequestHandler):
                 if win >= FEED_MIN_WIN:
                     threading.Thread(
                         target=feed_win,
-                        args=("🏰 <b>Башня</b>", uid, pname, int(tbet), float(mult), int(win)),
+                        args=(" <b>Башня</b>", uid, pname, int(tbet), float(mult), int(win)),
                         kwargs={"extra": f"📍 Этаж {tfloor}/9", "img": "tower", "meta": {"floor_txt": f"Этаж {tfloor} из 9"}},
                         daemon=True
                     ).start()
-                    push_live_win("tower", f"+{int(win)} ⭐", "🏰", uid, "Башня")
+                    push_live_win("tower", f"+{int(win)} ", "", uid, "Башня")
                 self._reply(200, json.dumps({"ok": True, "win": win, "mult": mult,
                                              "stars": stars, "seed": seed, "hash": ghash}).encode("utf-8"))
 
@@ -3151,12 +3151,12 @@ class ApiHandler(BaseHTTPRequestHandler):
                 best_d = max(drops) if drops else 0
                 if total_win >= FEED_MIN_WIN:
                     t_names = {"basic": "Снежный", "rare": "Неоновый", "legend": "Легендарный"}
-                    feed_win("📦 <b>Кейс</b>", uid, display_name(user), int(total_cost),
+                    feed_win(" <b>Кейс</b>", uid, display_name(user), int(total_cost),
                              round(total_win / max(1, total_cost), 2), int(total_win),
-                             extra="👑 <b>ДЖЕКПОТ!</b>" if best_d >= 500 else "", img="case",
+                             extra=" <b>ДЖЕКПОТ!</b>" if best_d >= 500 else "", img="case",
                              meta={"tier_name": t_names.get(tier, tier)})
                 if total_win > 0:
-                    push_live_win("case", f"+{total_win} ⭐", "📦", uid, "Кейсы")
+                    push_live_win("case", f"+{total_win} ", "", uid, "Кейсы")
                 table = CASE_PRIZE_TABLE[tier]
                 _c_resp = {
                     "ok": True, "tier": tier, "count": cnt, "cost": total_cost,
@@ -3291,12 +3291,12 @@ class ApiHandler(BaseHTTPRequestHandler):
                             return
                         src_val = int(_upg_item_meta(src_item["gid"])["price"] or src_item.get("price") or 0)
                         if src_val <= 0 or src_val >= int(g["price"]):
-                            self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка вне лимита 1–90 ⭐ (до 75% цены цели)"}, ensure_ascii=False).encode("utf-8"))
+                            self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка вне лимита 1–90  (до 75% цены цели)"}, ensure_ascii=False).encode("utf-8"))
                             return
                     extra_stars = max(0, stake)
                     total_stake = src_val + extra_stars
                     if total_stake < UPG_MIN or total_stake > cap_price:
-                        self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка вне лимита 1–90 ⭐ (до 75% цены цели)"}, ensure_ascii=False).encode("utf-8"))
+                        self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка вне лимита 1–90  (до 75% цены цели)"}, ensure_ascii=False).encode("utf-8"))
                         return
                     if int(me.get("stars", 0) or 0) < extra_stars:
                         self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))
@@ -3345,7 +3345,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                         else:
                             st_u["streak"] = 0
                         uh = list(me.get("upgHist", []) or [])
-                        uh.insert(0, {"nonce": nonce, "stake": int(total_stake), "emoji": g["emoji"], "name": g["name"], "win": bool(win), "roll": round(roll, 6), "chance": round(chance * 100, 2), "hash": ghash, "seed": seed, "canonical": canonical, "srcEmoji": src_item["emoji"] if src_item else "⭐", "srcPrice": int(src_val), "targetPrice": int(g["price"])})
+                        uh.insert(0, {"nonce": nonce, "stake": int(total_stake), "emoji": g["emoji"], "name": g["name"], "win": bool(win), "roll": round(roll, 6), "chance": round(chance * 100, 2), "hash": ghash, "seed": seed, "canonical": canonical, "srcEmoji": src_item["emoji"] if src_item else "", "srcPrice": int(src_val), "targetPrice": int(g["price"])})
                         me["upgHist"] = uh[:30]
                         upg_hist_out = uh[:15]
                         upg_stats_out = dict(st_u)
@@ -3362,11 +3362,11 @@ class ApiHandler(BaseHTTPRequestHandler):
                     qprog(uid, "upgrade", 1)
                     _pass_add_xp(uid, total_stake * 0.2)
                 if win:
-                    push_live_win("upgrade", f'{g["name"]} ({g["price"]} ⭐)', g["emoji"], uid, "Апгрейд")
+                    push_live_win("upgrade", f'{g["name"]} ({g["price"]} )', g["emoji"], uid, "Апгрейд")
                     threading.Timer(
                         1.15 if data.get("turbo") else 3.9,
                         feed_win,
-                        args=("⬆️ <b>Апгрейд</b>", uid, display_name(user), int(stake),
+                        args=(" <b>Апгрейд</b>", uid, display_name(user), int(stake),
                               round(g["price"] / stake, 2), int(g["price"])),
                         kwargs={"extra": f"🎁 Подарок: <b>{esc(g['name'])}</b>", "img": "upgrade",
                                 "meta": {"chance": round(chance * 100, 1)}}
@@ -3569,7 +3569,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     except Exception:
                         bet = 0
                     if bet < DICE_MIN or bet > DICE_MAX:
-                        self._reply(200, json.dumps({"ok": False, "error": "bet", "message": f"Ставка от {DICE_MIN} до {DICE_MAX} ⭐"}, ensure_ascii=False).encode("utf-8"))
+                        self._reply(200, json.dumps({"ok": False, "error": "bet", "message": f"Ставка от {DICE_MIN} до {DICE_MAX} "}, ensure_ascii=False).encode("utf-8"))
                         return
                     if int(me.get("stars", 0) or 0) < bet:
                         self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))
@@ -3643,12 +3643,12 @@ class ApiHandler(BaseHTTPRequestHandler):
                 _pass_add_xp(uid, bet * 0.2)
                 if win_roll:
                     qprog(uid, "dice", 1)
-                    push_live_win("dice", f"+{win} ⭐", "🎲", uid, "Кости ×2")
+                    push_live_win("dice", f"+{win} ", "", uid, "Кости ×2")
                 if win >= FEED_MIN_WIN:
                     threading.Thread(
                         target=feed_win,
-                        args=("🎲 <b>Кости ×2</b>", uid, display_name(user), int(bet), float(DICE_PAYOUT), int(win)),
-                        kwargs={"extra": f"🎲 {mine} против {bots}", "img": "dice"},
+                        args=(" <b>Кости ×2</b>", uid, display_name(user), int(bet), float(DICE_PAYOUT), int(win)),
+                        kwargs={"extra": f" {mine} против {bots}", "img": "dice"},
                         daemon=True,
                     ).start()
                 _d_resp = {
@@ -3786,10 +3786,10 @@ class ApiHandler(BaseHTTPRequestHandler):
                     sent = send_real_gift(uid, gid)
                     if sent:
                         try:
-                            bot.send_message(int(uid), f"👑 Награда Mishka Pass: подарок {glabel} отправлен тебе!")
+                            bot.send_message(int(uid), f" Награда Mishka Pass: подарок {glabel} отправлен тебе!")
                         except Exception:
                             pass
-                        notify_admin(f"👑 Mishka Pass подарок выдан авто: {esc(display_name(user))} — {glabel}")
+                        notify_admin(f" Mishka Pass подарок выдан авто: {esc(display_name(user))} — {glabel}")
                     else:
                         req = {
                             "uid": uid, "type": "gift", "id": gid, "id_gift": gid,
@@ -3851,10 +3851,10 @@ class ApiHandler(BaseHTTPRequestHandler):
                         sent = send_real_gift(_uid, _gid)
                         if sent:
                             try:
-                                bot.send_message(int(_uid), f"👑 Награда Mishka Pass: подарок {_glabel} отправлен тебе!")
+                                bot.send_message(int(_uid), f" Награда Mishka Pass: подарок {_glabel} отправлен тебе!")
                             except Exception:
                                 pass
-                            notify_admin(f"👑 Mishka Pass подарок выдан авто: {esc(display_name(_user))} — {_glabel}")
+                            notify_admin(f" Mishka Pass подарок выдан авто: {esc(display_name(_user))} — {_glabel}")
                         else:
                             req = {
                                 "uid": _uid, "type": "gift", "id": _gid, "id_gift": _gid,
@@ -3978,16 +3978,16 @@ class ApiHandler(BaseHTTPRequestHandler):
                 except Exception:
                     n = 0
                 if n < TOPUP_MIN or n > TOPUP_MAX:
-                    self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Пополнение от 1 до 500 ⭐"}, ensure_ascii=False).encode("utf-8"))
+                    self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Пополнение от 1 до 500 "}, ensure_ascii=False).encode("utf-8"))
                     return
                 try:
                     link = bot.create_invoice_link(
                         provider_token="",
-                        title=f"Пополнение {n} ⭐",
+                        title=f"Пополнение {n} ",
                         description=f"{n} звёзд для Mishka App",
                         payload=f"topup_{n}",
                         currency="XTR",
-                        prices=[LabeledPrice(label=f"{n} ⭐", amount=n)],
+                        prices=[LabeledPrice(label=f"{n} ", amount=n)],
                     )
                     self._reply(200, json.dumps({"ok": True, "invoice": link}).encode("utf-8"))
                 except Exception as e:
@@ -4043,7 +4043,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 except Exception:
                     amt = 0
                 if amt < CRASH_MIN_AMT or amt > CRASH_MAX_AMT:
-                    self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка в Краше от 1 до 500 ⭐"}, ensure_ascii=False).encode("utf-8"))
+                    self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка в Краше от 1 до 500 "}, ensure_ascii=False).encode("utf-8"))
                     return
                 auto = data.get("auto")
                 if auto is not None:
@@ -4141,11 +4141,11 @@ class ApiHandler(BaseHTTPRequestHandler):
                     u_f, nm_f, amt_f, mx_f, win_f, cap_f = fed_crash
                     threading.Thread(
                         target=feed_win,
-                        args=("🚀 <b>Краш</b>", u_f, nm_f, amt_f, mx_f, win_f),
+                        args=(" <b>Краш</b>", u_f, nm_f, amt_f, mx_f, win_f),
                         kwargs={"img": "crash", "meta": {"auto": False, "crash_at": cap_f}},
                         daemon=True
                     ).start()
-                    push_live_win("crash", f"+{win_f} ⭐", "🚀", u_f, "Краш")
+                    push_live_win("crash", f"+{win_f} ", "", u_f, "Краш")
                 _c_resp = {"ok": True, "win": win, "mult": mx, "stars": stars, "wallet": stars}
                 _rq_s = str(data.get("reqId") or "").strip()[:64]
                 if _rq_s:
@@ -4195,7 +4195,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     me["ts"] = time.time()
                     save_players(immediate=True)
                     stars = me["stars"]
-                push_live_win("ach", f"+{rew} ⭐", "🏅", uid, "Достижение")
+                push_live_win("ach", f"+{rew} ", "", uid, "Достижение")
                 self._reply(200, json.dumps({"ok": True, "reward": rew, "stars": stars}).encode("utf-8"))
             else:
                 self._reply(404, b'{"ok": false}')
@@ -4317,8 +4317,8 @@ def cmd_start(message):
         try:
             bot.send_message(
                 int(ref),
-                f"🤝 Новый друг <b>{esc(display_name(message.from_user))}</b> зарегистрировался по твоей ссылке!\n"
-                f"Начислено <b>+{REF_JOIN_BONUS} ⭐</b> + 5% со всех его пополнений.",
+                f" Новый друг <b>{esc(display_name(message.from_user))}</b> зарегистрировался по твоей ссылке!\n"
+                f"Начислено <b>+{REF_JOIN_BONUS} </b> + 5% со всех его пополнений.",
                 parse_mode="HTML"
             )
         except Exception:
@@ -4326,7 +4326,7 @@ def cmd_start(message):
         try:
             bot.send_message(
                 int(uid),
-                f"🎁 Ты перешёл по приглашению друга и получил приветственный бонус <b>+{REF_NEWBIE_BONUS} ⭐</b>!",
+                f"🎁 Ты перешёл по приглашению друга и получил приветственный бонус <b>+{REF_NEWBIE_BONUS} </b>!",
                 parse_mode="HTML"
             )
         except Exception:
@@ -4341,7 +4341,7 @@ def cmd_start(message):
 
     bot.send_message(
         message.chat.id,
-        "🎄 С наступающим 2027 годом! Заходи в зимний мир Mishka Game по кнопке ниже 👇\n❄️ Для пополнения нажми ⭐ в самой игре",
+        " С наступающим 2027 годом! Заходи в зимний мир Mishka Game по кнопке ниже 👇\n Для пополнения нажми  в самой игре",
         reply_markup=markup
     )
 
@@ -4549,21 +4549,21 @@ DICE_WIN_CHANCE = 0.50
 # ===== MISHKA PASS (ПАСС РОЯЛЬ) =====
 PASS_PRICE = 150
 PASS_LEVELS = [
-    {"lvl": 1,  "free": {"type": "stars", "val": 2,  "label": "2 ⭐"},  "royal": {"type": "stars", "val": 10, "label": "10 ⭐"}},
-    {"lvl": 2,  "free": {"type": "stars", "val": 2,  "label": "2 ⭐"},  "royal": {"type": "stars", "val": 12, "label": "12 ⭐"}},
-    {"lvl": 3,  "free": {"type": "stars", "val": 3,  "label": "3 ⭐"},  "royal": {"type": "stars", "val": 15, "label": "15 ⭐"}},
-    {"lvl": 4,  "free": {"type": "stars", "val": 3,  "label": "3 ⭐"},  "royal": {"type": "stars", "val": 18, "label": "18 ⭐"}},
-    {"lvl": 5,  "free": {"type": "stars", "val": 5,  "label": "5 ⭐"},  "royal": {"type": "gift",  "gid": "5170145012310081615", "label": "Сердечко 💝"}},
-    {"lvl": 6,  "free": {"type": "stars", "val": 3,  "label": "3 ⭐"},  "royal": {"type": "stars", "val": 15, "label": "15 ⭐"}},
-    {"lvl": 7,  "free": {"type": "stars", "val": 4,  "label": "4 ⭐"},  "royal": {"type": "stars", "val": 20, "label": "20 ⭐"}},
-    {"lvl": 8,  "free": {"type": "stars", "val": 4,  "label": "4 ⭐"},  "royal": {"type": "stars", "val": 22, "label": "22 ⭐"}},
-    {"lvl": 9,  "free": {"type": "stars", "val": 5,  "label": "5 ⭐"},  "royal": {"type": "stars", "val": 25, "label": "25 ⭐"}},
-    {"lvl": 10, "free": {"type": "stars", "val": 8,  "label": "8 ⭐"},  "royal": {"type": "gift",  "gid": "5170144170496491616", "label": "Торт 🎂"}},
-    {"lvl": 11, "free": {"type": "stars", "val": 4,  "label": "4 ⭐"},  "royal": {"type": "stars", "val": 25, "label": "25 ⭐"}},
-    {"lvl": 12, "free": {"type": "stars", "val": 5,  "label": "5 ⭐"},  "royal": {"type": "stars", "val": 30, "label": "30 ⭐"}},
-    {"lvl": 13, "free": {"type": "stars", "val": 5,  "label": "5 ⭐"},  "royal": {"type": "stars", "val": 35, "label": "35 ⭐"}},
-    {"lvl": 14, "free": {"type": "stars", "val": 7,  "label": "7 ⭐"},  "royal": {"type": "stars", "val": 40, "label": "40 ⭐"}},
-    {"lvl": 15, "free": {"type": "stars", "val": 25, "label": "25 ⭐"}, "royal": {"type": "gift",  "gid": "5170690322832818290", "label": "Кольцо 💍"}},
+    {"lvl": 1,  "free": {"type": "stars", "val": 2,  "label": "2 "},  "royal": {"type": "stars", "val": 10, "label": "10 "}},
+    {"lvl": 2,  "free": {"type": "stars", "val": 2,  "label": "2 "},  "royal": {"type": "stars", "val": 12, "label": "12 "}},
+    {"lvl": 3,  "free": {"type": "stars", "val": 3,  "label": "3 "},  "royal": {"type": "stars", "val": 15, "label": "15 "}},
+    {"lvl": 4,  "free": {"type": "stars", "val": 3,  "label": "3 "},  "royal": {"type": "stars", "val": 18, "label": "18 "}},
+    {"lvl": 5,  "free": {"type": "stars", "val": 5,  "label": "5 "},  "royal": {"type": "gift",  "gid": "5170145012310081615", "label": "Сердечко 💝"}},
+    {"lvl": 6,  "free": {"type": "stars", "val": 3,  "label": "3 "},  "royal": {"type": "stars", "val": 15, "label": "15 "}},
+    {"lvl": 7,  "free": {"type": "stars", "val": 4,  "label": "4 "},  "royal": {"type": "stars", "val": 20, "label": "20 "}},
+    {"lvl": 8,  "free": {"type": "stars", "val": 4,  "label": "4 "},  "royal": {"type": "stars", "val": 22, "label": "22 "}},
+    {"lvl": 9,  "free": {"type": "stars", "val": 5,  "label": "5 "},  "royal": {"type": "stars", "val": 25, "label": "25 "}},
+    {"lvl": 10, "free": {"type": "stars", "val": 8,  "label": "8 "},  "royal": {"type": "gift",  "gid": "5170144170496491616", "label": "Торт 🎂"}},
+    {"lvl": 11, "free": {"type": "stars", "val": 4,  "label": "4 "},  "royal": {"type": "stars", "val": 25, "label": "25 "}},
+    {"lvl": 12, "free": {"type": "stars", "val": 5,  "label": "5 "},  "royal": {"type": "stars", "val": 30, "label": "30 "}},
+    {"lvl": 13, "free": {"type": "stars", "val": 5,  "label": "5 "},  "royal": {"type": "stars", "val": 35, "label": "35 "}},
+    {"lvl": 14, "free": {"type": "stars", "val": 7,  "label": "7 "},  "royal": {"type": "stars", "val": 40, "label": "40 "}},
+    {"lvl": 15, "free": {"type": "stars", "val": 25, "label": "25 "}, "royal": {"type": "gift",  "gid": "5170690322832818290", "label": "Кольцо 💍"}},
 ]
 
 def _pass_req_xp(lvl):
@@ -4635,7 +4635,7 @@ def admin_upload_html(message):
             snap = json.loads(downloaded.decode("utf-8"))
             if _apply_backup_dict(snap, overwrite=True):
                 tg_push_backup(force=True)
-                bot.send_message(message.chat.id, f"✅ База восстановлена! Игроков в базе и лидерах: {len(PLAYERS)}.")
+                bot.send_message(message.chat.id, f" База восстановлена! Игроков в базе и лидерах: {len(PLAYERS)}.")
             else:
                 bot.send_message(message.chat.id, "❌ Файл не похож на снимок mishka_backup.json.")
         except Exception as e:
@@ -4656,7 +4656,7 @@ def admin_upload_html(message):
         ApiHandler._cached_html = downloaded
         ApiHandler._cached_html_path = "/data/index.html"
         ApiHandler._cached_html_mtime = os.path.getmtime("/data/index.html")
-        bot.send_message(message.chat.id, "✅ Готово! Файл index.html сохранён на сервер. Можешь открывать игру!")
+        bot.send_message(message.chat.id, " Готово! Файл index.html сохранён на сервер. Можешь открывать игру!")
     except Exception as e:
         bot.send_message(message.chat.id, f"❌ Ошибка: {e}")
 
@@ -4874,7 +4874,7 @@ def cmd_sendall(message):
         return
 
     try:
-        status_msg = bot.send_message(message.chat.id, f"🚀 Запускаю рассылку на {total} пользователей…")
+        status_msg = bot.send_message(message.chat.id, f" Запускаю рассылку на {total} пользователей…")
         markup = _bc_markup()
     except Exception:
         with _BC_LOCK:
@@ -4922,7 +4922,7 @@ def cmd_sendall(message):
 
         elapsed = round(time.time() - t0, 1)
         report = (
-            f"✅ Рассылка завершена за {elapsed} с\n"
+            f" Рассылка завершена за {elapsed} с\n"
             f"• Доставлено: {sent_ok}\n"
             f"• Заблокировали / не открыли диалог: {blocked}\n"
             f"• Ошибок: {failed}\n"
@@ -4976,7 +4976,7 @@ def cmd_maint_off(message):
     _set_maintenance(False)
     bot.send_message(
         message.chat.id,
-        "✅ Режим обновления выключен. Бот снова открыт для всех игроков.",
+        " Режим обновления выключен. Бот снова открыт для всех игроков.",
     )
 def _handle_sigterm(_signum, _frame):
     try:
@@ -5156,9 +5156,9 @@ def _v840_retention_loop():
                 if 3.0 <= idle_days < 7.0:
                     tier = ('sleep_3', '🐻 Давно не виделись! Загляни за ежедневным бонусом и бесплатным спином Колеса.')
                 elif 7.0 <= idle_days < 20.0:
-                    tier = ('sleep_7', '🎁 В Mishka Game обновились задания дня и бесплатное Колесо Фортуны — заходи забрать ⭐')
+                    tier = ('sleep_7', '🎁 В Mishka Game обновились задания дня и бесплатное Колесо Фортуны — заходи забрать ')
                 elif 20.0 <= idle_days < 30.0:
-                    tier = ('sleep_20', '❄️ Не теряй прогресс и рекорд! Зайди на пару секунд крутануть бесплатное Колесо.')
+                    tier = ('sleep_20', ' Не теряй прогресс и рекорд! Зайди на пару секунд крутануть бесплатное Колесо.')
                 if tier and _v840_claim_ping(uid_int, tier[0], now):
                     _v840_send_ping(uid_int, tier[1])
                     time.sleep(0.12)
@@ -5176,7 +5176,7 @@ def _v840_retention_loop():
                     if _v840_claim_ping(uid_int, kind, now):
                         _v840_send_ping(
                             uid_int,
-                            f'🔥 До сброса дня осталось меньше 3 часов — успей забрать Бонус дня и сохранить серию {st_val}/7!',
+                            f' До сброса дня осталось меньше 3 часов — успей забрать Бонус дня и сохранить серию {st_val}/7!',
                         )
                         time.sleep(0.12)
         except Exception as e:
@@ -5204,7 +5204,7 @@ def cmd_active_v840(message):
         bot.send_message(message.chat.id, f'Ошибка чтения активности: {e}')
         return
     txt = (
-        '📈 <b>Активность игроков</b>\n\n'
+        ' <b>Активность игроков</b>\n\n'
         f'За 1 час: <b>{h1}</b>\n'
         f'За 24 часа: <b>{h24}</b>\n'
         f'За 7 дней: <b>{d7}</b>\n'
