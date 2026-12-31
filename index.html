@@ -929,15 +929,6 @@
   overflow-y: auto !important;
   z-index: 28 !important;
 }
-#crash-screen > .close-modal,
-#crash-screen > #cr-top,
-#crash-screen > #cr-cvwrap,
-#crash-screen > #cr-chips,
-#crash-screen > #cr-timerline,
-#crash-screen > #cr-bets,
-#crash-screen > #cr-action {
-  display: none !important;
-}
 #c8-shell {
   width: 100%;
   max-width: 430px;
@@ -2364,9 +2355,6 @@ else{const er=r&&r.error;
 if(er==='nobet'||er==='closed'){crCashed=true}
 else toast('Не успел — раунд закончился',true)}}
 
-function crashTick(){}
-function updateCrashFx(){}
-function drawCrash(){}
 // ===== РАННЕР 3D v35: только бег и счёт, звёзд нет =====
 const cv=$('game'),ctx=cv.getContext('2d');
 let W=0,H=0;
@@ -2506,8 +2494,6 @@ if(y<0)y=16;if(x<-20)x+=40;if(x>20)x-=40;
 pos.setY(i,y);pos.setX(i,x)}
 pos.needsUpdate=true}}
 
-function runnerTick(){}
-function drawRunner(){}
 // ===== ФОН МЕНЮ =====
 let mSnow=[],mT=0;
 function initMenuBg(){mSnow=[];
@@ -2711,11 +2697,8 @@ let dt=now-lastFrame;lastFrame=now;
 if(dt>100)dt=100;
 if(isRunner){
 if(!paused){runnerAcc+=dt;
-while(runnerAcc>=STEP){if(!rOver)runnerTick();updateFx();runnerAcc-=STEP}}
-drawRunner()}
-else if(isCrash){crashTick();crashAcc+=dt;
-while(crashAcc>=STEP){updateCrashFx();crashAcc-=STEP}
-drawCrash()}
+while(runnerAcc>=STEP){updateFx();runnerAcc-=STEP}}}
+else if(isCrash){crashAcc=0}
 else if(isArena){arenaTick()}
 else{
 const _mEl=document.getElementById('menu');
