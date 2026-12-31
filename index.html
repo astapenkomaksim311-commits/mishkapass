@@ -1566,9 +1566,6 @@ window.__v1004SfxScale = function () {
 };
 </script>
 <!-- @V1004:AUDIO:END -->
-<!-- V863_UNBLOCK_START -->
-<style id="v863-boot-css">#mishka-boot{display:none!important}</style>
-<!-- V863_UNBLOCK_END -->
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -1649,7 +1646,7 @@ window.__v1004SfxScale = function () {
 
 <div id="gifts-shop" class="modal">
   <button class="close-modal" onclick="closeModal('gifts-shop')">✕</button>
-  <div class="modal-header" style="color:#e74c3c">🎁 Подарки</div>
+  <div class="modal-header" style="color:#e74c3c"> Подарки</div>
   <div id="gifts-container" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
 </div>
 
@@ -14563,66 +14560,81 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 </script>
 <!-- V840_WHEEL_END -->
 
-<!-- V855_CORE_START -->
-<style id="v855-css">
+<!-- V864_ONE_START -->
+<style id="v864-css">
+#mishka-boot{display:none!important}
+#v7-lb,#admin,.v6-modal,#v840-wheel,#crash-screen,#gifts-shop,#v6-quests,#topup,#withdraw,#promo{padding-top:calc(72px + var(--v999-top,env(safe-area-inset-top,0px)))!important}
 #v6-menu-root [data-group="grid"]{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
 #v6-menu-root [data-group="grid"]>[data-mode="promo"]{grid-column:1/-1!important;flex-direction:row!important;min-height:52px!important;gap:10px!important;padding:9px 14px!important}
-#v6-menu-root button,#v6-menu-root .v960-hero,#v6-menu-root .v960-game,#v6-menu-root .v960-tile,#v6-menu-root .v960-pass,#v6-menu-root .v960-feed,#v6-menu-root .v960-fbtn,#v6-menu-root .v960-adm,#v6-menu-root .v960-bal,#v6-menu-root .v960-chip{animation:none!important;transition:none!important;transform:none!important;-webkit-tap-highlight-color:transparent!important}
-#v6-menu-root .v960-game::after,#v6-menu-root .v960-tile::after,#v6-menu-root .v960-pass::after,#v6-menu-root .v960-fbtn::after,#v6-menu-root .v960-adm::after{display:none!important}
-.v855-i{width:22px;height:22px;display:inline-block;vertical-align:-4.5px;flex-shrink:0;overflow:visible}
-.v855-i.xs{width:14px;height:14px;vertical-align:-2.2px}
-.v855-i.sm{width:17px;height:17px;vertical-align:-3.2px}
-.v855-i.lg{width:27px;height:27px;vertical-align:-5.5px}
-.v855-s{filter:drop-shadow(0 0 4.5px rgba(253,224,71,.78))}
+#v827-wheel{margin-bottom:28px!important}
+#w48-deg{bottom:-22px!important;font-size:10px!important}
+#v827-emoji svg{display:none!important}
+#v827-emoji{font-size:38px!important;line-height:1.05!important}
+.v864-i{width:16px;height:16px;max-width:26px;max-height:26px;display:inline-block;vertical-align:-3px;flex-shrink:0;overflow:visible}
+.v864-i.xs{width:13.5px;height:13.5px;vertical-align:-2px}
+.v864-i.lg{width:24px;height:24px;vertical-align:-5px}
+.v864-s{filter:drop-shadow(0 0 4.5px rgba(253,224,71,.78))}
 </style>
-<script id="v855-js">
+<script id="v864-js">
 (() => {
   "use strict";
-  if (window.__v855) return;
-  window.__v855 = 1;
+  if (window.__v864) return;
+  window.__v864 = 1;
 
-  const ST = '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".34" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".68"/>';
+  const ST = '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/>';
+  const ST_DARK = '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/>';
   const GF = '<rect x="4" y="10.5" width="16" height="9.8" rx="2.2" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="1.7"/><rect x="3" y="7" width="18" height="3.6" rx="1.2" fill="#38e8ff" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.6"/><line x1="12" y1="7" x2="12" y2="20.3" stroke="#fde047" stroke-width="1.9"/><path d="M12 7C9.4 7 7.6 5.5 8.1 3.9C8.6 2.5 10.8 3.2 12 7ZM12 7C14.6 7 16.4 5.5 15.9 3.9C15.4 2.5 13.2 3.2 12 7Z" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/>';
-  const DM = '<polygon points="12,3 20,9.6 12,21 4,9.6" fill="#38e8ff" fill-opacity=".32" stroke="#7dd3fc" stroke-width="1.7" stroke-linejoin="round"/><path d="M4 9.6h16M12 3l3.2 6.6L12 21 8.8 9.6z" fill="none" stroke="#bae6fd" stroke-width="1.25"/>';
+  const DM = '<polygon points="12,3 20,9.6 12,21 4,9.6" fill="#38e8ff" fill-opacity=".32" stroke="#7dd3fc" stroke-width="1.7" stroke-linejoin="round"/>';
   const IC = {
-    runner: '<path d="M3 18h6M2 13h4" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round"/><circle cx="15" cy="6.5" r="2.2" fill="#fef08a"/><path d="M10.5 13l4-3 3.2 2.8-2.6 2.8" fill="none" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 18.5l12-3.8" stroke="#34f5b5" stroke-width="2.3" stroke-linecap="round"/>',
-    crash: '<path d="M7.5 16.5L4 20l3.5-1.2 1.2 1.2z" fill="#fde047"/><path d="M19.5 4.5c-4.5.2-8.2 2.4-10.6 6.2l4.4 4.4c3.8-2.4 6-6.1 6.2-10.6z" fill="#38e8ff" fill-opacity=".28" stroke="#67e8f9" stroke-width="1.8" stroke-linejoin="round"/><circle cx="14.2" cy="9.8" r="1.6" fill="#fef08a"/>',
-    tower: '<path d="M5 20h14" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"/><rect x="6.5" y="14" width="11" height="4" rx="1.2" fill="#818cf8" fill-opacity=".42" stroke="#c4b5fd" stroke-width="1.5"/><rect x="8" y="9" width="8" height="4" rx="1.2" fill="#a78bfa" fill-opacity=".52" stroke="#ddd6fe" stroke-width="1.5"/><polygon points="12,3 15.5,8 8.5,8" fill="#fde047"/>',
+    star: ST,
+    starDark: ST_DARK,
+    gift: GF,
+    gifts: GF,
+    gem: DM,
+    runner: '<path d="M3 18h6M2 13h4" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round"/><circle cx="15" cy="6.5" r="2.2" fill="#fef08a"/><path d="M8 18.5l12-3.8" stroke="#34f5b5" stroke-width="2.3" stroke-linecap="round"/>',
+    crash: '<path d="M7.5 16.5L4 20l3.5-1.2 1.2 1.2z" fill="#fde047"/><path d="M19.5 4.5c-4.5.2-8.2 2.4-10.6 6.2l4.4 4.4c3.8-2.4 6-6.1 6.2-10.6z" fill="#38e8ff" fill-opacity=".28" stroke="#67e8f9" stroke-width="1.8" stroke-linejoin="round"/>',
+    tower: '<rect x="6.5" y="14" width="11" height="4" rx="1.2" fill="#818cf8" fill-opacity=".42" stroke="#c4b5fd" stroke-width="1.5"/><rect x="8" y="9" width="8" height="4" rx="1.2" fill="#a78bfa" fill-opacity=".52" stroke="#ddd6fe" stroke-width="1.5"/><polygon points="12,3 15.5,8 8.5,8" fill="#fde047"/>',
     arena: '<polygon points="12,2.5 20,7 20,17 12,21.5 4,17 4,7" fill="#fb7185" fill-opacity=".2" stroke="#fda4af" stroke-width="1.7"/><path d="M8.2 15.8l7.6-7.6M15.8 15.8L8.2 8.2" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/>',
     cases: '<polygon points="12,3 20,7.5 12,12 4,7.5" fill="#c084fc" fill-opacity=".42" stroke="#e9d5ff" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 7.5v9L12 21l8-4.5v-9M12 12v9" fill="#6d28d9" fill-opacity=".28" stroke="#c4b5fd" stroke-width="1.6" stroke-linejoin="round"/>',
     upgrade: '<circle cx="12" cy="12" r="9" fill="#10b981" fill-opacity=".14" stroke="#34f5b5" stroke-width="1.6"/><path d="M8.5 13.5L12 10l3.5 3.5M8.5 17L12 13.5 15.5 17" fill="none" stroke="#a7f3d0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     dice: '<rect x="4" y="5" width="10" height="10" rx="2.4" fill="#38e8ff" fill-opacity=".22" stroke="#7dd3fc" stroke-width="1.6"/><rect x="10" y="9" width="10" height="10" rx="2.4" fill="#0f172a" stroke="#34f5b5" stroke-width="1.6"/><circle cx="13" cy="12" r="1.2" fill="#fde047"/><circle cx="17" cy="16" r="1.2" fill="#fde047"/>',
-    pass: '<path d="M3.5 17.5L5.5 7l4.2 4.3L12 5.5l2.3 5.8L18.5 7l2 10.5z" fill="#facc15" fill-opacity=".35" stroke="#fef08a" stroke-width="1.7" stroke-linejoin="round"/><path d="M4.5 20h15" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>',
+    pass: '<path d="M3.5 17.5L5.5 7l4.2 4.3L12 5.5l2.3 5.8L18.5 7l2 10.5z" fill="#facc15" fill-opacity=".35" stroke="#fef08a" stroke-width="1.7" stroke-linejoin="round"/>',
     quests: '<rect x="5" y="4.5" width="14" height="16" rx="2.6" fill="#38e8ff" fill-opacity=".14" stroke="#7dd3fc" stroke-width="1.7"/><path d="M8.8 12.6l2.2 2.2 4.4-4.8" fill="none" stroke="#34f5b5" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
-    gifts: GF,
     daily: '<path d="M12 3c2.8 3.6 6 6.1 6 10.2a6 6 0 1 1-12 0c0-2.4 1.3-4.6 2.8-6.3.2 1.6 1 2.5 2 2.7C10.5 7.2 11 4.9 12 3z" fill="#fb923c" fill-opacity=".42" stroke="#fde047" stroke-width="1.7" stroke-linejoin="round"/>',
-    wheel: '<circle cx="12" cy="12" r="8.8" fill="#38e8ff" fill-opacity=".14" stroke="#fde047" stroke-width="1.8"/><path d="M12 3.2v17.6M3.2 12h17.6M5.8 5.8l12.4 12.4M18.2 5.8L5.8 18.2" stroke="#7dd3fc" stroke-width="1.4"/><circle cx="12" cy="12" r="2.6" fill="#34f5b5"/>',
+    wheel: '<circle cx="12" cy="12" r="8.8" fill="#38e8ff" fill-opacity=".14" stroke="#fde047" stroke-width="1.8"/><path d="M12 3.2v17.6M3.2 12h17.6M5.8 5.8l12.4 12.4M18.2 5.8L5.8 18.2" stroke="#7dd3fc" stroke-width="1.4"/>',
     topup: ST,
-    star: ST,
-    gem: DM,
     withdraw: '<rect x="3.5" y="5.5" width="12.5" height="13" rx="2.4" fill="#34f5b5" fill-opacity=".16" stroke="#6ee7b7" stroke-width="1.7"/><path d="M11 12h9.5m0 0l-3.2-3.2M20.5 12l-3.2 3.2" fill="none" stroke="#fef08a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
-    avatars: '<polygon points="10,3 11.9,8.1 17,10 11.9,11.9 10,17 8.1,11.9 3,10 8.1,8.1" fill="#c084fc" fill-opacity=".4" stroke="#e9d5ff" stroke-width="1.5"/><polygon points="17.5,13 18.6,15.9 21.5,17 18.6,18.1 17.5,21 16.4,18.1 13.5,17 16.4,15.9" fill="#fde047"/>',
+    avatars: '<polygon points="10,3 11.9,8.1 17,10 11.9,11.9 10,17 8.1,11.9 3,10 8.1,8.1" fill="#c084fc" fill-opacity=".4" stroke="#e9d5ff" stroke-width="1.5"/>',
     lb: '<path d="M7 4.5h10v4.8a5 5 0 0 1-10 0zM7 6.5H4.5a2.5 2.5 0 0 0 2.5 3.5M17 6.5h2.5A2.5 2.5 0 0 1 17 10" fill="#fde047" fill-opacity=".3" stroke="#fef08a" stroke-width="1.6" stroke-linecap="round"/><path d="M12 14.3v4.2M8.5 19.5h7" stroke="#fde047" stroke-width="1.9" stroke-linecap="round"/>',
-    stats: '<rect x="4.5" y="12" width="3.8" height="8" rx="1.1" fill="#38e8ff" stroke="#bae6fd" stroke-width="1.2"/><rect x="10.1" y="6" width="3.8" height="14" rx="1.1" fill="#34f5b5" stroke="#bbf7d0" stroke-width="1.2"/><rect x="15.7" y="9.5" width="3.8" height="10.5" rx="1.1" fill="#a78bfa" stroke="#ddd6fe" stroke-width="1.2"/>',
-    promo: '<path d="M3.5 8a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v2a2 2 0 1 0 0 4v2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-2a2 2 0 1 0 0-4z" fill="#c084fc" fill-opacity=".28" stroke="#e9d5ff" stroke-width="1.6"/><path d="M12 6.5v11" stroke="#fde047" stroke-width="1.6" stroke-linecap="round"/>',
-    ref: '<circle cx="8" cy="9" r="3" fill="#38e8ff" fill-opacity=".28" stroke="#7dd3fc" stroke-width="1.6"/><circle cx="16.5" cy="9.8" r="2.4" fill="#34f5b5" fill-opacity=".28" stroke="#6ee7b7" stroke-width="1.5"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.6 1.5 5.4 4.2M14.5 14.5c2.5-.2 4.8 1.2 5.7 3.8" fill="none" stroke="#fef08a" stroke-width="1.7" stroke-linecap="round"/>',
-    settings: '<polygon points="12,3 15.2,4.6 18.6,5.4 19.4,8.8 21,12 19.4,15.2 18.6,18.6 15.2,19.4 12,21 8.8,19.4 5.4,18.6 4.6,15.2 3,12 4.6,8.8 5.4,5.4 8.8,4.6" fill="#38e8ff" fill-opacity=".16" stroke="#7dd3fc" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="#0f172a" stroke="#fde047" stroke-width="1.7"/>',
+    stats: '<rect x="4.5" y="12" width="3.8" height="8" rx="1.1" fill="#38e8ff"/><rect x="10.1" y="6" width="3.8" height="14" rx="1.1" fill="#34f5b5"/><rect x="15.7" y="9.5" width="3.8" height="10.5" rx="1.1" fill="#a78bfa"/>',
+    promo: '<path d="M3.5 8a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v2a2 2 0 1 0 0 4v2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-2a2 2 0 1 0 0-4z" fill="#c084fc" fill-opacity=".28" stroke="#e9d5ff" stroke-width="1.6"/>',
+    ref: '<circle cx="8" cy="9" r="3" fill="#38e8ff" fill-opacity=".28" stroke="#7dd3fc" stroke-width="1.6"/><circle cx="16.5" cy="9.8" r="2.4" fill="#34f5b5" fill-opacity=".28" stroke="#6ee7b7" stroke-width="1.5"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.6 1.5 5.4 4.2" fill="none" stroke="#fef08a" stroke-width="1.7" stroke-linecap="round"/>',
+    settings: '<circle cx="12" cy="12" r="7.5" fill="#38e8ff" fill-opacity=".16" stroke="#7dd3fc" stroke-width="1.6"/><circle cx="12" cy="12" r="2.8" fill="#0f172a" stroke="#fde047" stroke-width="1.7"/>',
     admin: '<path d="M6.5 16.5h11l-1.3-2V10a4.2 4.2 0 1 0-8.4 0v4.5z" fill="#1e1b4b" fill-opacity=".24" stroke="#1e1b4b" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="19" r="1.4" fill="#1e1b4b"/>',
-    bag: '<path d="M6.5 9h11l1 11h-13z" fill="#fb7185" fill-opacity=".28" stroke="#fda4af" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="#fde047" stroke-width="1.7"/>',
+    bag: '<path d="M6.5 9h11l1 11h-13z" fill="#fb7185" fill-opacity=".28" stroke="#fda4af" stroke-width="1.6"/><path d="M9 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="#fde047" stroke-width="1.7"/>',
     eye: '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z" fill="#38e8ff" fill-opacity=".14" stroke="#7dd3fc" stroke-width="1.6"/><circle cx="12" cy="12" r="2.8" fill="#fde047"/>',
     sndOn: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>',
     sndOff: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#475569" fill-opacity=".45" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9l5 6M21 9l-5 6" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round"/>',
-    pause: '<rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="#38e8ff" fill-opacity=".32" stroke="#7dd3fc" stroke-width="1.6"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="#38e8ff" fill-opacity=".32" stroke="#7dd3fc" stroke-width="1.6"/>',
+    pause: '<rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="#38e8ff" fill-opacity=".35" stroke="#7dd3fc" stroke-width="1.5"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="#38e8ff" fill-opacity=".35" stroke="#7dd3fc" stroke-width="1.5"/>',
     shield: '<path d="M12 3l7.5 3v5.5c0 4.7-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.8-7.5-9.5V6z" fill="#38e8ff" fill-opacity=".2" stroke="#7dd3fc" stroke-width="1.7"/><path d="M9 12l2.1 2.1L15.2 10" fill="none" stroke="#34f5b5" stroke-width="1.8" stroke-linecap="round"/>',
+    bolt: '<polygon points="13,2.5 5.5,13 11.5,13 10.5,21.5 18.5,10.5 12.5,10.5" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>',
     flag: '<path d="M5.5 4v16" stroke="#fde047" stroke-width="1.9" stroke-linecap="round"/><path d="M5.5 5h12l-2.4 4.2L17.5 13.5h-12z" fill="#34f5b5" fill-opacity=".32" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/>',
-    refBtn: '<path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+    refresh: '<path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
   };
 
-  const mk = (k, cls) =>
-    '<svg class="v855-i' + (cls ? " " + cls : "") + (k === "star" || k === "topup" ? " v855-s" : "") +
+  const svg = (k, sz) =>
+    '<svg class="v864-i' + (sz ? " " + sz : "") + (k === "star" || k === "topup" ? " v864-s" : "") +
     '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || ST) + "</svg>";
+  const star = () => svg("star", "xs");
 
-  function paintAll() {
+  function oneStarEnd(el) {
+    if (!el || el.querySelector(".v864-i")) return;
+    const t = String(el.textContent || "").trim();
+    if (!t || t === "•••" || t.includes("%") || t.includes("/")) return;
+    if (/\d/.test(t)) el.insertAdjacentHTML("beforeend", " " + star());
+  }
+
+  function renderAll() {
     const menu = document.getElementById("v6-menu-root");
     if (menu) {
       menu.querySelectorAll("[data-mode]").forEach((btn) => {
@@ -14630,122 +14642,168 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
         if (!IC[m]) return;
         const slot = btn.querySelector(".v960-ic, .ti");
         if (slot && !slot.querySelector("svg")) {
-          slot.innerHTML = mk(m, btn.classList.contains("v960-game") ? "lg" : "");
+          slot.innerHTML = svg(m, btn.classList.contains("v960-game") ? "lg" : "");
         } else if (m === "pass") {
           const t = btn.querySelector("div > div");
-          if (t && !t.querySelector("svg")) t.innerHTML = mk("pass", "sm") + " Mishka Pass";
-        } else if (m === "ref" || m === "settings") {
-          if (!btn.querySelector("svg")) {
-            const clean = String(btn.textContent || "").replace(/[^\p{L}\d\s()+−-]/gu, "").trim();
-            btn.innerHTML = mk(m, "sm") + " " + clean;
-          }
+          if (t && !t.querySelector("svg")) t.innerHTML = svg("pass") + " Mishka Pass";
+        } else if (m === "ref" && !btn.querySelector("svg")) {
+          btn.innerHTML = svg("ref") + " Рефералы (+10 " + star() + ")";
+        } else if (m === "settings" && !btn.querySelector("svg")) {
+          btn.innerHTML = svg("settings") + " Настройки";
         }
       });
       const adm = menu.querySelector(".v960-adm");
-      if (adm && !adm.querySelector("svg")) {
-        adm.innerHTML = mk("admin", "sm") + " Заявки игроков (админ)";
-      }
+      if (adm && !adm.querySelector("svg")) adm.innerHTML = svg("admin") + " Заявки игроков (админ)";
       const mus = document.getElementById("v960-mus-btn");
-      if (mus && !mus.querySelector("svg")) {
-        mus.innerHTML = mk(mus.classList.contains("v980-mus-on") ? "sndOn" : "sndOff", "sm");
-      }
+      if (mus) mus.innerHTML = svg(mus.classList.contains("v980-mus-on") ? "sndOn" : "sndOff");
       const eye = document.getElementById("v960-eye-btn");
-      if (eye && !eye.querySelector("svg")) eye.innerHTML = mk("eye", "sm");
+      if (eye && !eye.querySelector("svg")) eye.innerHTML = svg("eye");
       const th = document.getElementById("v960-theme-btn");
-      if (th && !th.querySelector("svg")) th.innerHTML = mk("avatars", "sm");
+      if (th && !th.querySelector("svg")) th.innerHTML = svg("avatars");
       const inv = menu.querySelector('button[onclick*="inv"]');
-      if (inv && !inv.querySelector("svg")) {
-        inv.innerHTML = mk("bag", "sm") + " " + String(inv.textContent || "0").trim();
-      }
+      if (inv && !inv.querySelector("svg")) inv.innerHTML = svg("bag") + " " + String(inv.textContent || "0").trim();
       const rec = menu.querySelector(".v960-stat:not(.on)");
-      if (rec && !rec.querySelector("svg")) {
-        rec.innerHTML = mk("lb", "xs") + " " + String(rec.textContent || "0").trim();
-      }
+      if (rec && !rec.querySelector("svg")) rec.innerHTML = svg("lb", "xs") + " " + String(rec.textContent || "0").trim();
       const bal = menu.querySelector(".v960-bal");
-      if (bal && !bal.querySelector("svg")) {
-        bal.insertAdjacentHTML("afterbegin", mk("star", "xs") + " ");
+      if (bal && !bal.querySelector("svg")) bal.insertAdjacentHTML("afterbegin", star() + " ");
+      const wflt = document.getElementById("v960-wflt");
+      if (wflt && (wflt.textContent || "").includes("50+") && !wflt.querySelector("svg")) {
+        wflt.innerHTML = "50+ " + star();
       }
       const feedL = document.getElementById("v960-feed-left");
       if (feedL && !feedL.querySelector("svg")) {
         const low = String(feedL.textContent || "").toLowerCase();
         const k = low.includes("краш") ? "crash" : (low.includes("башн") ? "tower" : (low.includes("арен") ? "arena" : (low.includes("кейс") ? "cases" : (low.includes("апгрейд") ? "upgrade" : (low.includes("кост") ? "dice" : "gifts")))));
-        feedL.insertAdjacentHTML("afterbegin", mk(k, "xs") + " ");
+        feedL.insertAdjacentHTML("afterbegin", svg(k, "xs") + " ");
       }
+      oneStarEnd(document.getElementById("v960-feed-amt"));
     }
 
+    document.querySelectorAll(".ava.av-star .em").forEach((em) => {
+      if (!em.querySelector("svg")) em.innerHTML = star();
+    });
+
     [
-      ["#promo .modal-header", "promo"],
-      ["#withdraw .modal-header", "withdraw"],
-      ["#admin .modal-header", "admin"],
-      ["#topup .modal-header", "star"],
-      ["#stats .modal-header", "stats"],
-      ["#leaderboard .modal-header", "lb"],
-      ["#fair .modal-header", "shield"],
-      ["#avatars .modal-header", "avatars"],
-      ["#v6-quests .modal-header", "quests"],
-      ["#v7-lb .modal-header", "lb"],
-      ["#v7-pass .modal-header", "pass"],
-      ["#v7-ref .modal-header", "avatars"],
-      ["#v7-settings .modal-header", "settings"],
-      ["#v840-wheel .modal-header", "wheel"],
-      ["#v850-top > b", "cases"],
+      ["#promo .modal-header", "promo"], ["#withdraw .modal-header", "withdraw"],
+      ["#admin .modal-header", "admin"], ["#topup .modal-header", "star"],
+      ["#stats .modal-header", "stats"], ["#gifts-shop .modal-header", "gifts"],
+      ["#leaderboard .modal-header", "lb"], ["#fair .modal-header", "shield"],
+      ["#avatars .modal-header", "avatars"], ["#v6-quests .modal-header", "quests"],
+      ["#v7-lb .modal-header", "lb"], ["#v7-pass .modal-header", "pass"],
+      ["#v7-ref .modal-header", "avatars"], ["#v7-settings .modal-header", "settings"],
+      ["#v840-wheel .modal-header", "wheel"], ["#v850-top > b", "cases"],
       ["#v900-top > b", "dice"]
-    ].forEach(([sel, key]) => {
+    ].forEach(([sel, k]) => {
       const el = document.querySelector(sel);
       if (el && !el.querySelector("svg")) {
-        el.insertAdjacentHTML("afterbegin", mk(key, sel.includes("modal-header") ? "lg" : "sm") + " ");
+        el.insertAdjacentHTML("afterbegin", svg(k, sel.includes("modal-header") ? "lg" : "") + " ");
       }
     });
 
-    const fillEmpty = (sel, key, cls) => {
-      const el = document.querySelector(sel);
-      if (el && !el.querySelector("svg") && !String(el.textContent || "").trim()) {
-        el.innerHTML = mk(key, cls || "sm");
-      }
-    };
     const c8s = document.getElementById("c8-btn-sfx");
-    if (c8s && !c8s.querySelector("svg")) c8s.innerHTML = mk(c8s.classList.contains("on") ? "sndOn" : "sndOff", "sm");
-    fillEmpty("#c8-btn-str", "eye");
-    fillEmpty("#c8-btn-fair", "shield");
-    const v9s = document.getElementById("v900-snd");
-    if (v9s && !v9s.querySelector("svg")) v9s.innerHTML = mk(v9s.classList.contains("on") ? "sndOn" : "sndOff", "sm");
-    fillEmpty("#v824-snd", "sndOn");
-    fillEmpty("#v824-pause", "pause");
-    fillEmpty("#g32-ref", "refBtn");
-    fillEmpty("#q30-ref", "refBtn");
-    fillEmpty("#wd53-href", "refBtn");
-    fillEmpty("#g50-rand", "dice");
-    fillEmpty("#v850-chest", "cases", "lg");
+    if (c8s) c8s.innerHTML = svg(c8s.classList.contains("on") ? "sndOn" : "sndOff");
+    const c8st = document.getElementById("c8-btn-str");
+    if (c8st && !c8st.querySelector("svg")) c8st.innerHTML = svg("eye");
+    const c8f = document.getElementById("c8-btn-fair");
+    if (c8f && !c8f.querySelector("svg")) c8f.innerHTML = svg("shield");
+    const c8Cta = document.getElementById("c8-cta");
+    if (c8Cta && !c8Cta.querySelector("svg") && /\(\d+\s*\)$/.test(c8Cta.textContent || "")) {
+      c8Cta.innerHTML = c8Cta.textContent.replace(/\((\d+)\s*\)$/, "($1 " + star() + ")");
+    }
+    const c8Bk = document.getElementById("c841-bank");
+    if (c8Bk && !c8Bk.querySelector("svg") && /Банк:\s*\d+/.test(c8Bk.textContent || "")) {
+      c8Bk.insertAdjacentHTML("beforeend", " " + star());
+    }
 
-    document.querySelectorAll(".v850-tier > span:first-child").forEach((sp, i) => {
-      if (!sp.querySelector("svg")) sp.innerHTML = mk(i === 0 ? "avatars" : (i === 1 ? "gem" : "pass"), "sm");
+    const v824s = document.getElementById("v824-snd");
+    if (v824s) v824s.innerHTML = svg("sndOn");
+    const v824p = document.getElementById("v824-pause");
+    if (v824p && !v824p.querySelector("svg")) v824p.innerHTML = svg("pause");
+
+    const dSnd = document.getElementById("v900-snd");
+    if (dSnd) dSnd.innerHTML = svg(dSnd.classList.contains("on") ? "sndOn" : "sndOff");
+    oneStarEnd(document.getElementById("v900-bal"));
+    const dGo = document.getElementById("v900-go");
+    if (dGo && !dGo.querySelector("svg")) {
+      const m = String(dGo.textContent || "").match(/Бросить за\s+(\d+)\s*→\s*(\d+)/);
+      if (m) dGo.innerHTML = "Бросить за " + m[1] + " " + star() + " → " + m[2] + " " + star();
+    }
+
+    document.querySelectorAll("#arena-screen .ar-chip").forEach((ch) => {
+      if (!ch.querySelector("svg") && /^\d+$/.test(String(ch.textContent || "").trim())) {
+        ch.insertAdjacentHTML("beforeend", " " + svg("starDark", "xs"));
+      }
     });
+    const arAct = document.getElementById("ar-action");
+    if (arAct && !arAct.querySelector("svg") && /Занять место\s+\d+/.test(arAct.textContent || "")) {
+      arAct.insertAdjacentHTML("beforeend", " " + svg("starDark", "xs"));
+    }
+
+    oneStarEnd(document.getElementById("v850-bal"));
+    oneStarEnd(document.getElementById("v850-open"));
+
+    document.querySelectorAll("#v7-pass .v6-act.gold").forEach(oneStarEnd);
+    document.querySelectorAll("#v7-pass .v6-tab").forEach((b) => {
+      if ((b.textContent || "").includes("Бесплатно") && !b.querySelector("svg")) {
+        b.innerHTML = svg("gift") + " Бесплатно";
+      }
+    });
+    document.querySelectorAll("#v7-pass-body .v6-box div").forEach((d) => {
+      if (!d.children.length && /^\d+\s+зв\.$/.test(String(d.textContent || "").trim())) {
+        const n = String(d.textContent).trim().split(/\s+/)[0];
+        d.innerHTML = n + " " + star();
+      }
+    });
+
+    const wTone = document.getElementById("w843-tone");
+    if (wTone && !wTone.querySelector("svg")) {
+      const off = (wTone.textContent || "").includes("Тихо");
+      wTone.innerHTML = svg(off ? "sndOff" : "sndOn", "xs") + " " + String(wTone.textContent || "").trim();
+    }
+    const wTurbo = document.getElementById("w842-turbo");
+    if (wTurbo && !wTurbo.querySelector("svg")) {
+      wTurbo.innerHTML = svg("bolt", "xs") + " " + String(wTurbo.textContent || "").trim();
+    }
+
+    const gRef = document.getElementById("g32-ref");
+    if (gRef && !gRef.querySelector("svg")) gRef.innerHTML = svg("refresh");
+    const gRand = document.getElementById("g50-rand");
+    if (gRand && !gRand.querySelector("svg")) gRand.innerHTML = svg("dice");
+    const favChip = document.querySelector('#gifts-container [data-gcat="fav"]');
+    if (favChip && !favChip.querySelector("svg")) {
+      favChip.innerHTML = star() + " " + String(favChip.textContent || "0").trim();
+    }
+    document.querySelectorAll("#gifts-container .g32-price, #gifts-container .g32-kpi:first-child b, #gifts-container .g32-buy").forEach((el) => {
+      if (/^\s*\+?\d/.test(el.textContent || "")) oneStarEnd(el);
+    });
+
+    const qRef = document.getElementById("q30-ref");
+    if (qRef && !qRef.querySelector("svg")) qRef.innerHTML = svg("refresh");
     document.querySelectorAll("#v6-quests-body .q30-card").forEach((card) => {
       const ic = card.querySelector(".q30-ic");
       if (!ic || ic.querySelector("svg")) return;
-      const t = String(card.textContent || "").toLowerCase();
-      const k = t.includes("раннер") ? "runner" : (t.includes("краш") ? "crash" : (t.includes("башн") ? "tower" : (t.includes("кейс") ? "cases" : (t.includes("арен") ? "arena" : (t.includes("кост") ? "dice" : "upgrade")))));
-      ic.innerHTML = mk(k, "sm");
+      const low = String(card.textContent || "").toLowerCase();
+      const k = low.includes("раннер") ? "runner" : (low.includes("краш") ? "crash" : (low.includes("башн") ? "tower" : (low.includes("кейс") ? "cases" : (low.includes("арен") ? "arena" : (low.includes("кост") ? "dice" : "upgrade")))));
+      ic.innerHTML = svg(k);
     });
-    const finB = document.querySelector("#v6-quests-body .q30-fin b");
-    if (finB && !finB.querySelector("svg")) finB.insertAdjacentHTML("afterbegin", mk("flag", "sm") + " ");
+    document.querySelectorAll("#v6-quests-body .q30-pill, #v6-quests-body .q30-kpi:nth-child(2) b, #v6-quests-body .q30-kpi:nth-child(3) b").forEach(oneStarEnd);
+    const qLeft = document.querySelector("#v6-quests-body .q30-left-tag");
+    if (qLeft && !qLeft.querySelector("svg") && /осталось\s+\+\d+/.test(qLeft.textContent || "")) {
+      qLeft.insertAdjacentHTML("beforeend", " " + star());
+    }
 
-    ["#c8-shell .c8-bal", "#ar-bal", "#tw-bal"].forEach((s) => {
-      const b = document.querySelector(s);
-      if (b && !b.querySelector("svg")) b.insertAdjacentHTML("afterbegin", mk("star", "xs") + " ");
-    });
-    document.querySelectorAll("#v827-bal,#v850-bal,#v900-bal,#v960-feed-amt,.tu52-chip,.wd53-chip,.wd53-item b,.q30-pill,#w842-k-sum,#w842-k-best,.w843-chip,#c8-shell [data-set],#v900-dice [data-set]").forEach((el) => {
-      if (el.querySelector("svg")) return;
-      const t = String(el.textContent || "");
-      if (/^\s*[+−-]?\d[\d\s.,]*\s*$/.test(t) && /\d/.test(t) && !t.includes("%") && !t.includes("/")) {
-        el.insertAdjacentHTML("beforeend", " " + mk("star", "xs"));
-      }
+    document.querySelectorAll("#v7-lb .v7-pod-card > div:last-child, #v7-lb .v6-badge, #wd53-list b, #v7-ref .v6-grid2 .v6-box:nth-child(2) b").forEach(oneStarEnd);
+    document.querySelectorAll("#v7-ref .v6-box b").forEach((b) => {
+      const t = String(b.textContent || "").trim();
+      if ((t === "+10" || t === "+5") && !b.querySelector("svg")) b.insertAdjacentHTML("beforeend", " " + star());
     });
   }
 
-  window.__v855Paint = paintAll;
-  window.__v851Decorate = paintAll;
-  window.__v848Decorate = paintAll;
+  window.__v864Render = renderAll;
+  window.__v857Sync = renderAll;
+  window.__v855Paint = renderAll;
+  window.__v851Decorate = renderAll;
+  window.__v848Decorate = renderAll;
 
   [
     "updateHUD", "openLeaderboard", "renderStats", "renderGifts",
@@ -14753,365 +14811,42 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     "openCases500", "openUpgrade", "openUpgrade500", "openDiceV6",
     "openSettingsV7", "topUpStars", "openWithdraw", "renderPromo",
     "openCrash", "openTower", "openArena", "openPass500",
-    "inviteFriend", "renderAvatars", "startRunner"
+    "switchPassTrackV7", "inviteFriend", "renderAvatars", "startRunner"
   ].forEach((name) => {
     const orig = window[name];
-    if (typeof orig !== "function" || orig.__v855W) return;
+    if (typeof orig !== "function" || orig.__v864W) return;
     const wrapped = function () {
-      const res = orig.apply(this, arguments);
-      if (res && typeof res.then === "function") res.then(paintAll).catch(() => {});
-      else paintAll();
-      return res;
+      const r = orig.apply(this, arguments);
+      Promise.resolve().then(renderAll);
+      return r;
     };
-    wrapped.__v855W = 1;
+    wrapped.__v864W = 1;
     window[name] = wrapped;
   });
 
-  document.addEventListener("click", () => {
-    Promise.resolve().then(paintAll);
-  });
-  paintAll();
-})();
-</script>
-<!-- V855_CORE_END -->
-<!-- V856_POLISH_START -->
-<style id="v856-css">
-.v6-modal,#v7-lb,#v840-wheel{padding-top:calc(68px + var(--v999-top,env(safe-area-inset-top,0px)))!important}
-#crash-screen{padding-top:calc(68px + var(--v999-top,env(safe-area-inset-top,0px)))!important}
-#v827-wheel{margin-bottom:24px!important}
-#w48-deg{bottom:-17px!important}
-.v856-i{width:16px;height:16px;display:inline-block;vertical-align:-3px;flex-shrink:0;overflow:visible}
-.v856-i.xs{width:13.5px;height:13.5px;vertical-align:-2px}
-.v856-s{filter:drop-shadow(0 0 4.5px rgba(253,224,71,.78))}
-</style>
-<script id="v856-js">
-(() => {
-  "use strict";
-  if (window.__v856) return;
-  window.__v856 = 1;
-
-  const ST = '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".34" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".68"/>';
-  const GF = '<rect x="4" y="10.5" width="16" height="9.8" rx="2.2" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="1.7"/><rect x="3" y="7" width="18" height="3.6" rx="1.2" fill="#38e8ff" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.6"/><line x1="12" y1="7" x2="12" y2="20.3" stroke="#fde047" stroke-width="1.9"/><path d="M12 7C9.4 7 7.6 5.5 8.1 3.9C8.6 2.5 10.8 3.2 12 7ZM12 7C14.6 7 16.4 5.5 15.9 3.9C15.4 2.5 13.2 3.2 12 7Z" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/>';
-  const SVG = {
-    star: ST,
-    gift: GF,
-    sndOn: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>',
-    sndOff: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#475569" fill-opacity=".45" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9l5 6M21 9l-5 6" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round"/>',
-    bolt: '<polygon points="13,2.5 5.5,13 11.5,13 10.5,21.5 18.5,10.5 12.5,10.5" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>',
-    eye: '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z" fill="#38e8ff" fill-opacity=".14" stroke="#7dd3fc" stroke-width="1.6"/><circle cx="12" cy="12" r="2.8" fill="#fde047"/>',
-    shield: '<path d="M12 3l7.5 3v5.5c0 4.7-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.8-7.5-9.5V6z" fill="#38e8ff" fill-opacity=".2" stroke="#7dd3fc" stroke-width="1.7"/>',
-    lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2" fill="#38e8ff" fill-opacity=".14" stroke="#7dd3fc" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fde047" stroke-width="1.6"/>',
-    door: '<rect x="6" y="3.5" width="12" height="17" rx="2" fill="#818cf8" fill-opacity=".26" stroke="#c4b5fd" stroke-width="1.6"/><circle cx="14.5" cy="12" r="1.2" fill="#fde047"/>',
-    chat: '<path d="M4 5.5h16v10.5H9l-5 4z" fill="#38e8ff" fill-opacity=".2" stroke="#e0f2fe" stroke-width="1.6" stroke-linejoin="round"/>',
-    ref: '<path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
-    runner: '<path d="M3 18h6M2 13h4" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round"/><circle cx="15" cy="6.5" r="2.2" fill="#fef08a"/><path d="M8 18.5l12-3.8" stroke="#34f5b5" stroke-width="2.3" stroke-linecap="round"/>',
-    crash: '<path d="M19.5 4.5c-4.5.2-8.2 2.4-10.6 6.2l4.4 4.4c3.8-2.4 6-6.1 6.2-10.6z" fill="#38e8ff" fill-opacity=".28" stroke="#67e8f9" stroke-width="1.8"/>',
-    tower: '<rect x="6.5" y="14" width="11" height="4" rx="1.2" fill="#818cf8" fill-opacity=".42" stroke="#c4b5fd" stroke-width="1.5"/><polygon points="12,3 15.5,8 8.5,8" fill="#fde047"/>',
-    arena: '<polygon points="12,2.5 20,7 20,17 12,21.5 4,17 4,7" fill="#fb7185" fill-opacity=".2" stroke="#fda4af" stroke-width="1.7"/>',
-    cases: '<polygon points="12,3 20,7.5 12,12 4,7.5" fill="#c084fc" fill-opacity=".42" stroke="#e9d5ff" stroke-width="1.6"/><path d="M4 7.5v9L12 21l8-4.5v-9M12 12v9" fill="#6d28d9" fill-opacity=".28" stroke="#c4b5fd" stroke-width="1.6"/>',
-    dice: '<rect x="4" y="5" width="10" height="10" rx="2.4" fill="#38e8ff" fill-opacity=".22" stroke="#7dd3fc" stroke-width="1.6"/><rect x="10" y="9" width="10" height="10" rx="2.4" fill="#0f172a" stroke="#34f5b5" stroke-width="1.6"/><circle cx="13" cy="12" r="1.2" fill="#fde047"/><circle cx="17" cy="16" r="1.2" fill="#fde047"/>',
-    upgrade: '<circle cx="12" cy="12" r="9" fill="#10b981" fill-opacity=".14" stroke="#34f5b5" stroke-width="1.6"/><path d="M8.5 13.5L12 10l3.5 3.5" fill="none" stroke="#a7f3d0" stroke-width="2" stroke-linecap="round"/>'
-  };
-
-  const ico = (k, xs) =>
-    '<svg class="v856-i' + (xs ? " xs" : "") + (k === "star" ? " v856-s" : "") +
-    '" viewBox="0 0 24 24" aria-hidden="true">' + (SVG[k] || ST) + "</svg>";
-  const star = () => ico("star", true);
-
-  function addStar(el) {
-    if (!el || el.querySelector(".v856-s")) return;
-    const t = String(el.textContent || "").trim();
-    if (!t || t === "•••" || t.includes("%") || t.includes("/")) return;
-    if (/\d/.test(t)) el.insertAdjacentHTML("beforeend", " " + star());
-  }
-
-  function fixAll() {
-    const mus = document.getElementById("v960-mus-btn");
-    if (mus) mus.innerHTML = ico(mus.classList.contains("v980-mus-on") ? "sndOn" : "sndOff");
-
-    document.querySelectorAll(".ava.av-star .em").forEach((em) => {
-      if (!em.querySelector("svg")) em.innerHTML = star();
-    });
-
-    const refBtn = document.querySelector('#v6-menu-root [data-mode="ref"]');
-    if (refBtn && !refBtn.querySelector(".v856-s")) {
-      refBtn.innerHTML = refBtn.innerHTML.replace(/\(\+10\s*\)/, "(+10 " + star() + ")");
-    }
-
-    const feedL = document.getElementById("v960-feed-left");
-    if (feedL) {
-      feedL.childNodes.forEach((n) => {
-        if (n.nodeType === 3) n.nodeValue = String(n.nodeValue || "").replace(/[\u{1F300}-\u{1FAFF}]/gu, "").replace(/\s{2,}/g, " ");
-      });
-    }
-
-    ["#tu52-k-bal", "#tu52-k-add", "#tu52-k-aft", "#tu52-pay", "#wd53-k-bal", "#wd53-k-out", "#wd53-cta", "#pr54-kpi", "#v827-sub", "#v827-roll", "#v850-open", "#ar-action"].forEach((s) => {
-      addStar(document.querySelector(s));
-    });
-    document.querySelectorAll(".tu52-hchip, #wd53-list b, .v850-cell, #v827-inv .v829-fbtn, #v7-lb .v7-pod-card > div:last-child, #v7-lb .v6-badge, .pr54-kpi b.mint, #v7-ref .v6-grid2 .v6-box:nth-child(2) b").forEach((el) => {
-      const t = String(el.textContent || "").trim();
-      if (t && t !== "Пусто" && !t.includes("Цена") && !t.includes("Продать")) addStar(el);
-    });
-
-    const v824s = document.getElementById("v824-snd");
-    if (v824s && !v824s.querySelector("svg")) v824s.innerHTML = ico("sndOn");
-    const c8s = document.getElementById("c8-btn-sfx");
-    if (c8s && !c8s.querySelector("svg")) c8s.innerHTML = ico(c8s.classList.contains("on") ? "sndOn" : "sndOff");
-    const v9s = document.getElementById("v900-snd");
-    if (v9s && !v9s.querySelector("svg")) v9s.innerHTML = ico(v9s.classList.contains("on") ? "sndOn" : "sndOff");
-
-    const c8Cta = document.getElementById("c8-cta");
-    if (c8Cta && !c8Cta.querySelector(".v856-s") && /\(\d+\s*\)/.test(c8Cta.textContent || "")) {
-      c8Cta.innerHTML = c8Cta.textContent.replace(/\((\d+)\s*\)/, "($1 " + star() + ")");
-    }
-    const c8Bk = document.getElementById("c841-bank");
-    if (c8Bk && !c8Bk.querySelector(".v856-s") && /Банк:\s*\d+/.test(c8Bk.textContent || "")) {
-      c8Bk.insertAdjacentHTML("beforeend", " " + star());
-    }
-
-    document.querySelectorAll("#tw-tower .tw-door").forEach((d) => {
-      if (!d.querySelector("svg") && !String(d.textContent || "").trim()) {
-        d.innerHTML = ico(d.classList.contains("tw-locked") ? "lock" : "door", true);
-      }
-    });
-
-    const arLine = document.querySelector("#ar-stake-line > span");
-    if (arLine && !arLine.querySelector("svg")) arLine.innerHTML = star();
-
-    const dGo = document.getElementById("v900-go");
-    if (dGo && !dGo.querySelector(".v856-s")) {
-      const m = String(dGo.textContent || "").match(/Бросить за\s+(\d+)\s*→\s*(\d+)/);
-      if (m) dGo.innerHTML = "Бросить за " + m[1] + " " + star() + " → " + m[2] + " " + star();
-    }
-
-    document.querySelectorAll("#v7-pass .v6-act.gold").forEach((b) => addStar(b));
-    document.querySelectorAll("#v7-pass .v6-tab").forEach((b) => {
-      if ((b.textContent || "").includes("Бесплатно") && !b.querySelector("svg")) {
-        b.innerHTML = ico("gift") + " Бесплатно";
-      }
-    });
-
-    const qRef = document.getElementById("q30-ref");
-    if (qRef && !qRef.querySelector("svg")) qRef.innerHTML = ico("ref");
-    document.querySelectorAll("#v6-quests-body .q30-card").forEach((card) => {
-      const ic = card.querySelector(".q30-ic");
-      if (!ic || ic.querySelector("svg")) return;
-      const low = String(card.textContent || "").toLowerCase();
-      const k = low.includes("раннер") ? "runner" : (low.includes("краш") ? "crash" : (low.includes("башн") ? "tower" : (low.includes("кейс") ? "cases" : (low.includes("арен") ? "arena" : (low.includes("кост") ? "dice" : "upgrade")))));
-      ic.innerHTML = ico(k);
-    });
-    document.querySelectorAll("#v6-quests-body .q30-kpi:nth-child(2) b, #v6-quests-body .q30-kpi:nth-child(3) b").forEach(addStar);
-
-    const gRef = document.getElementById("g32-ref");
-    if (gRef && !gRef.querySelector("svg")) gRef.innerHTML = ico("ref");
-    const gRand = document.getElementById("g50-rand");
-    if (gRand && !gRand.querySelector("svg")) gRand.innerHTML = ico("dice");
-    const favChip = document.querySelector('#gifts-container [data-gcat="fav"]');
-    if (favChip && !favChip.querySelector("svg")) {
-      favChip.innerHTML = star() + " " + String(favChip.textContent || "0").trim();
-    }
-    document.querySelectorAll("#gifts-container .g32-price, #gifts-container .g32-kpi:first-child b, #gifts-container .g32-buy").forEach((el) => {
-      if (/^\s*\+?\d/.test(el.textContent || "")) addStar(el);
-    });
-
-    const wTone = document.getElementById("w843-tone");
-    if (wTone && !wTone.querySelector("svg")) {
-      const isOff = (wTone.textContent || "").includes("Тихо");
-      wTone.innerHTML = ico(isOff ? "sndOff" : "sndOn", true) + " " + String(wTone.textContent || "").trim();
-    }
-    const wTurbo = document.getElementById("w842-turbo");
-    if (wTurbo && !wTurbo.querySelector("svg")) {
-      wTurbo.innerHTML = ico("bolt", true) + " " + String(wTurbo.textContent || "").trim();
-    }
-    const wSvg = document.getElementById("w842-svg");
-    if (wSvg) {
-      wSvg.querySelectorAll("g > text:nth-child(2)").forEach((t) => {
-        if (!String(t.textContent || "").trim()) t.textContent = "★";
-      });
-    }
-
-    document.querySelectorAll("#v7-settings button, #v7-settings b").forEach((el) => {
-      if (el.querySelector("svg")) return;
-      const txt = String(el.textContent || "").replace(/📳/g, "").trim();
-      if (txt.startsWith("Музыка в меню") || txt.startsWith("Звуки вне меню") || txt === "Тест звука") {
-        el.innerHTML = ico("sndOn", true) + " " + txt;
-      } else if (txt === "Тест вибрации" || txt.startsWith("Вибрация")) {
-        el.innerHTML = ico("bolt", true) + " " + txt;
-      } else if (txt.startsWith("Режим стримера")) {
-        el.innerHTML = ico("eye", true) + " " + txt;
-      } else if (txt.startsWith("Скрытие баланса")) {
-        el.innerHTML = ico("shield", true) + " " + txt;
-      }
-    });
-
-    document.querySelectorAll("#admin-container .card-btn").forEach((b) => {
-      const t = String(b.textContent || "");
-      if (t.includes("💬")) b.innerHTML = ico("chat", true);
-      else if (t.includes("Подарить") && !b.querySelector("svg")) b.innerHTML = ico("gift", true) + " Подарить";
-    });
-  }
-
-  const prev = window.__v855Paint;
-  window.__v855Paint = function () {
-    if (typeof prev === "function") prev.apply(this, arguments);
-    fixAll();
-  };
-  window.__v851Decorate = window.__v855Paint;
-  window.__v848Decorate = window.__v855Paint;
-  document.addEventListener("click", () => Promise.resolve().then(fixAll));
-  fixAll();
-})();
-</script>
-<!-- V856_POLISH_END -->
-<!-- V857_FINAL_START -->
-<style id="v857-css">
-#v7-lb,#admin,.v6-modal,#v840-wheel,#crash-screen{padding-top:calc(74px + var(--v999-top,env(safe-area-inset-top,0px)))!important}
-#v827-wheel{margin-bottom:28px!important}
-#w48-deg{bottom:-22px!important;font-size:10px!important}
-#v827-emoji svg{display:none!important}
-#v827-emoji{font-size:38px!important;line-height:1.05!important}
-.v855-i,.v856-i,.v857-i{width:16px!important;height:16px!important;max-width:28px!important;max-height:28px!important;display:inline-block!important;vertical-align:-3px!important;flex-shrink:0!important;overflow:visible!important}
-.v855-i.lg{width:26px!important;height:26px!important;vertical-align:-5px!important}
-.v855-i.xs,.v856-i.xs,.v857-i.xs{width:13.5px!important;height:13.5px!important;vertical-align:-2px!important}
-.v857-s{filter:drop-shadow(0 0 4.5px rgba(253,224,71,.78))}
-</style>
-<script id="v857-js">
-(() => {
-  "use strict";
-  if (window.__v857) return;
-  window.__v857 = 1;
-
-  const ST = '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".34" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".68"/>';
-  const GF = '<rect x="4" y="10.5" width="16" height="9.8" rx="2.2" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="1.7"/><rect x="3" y="7" width="18" height="3.6" rx="1.2" fill="#38e8ff" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.6"/><line x1="12" y1="7" x2="12" y2="20.3" stroke="#fde047" stroke-width="1.9"/><path d="M12 7C9.4 7 7.6 5.5 8.1 3.9C8.6 2.5 10.8 3.2 12 7ZM12 7C14.6 7 16.4 5.5 15.9 3.9C15.4 2.5 13.2 3.2 12 7Z" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/>';
-  const IC = {
-    star: ST,
-    gift: GF,
-    sndOn: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>',
-    sndOff: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#475569" fill-opacity=".45" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9l5 6M21 9l-5 6" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round"/>',
-    bolt: '<polygon points="13,2.5 5.5,13 11.5,13 10.5,21.5 18.5,10.5 12.5,10.5" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>',
-    lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2" fill="#38e8ff" fill-opacity=".14" stroke="#7dd3fc" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fde047" stroke-width="1.6"/>',
-    door: '<rect x="6" y="3.5" width="12" height="17" rx="2" fill="#818cf8" fill-opacity=".26" stroke="#c4b5fd" stroke-width="1.6"/><circle cx="14.5" cy="12" r="1.2" fill="#fde047"/>',
-    chat: '<path d="M4 5.5h16v10.5H9l-5 4z" fill="#38e8ff" fill-opacity=".2" stroke="#e0f2fe" stroke-width="1.6" stroke-linejoin="round"/>',
-    ref: '<path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
-    runner: '<path d="M3 18h6M2 13h4" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round"/><circle cx="15" cy="6.5" r="2.2" fill="#fef08a"/><path d="M8 18.5l12-3.8" stroke="#34f5b5" stroke-width="2.3" stroke-linecap="round"/>',
-    crash: '<path d="M19.5 4.5c-4.5.2-8.2 2.4-10.6 6.2l4.4 4.4c3.8-2.4 6-6.1 6.2-10.6z" fill="#38e8ff" fill-opacity=".28" stroke="#67e8f9" stroke-width="1.8"/>',
-    tower: '<rect x="6.5" y="14" width="11" height="4" rx="1.2" fill="#818cf8" fill-opacity=".42" stroke="#c4b5fd" stroke-width="1.5"/><polygon points="12,3 15.5,8 8.5,8" fill="#fde047"/>',
-    arena: '<polygon points="12,2.5 20,7 20,17 12,21.5 4,17 4,7" fill="#fb7185" fill-opacity=".2" stroke="#fda4af" stroke-width="1.7"/>',
-    cases: '<polygon points="12,3 20,7.5 12,12 4,7.5" fill="#c084fc" fill-opacity=".42" stroke="#e9d5ff" stroke-width="1.6"/><path d="M4 7.5v9L12 21l8-4.5v-9M12 12v9" fill="#6d28d9" fill-opacity=".28" stroke="#c4b5fd" stroke-width="1.6"/>',
-    dice: '<rect x="4" y="5" width="10" height="10" rx="2.4" fill="#38e8ff" fill-opacity=".22" stroke="#7dd3fc" stroke-width="1.6"/><rect x="10" y="9" width="10" height="10" rx="2.4" fill="#0f172a" stroke="#34f5b5" stroke-width="1.6"/><circle cx="13" cy="12" r="1.2" fill="#fde047"/><circle cx="17" cy="16" r="1.2" fill="#fde047"/>',
-    upgrade: '<circle cx="12" cy="12" r="9" fill="#10b981" fill-opacity=".14" stroke="#34f5b5" stroke-width="1.6"/><path d="M8.5 13.5L12 10l3.5 3.5" fill="none" stroke="#a7f3d0" stroke-width="2" stroke-linecap="round"/>'
-  };
-
-  const mk = (k, xs) =>
-    '<svg class="v857-i' + (xs ? " xs" : "") + (k === "star" ? " v857-s" : "") +
-    '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || ST) + "</svg>";
-  const star = () => mk("star", true);
-
-  function appendStar(el) {
-    if (!el || el.querySelector("svg")) return;
-    const t = String(el.textContent || "").trim();
-    if (!t || t === "•••" || t.includes("%") || t.includes("/")) return;
-    if (/\d/.test(t)) el.insertAdjacentHTML("beforeend", " " + star());
-  }
-
-  function syncApply() {
-    const mus = document.getElementById("v960-mus-btn");
-    if (mus && !mus.querySelector("svg")) {
-      mus.innerHTML = mk(mus.classList.contains("v980-mus-on") ? "sndOn" : "sndOff");
-    }
-    const c8s = document.getElementById("c8-btn-sfx");
-    if (c8s && !c8s.querySelector("svg")) {
-      c8s.innerHTML = mk(c8s.classList.contains("on") ? "sndOn" : "sndOff");
-    }
-    const v9s = document.getElementById("v900-snd");
-    if (v9s && !v9s.querySelector("svg")) {
-      v9s.innerHTML = mk(v9s.classList.contains("on") ? "sndOn" : "sndOff");
-    }
-    const qRef = document.getElementById("q30-ref");
-    if (qRef && !qRef.querySelector("svg")) qRef.innerHTML = mk("ref");
-
-    document.querySelectorAll("#v6-quests-body .q30-card").forEach((card) => {
-      const ic = card.querySelector(".q30-ic");
-      if (!ic || ic.querySelector("svg")) return;
-      const low = String(card.textContent || "").toLowerCase();
-      const k = low.includes("раннер") ? "runner" : (low.includes("краш") ? "crash" : (low.includes("башн") ? "tower" : (low.includes("кейс") ? "cases" : (low.includes("арен") ? "arena" : (low.includes("кост") ? "dice" : "upgrade")))));
-      ic.innerHTML = mk(k);
-    });
-
-    document.querySelectorAll("#tw-tower .tw-door").forEach((d) => {
-      if (!d.querySelector("svg") && !String(d.textContent || "").trim()) {
-        d.innerHTML = mk(d.classList.contains("tw-locked") ? "lock" : "door", true);
-      }
-    });
-
-    const wTone = document.getElementById("w843-tone");
-    if (wTone && !wTone.querySelector("svg")) {
-      const off = (wTone.textContent || "").includes("Тихо");
-      wTone.innerHTML = mk(off ? "sndOff" : "sndOn", true) + " " + String(wTone.textContent || "").trim();
-    }
-    const wTurbo = document.getElementById("w842-turbo");
-    if (wTurbo && !wTurbo.querySelector("svg")) {
-      wTurbo.innerHTML = mk("bolt", true) + " " + String(wTurbo.textContent || "").trim();
-    }
-
-    document.querySelectorAll("#admin-container .card-btn").forEach((b) => {
-      const t = String(b.textContent || "");
-      if (t.includes("💬")) b.innerHTML = mk("chat", true);
-      else if (t.includes("Подарить") && !b.querySelector("svg")) b.innerHTML = mk("gift", true) + " Подарить";
-    });
-
-    document.querySelectorAll(
-      "#v7-lb .v7-pod-card > div:last-child, #v7-lb .v6-badge, #wd53-list b, #v7-ref .v6-grid2 .v6-box:nth-child(2) b, .pr54-kpi b"
-    ).forEach(appendStar);
-
-    const upgEm = document.getElementById("v827-emoji");
-    if (upgEm && upgEm.querySelector("svg")) {
-      upgEm.querySelectorAll("svg").forEach((s) => s.remove());
-    }
-  }
-
-  if (typeof window.fetch === "function" && !window.__v857Fetch) {
-    window.__v857Fetch = 1;
+  if (typeof window.fetch === "function" && !window.__v864Fetch) {
+    window.__v864Fetch = 1;
     const origFetch = window.fetch;
     window.fetch = function (url) {
       const u = String(url || "");
-      const p = origFetch.apply(this, arguments);
-      if (/\/api\/(leaderboard|requests|wd_history|ref\/info|tower\/|quests|gifts|pass\/)/.test(u)) {
-        p.then(() => { setTimeout(syncApply, 40); setTimeout(syncApply, 220); }).catch(() => {});
+      const pr = origFetch.apply(this, arguments);
+      if (/\/api\/(leaderboard|requests|wd_history|ref\/info|tower\/|quests|gifts|pass\/|case\/|dice|live_wins)/.test(u)) {
+        pr.then(() => { setTimeout(renderAll, 30); setTimeout(renderAll, 180); }).catch(() => {});
       }
-      return p;
+      return pr;
     };
   }
 
-  const prev = window.__v855Paint;
-  window.__v857Sync = syncApply;
-  window.__v855Paint = function () {
-    if (typeof prev === "function") prev.apply(this, arguments);
-    syncApply();
-  };
-  window.__v851Decorate = window.__v855Paint;
-  window.__v848Decorate = window.__v855Paint;
-  document.addEventListener("click", () => Promise.resolve().then(syncApply));
-  syncApply();
+  document.addEventListener("click", () => {
+    Promise.resolve().then(renderAll);
+    setTimeout(renderAll, 30);
+  });
+  setInterval(() => {
+    if (!document.hidden) renderAll();
+  }, 900);
+  renderAll();
 })();
 </script>
-<!-- V857_FINAL_END -->
-<!-- V862_DIRECT_START -->
-<script id="v862-js">
-(() => {
-  "use strict";
-  if (window.__v862) return;
-  window.__v862 = 1;
-  const SND_ON = '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>';
-  const SND_OFF = '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#475569" fill-opacity=".45" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9l5 6M21 9l-5 6" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round"/>';
-  window.__v862DiceSnd = function (on) {
-    const el = document.getElementById("v900-snd");
-    if (!el) return;
-    el.classList.toggle("on", Boolean(on));
-    el.innerHTML = '<svg class="v857-i" viewBox="0 0 24 24" aria-hidden="true">' + (on ? SND_ON : SND_OFF) + "</svg>";
-  };
-})();
-</script>
-<!-- V862_DIRECT_END -->
+<!-- V864_ONE_END -->
 </body>
 </html>
