@@ -89,26 +89,10 @@ jobs:
                   count=1,
               )
 
-          sub_all(
-              "META tier icons",
-              r'(basic:\s*\{\s*icon:\s*)"[^"]*"',
-              rf"\1'{cupcake}'",
-              count=1,
-          )
-          sub_all(
-              "META rare icon",
-              r'(rare:\s*\{\s*icon:\s*)"[^"]*"',
-              rf"\1'{gem}'",
-              count=1,
-          )
-          sub_all(
-              "META legend icon",
-              r'(legend:\s*\{\s*icon:\s*)"[^"]*"',
-              rf"\1'{crown}'",
-              count=1,
-          )
+          sub_all("META basic icon", r'(basic:\s*\{\s*icon:\s*)"[^"]*"', rf"\1'{cupcake}'", count=1)
+          sub_all("META rare icon", r'(rare:\s*\{\s*icon:\s*)"[^"]*"', rf"\1'{gem}'", count=1)
+          sub_all("META legend icon", r'(legend:\s*\{\s*icon:\s*)"[^"]*"', rf"\1'{crown}'", count=1)
 
-          # Вшиваем жёлтую неоновую звезду во все числовые призы (работает и для x1, и для x3, и для x5 лент одновременно)
           sub_all(
               "roulette cell value label",
               r'(\bv\s*>\s*0\s*\?\s*)([\'"])\s*\+\s*v\s*\+\s*[\'"][^\'"]*[\'"]|\bv\s*>\s*0\s*\?\s*String\(v\)\s*:\s*[\'"]Пусто[\'"]',
@@ -117,10 +101,9 @@ jobs:
           sub_all(
               "roulette cell template literal",
               r'\$\{v\s*>\s*0\s*\?\s*`\$\{v\}[^`]*`\s*:\s*[\'"]Пусто[\'"]\}',
-              f'${{v > 0 ? `<span class="cs86-val">${{v}} {star}</span>` : "Пусто"}}',
+              '$' + '{v > 0 ? \'<span class="cs86-val">\' + v + \' ' + star + '</span>\' : "Пусто"}',
           )
 
-          # Кнопки Открыть / Не хватает (замена голой ⭐ на неоновую SVG без пересоздания при неизменном тексте)
           sub_all(
               "cases action button insufficient text",
               r'("Не хватает "\s*\+\s*[^+;\n]+?)\s*\+\s*[\'"]\s*⭐[\'"]',
