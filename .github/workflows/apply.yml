@@ -40,17 +40,6 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          def rep(label, old, new):
-              global html
-              if new in html:
-                  print(f"[ALREADY] {label}")
-                  return
-              if old in html:
-                  html = html.replace(old, new, 1)
-                  print(f"[APPLIED] {label}")
-              else:
-                  print(f"[CHECK]   {label}")
-
           STAR = (
               '<svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true">'
               '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" '
@@ -81,34 +70,52 @@ jobs:
               '<path d="M15.4 9.2l2.2-2.4M18.2 4.4l.8 1.6M20.4 6.6l-1.6.6" fill="none" stroke="#fde047" stroke-width="1.7" stroke-linecap="round"/></svg>'
           )
 
-          # === 1. ПРОМОКОД: неоновые звёзды в KPI, истории и статусе активации ===
+          def fill(s):
+              return (
+                  s.replace("__STAR__", STAR)
+                  .replace("__SHIELD__", SHIELD)
+                  .replace("__DOOR_OK__", DOOR_OK)
+                  .replace("__DOOR__", DOOR)
+                  .replace("__BOMB__", BOMB)
+              )
+
+          def rep(label, old, new):
+              global html
+              new_s = fill(new)
+              if new_s in html:
+                  print("[ALREADY]", label)
+                  return
+              if old in html:
+                  html = html.replace(old, new_s, 1)
+                  print("[APPLIED]", label)
+              else:
+                  print("[CHECK]  ", label)
+
           rep(
               "promo KPI balance & earned",
               '<div class="pr54-kpi"><b>\' + (isMasked() ? "•••" : fmt(balNow()) + " ") + \'</b><span>Баланс</span></div>\'\n'
               '\'<div class="pr54-kpi"><b class="pink">\' + okList.length + \'</b><span>Активаций</span></div>\'\n'
               '\'<div class="pr54-kpi"><b class="mint">+\' + fmt(gotSum) + \' </b><span>Получено</span></div>\'',
-              f'<div class="pr54-kpi"><b>\' + (isMasked() ? "•••" : (fmt(balNow()) + \' {STAR}\')) + \'</b><span>Баланс</span></div>\'\n'
-              f'\'<div class="pr54-kpi"><b class="pink">\' + okList.length + \'</b><span>Активаций</span></div>\'\n'
-              f'\'<div class="pr54-kpi"><b class="mint">+\' + fmt(gotSum) + \' {STAR}</b><span>Получено</span></div>\'',
+              '<div class="pr54-kpi"><b>\' + (isMasked() ? "•••" : (fmt(balNow()) + \' __STAR__\')) + \'</b><span>Баланс</span></div>\'\n'
+              '\'<div class="pr54-kpi"><b class="pink">\' + okList.length + \'</b><span>Активаций</span></div>\'\n'
+              '\'<div class="pr54-kpi"><b class="mint">+\' + fmt(gotSum) + \' __STAR__</b><span>Получено</span></div>\'',
           )
           rep(
               "promo history reward label",
               'pushPrHist({ code, ok: true, reward: rew, label: "+" + rew + " " });',
-              f'pushPrHist({{ code, ok: true, reward: rew, label: "+" + rew + \' {STAR}\' }});',
+              'pushPrHist({ code, ok: true, reward: rew, label: "+" + rew + \' __STAR__\' });',
           )
           rep(
               "promo activation status",
               'prMsg = "+" + fmt(rew) + "  начислено";',
-              f'if (st) {{ prMsg = ""; st.className = ""; st.innerHTML = "+" + fmt(rew) + \' {STAR} начислено\'; }}',
+              'if (st) { prMsg = ""; st.className = ""; st.innerHTML = "+" + fmt(rew) + \' __STAR__ начислено\'; }',
           )
-
-          # === 2. БАШНЯ: щит, неоновые звёзды и SVG-двери на всех 9 этажах ===
           rep(
               "tower top bar shield & balance star",
               '    <button id="tw-fair" onclick="openFair()"> Проверка честности</button>\n'
               '    <div id="tw-bal"> <span id="tw-stars">0</span></div>',
-              f'    <button id="tw-fair" onclick="openFair()">{SHIELD} Проверка честности</button>\n'
-              f'    <div id="tw-bal">{STAR} <span id="tw-stars">0</span></div>',
+              '    <button id="tw-fair" onclick="openFair()">__SHIELD__ Проверка честности</button>\n'
+              '    <div id="tw-bal">__STAR__ <span id="tw-stars">0</span></div>',
           )
           rep(
               "tower bet chips & play button",
@@ -116,79 +123,79 @@ jobs:
               '    <button class="tw-chip" onclick="twAddBet(100)">+100</button>\n'
               '    <button class="tw-chip" onclick="twAddBet(500)">+500</button>\n'
               '    <button id="tw-start" onclick="twStart()">Играть </button>',
-              f'    <button class="tw-chip" onclick="twSetBet(10)">10 {STAR}</button>\n'
-              f'    <button class="tw-chip" onclick="twAddBet(100)">+100 {STAR}</button>\n'
-              f'    <button class="tw-chip" onclick="twAddBet(500)">+500 {STAR}</button>\n'
-              f'    <button id="tw-start" onclick="twStart()">Играть {STAR}</button>',
+              '    <button class="tw-chip" onclick="twSetBet(10)">10 __STAR__</button>\n'
+              '    <button class="tw-chip" onclick="twAddBet(100)">+100 __STAR__</button>\n'
+              '    <button class="tw-chip" onclick="twAddBet(500)">+500 __STAR__</button>\n'
+              '    <button id="tw-start" onclick="twStart()">Играть __STAR__</button>',
           )
           rep(
               "tower idle doors",
               "h+='<button class=\"tw-door tw-demo\" onclick=\"toast(\\'Сначала сделай ставку \\',true)\"></button>';",
-              f"h+='<button class=\"tw-door tw-demo\" onclick=\"toast(\\'Сначала сделай ставку\\',true)\">{DOOR}</button>';",
+              "h+='<button class=\"tw-door tw-demo\" onclick=\"toast(\\'Сначала сделай ставку\\',true)\">__DOOR__</button>';",
           )
           rep(
               "tower idle locked floors",
               '<div class="tw-door tw-locked"></div><div class="tw-door tw-locked"></div><div class="tw-door tw-locked"></div>',
-              f'<div class="tw-door tw-locked">{DOOR}</div><div class="tw-door tw-locked">{DOOR}</div><div class="tw-door tw-locked">{DOOR}</div>',
+              '<div class="tw-door tw-locked">__DOOR__</div><div class="tw-door tw-locked">__DOOR__</div><div class="tw-door tw-locked">__DOOR__</div>',
           )
           rep(
               "tower ladder jackpot star",
               '<b>джекпот x16730.55 (макс. 250 000 )</b>',
-              f'<b>джекпот x16730.55 (макс. 250 000 {STAR})</b>',
+              '<b>джекпот x16730.55 (макс. 250 000 __STAR__)</b>',
           )
           rep(
               "tower idle start btn",
               "const st=$('tw-start');if(st){st.disabled=false;st.innerText='Играть '}",
-              f"const st=$('tw-start');if(st){{st.disabled=false;st.innerHTML='Играть {STAR}'}}",
+              "const st=$('tw-start');if(st){st.disabled=false;st.innerHTML='Играть __STAR__'}",
           )
           rep(
               "tower active passed/dim/cur doors",
-              "for(let d=0;d<3;d++)h+=(d===pk)?`<div class=\"tw-door tw-pass\"><span>x${TOWER_MULTS[i-1].toFixed(2)}</span></div>`:'<div class=\"tw-door tw-dim\"></div>'}\n"
-              "  else if(cur){for(let d=0;d<3;d++)h+=`<button class=\"tw-door\" onclick=\"twPick(${d})\"></button>`}",
-              f"for(let d=0;d<3;d++)h+=(d===pk)?`<div class=\"tw-door tw-pass\">{DOOR_OK}<span>x${{TOWER_MULTS[i-1].toFixed(2)}}</span></div>`:'<div class=\"tw-door tw-dim\">{DOOR}</div>'}}\n"
-              f"  else if(cur){{for(let d=0;d<3;d++)h+=`<button class=\"tw-door\" onclick=\"twPick(${{d}})\">{DOOR}</button>`}}",
+              "for(let d=0;d<3;d++)h+=(d===pk)?`<div class=\"tw-door tw-pass\"><span>x$" + "{TOWER_MULTS[i-1].toFixed(2)}</span></div>`:'<div class=\"tw-door tw-dim\"></div>'}\n"
+              "  else if(cur){for(let d=0;d<3;d++)h+=`<button class=\"tw-door\" onclick=\"twPick($" + "{d})\"></button>`}",
+              "for(let d=0;d<3;d++)h+=(d===pk)?`<div class=\"tw-door tw-pass\">__DOOR_OK__<span>x$" + "{TOWER_MULTS[i-1].toFixed(2)}</span></div>`:'<div class=\"tw-door tw-dim\">__DOOR__</div>'}\n"
+              "  else if(cur){for(let d=0;d<3;d++)h+=`<button class=\"tw-door\" onclick=\"twPick($" + "{d})\">__DOOR__</button>`}",
           )
           rep(
               "tower cashout button star",
-              "cw.innerText=`Забрать ${twMoney(Math.floor(twGame.bet*mult))} `",
-              f"cw.innerHTML=`Забрать ${{twMoney(Math.floor(twGame.bet*mult))}} {STAR}`",
+              "cw.innerText=`Забрать $" + "{twMoney(Math.floor(twGame.bet*mult))} `",
+              "cw.innerHTML=`Забрать $" + "{twMoney(Math.floor(twGame.bet*mult))} __STAR__`",
           )
           rep(
               "tower history chips star",
-              "arr.slice(0,12).map(x=>x.ok?`<div class=\"tw-hchip\"> x${Number(x.mult).toFixed(2)} · +${x.win}</div>`:`<div class=\"tw-hchip lost\"> −${x.bet}</div>`).join('')",
-              f"arr.slice(0,12).map(x=>x.ok?`<div class=\"tw-hchip\">x${{Number(x.mult).toFixed(2)}} · +${{x.win}} {STAR}</div>`:`<div class=\"tw-hchip lost\">−${{x.bet}} {STAR}</div>`).join('')",
+              "arr.slice(0,12).map(x=>x.ok?`<div class=\"tw-hchip\"> x$" + "{Number(x.mult).toFixed(2)} · +$" + "{x.win}</div>`:`<div class=\"tw-hchip lost\"> −$" + "{x.bet}</div>`).join('')",
+              "arr.slice(0,12).map(x=>x.ok?`<div class=\"tw-hchip\">x$" + "{Number(x.mult).toFixed(2)} · +$" + "{x.win} __STAR__</div>`:`<div class=\"tw-hchip lost\">−$" + "{x.bet} __STAR__</div>`).join('')",
           )
           rep(
               "tower error reset start btn",
               "if(st){st.disabled=false;st.innerText='Играть '}if(bi)bi.disabled=false;return}\n}catch",
-              f"if(st){{st.disabled=false;st.innerHTML='Играть {STAR}'}}if(bi)bi.disabled=false;return}}\n}}catch",
+              "if(st){st.disabled=false;st.innerHTML='Играть __STAR__'}if(bi)bi.disabled=false;return}\n}catch",
           )
           rep(
               "tower catch reset start btn",
               "if(st){st.disabled=false;st.innerText='Играть '}if(bi)bi.disabled=false;return}\ntwLock=false;",
-              f"if(st){{st.disabled=false;st.innerHTML='Играть {STAR}'}}if(bi)bi.disabled=false;return}}\ntwLock=false;",
+              "if(st){st.disabled=false;st.innerHTML='Играть __STAR__'}if(bi)bi.disabled=false;return}\ntwLock=false;",
           )
           rep(
               "tower boom & safe reveal icons",
               "   if(idx===door){el.classList.add('tw-boom');el.innerHTML=''}\n"
               "   else if(idx===r.safe){el.classList.add('tw-safeok');el.innerHTML=''}",
-              f"   if(idx===door){{el.classList.add('tw-boom');el.innerHTML='{BOMB}'}}\n"
-              f"   else if(idx===r.safe){{el.classList.add('tw-safeok');el.innerHTML='{DOOR_OK}'}}",
+              "   if(idx===door){el.classList.add('tw-boom');el.innerHTML='__BOMB__'}\n"
+              "   else if(idx===r.safe){el.classList.add('tw-safeok');el.innerHTML='__DOOR_OK__'}",
           )
           rep(
               "tower top jackpot status star",
-              "if(info)info.innerText=` Забрал джекпот x${Number(mult).toFixed(2)} · +${win} `;",
-              f"if(info)info.innerHTML=`Забрал джекпот x${{Number(mult).toFixed(2)}} · +${{win}} {STAR}`;",
+              "if(info)info.innerText=` Забрал джекпот x$" + "{Number(mult).toFixed(2)} · +$" + "{win} `;",
+              "if(info)info.innerHTML=`Забрал джекпот x$" + "{Number(mult).toFixed(2)} · +$" + "{win} __STAR__`;",
           )
           rep(
               "tower cashout status star",
-              "if(info)info.innerText=` Забрал x${Number(r.mult).toFixed(2)} · +${r.win} `;",
-              f"if(info)info.innerHTML=`Забрал x${{Number(r.mult).toFixed(2)}} · +${{r.win}} {STAR}`;",
+              "if(info)info.innerText=` Забрал x$" + "{Number(r.mult).toFixed(2)} · +$" + "{r.win} `;",
+              "if(info)info.innerHTML=`Забрал x$" + "{Number(r.mult).toFixed(2)} · +$" + "{r.win} __STAR__`;",
           )
           rep(
               "tower fair stake star",
-              "<b>Ставка:</b> ${g.bet} <br>",
-              f"<b>Ставка:</b> ${{g.bet}} {STAR}<br>",
+              "<b>Ставка:</b> $" + "{g.bet} <br>",
+              "<b>Ставка:</b> $" + "{g.bet} __STAR__<br>",
           )
 
           idx.write_text(html, encoding="utf-8")
