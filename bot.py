@@ -3564,12 +3564,9 @@ class ApiHandler(BaseHTTPRequestHandler):
                         self._reply(200, b'{"ok": false, "error": "nouser"}')
                         return
                     _req_key = str(data.get("reqId") or "").strip()[:64]
-                    if not _claim_req_once(uid, data, "dice"):
-                        _cached = (me.get("diceLastByReq") or {}).get(_req_key)
-                        if isinstance(_cached, dict):
-                            self._reply(200, json.dumps(_cached, ensure_ascii=False).encode("utf-8"))
-                            return
-                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Бросок уже обработан"}, ensure_ascii=False).encode("utf-8"))
+                    _cached = (me.get("diceLastByReq") or {}).get(_req_key) if _req_key else None
+                    if isinstance(_cached, dict):
+                        self._reply(200, json.dumps(_cached, ensure_ascii=False).encode("utf-8"))
                         return
                     if not _rate_ok(f"dice:{uid}", min_gap):
                         self._reply(200, json.dumps({"ok": False, "error": "fast", "message": "Слишком частые броски"}, ensure_ascii=False).encode("utf-8"))
@@ -3583,6 +3580,9 @@ class ApiHandler(BaseHTTPRequestHandler):
                         return
                     if int(me.get("stars", 0) or 0) < bet:
                         self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))
+                        return
+                    if not _claim_req_once(uid, data, "dice"):
+                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Бросок уже обработан"}, ensure_ascii=False).encode("utf-8"))
                         return
                     _snap_stars = int(me.get("stars", 0) or 0)
                     try:
@@ -3851,9 +3851,6 @@ class ApiHandler(BaseHTTPRequestHandler):
                             else:
                                 gifts_to_send.append((rew["gid"], rew["label"]))
                             claimed_count += 1
-                    if not _claim_req_once(uid, data, "pass_claim_all"):
-                        self._reply(200, b'{"ok": false, "error": "nothing"}')
-                        return
                     if claimed_count == 0:
                         self._reply(200, b'{"ok": false, "error": "nothing"}')
                         return

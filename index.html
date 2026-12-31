@@ -14708,7 +14708,10 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     const c8s = document.getElementById("c8-btn-sfx");
     if (c8s) c8s.innerHTML = svg(c8s.classList.contains("on") ? "sndOn" : "sndOff");
     const c8st = document.getElementById("c8-btn-str");
-    if (c8st && !c8st.querySelector("svg")) c8st.innerHTML = svg("eye");
+    if (c8st) {
+      if (!c8st.querySelector("svg")) c8st.innerHTML = svg("eye");
+      c8st.style.opacity = c8st.classList.contains("on") ? "0.55" : "1";
+    }
     const c8f = document.getElementById("c8-btn-fair");
     if (c8f && !c8f.querySelector("svg")) c8f.innerHTML = svg("shield");
     const c8Cta = document.getElementById("c8-cta");
