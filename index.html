@@ -4451,7 +4451,6 @@ maskAllBalancesNow();
   let flyElapsed0 = 0;
   let boomLocalIdx = -1;
   let liveMult = 1.0;
-      smoothMultDisplay = 1.0;
 
   let activeBet = 0;
   let isPlaced = false;
@@ -4801,7 +4800,6 @@ maskAllBalancesNow();
     document.getElementById("c8-btn-sfx").addEventListener("click", (e) => {
       soundEnabled = !soundEnabled;
       e.currentTarget.classList.toggle("on", soundEnabled);
-      e.currentTarget.textContent = soundEnabled ? "" : "";
       try {
         const p7 = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
         p7.sfxOn = soundEnabled;
@@ -5932,7 +5930,6 @@ maskAllBalancesNow();
       if (sfxB && !sfxB.dataset.c843) {
         sfxB.dataset.c843 = "1";
         sfxB.classList.toggle("on", soundEnabled);
-        sfxB.textContent = soundEnabled ? "" : "";
         sfxB.addEventListener("click", () => { try { localStorage.setItem("c8Sfx", soundEnabled ? "1" : "0"); } catch (_) {} });
       }
       const more = document.getElementById("c840-more");
