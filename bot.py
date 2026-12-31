@@ -1890,7 +1890,7 @@ def _ref_reward_deposit(uid, stars_amount, friend_name):
         try:
             bot.send_message(
                 int(ref_id),
-                f" Твой реферал {esc(friend_name)} совершил оплату! Тебе начислено <b>+{bonus} </b> (5%).",
+                f" Твой реферал {esc(friend_name)} совершил оплату! Тебе начислено <b>+{bonus} зв.</b> (5%).",
                 parse_mode="HTML"
             )
         except Exception:
@@ -2142,7 +2142,7 @@ def arena_draw(r):
                                 "chance": round(100.0 * pl["stake"] / total, 2)}
                                for pl in r["players"]]}
     feed_win(" <b>Арена</b>", winner["uid"], winner["name"], int(winner["stake"]), float(mx), int(win),
-             extra=f"🏦 Банк: {feed_money(total)}  · Игроков: {len(r['players'])}", img="arena",
+             extra=f"🏦 Банк: {feed_money(total)} зв. · Игроков: {len(r['players'])}", img="arena",
              meta={"chance": round(100.0 * winner["stake"] / total, 1), "bank": total})
     push_live_win("arena", f"+{int(win)} зв.", "🏟", winner["uid"], "Арена")
 
@@ -3362,7 +3362,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     qprog(uid, "upgrade", 1)
                     _pass_add_xp(uid, total_stake * 0.2)
                 if win:
-                    push_live_win("upgrade", f'{g["name"]} ({g["price"]} )', g["emoji"], uid, "Апгрейд")
+                    push_live_win("upgrade", f'{g["name"]} ({g["price"]} зв.)', g["emoji"], uid, "Апгрейд")
                     threading.Timer(
                         1.15 if data.get("turbo") else 3.9,
                         feed_win,
