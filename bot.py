@@ -7,6 +7,8 @@ except Exception:
 
 import telebot
 import json
+import gzip
+import fcntl as _bc_fcntl
 import io
 import re as _re_bc
 import sqlite3 as _sqlite3_v837
@@ -2257,7 +2259,6 @@ class ApiHandler(BaseHTTPRequestHandler):
         ae = (self.headers.get("Accept-Encoding") or "").lower()
         use_gzip = "gzip" in ae and len(body) > 1024
         if use_gzip:
-            import gzip
             body = gzip.compress(body, compresslevel=5)
         self.send_response(code)
         self.send_header("Content-Type", ctype)
@@ -2671,7 +2672,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                             add_request(req)
                             notify_admin_request(req)
                     threading.Thread(target=_deliver_bought_gift, args=(uid, dict(user), dict(mg), price), daemon=True).start()
-                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": True}).encode("utf-8"))
+                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": True, "queued": True}).encode("utf-8"))
                     return
                 g = GIFT_CATALOG.get(gid)
                 if not g:
@@ -5099,7 +5100,11 @@ def touch_user_throttled(user_id, min_interval=60):
             return
         _ACTIVITY_CACHE[uid_int] = now
         if len(_ACTIVITY_CACHE) > 10000:
-            _ACTIVITY_CACHE.clear()
+            for _ak in [k for k, v in _ACTIVITY_CACHE.items() if now - v > 3600]:
+                _ACTIVITY_CACHE.pop(_ak, None)
+            if len(_ACTIVITY_CACHE) > 10000:
+                for _ak in list(_ACTIVITY_CACHE.keys())[:5000]:
+                    _ACTIVITY_CACHE.pop(_ak, None)
         with _ACTIVITY_LOCK, _sqlite3_v837.connect(ACTIVITY_DB, timeout=10) as conn:
             conn.execute(
                 'INSERT INTO user_activity (user_id, first_seen, last_seen) '

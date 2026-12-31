@@ -1,4 +1,4 @@
-version: null
+version: 2
 meta:
   environment: python
   toolchain:

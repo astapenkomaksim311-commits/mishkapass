@@ -13082,9 +13082,9 @@ body.v980-reduce #topup-container,body.v980-reduce .tu52-hero,body.v980-reduce .
     const rng = document.getElementById("tu52-rng");
     const payBtn = document.getElementById("tu52-pay");
     const msg = document.getElementById("tu52-msg");
-    if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ");
-    if (kAdd) kAdd.textContent = "+" + fmt(amount) + " ";
-    if (kAft) kAft.textContent = mask ? "•••" : (fmt(bal + amount) + " ");
+    if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ⭐");
+    if (kAdd) kAdd.textContent = "+" + fmt(amount) + " ⭐";
+    if (kAft) kAft.textContent = mask ? "•••" : (fmt(bal + amount) + " ⭐");
     if (pFill) pFill.style.width = ((amount / MAX_V) * 100).toFixed(1) + "%";
     if (rng && document.activeElement !== rng) rng.value = String(amount);
     if (payBtn) {
@@ -13126,7 +13126,7 @@ body.v980-reduce #topup-container,body.v980-reduce .tu52-hero,body.v980-reduce .
         '</div>' +
         '<input id="tu52-rng" type="range" min="1" max="500" step="1" value="' + amount + '" aria-label="Ползунок суммы"/>' +
         '<div class="tu52-grid">' +
-PRESETS.map((n) => '<button type="button" class="tu52-chip" data-val="' + n + '">' + n + ' </button>').join("") +
+PRESETS.map((n) => '<button type="button" class="tu52-chip" data-val="' + n + '">' + n + ' ⭐</button>').join("") +
         '</div>' +
         histHtml +
       '</div>' +
