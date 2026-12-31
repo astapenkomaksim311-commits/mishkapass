@@ -1,4 +1,4 @@
-name: Apply Patch v849 (Keep Original Gifts Untouched in Shop and Upgrade)
+name: Apply Patch v850 (Fix Eye Click Flash & Restore Upgrade Icon)
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Restore original gifts in shop and upgrade
+      - name: Fix eye click flash and upgrade icon in index.html
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -33,27 +33,38 @@ jobs:
           html_path = Path("index.html")
           html = html_path.read_text(encoding="utf-8")
 
-          html = re.sub(
-              r"\n?<!-- V849_ORIG_GIFTS_START -->.*?<!-- V849_ORIG_GIFTS_END -->\n?",
-              "\n",
-              html,
-              flags=re.S,
-          )
-
-          gift_keys = ('"🎁"', '"🧸"', '"💝"', '"🌹"', '"🎂"', '"💐"', '"🍾"', '"💍"', '"💎"', '"🛒"')
-          for k in gift_keys:
-              html = re.sub(rf'^\s*{re.escape(k)}\s*:\s*GIFT\s*,?\s*\n', "", html, flags=re.M)
-
-          html = re.sub(
-              r'\n\s*const upgEmoji = document\.getElementById\("v827-emoji"\);\s*\n\s*if \(upgEmoji\) \{\s*\n\s*upgEmoji\.innerHTML = svgMarkup\(GIFT, "xl", false\);\s*\n\s*\}',
-              "",
-              html,
-          )
-
           html = html.replace(
-              'if (tag === "SCRIPT" || tag === "STYLE" || tag === "INPUT" || tag === "TEXTAREA" || tag === "OPTION" || tag === "TEXT" || tag === "TSPAN" || p.closest("svg")) continue;',
-              'if (tag === "SCRIPT" || tag === "STYLE" || tag === "INPUT" || tag === "TEXTAREA" || tag === "OPTION" || tag === "TEXT" || tag === "TSPAN" || p.closest("svg,#gifts-shop,#g32-pop,#v827-upg")) continue;',
+              "upgrade: GIFT,",
+              "upgrade:\n"
+              "      '<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"#10b981\" fill-opacity=\".14\" stroke=\"#34f5b5\" stroke-width=\"1.6\"/>' +\n"
+              "      '<path d=\"M8.5 13.5L12 10l3.5 3.5M8.5 17L12 13.5 15.5 17\" fill=\"none\" stroke=\"#a7f3d0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>',",
           )
+
+          old_eye = (
+              "    if (eye) {\n"
+              "      eye.onclick = () => {\n"
+              "        try { localStorage.setItem('m260HideBal', isBalHidden() ? '0' : '1'); } catch (_) {}\n"
+              "        paintMenu960();\n"
+              "      };\n"
+              "    }"
+          )
+          new_eye = (
+              "    if (eye) {\n"
+              "      eye.onclick = () => {\n"
+              "        const nextH = isBalHidden() ? '0' : '1';\n"
+              "        try {\n"
+              "          localStorage.setItem('m260HideBal', nextH);\n"
+              "          const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {};\n"
+              "          p.hideBal = nextH === '1';\n"
+              "          localStorage.setItem('mishkaPrefsV7', JSON.stringify(p));\n"
+              "        } catch (_) {}\n"
+              "        paintMenu960();\n"
+              "        if (typeof window.__v848Decorate === 'function') window.__v848Decorate(document.body);\n"
+              "      };\n"
+              "    }"
+          )
+          assert old_eye in html, "eye.onclick block not found"
+          html = html.replace(old_eye, new_eye, 1)
 
           html_path.write_text(html, encoding="utf-8")
           PY
@@ -77,5 +88,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add index.html
-          git diff --cached --quiet || git commit -m "chore: apply v849 preserve original gifts in shop and upgrade"
+          git diff --cached --quiet || git commit -m "chore: apply v850 fix eye toggle flash and restore upgrade icon"
           git push
