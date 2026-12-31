@@ -30,7 +30,6 @@ jobs:
       - name: Patch leaderboard names and broadcast emoji entities in bot.py
         run: |
           python3 - <<'PY'
-          import re
           from pathlib import Path
 
           bot_path = Path("bot.py")
@@ -42,8 +41,6 @@ jobs:
           if old_lb_name in bot:
               bot = bot.replace(old_lb_name, new_lb_name, 1)
               print("[APPLIED] leaderboard uses Telegram profile name")
-          else:
-              print("[CHECK]   leaderboard name line not matched")
 
           # 2. Сохраняем полное имя (first_name + last_name) в merge_user и при обходе get_chat
           old_merge_name = '"name": user.get("first_name") or "Игрок",'
@@ -118,20 +115,18 @@ jobs:
           if old_send_one in bot:
               bot = bot.replace(old_send_one, new_send_one, 1)
               print("[APPLIED] _bc_send_one supports UTF-16 emoji & custom_emoji entities")
-          else:
-              print("[CHECK]   _bc_send_one block not matched")
 
           old_call = "return _bc_send_one(uid_str, src_chat_id, src_msg_id, text_body, markup)"
           new_call = "return _bc_send_one(uid_str, src_chat_id, src_msg_id, text_body, markup, text_entities)"
           if old_call in bot:
               bot = bot.replace(
-                  "    markup = _bc_markup()\n",
-                  "    markup = _bc_markup()\n"
-                  "    text_entities = _v912_slice_entities(message.text or '', text_body, getattr(message, 'entities', None))\n",
+                  "        markup = _bc_markup()\n",
+                  "        markup = _bc_markup()\n"
+                  "        text_entities = _v912_slice_entities(message.text or '', text_body, getattr(message, 'entities', None))\n",
                   1,
               )
               bot = bot.replace(old_call, new_call, 1)
-              print("[APPLIED] cmd_sendall forwards sliced entities")
+              print("[APPLIED] cmd_sendall forwards sliced entities with 8-space indent")
 
           bot_path.write_text(bot, encoding="utf-8")
           PY
