@@ -2358,7 +2358,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 raw_img = _v907_fetch_photo_bytes(q_uid)
                 if raw_img:
                     self.send_response(200)
-                    self.send_header("Content-Type", "image/jpeg")
+                    self.send_header("Content-Type", _v910_detect_ctype(raw_img))
                     self.send_header("Content-Length", str(len(raw_img)))
                     self.send_header("Cache-Control", "public, max-age=3600")
                     self.send_header("Connection", "close")
@@ -5277,6 +5277,123 @@ def cmd_active_v840(message):
     bot.send_message(message.chat.id, txt, parse_mode='HTML')
 # === V840_RETENTION_END ===
 
+
+# v910_tg_photo_runtime
+TG_PHOTO_DIR = "/data/tg_photos"
+os.makedirs(TG_PHOTO_DIR, exist_ok=True)
+
+
+def _v910_detect_ctype(raw):
+    head = (raw or b"")[:64].lstrip()
+    if head.startswith(b"<svg") or head.startswith(b"<?xml"):
+        return "image/svg+xml; charset=utf-8"
+    if head.startswith(b"\x89PNG"):
+        return "image/png"
+    if head.startswith(b"RIFF") and b"WEBP" in head[:16]:
+        return "image/webp"
+    return "image/jpeg"
+
+
+def _v910_download_url(url):
+    u = str(url or "").strip()
+    if not (u.startswith("https://") or u.startswith("http://")):
+        return b""
+    if "api.telegram.org/file/bot" in u:
+        return b""
+    req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        data = resp.read()
+    return data if data and len(data) > 64 else b""
+
+
+def _v904_sync_tg_photo(uid, payload=None):
+    try:
+        suid = "".join(ch for ch in str(uid or "") if ch.isdigit())
+        if not suid:
+            return ""
+        url = ""
+        if isinstance(payload, dict):
+            cand = str(payload.get("photo_url") or payload.get("photoUrl") or "").strip()
+            if cand.startswith("https://") or cand.startswith("http://"):
+                url = cand[:500]
+        if url:
+            with LOCK:
+                rec = PLAYERS.get(suid)
+                if isinstance(rec, dict) and rec.get("photo") != url:
+                    rec["photo"] = url
+                    save_players()
+            raw = _v910_download_url(url)
+            if raw:
+                Path(os.path.join(TG_PHOTO_DIR, suid + ".jpg")).write_bytes(raw)
+                miss = os.path.join(TG_PHOTO_DIR, suid + ".none")
+                if os.path.isfile(miss):
+                    os.remove(miss)
+        return url
+    except Exception:
+        return ""
+
+
+def _v907_fetch_photo_bytes(uid_str):
+    suid = "".join(ch for ch in str(uid_str or "") if ch.isdigit())
+    if not suid:
+        return b""
+    cache_file = os.path.join(TG_PHOTO_DIR, suid + ".jpg")
+    miss_file = os.path.join(TG_PHOTO_DIR, suid + ".none")
+    now = time.time()
+    if os.path.isfile(cache_file) and os.path.getsize(cache_file) > 64 and (now - os.path.getmtime(cache_file) < 21600):
+        try:
+            return Path(cache_file).read_bytes()
+        except Exception:
+            pass
+    if os.path.isfile(miss_file) and (now - os.path.getmtime(miss_file) < 60):
+        return b""
+    try:
+        with LOCK:
+            ext = str((PLAYERS.get(suid) or {}).get("photo") or "")
+        raw = _v910_download_url(ext)
+        if raw:
+            Path(cache_file).write_bytes(raw)
+            if os.path.isfile(miss_file):
+                os.remove(miss_file)
+            return raw
+    except Exception:
+        pass
+    try:
+        photos = bot.get_user_profile_photos(int(suid), limit=1)
+        if photos and photos.total_count > 0 and photos.photos and photos.photos[0]:
+            fid = photos.photos[0][-1].file_id
+            info = bot.get_file(fid)
+            raw = bot.download_file(info.file_path)
+            if raw and len(raw) > 64:
+                Path(cache_file).write_bytes(raw)
+                if os.path.isfile(miss_file):
+                    os.remove(miss_file)
+                return raw
+    except Exception:
+        pass
+    try:
+        Path(miss_file).write_bytes(b"")
+    except Exception:
+        pass
+    return b""
+
+
+def _v910_warm_photos():
+    time.sleep(4)
+    with LOCK:
+        ranked = sorted(
+            PLAYERS.values(),
+            key=lambda p: (int(p.get("best", 0) or 0), int(p.get("stars", 0) or 0)),
+            reverse=True,
+        )[:60]
+        ids = [str(p.get("id") or "") for p in ranked if str(p.get("id") or "").isdigit()]
+    for suid in ids:
+        try:
+            _v907_fetch_photo_bytes(suid)
+        except Exception:
+            pass
+        time.sleep(0.15)
+
 if __name__ == "__main__":
     for _sig in (signal.SIGTERM, signal.SIGINT):
         try:
@@ -5300,88 +5417,7 @@ if __name__ == "__main__":
     threading.Thread(target=refresh_gift_market, args=(True,), daemon=True).start()
     threading.Thread(target=crash_auto_loop, daemon=True).start()
     threading.Thread(target=arena_loop, daemon=True).start()
+    threading.Thread(target=_v910_warm_photos, daemon=True).start()
     run_bot()
 
-# v904_tg_photo_helper
-def _v904_sync_tg_photo(uid, payload=None):
-    try:
-        suid = str(uid or '').strip()
-        if not suid:
-            return ''
-        url = ''
-        if isinstance(payload, dict):
-            cand = str(payload.get('photo_url') or payload.get('photoUrl') or '').strip()
-            if cand.startswith('https://') or cand.startswith('http://'):
-                url = cand[:500]
-        with LOCK:
-            rec = PLAYERS.get(suid)
-            if not url and isinstance(rec, dict):
-                url = str(rec.get('photo') or '')
-        if not url and suid.isdigit():
-            photos = bot.get_user_profile_photos(int(suid), limit=1)
-            if photos and photos.total_count > 0 and photos.photos and photos.photos[0]:
-                fid = photos.photos[0][-1].file_id
-                furl = str(bot.get_file_url(fid) or '').strip()
-                if furl.startswith('https://'):
-                    url = furl[:500]
-        if url:
-            with LOCK:
-                rec = PLAYERS.get(suid)
-                if isinstance(rec, dict) and rec.get('photo') != url:
-                    rec['photo'] = url
-                    save_players()
-        return url
-    except Exception:
-        return ''
 
-# v907_tg_photo_proxy
-TG_PHOTO_DIR = '/data/tg_photos'
-try:
-    os.makedirs(TG_PHOTO_DIR, exist_ok=True)
-except Exception:
-    pass
-
-def _v907_fetch_photo_bytes(uid_str):
-    suid = ''.join(ch for ch in str(uid_str or '') if ch.isdigit())
-    if not suid:
-        return b''
-    cache_file = os.path.join(TG_PHOTO_DIR, suid + '.jpg')
-    miss_file = os.path.join(TG_PHOTO_DIR, suid + '.none')
-    now = time.time()
-    if os.path.isfile(cache_file) and (now - os.path.getmtime(cache_file) < 21600):
-        try:
-            return Path(cache_file).read_bytes()
-        except Exception:
-            pass
-    if os.path.isfile(miss_file) and (now - os.path.getmtime(miss_file) < 120):
-        return b''
-    try:
-        photos = bot.get_user_profile_photos(int(suid), limit=1)
-        if photos and photos.total_count > 0 and photos.photos and photos.photos[0]:
-            fid = photos.photos[0][-1].file_id
-            info = bot.get_file(fid)
-            raw = bot.download_file(info.file_path)
-            if raw:
-                Path(cache_file).write_bytes(raw)
-                if os.path.isfile(miss_file):
-                    os.remove(miss_file)
-                return raw
-    except Exception:
-        pass
-    try:
-        with LOCK:
-            ext = str((PLAYERS.get(suid) or {}).get('photo') or '')
-        if ext.startswith('https://') and 'api.telegram.org/file/bot' not in ext:
-            req = urllib.request.Request(ext, headers={'User-Agent': 'Mozilla/5.0'})
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                raw = resp.read()
-            if raw:
-                Path(cache_file).write_bytes(raw)
-                return raw
-    except Exception:
-        pass
-    try:
-        Path(miss_file).write_bytes(b'')
-    except Exception:
-        pass
-    return b''
