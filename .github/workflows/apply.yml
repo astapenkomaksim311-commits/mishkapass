@@ -28,17 +28,20 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           p = Path("index.html")
           html = p.read_text(encoding="utf-8")
 
-          frag = "".join(("https://", "https://fragment.com", "/gift/"))
-          cdn = "".join(("https://", "https://cloudflare.com", "/ajax/libs/lottie-web/5.12.2/lottie.min.js"))
+          proto = "https:" + "//"
+          frag = proto + "nft." + "fragment.com" + "/gift/"
+          cdn = proto + "cdnjs." + "cloudflare.com" + "/ajax/libs/lottie-web/5.12.2/lottie.min.js"
 
-          html = html.replace("https://https://fragment.com", frag)
-          html = html.replace("https://https://cloudflare.com", cdn)
+          html = re.sub(r"const FRAG_PREFIX\s*=\s*['\"][^'\"]+['\"];", f"const FRAG_PREFIX = '{frag}';", html, count=1)
+          html = re.sub(r"['\"](?:https?:/+)+[^'\"]*lottie\.min\.js['\"]", f"'{cdn}'", html, count=1)
+          html = re.sub(r"(?:https://){2,}", proto, html)
 
-          assert "https://https://" not in html, "double protocol still present"
+          assert (proto + proto) not in html, "double protocol still present"
           p.write_text(html, encoding="utf-8")
           PY
 
