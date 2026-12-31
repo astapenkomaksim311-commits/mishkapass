@@ -1,4 +1,4 @@
-name: Mishka V922 Arena 30 Neon Enhancements
+name: Mishka V923 Cases 30 Neon Enhancements
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v922-${{ github.ref }}
+  group: mishka-v923-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v922 30 neon arena enhancements
+      - name: Apply v923 30 neon cases enhancements
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -42,321 +42,299 @@ jobs:
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
           for pat in (
-              r'\n?<style id="v922-arena-neon-css">.*?</style>\n?',
-              r'\n?<script id="v922-arena-neon-js">.*?</script>\n?',
+              r'\n?<style id="v923-cases-neon-css">.*?</style>\n?',
+              r'\n?<script id="v923-cases-neon-js">.*?</script>\n?',
           ):
               html = re.sub(pat, "\n", html, flags=re.S)
 
-          css_v922 = r"""<style id="v922-arena-neon-css">
-          @keyframes ar22Flow {
+          css_v923 = r"""<style id="v923-cases-neon-css">
+          @keyframes c23Flow {
             0% { background-position: 0% 50%; }
             100% { background-position: 200% 50%; }
           }
-          @keyframes ar22Sheen {
+          @keyframes c23Sheen {
             0% { transform: translateX(-130%) skewX(-20deg); }
             100% { transform: translateX(240%) skewX(-20deg); }
           }
-          @keyframes ar22Pulse {
-            0%, 100% { box-shadow: 0 0 calc(14px * var(--ar22-glow, 1)) color-mix(in srgb, var(--ar22-c) 38%, transparent); }
-            50% { box-shadow: 0 0 calc(26px * var(--ar22-glow, 1)) color-mix(in srgb, var(--ar22-c2) 55%, transparent); }
-          }
-          #arena-screen {
-            --ar22-c: #ff4d6d;
-            --ar22-c2: #38e8ff;
-            --ar22-glow: 1;
+          #v850-cases {
+            --c23: #38e8ff;
+            --c23b: #818cf8;
+            --c23-glow: 1;
             background:
-              radial-gradient(circle at 50% 10%, color-mix(in srgb, var(--ar22-c) 20%, transparent), transparent 46%),
+              radial-gradient(circle at 50% 8%, color-mix(in srgb, var(--c23) 22%, transparent), transparent 46%),
               linear-gradient(rgba(56, 232, 255, 0.035) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(255, 77, 109, 0.035) 1px, transparent 1px),
-              #060916 !important;
+              linear-gradient(90deg, rgba(167, 125, 255, 0.035) 1px, transparent 1px),
+              #050814 !important;
             background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
             font-variant-numeric: tabular-nums;
           }
-          #arena-screen[data-ar22-pal="cyber"] {
-            --ar22-c: #00f5d4;
-            --ar22-c2: #b5179e;
+          #v850-cases[data-c23-tier="rare"] {
+            --c23: #c084fc;
+            --c23b: #f43f5e;
           }
-          #arena-screen[data-ar22-pal="sunset"] {
-            --ar22-c: #ff4d6d;
-            --ar22-c2: #ffb703;
+          #v850-cases[data-c23-tier="legend"] {
+            --c23: #fde047;
+            --c23b: #fb7185;
           }
-          #arena-screen.ar22-soft {
-            --ar22-glow: 0.45;
+          #v850-cases[data-c23-pal="cyber"] {
+            --c23: #00f5d4;
+            --c23b: #b5179e;
           }
-          #ar-bal {
-            background: rgba(12, 18, 40, 0.88) !important;
-            border: 1px solid color-mix(in srgb, var(--ar22-c2) 48%, rgba(250, 204, 21, 0.45)) !important;
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            box-shadow: 0 0 calc(14px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c2) 26%, transparent);
+          #v850-cases[data-c23-pal="sunset"] {
+            --c23: #ff4d6d;
+            --c23b: #ffb703;
           }
-          #ar-panel {
-            border: 2px solid transparent !important;
-            background:
-              linear-gradient(#0b1024, #0b1024) padding-box,
-              linear-gradient(120deg, var(--ar22-c), var(--ar22-c2), #fde047, var(--ar22-c)) border-box !important;
-            background-size: 100% 100%, 240% 240% !important;
-            animation: ar22Flow 5.5s linear infinite;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48), 0 0 calc(22px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c) 24%, transparent);
+          #v850-cases.c23-soft {
+            --c23-glow: 0.45;
           }
-          #ar-panel::after {
+          #v850-top {
+            position: relative;
+            background: rgba(7, 11, 26, 0.84) !important;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid color-mix(in srgb, var(--c23) 34%, transparent) !important;
+          }
+          #v850-top::after {
             content: "";
             position: absolute;
-            inset: 0;
+            left: 0;
+            right: 0;
+            bottom: -1px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--c23), var(--c23b), transparent);
+            background-size: 200% 100%;
+            animation: c23Flow 3.8s linear infinite;
             pointer-events: none;
-            background: linear-gradient(180deg, rgba(6, 9, 22, 0.16), transparent 36%, rgba(6, 9, 22, 0.34));
-            z-index: 2;
           }
-          #ar-panel .ar-seg + .ar-seg {
-            border-left: 1.5px solid rgba(255, 255, 255, 0.48);
+          #v850-bal {
+            border-color: color-mix(in srgb, var(--c23) 50%, rgba(250, 204, 21, 0.45)) !important;
+            box-shadow: 0 0 calc(14px * var(--c23-glow)) color-mix(in srgb, var(--c23) 26%, transparent);
           }
-          #ar-panel .ar-ava {
-            position: relative;
-            z-index: 3;
-            border: 2.5px solid #ffffff !important;
-            box-shadow: 0 0 calc(16px * var(--ar22-glow)) rgba(255, 255, 255, 0.45), 0 4px 14px rgba(0, 0, 0, 0.5) !important;
+          #v850-close {
+            border-color: color-mix(in srgb, var(--c23) 44%, transparent) !important;
+            color: var(--c23) !important;
           }
-          #ar-panel .ar-amt {
-            z-index: 3;
-            background: rgba(6, 10, 24, 0.78) !important;
-            border: 1px solid color-mix(in srgb, var(--ar22-c2) 45%, transparent);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+          #v850-body::-webkit-scrollbar {
+            width: 4px;
           }
-          #ar-total {
-            background: rgba(8, 12, 28, 0.92) !important;
-            border: 1.5px solid var(--ar22-c2) !important;
-            animation: ar22Pulse 2.6s ease-in-out infinite;
+          #v850-body::-webkit-scrollbar-thumb {
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--c23) 55%, transparent);
           }
-          #ar-ball {
-            background: radial-gradient(circle at 32% 28%, #ffffff, #fde047 52%, var(--ar22-c)) !important;
-            box-shadow: 0 0 18px #fde047, 0 0 30px var(--ar22-c2) !important;
+          #v850-cases .v850-tier {
+            background: linear-gradient(155deg, rgba(16, 24, 52, 0.94), rgba(8, 12, 28, 0.96)) !important;
+            border: 1px solid rgba(142, 182, 255, 0.22) !important;
           }
-          #ar-status {
-            color: #e2e8f0 !important;
-            text-shadow: 0 0 calc(10px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c2) 45%, transparent);
+          #v850-cases .v850-tier.on {
+            border-color: var(--c23) !important;
+            background: linear-gradient(155deg, color-mix(in srgb, var(--c23) 28%, #0e1633), color-mix(in srgb, var(--c23b) 20%, #090e22)) !important;
+            box-shadow: 0 0 calc(18px * var(--c23-glow)) color-mix(in srgb, var(--c23) 34%, transparent) !important;
           }
-          #ar-timerbar {
-            background: rgba(14, 22, 46, 0.92) !important;
-            border: 1px solid color-mix(in srgb, var(--ar22-c2) 30%, transparent);
+          #v850-cases .v850-box-stage {
+            border: 1.5px solid transparent !important;
+            background:
+              linear-gradient(160deg, rgba(14, 22, 48, 0.95), rgba(6, 10, 22, 0.98)) padding-box,
+              linear-gradient(120deg, var(--c23), var(--c23b), #fde047, var(--c23)) border-box !important;
+            background-size: 100% 100%, 240% 240% !important;
+            animation: c23Flow 5.6s linear infinite;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
           }
-          #ar-timerfill {
-            background: linear-gradient(90deg, var(--ar22-c2), #fde047, var(--ar22-c)) !important;
-            box-shadow: 0 0 12px var(--ar22-c);
+          #v850-chest {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: radial-gradient(circle, color-mix(in srgb, var(--c23) 26%, transparent), transparent 72%);
+            box-shadow: 0 0 calc(20px * var(--c23-glow)) color-mix(in srgb, var(--c23) 28%, transparent);
           }
-          #ar22-hud {
-            width: 100%;
-            max-width: 430px;
+          #v850-cases .v850-rwrap {
+            border-color: color-mix(in srgb, var(--c23) 42%, transparent) !important;
+            box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.72);
+          }
+          #v850-cases .v850-pin {
+            background: linear-gradient(180deg, #fef9c3, var(--c23), #fef9c3) !important;
+            box-shadow: 0 0 14px var(--c23) !important;
+          }
+          #v850-cases .v850-pin.hit {
+            background: linear-gradient(180deg, #34f5b5, #10b981, #34f5b5) !important;
+            box-shadow: 0 0 18px #34f5b5 !important;
+          }
+          #v850-cases .v850-cell.r-low {
+            border-color: rgba(56, 232, 255, 0.48) !important;
+          }
+          #v850-cases .v850-cell.r-mid {
+            border-color: rgba(192, 132, 252, 0.65) !important;
+          }
+          #v850-cases .v850-cell.r-hi {
+            border-color: rgba(251, 191, 36, 0.85) !important;
+          }
+          #v850-cases .v850-cell.r-leg {
+            border-color: #fef08a !important;
+            box-shadow: 0 0 18px rgba(253, 224, 71, 0.52) !important;
+          }
+          #v850-cases .v850-cell.landed {
+            border-color: #34f5b5 !important;
+            box-shadow: 0 0 20px rgba(52, 245, 181, 0.72) !important;
+          }
+          #v850-cases .v851-rnum {
+            border: 1px solid color-mix(in srgb, var(--c23) 45%, transparent);
+            color: var(--c23) !important;
+          }
+          #c23-hud {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 6px;
-            margin-bottom: 7px;
           }
-          .ar22-kpi {
-            padding: 6px 8px;
+          .c23-kpi {
+            padding: 6px 5px;
             border-radius: 11px;
             background: rgba(11, 18, 40, 0.9);
-            border: 1px solid color-mix(in srgb, var(--ar22-c2) 32%, transparent);
+            border: 1px solid color-mix(in srgb, var(--c23) 30%, transparent);
             text-align: center;
           }
-          .ar22-kpi b {
+          .c23-kpi b {
             display: block;
-            font-size: 12.5px;
+            font-size: 12px;
             color: #f8fafc;
           }
-          .ar22-kpi span {
+          .c23-kpi span {
             display: block;
             font-size: 9.5px;
             color: #93a8cf;
           }
-          #ar-players {
-            background: linear-gradient(155deg, rgba(16, 24, 52, 0.92), rgba(8, 12, 28, 0.96)) !important;
-            border: 1px solid color-mix(in srgb, var(--ar22-c2) 30%, transparent) !important;
+          #v850-cases .v850-pbar > i {
+            background: linear-gradient(90deg, var(--c23), var(--c23b), #fde047) !important;
+            box-shadow: 0 0 10px var(--c23);
           }
-          #ar-players::-webkit-scrollbar {
-            width: 4px;
-          }
-          #ar-players::-webkit-scrollbar-thumb {
-            border-radius: 999px;
-            background: color-mix(in srgb, var(--ar22-c2) 55%, transparent);
-          }
-          #ar-players .ap-row.mine {
-            border-left: 3px solid var(--ar22-c2);
-            background: color-mix(in srgb, var(--ar22-c2) 14%, transparent) !important;
-            padding-left: 7px;
-          }
-          #ar-players .ap-chance {
-            color: var(--ar22-c2) !important;
-          }
-          #ar-stake {
-            background: #070d1f !important;
-            border: 1.5px solid color-mix(in srgb, var(--ar22-c2) 45%, transparent) !important;
-            border-radius: 12px !important;
-          }
-          #ar-stake:focus {
-            border-color: var(--ar22-c2) !important;
-            box-shadow: 0 0 calc(14px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c2) 40%, transparent);
-          }
-          .ar22-step {
-            height: 40px;
-            min-width: 44px;
-            border-radius: 11px;
-            border: 1px solid color-mix(in srgb, var(--ar22-c2) 42%, transparent);
-            background: rgba(12, 20, 44, 0.92);
-            color: var(--ar22-c2);
-            font-size: 13px;
+          #v850-pity-txt.c23-hot {
+            color: #fde047 !important;
             font-weight: 900;
-            pointer-events: auto;
-            touch-action: manipulation;
+            text-shadow: 0 0 10px rgba(253, 224, 71, 0.55);
           }
-          .ar22-step:active {
-            transform: scale(0.95);
+          #v850-cases .v850-cbtn.on {
+            border-color: var(--c23) !important;
+            background: color-mix(in srgb, var(--c23) 22%, #0b142c) !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 calc(12px * var(--c23-glow)) color-mix(in srgb, var(--c23) 30%, transparent);
           }
-          #ar-chips .ar-chip {
-            background: rgba(14, 22, 48, 0.92) !important;
-            color: #e2e8f0 !important;
-            border: 1px solid color-mix(in srgb, var(--ar22-c2) 28%, transparent) !important;
-          }
-          #ar-chips .ar-chip.sel {
-            background: linear-gradient(135deg, var(--ar22-c), var(--ar22-c2)) !important;
-            color: #061018 !important;
-            border-color: transparent !important;
-            box-shadow: 0 0 calc(14px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c) 40%, transparent);
-          }
-          #ar22-quick {
-            width: 100%;
-            max-width: 430px;
+          #c23-tools {
             display: grid;
-            grid-template-columns: repeat(6, 1fr);
+            grid-template-columns: repeat(5, 1fr);
             gap: 5px;
-            margin-bottom: 8px;
           }
-          .ar22-qbtn {
+          .c23-tbtn {
             height: 29px;
             padding: 0 3px;
             border-radius: 9px;
-            border: 1px solid color-mix(in srgb, var(--ar22-c2) 34%, transparent);
+            border: 1px solid color-mix(in srgb, var(--c23) 34%, transparent);
             background: rgba(11, 19, 42, 0.92);
             color: #e2e8f0;
             font-size: 9.5px;
             font-weight: 900;
-            pointer-events: auto;
             touch-action: manipulation;
           }
-          .ar22-qbtn:active {
+          .c23-tbtn:active {
             transform: scale(0.95);
-            border-color: var(--ar22-c);
+            border-color: var(--c23b);
           }
-          #ar-action {
+          #v850-open:not(.low) {
             position: relative;
             overflow: hidden;
-            background: linear-gradient(120deg, var(--ar22-c), var(--ar22-c2), #fde047) !important;
+            background: linear-gradient(120deg, var(--c23), var(--c23b), #fde047) !important;
             background-size: 220% 220% !important;
             color: #061018 !important;
-            box-shadow: 0 8px 24px color-mix(in srgb, var(--ar22-c) 34%, transparent) !important;
+            box-shadow: 0 8px 24px color-mix(in srgb, var(--c23) 36%, transparent) !important;
           }
-          #ar-action::after {
+          #v850-open:not(.low)::after {
             content: "";
             position: absolute;
             inset: 0;
             width: 40%;
             background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
-            animation: ar22Sheen 3.2s ease-in-out infinite;
+            animation: c23Sheen 3.2s ease-in-out infinite;
             pointer-events: none;
           }
-          #ar-action.cancel {
-            background: linear-gradient(135deg, #fb7185, #be123c) !important;
-            color: #ffffff !important;
+          #v850-res:not(:empty) {
+            padding: 6px 10px;
+            border-radius: 11px;
+            background: rgba(10, 17, 38, 0.88);
+            border: 1px solid color-mix(in srgb, var(--c23) 38%, transparent);
           }
-          #ar-action.cool {
-            background: rgba(20, 30, 58, 0.88) !important;
-            color: #93a8cf !important;
-            border: 1px solid rgba(142, 182, 255, 0.24) !important;
-            box-shadow: none !important;
-          }
-          #ar-action.cool::after {
-            display: none;
-          }
-          #ar-hash {
-            color: #93a8cf !important;
-            cursor: pointer;
-            pointer-events: auto;
-          }
-          #ar22-tape {
-            width: 100%;
-            max-width: 430px;
+          #c23-tape {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
             overflow-x: auto;
             scrollbar-width: none;
-            margin-top: 6px;
-            min-height: 24px;
+            min-height: 22px;
           }
-          #ar22-tape::-webkit-scrollbar {
+          #c23-tape::-webkit-scrollbar {
             display: none;
           }
-          .ar22-win-chip {
+          .c23-chip {
             flex: 0 0 auto;
-            padding: 3px 8px;
+            padding: 2px 8px;
             border-radius: 999px;
             font-size: 10px;
-            font-weight: 800;
+            font-weight: 900;
             color: #e2e8f0;
-            background: rgba(12, 20, 44, 0.9);
-            border: 1px solid color-mix(in srgb, var(--ar22-c2) 38%, transparent);
+            background: rgba(12, 20, 44, 0.92);
+            border: 1px solid color-mix(in srgb, var(--c23) 40%, transparent);
           }
-          #ar-res {
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+          .c23-chip:first-child {
+            box-shadow: 0 0 10px color-mix(in srgb, var(--c23) 50%, transparent);
           }
-          #ar-res-card {
-            background: linear-gradient(160deg, rgba(18, 28, 58, 0.97), rgba(8, 12, 28, 0.98)) !important;
-            border-top: 2px solid var(--ar22-c2);
-            box-shadow: 0 -10px 32px color-mix(in srgb, var(--ar22-c2) 24%, transparent);
+          #v850-more {
+            border-color: color-mix(in srgb, var(--c23) 30%, transparent) !important;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
           }
-          #ar-res-mult {
-            box-shadow: 0 0 14px rgba(46, 204, 113, 0.45);
-          }
-          #ar-res-close {
-            background: linear-gradient(120deg, var(--ar22-c2), #34f5b5) !important;
-            color: #061018 !important;
+          #v850-odds .v6-odd {
+            border-color: color-mix(in srgb, var(--c23) 24%, transparent) !important;
           }
           @media (prefers-reduced-motion: reduce) {
-            #ar-panel, #ar-total, #ar-action::after {
+            #v850-top::after, #v850-cases .v850-box-stage, #v850-open:not(.low)::after {
               animation: none !important;
             }
           }
-          body.v980-reduce #ar-panel,
-          body.v980-reduce #ar-total,
-          body.v980-reduce #ar-action::after {
+          body.v980-reduce #v850-top::after,
+          body.v980-reduce #v850-cases .v850-box-stage,
+          body.v980-reduce #v850-open:not(.low)::after {
             animation: none !important;
           }
           </style>
           """
-          html = html.replace("</head>", css_v922 + "\n</head>", 1)
+          html = html.replace("</head>", css_v923 + "\n</head>", 1)
 
-          js_v922 = r"""<script id="v922-arena-neon-js">
+          js_v923 = r"""<script id="v923-cases-neon-js">
           (() => {
             "use strict";
-            if (window.__v922ArenaNeon) return;
-            window.__v922ArenaNeon = 30;
+            if (window.__v923CasesNeon) return;
+            window.__v923CasesNeon = 30;
 
-            const PAL_KEY = "ar22Pal";
-            const GLOW_KEY = "ar22Soft";
+            const PAL_KEY = "c23Pal";
+            const GLOW_KEY = "c23Soft";
             const PALS = ["auto", "cyber", "sunset"];
             const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
+            const TIER_ORDER = ["basic", "rare", "legend"];
+            const TIER_INFO = {
+              basic: { price: 25, top: 1000 },
+              rare: { price: 100, top: 2500 },
+              legend: { price: 500, top: 15000 }
+            };
 
             let pal = "auto";
             let soft = false;
             try {
-              const sp = localStorage.getItem(PAL_KEY) || "auto";
-              if (PALS.includes(sp)) pal = sp;
+              const saved = localStorage.getItem(PAL_KEY) || "auto";
+              if (PALS.includes(saved)) pal = saved;
               soft = localStorage.getItem(GLOW_KEY) === "1";
             } catch (_) {}
 
-            const winnersTape = [];
-            let lastRoundSeen = -1;
+            const dropTape = [];
+            let lastResSeen = "";
 
             const buzz = () => {
               try {
@@ -364,188 +342,173 @@ jobs:
               } catch (_) {}
             };
 
-            function setStakeClamped(nextVal) {
-              const inp = document.getElementById("ar-stake");
-              if (!inp) return;
-              const v = Math.max(10, Math.min(500, Math.round(Number(nextVal) || 10)));
-              inp.value = String(v);
-              if (typeof window.arStakeInput === "function") window.arStakeInput();
-              buzz();
-              syncArena22();
+            function activeTier() {
+              const btn = document.querySelector("#v850-cases .v850-tier.on");
+              const t = btn ? String(btn.dataset.ct || "basic") : "basic";
+              return Object.prototype.hasOwnProperty.call(TIER_INFO, t) ? t : "basic";
+            }
+
+            function activeCount() {
+              const btn = document.querySelector("#v850-cases .v850-cbtn.on");
+              const n = btn ? parseInt(btn.dataset.cc || "1", 10) : 1;
+              return n === 3 || n === 5 ? n : 1;
             }
 
             function renderTape() {
-              const host = document.getElementById("ar22-tape");
+              const host = document.getElementById("c23-tape");
               if (!host) return;
               host.innerHTML = "";
-              winnersTape.slice(0, 8).forEach((w) => {
+              dropTape.slice(0, 8).forEach((label) => {
                 const chip = document.createElement("span");
-                chip.className = "ar22-win-chip";
-                chip.textContent = w;
+                chip.className = "c23-chip";
+                chip.textContent = label;
                 host.appendChild(chip);
               });
             }
 
-            function syncArena22() {
-              const scr = document.getElementById("arena-screen");
-              if (!scr) return;
-              scr.setAttribute("data-ar22-pal", pal);
-              scr.classList.toggle("ar22-soft", soft);
+            function syncCases23() {
+              const root = document.getElementById("v850-cases");
+              if (!root) return;
+              const tier = activeTier();
+              const cnt = activeCount();
+              const info = TIER_INFO[tier];
 
-              const pBtn = document.getElementById("ar22-pal");
+              root.setAttribute("data-c23-tier", tier);
+              root.setAttribute("data-c23-pal", pal);
+              root.classList.toggle("c23-soft", soft);
+
+              const kUnit = document.getElementById("c23-unit");
+              if (kUnit) kUnit.textContent = info.price + " зв.";
+              const kTop = document.getElementById("c23-top");
+              if (kTop) kTop.textContent = info.top + " зв.";
+              const kMax = document.getElementById("c23-max");
+              if (kMax) kMax.textContent = (info.top * cnt) + " зв.";
+
+              const pityTxt = document.getElementById("v850-pity-txt");
+              if (pityTxt) {
+                const pm = String(pityTxt.textContent || "").match(/(\d+)\s*\/\s*10/);
+                const curPity = pm ? Number(pm[1]) : 0;
+                pityTxt.classList.toggle("c23-hot", curPity >= 8);
+              }
+
+              const pBtn = document.getElementById("c23-pal");
               if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
-              const gBtn = document.getElementById("ar22-glow");
+              const gBtn = document.getElementById("c23-glow");
               if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
+              const cBtn = document.getElementById("c23-cnt");
+              if (cBtn) cBtn.textContent = "×" + cnt;
 
-              const rnd = typeof arState !== "undefined" && arState ? arState.round : null;
-              const players = rnd && Array.isArray(rnd.players) ? rnd.players : [];
-              const maxp = (rnd && rnd.maxp) || 4;
-              const total = players.reduce((acc, p) => acc + Number(p.stake || 0), 0);
-              const stake = Math.max(10, Math.min(500, parseInt((document.getElementById("ar-stake") || {}).value || "10", 10) || 10));
-              const myUidVal = typeof myUid === "function" ? myUid() : "";
-              const mine = players.find((p) => String(p.uid) === String(myUidVal));
-              const projTotal = mine ? total : total + stake;
-              const myStake = mine ? Number(mine.stake || stake) : stake;
-              const chance = projTotal > 0 ? (myStake / projTotal) * 100 : 0;
-              const estMult = myStake > 0 && projTotal > 0 ? (projTotal * 0.95) / myStake : 1;
-
-              const seatsEl = document.getElementById("ar22-seats");
-              if (seatsEl) seatsEl.textContent = players.length + " / " + maxp;
-              const chEl = document.getElementById("ar22-chance");
-              if (chEl) chEl.textContent = chance.toFixed(1) + "%";
-              const mxEl = document.getElementById("ar22-mult");
-              if (mxEl) mxEl.textContent = "×" + estMult.toFixed(2);
-
-              if (rnd && rnd.phase === "finished" && rnd.result && rnd.id !== lastRoundSeen) {
-                lastRoundSeen = rnd.id;
-                const nm = String(rnd.result.name || "Игрок").slice(0, 12);
-                const m = Number(rnd.result.mult || 1).toFixed(2);
-                const win = Number(rnd.result.win || 0);
-                winnersTape.unshift(nm + " ×" + m + " +" + win);
-                if (winnersTape.length > 8) winnersTape.length = 8;
+              const resEl = document.getElementById("v850-res");
+              const resStr = resEl ? String(resEl.textContent || "").trim() : "";
+              if (resStr && resStr !== lastResSeen && /Выигрыш|Пусто/.test(resStr)) {
+                lastResSeen = resStr;
+                const wm = resStr.match(/\+(\d+)/);
+                dropTape.unshift(wm ? "+" + wm[1] + " зв." : "0 зв.");
+                if (dropTape.length > 8) dropTape.length = 8;
                 renderTape();
               }
             }
 
-            function mountArena22() {
-              const scr = document.getElementById("arena-screen");
-              const playersBox = document.getElementById("ar-players");
-              const stakeLine = document.getElementById("ar-stake-line");
-              const stakeInp = document.getElementById("ar-stake");
-              const chips = document.getElementById("ar-chips");
-              const hashEl = document.getElementById("ar-hash");
-              if (!scr || !playersBox || !stakeLine || !stakeInp) return;
+            function mountCases23() {
+              const body = document.getElementById("v850-body");
+              const tiers = body && body.querySelector(".v850-tiers");
+              const crow = body && body.querySelector(".v850-crow");
+              const resEl = document.getElementById("v850-res");
+              if (!body || !tiers || !crow || !resEl) return;
 
-              if (!document.getElementById("ar22-hud")) {
+              if (!document.getElementById("c23-hud")) {
                 const hud = document.createElement("div");
-                hud.id = "ar22-hud";
+                hud.id = "c23-hud";
                 hud.innerHTML =
-                  '<div class="ar22-kpi"><b id="ar22-seats">0 / 4</b><span>Места</span></div>' +
-                  '<div class="ar22-kpi"><b id="ar22-chance">0.0%</b><span>Твой шанс</span></div>' +
-                  '<div class="ar22-kpi"><b id="ar22-mult">×1.00</b><span>Прогноз</span></div>';
-                playersBox.insertAdjacentElement("beforebegin", hud);
+                  '<div class="c23-kpi"><b id="c23-unit">25 зв.</b><span>1 кейс</span></div>' +
+                  '<div class="c23-kpi"><b id="c23-top">1000 зв.</b><span>Топ дроп</span></div>' +
+                  '<div class="c23-kpi"><b id="c23-max">1000 зв.</b><span>Потенциал</span></div>';
+                tiers.insertAdjacentElement("afterend", hud);
               }
 
-              if (!document.getElementById("ar22-minus")) {
-                const minus = document.createElement("button");
-                minus.id = "ar22-minus";
-                minus.type = "button";
-                minus.className = "ar22-step";
-                minus.textContent = "−10";
-                minus.onclick = () => setStakeClamped((parseInt(stakeInp.value, 10) || 10) - 10);
+              if (!document.getElementById("c23-tools")) {
+                const tools = document.createElement("div");
+                tools.id = "c23-tools";
+                tools.innerHTML =
+                  '<button id="c23-tier" class="c23-tbtn" type="button">ТИР ↻</button>' +
+                  '<button id="c23-cnt" class="c23-tbtn" type="button">×1</button>' +
+                  '<button id="c23-turbo" class="c23-tbtn" type="button">ТУРБО</button>' +
+                  '<button id="c23-pal" class="c23-tbtn" type="button">АВТО</button>' +
+                  '<button id="c23-glow" class="c23-tbtn" type="button">ЯРК</button>';
+                crow.insertAdjacentElement("afterend", tools);
 
-                const plus = document.createElement("button");
-                plus.id = "ar22-plus";
-                plus.type = "button";
-                plus.className = "ar22-step";
-                plus.textContent = "+10";
-                plus.onclick = () => setStakeClamped((parseInt(stakeInp.value, 10) || 10) + 10);
-
-                stakeLine.insertBefore(minus, stakeInp);
-                stakeInp.insertAdjacentElement("afterend", plus);
-                stakeInp.addEventListener("input", syncArena22);
-              }
-
-              if (chips && !document.getElementById("ar22-quick")) {
-                const q = document.createElement("div");
-                q.id = "ar22-quick";
-                q.innerHTML =
-                  '<button id="ar22-min" class="ar22-qbtn" type="button">MIN</button>' +
-                  '<button id="ar22-x2" class="ar22-qbtn" type="button">×2</button>' +
-                  '<button id="ar22-half" class="ar22-qbtn" type="button">50%</button>' +
-                  '<button id="ar22-max" class="ar22-qbtn" type="button">MAX</button>' +
-                  '<button id="ar22-pal" class="ar22-qbtn" type="button">АВТО</button>' +
-                  '<button id="ar22-glow" class="ar22-qbtn" type="button">ЯРК</button>';
-                chips.insertAdjacentElement("afterend", q);
-
-                document.getElementById("ar22-min").onclick = () => setStakeClamped(10);
-                document.getElementById("ar22-x2").onclick = () => setStakeClamped((parseInt(stakeInp.value, 10) || 10) * 2);
-                document.getElementById("ar22-half").onclick = () => {
-                  const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 100;
-                  setStakeClamped(Math.min(500, Math.floor(bal * 0.5)));
+                document.getElementById("c23-tier").onclick = () => {
+                  const nextTier = TIER_ORDER[(TIER_ORDER.indexOf(activeTier()) + 1) % TIER_ORDER.length];
+                  const targetBtn = document.querySelector('#v850-cases .v850-tier[data-ct="' + nextTier + '"]');
+                  if (targetBtn && !targetBtn.disabled) targetBtn.click();
+                  buzz();
                 };
-                document.getElementById("ar22-max").onclick = () => {
-                  const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 500;
-                  setStakeClamped(Math.min(500, bal));
+                document.getElementById("c23-cnt").onclick = () => {
+                  const order =;
+                  const nextCnt = order[(order.indexOf(activeCount()) + 1) % order.length];
+                  const targetBtn = document.querySelector('#v850-cases .v850-cbtn[data-cc="' + nextCnt + '"]');
+                  if (targetBtn && !targetBtn.disabled) targetBtn.click();
+                  buzz();
                 };
-                document.getElementById("ar22-pal").onclick = () => {
+                document.getElementById("c23-turbo").onclick = () => {
+                  const chk = document.getElementById("v850-turbo");
+                  if (chk) {
+                    chk.checked = !chk.checked;
+                    if (typeof chk.onchange === "function") chk.onchange({ target: chk });
+                  }
+                  buzz();
+                  syncCases23();
+                };
+                document.getElementById("c23-pal").onclick = () => {
                   pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
                   try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
                   buzz();
-                  syncArena22();
+                  syncCases23();
                 };
-                document.getElementById("ar22-glow").onclick = () => {
+                document.getElementById("c23-glow").onclick = () => {
                   soft = !soft;
                   try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
                   buzz();
-                  syncArena22();
+                  syncCases23();
                 };
               }
 
-              if (hashEl && !document.getElementById("ar22-tape")) {
+              if (!document.getElementById("c23-tape")) {
                 const tape = document.createElement("div");
-                tape.id = "ar22-tape";
-                hashEl.insertAdjacentElement("afterend", tape);
-                hashEl.addEventListener("click", () => {
-                  const txt = String(hashEl.textContent || "").trim();
-                  if (!txt || txt.endsWith("—")) return;
-                  try {
-                    navigator.clipboard.writeText(txt);
-                    if (typeof toast === "function") toast("Хэш скопирован");
-                  } catch (_) {}
-                  buzz();
-                });
+                tape.id = "c23-tape";
+                resEl.insertAdjacentElement("afterend", tape);
                 renderTape();
               }
 
-              syncArena22();
+              syncCases23();
             }
 
-            const prevOpen = window.openArena;
+            const prevOpen = window.openCases500;
             if (typeof prevOpen === "function") {
-              window.openArena = function () {
+              window.openCases500 = function () {
                 const out = prevOpen.apply(this, arguments);
-                setTimeout(mountArena22, 30);
+                setTimeout(mountCases23, 25);
                 return out;
               };
-            }
-            const prevRender = window.renderArena;
-            if (typeof prevRender === "function") {
-              window.renderArena = function () {
-                const out = prevRender.apply(this, arguments);
-                syncArena22();
-                return out;
-              };
+              window.openCases = window.openCases500;
             }
             document.addEventListener("click", (e) => {
-              if (e.target && e.target.closest && e.target.closest("#arena-screen button")) {
-                setTimeout(syncArena22, 20);
+              if (e.target && e.target.closest && e.target.closest("#v850-cases button")) {
+                setTimeout(syncCases23, 30);
               }
             });
+            const resNode = document.getElementById("v850-res");
+            if (resNode && typeof MutationObserver !== "undefined") {
+              new MutationObserver(syncCases23).observe(resNode, {
+                childList: true,
+                characterData: true,
+                subtree: true
+              });
+            }
           })();
           </script>
           """
-          html = html.replace("</body>", js_v922 + "\n</body>", 1)
+          html = html.replace("</body>", js_v923 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -562,7 +525,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v922 applied 30 neon arena enhancements")
+          print("[OK] v923 applied 30 neon cases enhancements")
           PY
 
       - name: Push changes
@@ -573,7 +536,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v922 30 neon arena enhancements [skip ci]"
+            git commit -m "chore: apply v923 30 neon cases enhancements [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
