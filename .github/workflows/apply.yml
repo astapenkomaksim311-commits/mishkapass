@@ -1,4 +1,4 @@
-name: Mishka V907 Proxy Real TG Photos Everywhere & Restore Menu Style Button
+name: Mishka V908 Fix v906-clean Photo URL & Restore Theme Button
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v907-${{ github.ref }}
+  group: mishka-v908-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,134 +32,76 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Add /api/tg_photo proxy in bot.py and restore #v960-theme-btn in index.html
+      - name: Rewrite v906-clean and restore #v960-theme-btn with strict assertions
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
           from pathlib import Path
 
-          # === 1. bot.py: серверный кеш и прокси /api/tg_photo?uid=<id> без утечки BOT_TOKEN ===
-          bot_path = Path("bot.py")
-          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-
-          proxy_marker = "# v907_tg_photo_proxy"
-          if proxy_marker not in bot:
-              proxy_code = (
-                  f"\n{proxy_marker}\n"
-                  "TG_PHOTO_DIR = '/data/tg_photos'\n"
-                  "try:\n"
-                  "    os.makedirs(TG_PHOTO_DIR, exist_ok=True)\n"
-                  "except Exception:\n"
-                  "    pass\n\n"
-                  "def _v907_fetch_photo_bytes(uid_str):\n"
-                  "    suid = ''.join(ch for ch in str(uid_str or '') if ch.isdigit())\n"
-                  "    if not suid:\n"
-                  "        return b''\n"
-                  "    cache_file = os.path.join(TG_PHOTO_DIR, suid + '.jpg')\n"
-                  "    miss_file = os.path.join(TG_PHOTO_DIR, suid + '.none')\n"
-                  "    now = time.time()\n"
-                  "    if os.path.isfile(cache_file) and (now - os.path.getmtime(cache_file) < 21600):\n"
-                  "        try:\n"
-                  "            return Path(cache_file).read_bytes()\n"
-                  "        except Exception:\n"
-                  "            pass\n"
-                  "    if os.path.isfile(miss_file) and (now - os.path.getmtime(miss_file) < 1800):\n"
-                  "        return b''\n"
-                  "    try:\n"
-                  "        photos = bot.get_user_profile_photos(int(suid), limit=1)\n"
-                  "        if photos and photos.total_count > 0 and photos.photos and photos.photos[0]:\n"
-                  "            fid = photos.photos[0][-1].file_id\n"
-                  "            info = bot.get_file(fid)\n"
-                  "            raw = bot.download_file(info.file_path)\n"
-                  "            if raw:\n"
-                  "                Path(cache_file).write_bytes(raw)\n"
-                  "                if os.path.isfile(miss_file):\n"
-                  "                    os.remove(miss_file)\n"
-                  "                return raw\n"
-                  "    except Exception:\n"
-                  "        pass\n"
-                  "    try:\n"
-                  "        with LOCK:\n"
-                  "            ext = str((PLAYERS.get(suid) or {}).get('photo') or '')\n"
-                  "        if ext.startswith('https://') and 'api.telegram.org/file/bot' not in ext:\n"
-                  "            req = urllib.request.Request(ext, headers={'User-Agent': 'Mozilla/5.0'})\n"
-                  "            with urllib.request.urlopen(req, timeout=8) as resp:\n"
-                  "                raw = resp.read()\n"
-                  "            if raw:\n"
-                  "                Path(cache_file).write_bytes(raw)\n"
-                  "                return raw\n"
-                  "    except Exception:\n"
-                  "        pass\n"
-                  "    try:\n"
-                  "        Path(miss_file).write_bytes(b'')\n"
-                  "    except Exception:\n"
-                  "        pass\n"
-                  "    return b''\n"
-              )
-              bot = bot + proxy_code
-
-          if 'elif self.path.startswith("/api/tg_photo"):' not in bot:
-              route = (
-                  '            elif self.path.startswith("/api/tg_photo"):\n'
-                  '                try:\n'
-                  '                    q_uid = dict(parse_qsl(self.path.split("?", 1)[1])).get("uid", "") if "?" in self.path else ""\n'
-                  '                except Exception:\n'
-                  '                    q_uid = ""\n'
-                  '                raw_img = _v907_fetch_photo_bytes(q_uid)\n'
-                  '                if raw_img:\n'
-                  '                    self.send_response(200)\n'
-                  '                    self.send_header("Content-Type", "image/jpeg")\n'
-                  '                    self.send_header("Content-Length", str(len(raw_img)))\n'
-                  '                    self.send_header("Cache-Control", "public, max-age=3600")\n'
-                  '                    self.send_header("Connection", "close")\n'
-                  '                    self.end_headers()\n'
-                  '                    self.wfile.write(raw_img)\n'
-                  '                else:\n'
-                  '                    self._reply(404, b"")\n'
-                  '                return\n'
-              )
-              bot = bot.replace(
-                  '            elif self.path.startswith("/api/giftimg"):',
-                  route + '            elif self.path.startswith("/api/giftimg"):',
-                  1,
-              )
-
-          # Отдаём безопасный путь /api/tg_photo?uid=<id> в Лидерах, Краше и Арене
-          bot = bot.replace(
-              '"photo": p.get("photo") or "",',
-              '"photo": ("/api/tg_photo?uid=" + str(p.get("id") or "")) if str(p.get("id") or "").isdigit() else "",',
-          )
-          bot = bot.replace(
-              '"photo": (PLAYERS.get(pl["uid"]) or {}).get("photo") or "",',
-              '"photo": ("/api/tg_photo?uid=" + str(pl.get("uid") or "")) if str(pl.get("uid") or "").isdigit() else "",',
-          )
-          bot_path.write_text(bot, encoding="utf-8")
-          print("[APPLIED] bot.py /api/tg_photo proxy & API routes")
-
-          # === 2. index.html: разрешаем /api/tg_photo в avaHTML и возвращаем кнопку стиля #v960-theme-btn ===
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # Возвращаем кнопку смены стиля шапки (#v960-theme-btn) и 5 колонок в .v960-actions
-          inv_btn = '<button class="v960-chip" type="button" onclick="__v960Call(\'openUpgrade500\',\'inv\',\'inv\')" aria-label="Инвентарь"> \' + invLen + \'</button>'
-          th_btn = '<button id="v960-theme-btn" class="v960-chip" type="button" aria-label="\' + thLabel + \'"></button>'
-          if 'id="v960-theme-btn"' not in html and inv_btn in html:
-              html = html.replace(inv_btn, inv_btn + th_btn, 1)
+          # 1. Возвращаем кнопку смены стиля шапки (#v960-theme-btn) независимо от пробелов/переносов
+          if 'id="v960-theme-btn"' not in html:
+              html, n_btn = re.subn(
+                  r'(<button class="v960-chip" type="button" onclick="__v960Call\(\'openUpgrade500\',\'inv\',\'inv\'\)"[^>]*>.*?</button>)',
+                  r'\1' + "\n          '<button id=\"v960-theme-btn\" class=\"v960-chip\" type=\"button\" aria-label=\"' + thLabel + '\"></button>' +",
+                  html,
+                  count=1,
+                  flags=re.S,
+              )
+              print(f"[APPLIED] restored #v960-theme-btn: {n_btn}")
+              if n_btn == 0:
+                  raise SystemExit("inv button anchor not found")
+          else:
+              print("[ALREADY] #v960-theme-btn present")
 
-          html = html.replace(
-              ".v960-actions{grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr))!important}",
+          # 5 колонок в шапке (баланс, музыка, глаз, инвентарь, стиль)
+          html = re.sub(
+              r"\.v960-actions\{grid-template-columns:[^}]+\}",
               ".v960-actions{grid-template-columns:minmax(0,1.7fr) repeat(4,minmax(0,1fr))!important}",
-          )
-          html = html.replace(
-              "button[data-mode='avatars'],button[data-mode='stats'],#v960-theme-btn,#avatars,#stats{display:none!important}",
-              "button[data-mode='avatars'],button[data-mode='stats'],#avatars,#stats{display:none!important}",
+              html,
           )
 
-          # Разрешаем относительный URL /api/tg_photo?uid=... в v906-clean
-          html = html.replace(
-              "const safeUrl=/^https?:\\/\\//.test(url)?url.replace(/\\\"/g,'&quot;'):'';",
-              "const safeUrl=(/^https?:\\/\\//.test(url)||url.startsWith('/api/tg_photo'))?url.replace(/\\\"/g,'&quot;'):'';",
+          # 2. Полностью заменяем <script id="v906-clean">, чтобы /api/tg_photo?uid=... и myPhoto рендерились везде
+          new_clean = (
+              '<script id="v906-clean">\n'
+              "(function(){\n"
+              "  const tgU=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;\n"
+              "  const myPhoto=(tgU&&tgU.photo_url)||'';\n"
+              "  const myId=tgU&&tgU.id?String(tgU.id):'';\n"
+              "  const myName=(tgU&&(tgU.first_name||tgU.username))||'M';\n"
+              "  window.avaHTML=function(aid,size,photoUrl,label){\n"
+              "    const sz=Math.max(20,Math.min(64,Number(size)||32));\n"
+              "    let url=String(photoUrl||'').trim();\n"
+              "    if(myPhoto&&myId&&url.indexOf('uid='+myId)!==-1)url=myPhoto;\n"
+              "    const raw=String(label||myName||'M').replace(/^@+/,'').trim();\n"
+              "    const m=raw.match(/[A-Za-zА-Яа-яЁё0-9]/);\n"
+              "    const ch=(m?m[0]:'M').toUpperCase();\n"
+              "    const isOk=/^https?:\\/\\//.test(url)||url.indexOf('/api/tg_photo')===0;\n"
+              "    const safeUrl=isOk?url.replace(/\"/g,'&quot;'):'';\n"
+              "    const fs=Math.round(sz*0.44);\n"
+              "    const inner=safeUrl\n"
+              "      ? '<img class=\"v906-ava-img\" src=\"'+safeUrl+'\" alt=\"\" referrerpolicy=\"no-referrer\" onerror=\"this.style.display=\\'none\\';this.nextElementSibling.style.display=\\'inline-flex\\'\"><span class=\"v906-ava-let\" style=\"display:none;font-size:'+fs+'px\">'+ch+'</span>'\n"
+              "      : '<span class=\"v906-ava-let\" style=\"font-size:'+fs+'px\">'+ch+'</span>';\n"
+              "    return '<span class=\"ava\" style=\"width:'+sz+'px;height:'+sz+'px;overflow:hidden;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0\">'+inner+'</span>';\n"
+              "  };\n"
+              "  if(myPhoto&&typeof updateHUD==='function'){\n"
+              "    setTimeout(()=>{try{updateHUD();}catch(_){}},60);\n"
+              "  }\n"
+              "})();\n"
+              "</script>\n"
           )
+          html, n_js = re.subn(
+              r'<script id="v906-clean">.*?</script>\n?',
+              new_clean,
+              html,
+              count=1,
+              flags=re.S,
+          )
+          print(f"[APPLIED] replaced v906-clean: {n_js}")
+          if n_js == 0:
+              raise SystemExit("v906-clean block not found")
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -172,11 +114,7 @@ jobs:
               finally:
                   Path(tmp).unlink(missing_ok=True)
           idx.write_text(html, encoding="utf-8")
-          print("[APPLIED] index.html /api/tg_photo support & restored #v960-theme-btn")
           PY
-
-      - name: Verify Python syntax
-        run: python3 -B -m py_compile bot.py
 
       - name: Push changes
         run: |
@@ -184,9 +122,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git rm -r --cached --ignore-unmatch __pycache__
           rm -rf __pycache__
-          git add index.html bot.py
+          git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v907 tg_photo proxy everywhere and restore style button [skip ci]"
+            git commit -m "chore: apply v908 fix v906-clean photo url and restore theme button [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
