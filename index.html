@@ -4036,6 +4036,242 @@ body.v980-reduce #v6-menu-root .v960-pass::after {
 }
 </style>
 
+<style id="v929-fin-neon-css">
+@keyframes f29Flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@keyframes f29Sheen {
+  0% { transform: translateX(-130%) skewX(-20deg); }
+  100% { transform: translateX(240%) skewX(-20deg); }
+}
+#topup,
+#withdraw,
+#promo {
+  --f29: #fde047;
+  --f29b: #38e8ff;
+  --f29-glow: 1;
+  background:
+    radial-gradient(circle at 50% 6%, color-mix(in srgb, var(--f29) 22%, transparent), transparent 46%),
+    linear-gradient(rgba(56, 232, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(167, 139, 250, 0.032) 1px, transparent 1px),
+    #050814 !important;
+  background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
+  font-variant-numeric: tabular-nums;
+}
+#withdraw {
+  --f29: #fb7185;
+  --f29b: #fde047;
+}
+#promo {
+  --f29: #f472b6;
+  --f29b: #34f5b5;
+}
+#topup[data-f29-pal="cyber"],
+#withdraw[data-f29-pal="cyber"],
+#promo[data-f29-pal="cyber"] {
+  --f29: #00f5d4;
+  --f29b: #b5179e;
+}
+#topup[data-f29-pal="sunset"],
+#withdraw[data-f29-pal="sunset"],
+#promo[data-f29-pal="sunset"] {
+  --f29: #ff4d6d;
+  --f29b: #ffb703;
+}
+#topup.f29-soft,
+#withdraw.f29-soft,
+#promo.f29-soft {
+  --f29-glow: 0.45;
+}
+#topup::-webkit-scrollbar,
+#withdraw::-webkit-scrollbar,
+#promo::-webkit-scrollbar,
+.wd53-list::-webkit-scrollbar {
+  width: 4px;
+}
+#topup::-webkit-scrollbar-thumb,
+#withdraw::-webkit-scrollbar-thumb,
+#promo::-webkit-scrollbar-thumb,
+.wd53-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--f29) 55%, transparent);
+}
+#topup .modal-header,
+#withdraw .modal-header,
+#promo .modal-header {
+  background: linear-gradient(90deg, #f8fafc, var(--f29), var(--f29b), #f8fafc);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: f29Flow 6s linear infinite;
+}
+#topup .close-modal,
+#withdraw .close-modal,
+#promo .close-modal {
+  border: 1px solid color-mix(in srgb, var(--f29) 46%, transparent) !important;
+  color: var(--f29) !important;
+  background: rgba(11, 18, 40, 0.92) !important;
+}
+.f29-tools {
+  width: 100%;
+  max-width: 396px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin-bottom: 9px;
+}
+.f29-tbtn {
+  height: 29px;
+  padding: 0 3px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--f29) 34%, transparent);
+  background: rgba(11, 19, 42, 0.92);
+  color: #e2e8f0;
+  font-size: 8.8px;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.f29-tbtn.on {
+  border-color: var(--f29);
+  background: color-mix(in srgb, var(--f29) 22%, #0a142c);
+  color: #ffffff;
+}
+.f29-tbtn:active {
+  transform: scale(0.95);
+}
+.tu52-hero,
+.wd53-hero,
+.pr54-hero {
+  border: 1.5px solid transparent !important;
+  background:
+    linear-gradient(155deg, rgba(16, 26, 56, 0.96), rgba(7, 11, 26, 0.98)) padding-box,
+    linear-gradient(120deg, var(--f29), var(--f29b), #fde047, var(--f29)) border-box !important;
+  background-size: 100% 100%, 240% 240% !important;
+  animation: f29Flow 5.6s linear infinite !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42), 0 0 calc(18px * var(--f29-glow)) color-mix(in srgb, var(--f29) 22%, transparent) !important;
+}
+.tu52-kpi,
+.wd53-kpi,
+.pr54-kpi {
+  border-color: color-mix(in srgb, var(--f29) 28%, transparent) !important;
+}
+.tu52-bar > i,
+.wd53-bar > i,
+.pr54-bar > i:not(.full) {
+  background: linear-gradient(90deg, var(--f29), var(--f29b), #fde047) !important;
+  box-shadow: 0 0 10px var(--f29);
+}
+.tu52-card,
+.wd53-card,
+.pr54-card {
+  border-color: color-mix(in srgb, var(--f29) 28%, transparent) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+#tu-input:focus,
+#wd-input:focus,
+#promo-input:focus {
+  border-color: var(--f29) !important;
+  box-shadow: 0 0 calc(14px * var(--f29-glow)) color-mix(in srgb, var(--f29) 38%, transparent) !important;
+}
+#promo-input.ready {
+  box-shadow: 0 0 calc(12px * var(--f29-glow)) rgba(52, 245, 181, 0.34);
+}
+#promo-input.full {
+  box-shadow: 0 0 calc(12px * var(--f29-glow)) rgba(251, 146, 60, 0.38);
+}
+.tu52-sbtn,
+.wd53-sbtn {
+  border-color: color-mix(in srgb, var(--f29) 36%, transparent) !important;
+  color: var(--f29) !important;
+}
+.tu52-chip.on,
+.wd53-chip.on {
+  border-color: var(--f29) !important;
+  background: color-mix(in srgb, var(--f29) 22%, #0a142c) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 calc(12px * var(--f29-glow)) color-mix(in srgb, var(--f29) 28%, transparent) !important;
+}
+#tu52-rng,
+#wd53-rng {
+  accent-color: var(--f29) !important;
+}
+.wd53-cta:not(.lack),
+.pr54-cta:not(:disabled) {
+  position: relative;
+  overflow: hidden;
+}
+.wd53-cta:not(.lack)::after,
+.pr54-cta:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  animation: f29Sheen 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.tu52-pay:not(:disabled) {
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--f29) 34%, transparent) !important;
+}
+#tu52-msg:not(:empty),
+#wd53-msg:not(:empty),
+#promo-status:not(:empty) {
+  padding: 6px 10px;
+  border-radius: 11px;
+  background: rgba(10, 18, 40, 0.9);
+  border: 1px solid color-mix(in srgb, var(--f29) 36%, transparent);
+}
+.tu52-hchip,
+.wd53-item {
+  border-color: color-mix(in srgb, var(--f29) 28%, transparent) !important;
+}
+.wd53-item:active {
+  transform: scale(0.985);
+  border-color: var(--f29) !important;
+}
+#f29-paste {
+  height: 30px;
+  width: 100%;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--f29) 40%, transparent);
+  background: rgba(11, 19, 42, 0.92);
+  color: var(--f29);
+  font-size: 11px;
+  font-weight: 900;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+@media (prefers-reduced-motion: reduce) {
+  #topup .modal-header,
+  #withdraw .modal-header,
+  #promo .modal-header,
+  .tu52-hero,
+  .wd53-hero,
+  .pr54-hero,
+  .wd53-cta:not(.lack)::after,
+  .pr54-cta:not(:disabled)::after {
+    animation: none !important;
+  }
+}
+body.v980-reduce #topup .modal-header,
+body.v980-reduce #withdraw .modal-header,
+body.v980-reduce #promo .modal-header,
+body.v980-reduce .tu52-hero,
+body.v980-reduce .wd53-hero,
+body.v980-reduce .pr54-hero,
+body.v980-reduce .wd53-cta:not(.lack)::after,
+body.v980-reduce .pr54-cta:not(:disabled)::after {
+  animation: none !important;
+}
+</style>
+
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -19555,6 +19791,164 @@ setInterval(run,120);
     document.addEventListener("DOMContentLoaded", () => setTimeout(mountMenu28, 40), { once: true });
   } else {
     setTimeout(mountMenu28, 40);
+  }
+})();
+</script>
+
+<script id="v929-fin-neon-js">
+(() => {
+  "use strict";
+  if (window.__v929FinNeon) return;
+  window.__v929FinNeon = 30;
+
+  const PAL_KEY = "f29Pal";
+  const GLOW_KEY = "f29Soft";
+  const PALS = Array.of("auto", "cyber", "sunset");
+  const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
+  const IDS = Array.of("topup", "withdraw", "promo");
+
+  let pal = "auto";
+  let soft = false;
+  try {
+    const saved = localStorage.getItem(PAL_KEY) || "auto";
+    if (PALS.includes(saved)) pal = saved;
+    soft = localStorage.getItem(GLOW_KEY) === "1";
+  } catch (_) {}
+
+  const buzz = () => {
+    try {
+      if (typeof window.haptic === "function") window.haptic("light");
+    } catch (_) {}
+  };
+
+  function switchModal(targetId) {
+    IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && id !== targetId) el.style.display = "none";
+    });
+    if (targetId === "topup" && typeof window.topUpStars === "function") window.topUpStars();
+    else if (targetId === "withdraw" && typeof window.openWithdraw === "function") window.openWithdraw();
+    else if (targetId === "promo" && typeof window.renderPromo === "function") window.renderPromo();
+    buzz();
+  }
+
+  function syncAllFin() {
+    IDS.forEach((id) => {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.setAttribute("data-f29-pal", pal);
+      modal.classList.toggle("f29-soft", soft);
+      const pBtn = modal.querySelector("[data-f29-pal-btn]");
+      if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
+      const gBtn = modal.querySelector("[data-f29-glow-btn]");
+      if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
+    });
+  }
+
+  function mountFor(modalId) {
+    const modal = document.getElementById(modalId);
+    const header = modal && modal.querySelector(".modal-header");
+    if (!modal || !header) return;
+
+    if (header.dataset.f29Dbl !== "1") {
+      header.dataset.f29Dbl = "1";
+      let lastTap = 0;
+      header.addEventListener("click", () => {
+        const now = performance.now();
+        if (now - lastTap < 360) {
+          if (modalId === "topup" && typeof window.tuSet === "function") window.tuSet(1);
+          else if (modalId === "withdraw") {
+            const wi = document.getElementById("wd-input");
+            if (wi) {
+              wi.value = "50";
+              wi.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+          }
+          buzz();
+        }
+        lastTap = now;
+      });
+    }
+
+    if (!modal.querySelector(".f29-tools")) {
+      const bar = document.createElement("div");
+      bar.className = "f29-tools";
+      bar.innerHTML =
+        '<button class="f29-tbtn' + (modalId === "topup" ? " on" : "") + '" type="button" data-f29-go="topup">ВВОД</button>' +
+        '<button class="f29-tbtn' + (modalId === "withdraw" ? " on" : "") + '" type="button" data-f29-go="withdraw">ВЫВОД</button>' +
+        '<button class="f29-tbtn' + (modalId === "promo" ? " on" : "") + '" type="button" data-f29-go="promo">ПРОМО</button>' +
+        '<button class="f29-tbtn" type="button" data-f29-pal-btn="1">АВТО</button>' +
+        '<button class="f29-tbtn" type="button" data-f29-glow-btn="1">ЯРК</button>';
+      header.insertAdjacentElement("afterend", bar);
+
+      bar.querySelectorAll("[data-f29-go]").forEach((btn) => {
+        btn.onclick = () => {
+          const target = btn.getAttribute("data-f29-go");
+          if (target && target !== modalId) switchModal(target);
+        };
+      });
+      bar.querySelector("[data-f29-pal-btn]").onclick = () => {
+        pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
+        try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
+        buzz();
+        syncAllFin();
+      };
+      bar.querySelector("[data-f29-glow-btn]").onclick = () => {
+        soft = !soft;
+        try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
+        buzz();
+        syncAllFin();
+      };
+    }
+
+    if (modalId === "promo") {
+      const prCard = modal.querySelector(".pr54-card");
+      if (prCard && !document.getElementById("f29-paste")) {
+        const pBtn = document.createElement("button");
+        pBtn.id = "f29-paste";
+        pBtn.type = "button";
+        pBtn.textContent = "Вставить код из буфера";
+        pBtn.onclick = async () => {
+          try {
+            const clip = await navigator.clipboard.readText();
+            const inp = document.getElementById("promo-input");
+            if (inp && clip) {
+              inp.value = String(clip).trim();
+              inp.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+          } catch (_) {}
+          buzz();
+        };
+        prCard.appendChild(pBtn);
+      }
+    }
+
+    syncAllFin();
+  }
+
+  const origTopup = window.topUpStars;
+  if (typeof origTopup === "function") {
+    window.topUpStars = function () {
+      const out = origTopup.apply(this, arguments);
+      setTimeout(() => mountFor("topup"), 20);
+      return out;
+    };
+  }
+  const origWd = window.openWithdraw;
+  if (typeof origWd === "function") {
+    window.openWithdraw = function () {
+      const out = origWd.apply(this, arguments);
+      setTimeout(() => mountFor("withdraw"), 20);
+      return out;
+    };
+  }
+  const origPromo = window.renderPromo;
+  if (typeof origPromo === "function") {
+    window.renderPromo = function () {
+      const out = origPromo.apply(this, arguments);
+      setTimeout(() => mountFor("promo"), 20);
+      return out;
+    };
   }
 })();
 </script>
