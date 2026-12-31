@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v869 fixes with strict logging
+      - name: Apply v869 fixes (idempotent)
         run: |
           python3 - <<'PY'
           import sys
@@ -43,12 +43,12 @@ jobs:
           missing = []
 
           def patch_one(label: str, text: str, old: str, new: str) -> str:
-              if old in text:
-                  print(f"[APPLIED] {label}")
-                  return text.replace(old, new, 1)
               if new in text:
                   print(f"[ALREADY] {label}")
                   return text
+              if old in text:
+                  print(f"[APPLIED] {label}")
+                  return text.replace(old, new, 1)
               print(f"[MISS]    {label}")
               missing.append(label)
               return text
@@ -79,7 +79,7 @@ jobs:
 
           bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
           bot = patch_one(
-              "bot: remove duplicate _claim_req_once in /api/pass/claim_all",
+              "bot: claimed_count check before _claim_req_once in /api/pass/claim_all",
               bot,
               '                    if not _claim_req_once(uid, data, "pass_claim_all"):\n'
               '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
@@ -88,6 +88,9 @@ jobs:
               '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
               '                        return\n',
               '                    if claimed_count == 0:\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
+              '                        return\n'
+              '                    if not _claim_req_once(uid, data, "pass_claim_all"):\n'
               '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
               '                        return\n',
           )
@@ -161,8 +164,10 @@ jobs:
               with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
                   tf.write(code)
                   tmp_name = tf.name
-              subprocess.run(["node", "--check", tmp_name], check=True)
-              Path(tmp_name).unlink(missing_ok=True)
+              try:
+                  subprocess.run(["node", "--check", tmp_name], check=True)
+              finally:
+                  Path(tmp_name).unlink(missing_ok=True)
           print(f"JS OK ({len(blocks)} script tags)")
           PY
 
