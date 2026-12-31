@@ -1,4 +1,4 @@
-name: Mishka V928 Main Menu 30 Neon Enhancements
+name: Mishka V929 Finance & Promo 30 Neon Enhancements
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v928-${{ github.ref }}
+  group: mishka-v929-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v928 30 neon main menu enhancements
+      - name: Apply v929 30 neon enhancements to topup, withdraw and promo
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -42,107 +42,105 @@ jobs:
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
           for pat in (
-              r'\n?<style id="v928-menu-neon-css">.*?</style>\n?',
-              r'\n?<script id="v928-menu-neon-js">.*?</script>\n?',
+              r'\n?<style id="v929-fin-neon-css">.*?</style>\n?',
+              r'\n?<script id="v929-fin-neon-js">.*?</script>\n?',
           ):
               html = re.sub(pat, "\n", html, flags=re.S)
 
-          css_v928 = r"""<style id="v928-menu-neon-css">
-          @keyframes m28Flow {
+          css_v929 = r"""<style id="v929-fin-neon-css">
+          @keyframes f29Flow {
             0% { background-position: 0% 50%; }
             100% { background-position: 200% 50%; }
           }
-          @keyframes m28Sheen {
+          @keyframes f29Sheen {
             0% { transform: translateX(-130%) skewX(-20deg); }
             100% { transform: translateX(240%) skewX(-20deg); }
           }
-          #menu {
-            --m28: #38e8ff;
-            --m28b: #a78bfa;
-            --m28-glow: 1;
+          #topup,
+          #withdraw,
+          #promo {
+            --f29: #fde047;
+            --f29b: #38e8ff;
+            --f29-glow: 1;
             background:
-              radial-gradient(circle at 50% 4%, color-mix(in srgb, var(--m28) 20%, transparent), transparent 44%),
+              radial-gradient(circle at 50% 6%, color-mix(in srgb, var(--f29) 22%, transparent), transparent 46%),
               linear-gradient(rgba(56, 232, 255, 0.032) 1px, transparent 1px),
               linear-gradient(90deg, rgba(167, 139, 250, 0.032) 1px, transparent 1px),
               #050814 !important;
             background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
+            font-variant-numeric: tabular-nums;
           }
-          #menu[data-m28-pal="cyber"] {
-            --m28: #00f5d4;
-            --m28b: #b5179e;
+          #withdraw {
+            --f29: #fb7185;
+            --f29b: #fde047;
           }
-          #menu[data-m28-pal="sunset"] {
-            --m28: #ff4d6d;
-            --m28b: #ffb703;
+          #promo {
+            --f29: #f472b6;
+            --f29b: #34f5b5;
           }
-          #menu.m28-soft {
-            --m28-glow: 0.45;
+          #topup[data-f29-pal="cyber"],
+          #withdraw[data-f29-pal="cyber"],
+          #promo[data-f29-pal="cyber"] {
+            --f29: #00f5d4;
+            --f29b: #b5179e;
           }
-          #menu::-webkit-scrollbar {
+          #topup[data-f29-pal="sunset"],
+          #withdraw[data-f29-pal="sunset"],
+          #promo[data-f29-pal="sunset"] {
+            --f29: #ff4d6d;
+            --f29b: #ffb703;
+          }
+          #topup.f29-soft,
+          #withdraw.f29-soft,
+          #promo.f29-soft {
+            --f29-glow: 0.45;
+          }
+          #topup::-webkit-scrollbar,
+          #withdraw::-webkit-scrollbar,
+          #promo::-webkit-scrollbar,
+          .wd53-list::-webkit-scrollbar {
             width: 4px;
           }
-          #menu::-webkit-scrollbar-thumb {
+          #topup::-webkit-scrollbar-thumb,
+          #withdraw::-webkit-scrollbar-thumb,
+          #promo::-webkit-scrollbar-thumb,
+          .wd53-list::-webkit-scrollbar-thumb {
             border-radius: 999px;
-            background: color-mix(in srgb, var(--m28) 55%, transparent);
+            background: color-mix(in srgb, var(--f29) 55%, transparent);
           }
-          #v6-menu-root .v960-hero {
-            position: relative;
-            border: 1.5px solid transparent !important;
-            background:
-              linear-gradient(155deg, rgba(16, 26, 56, 0.96), rgba(7, 11, 26, 0.98)) padding-box,
-              linear-gradient(120deg, var(--m28), var(--m28b), #fde047, var(--m28)) border-box !important;
-            background-size: 100% 100%, 240% 240% !important;
-            animation: m28Flow 5.8s linear infinite;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.46), 0 0 calc(20px * var(--m28-glow)) color-mix(in srgb, var(--m28) 20%, transparent) !important;
-          }
-          #v6-menu-root .v960-hero::after {
-            content: "";
-            position: absolute;
-            left: 12px;
-            right: 12px;
-            bottom: 0;
-            height: 1.5px;
-            background: linear-gradient(90deg, transparent, var(--m28), var(--m28b), transparent);
-            background-size: 200% 100%;
-            animation: m28Flow 3.8s linear infinite;
-            pointer-events: none;
-          }
-          #v6-menu-root .v960-title {
-            background: linear-gradient(90deg, #f8fafc, var(--m28), var(--m28b), #f8fafc);
+          #topup .modal-header,
+          #withdraw .modal-header,
+          #promo .modal-header {
+            background: linear-gradient(90deg, #f8fafc, var(--f29), var(--f29b), #f8fafc);
             background-size: 200% 100%;
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent !important;
-            animation: m28Flow 6.5s linear infinite;
+            animation: f29Flow 6s linear infinite;
           }
-          #v6-menu-root .v960-ava-ring {
-            box-shadow: 0 0 calc(14px * var(--m28-glow)) color-mix(in srgb, var(--m28) 45%, transparent);
+          #topup .close-modal,
+          #withdraw .close-modal,
+          #promo .close-modal {
+            border: 1px solid color-mix(in srgb, var(--f29) 46%, transparent) !important;
+            color: var(--f29) !important;
+            background: rgba(11, 18, 40, 0.92) !important;
           }
-          #v6-menu-root .v960-stat {
-            border-color: color-mix(in srgb, var(--m28) 30%, transparent) !important;
-          }
-          #v6-menu-root .v960-bal {
-            border-color: color-mix(in srgb, var(--m28) 46%, rgba(250, 204, 21, 0.56)) !important;
-            box-shadow: 0 0 calc(14px * var(--m28-glow)) rgba(250, 204, 21, 0.24);
-          }
-          #v6-menu-root .v960-chip {
-            border-color: color-mix(in srgb, var(--m28) 32%, transparent) !important;
-            background: rgba(12, 20, 46, 0.88) !important;
-          }
-          #m28-tools {
+          .f29-tools {
+            width: 100%;
+            max-width: 396px;
             display: grid;
             grid-template-columns: repeat(5, 1fr);
             gap: 5px;
-            width: 100%;
+            margin-bottom: 9px;
           }
-          .m28-tbtn {
+          .f29-tbtn {
             height: 29px;
             padding: 0 3px;
             border-radius: 9px;
-            border: 1px solid color-mix(in srgb, var(--m28) 34%, transparent);
+            border: 1px solid color-mix(in srgb, var(--f29) 34%, transparent);
             background: rgba(11, 19, 42, 0.92);
             color: #e2e8f0;
-            font-size: 9.5px;
+            font-size: 8.8px;
             font-weight: 900;
             white-space: nowrap;
             overflow: hidden;
@@ -150,94 +148,154 @@ jobs:
             pointer-events: auto;
             touch-action: manipulation;
           }
-          .m28-tbtn:active {
+          .f29-tbtn.on {
+            border-color: var(--f29);
+            background: color-mix(in srgb, var(--f29) 22%, #0a142c);
+            color: #ffffff;
+          }
+          .f29-tbtn:active {
             transform: scale(0.95);
-            border-color: var(--m28b);
           }
-          #v6-menu-root .v960-game {
-            border-color: color-mix(in srgb, var(--v960-ring, var(--m28)) 52%, rgba(255, 255, 255, 0.2)) !important;
-            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38), 0 0 calc(16px * var(--m28-glow)) color-mix(in srgb, var(--v960-ring, var(--m28)) 24%, transparent) !important;
-          }
-          #v6-menu-root .v960-tag {
-            border-color: color-mix(in srgb, var(--v960-ring, var(--m28)) 56%, transparent) !important;
-            box-shadow: 0 0 8px color-mix(in srgb, var(--v960-ring, var(--m28)) 30%, transparent);
-          }
-          #v6-menu-root .v960-ic {
-            filter: drop-shadow(0 0 calc(8px * var(--m28-glow)) color-mix(in srgb, var(--v960-ring, var(--m28)) 55%, transparent));
-          }
-          #v6-menu-root .v960-tile {
-            border-color: color-mix(in srgb, var(--v960-ring, var(--m28)) 32%, transparent) !important;
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-          }
-          #v6-menu-root .v960-tile.mid {
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34), 0 0 calc(12px * var(--m28-glow)) color-mix(in srgb, var(--v960-ring, var(--m28)) 18%, transparent) !important;
-          }
-          #v6-menu-root .v960-pass {
+          .tu52-hero,
+          .wd53-hero,
+          .pr54-hero {
             border: 1.5px solid transparent !important;
             background:
-              linear-gradient(118deg, rgba(132, 82, 14, 0.94), rgba(58, 28, 108, 0.96), rgba(132, 82, 14, 0.94)) padding-box,
-              linear-gradient(120deg, #fde047, var(--m28), var(--m28b), #fde047) border-box !important;
+              linear-gradient(155deg, rgba(16, 26, 56, 0.96), rgba(7, 11, 26, 0.98)) padding-box,
+              linear-gradient(120deg, var(--f29), var(--f29b), #fde047, var(--f29)) border-box !important;
             background-size: 100% 100%, 240% 240% !important;
-            animation: m28Flow 5.4s linear infinite;
+            animation: f29Flow 5.6s linear infinite !important;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42), 0 0 calc(18px * var(--f29-glow)) color-mix(in srgb, var(--f29) 22%, transparent) !important;
           }
-          #v6-menu-root .v960-pass::after {
+          .tu52-kpi,
+          .wd53-kpi,
+          .pr54-kpi {
+            border-color: color-mix(in srgb, var(--f29) 28%, transparent) !important;
+          }
+          .tu52-bar > i,
+          .wd53-bar > i,
+          .pr54-bar > i:not(.full) {
+            background: linear-gradient(90deg, var(--f29), var(--f29b), #fde047) !important;
+            box-shadow: 0 0 10px var(--f29);
+          }
+          .tu52-card,
+          .wd53-card,
+          .pr54-card {
+            border-color: color-mix(in srgb, var(--f29) 28%, transparent) !important;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+          }
+          #tu-input:focus,
+          #wd-input:focus,
+          #promo-input:focus {
+            border-color: var(--f29) !important;
+            box-shadow: 0 0 calc(14px * var(--f29-glow)) color-mix(in srgb, var(--f29) 38%, transparent) !important;
+          }
+          #promo-input.ready {
+            box-shadow: 0 0 calc(12px * var(--f29-glow)) rgba(52, 245, 181, 0.34);
+          }
+          #promo-input.full {
+            box-shadow: 0 0 calc(12px * var(--f29-glow)) rgba(251, 146, 60, 0.38);
+          }
+          .tu52-sbtn,
+          .wd53-sbtn {
+            border-color: color-mix(in srgb, var(--f29) 36%, transparent) !important;
+            color: var(--f29) !important;
+          }
+          .tu52-chip.on,
+          .wd53-chip.on {
+            border-color: var(--f29) !important;
+            background: color-mix(in srgb, var(--f29) 22%, #0a142c) !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 calc(12px * var(--f29-glow)) color-mix(in srgb, var(--f29) 28%, transparent) !important;
+          }
+          #tu52-rng,
+          #wd53-rng {
+            accent-color: var(--f29) !important;
+          }
+          .wd53-cta:not(.lack),
+          .pr54-cta:not(:disabled) {
+            position: relative;
+            overflow: hidden;
+          }
+          .wd53-cta:not(.lack)::after,
+          .pr54-cta:not(:disabled)::after {
             content: "";
             position: absolute;
             inset: 0;
-            width: 38%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-            animation: m28Sheen 3.8s ease-in-out infinite;
+            width: 40%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: f29Sheen 3.2s ease-in-out infinite;
             pointer-events: none;
           }
-          #v6-menu-root .v960-pill {
-            box-shadow: 0 0 calc(12px * var(--m28-glow)) rgba(250, 204, 21, 0.32);
+          .tu52-pay:not(:disabled) {
+            box-shadow: 0 8px 24px color-mix(in srgb, var(--f29) 34%, transparent) !important;
           }
-          #v6-menu-root .v960-last {
-            border-color: var(--m28) !important;
-            box-shadow: 0 0 0 1px var(--m28), 0 0 calc(16px * var(--m28-glow)) color-mix(in srgb, var(--m28) 32%, transparent) !important;
+          #tu52-msg:not(:empty),
+          #wd53-msg:not(:empty),
+          #promo-status:not(:empty) {
+            padding: 6px 10px;
+            border-radius: 11px;
+            background: rgba(10, 18, 40, 0.9);
+            border: 1px solid color-mix(in srgb, var(--f29) 36%, transparent);
           }
-          #v6-menu-root [data-mode="promo"] {
-            border-color: color-mix(in srgb, var(--m28b) 48%, transparent) !important;
+          .tu52-hchip,
+          .wd53-item {
+            border-color: color-mix(in srgb, var(--f29) 28%, transparent) !important;
           }
-          #v6-menu-root .v960-fbtn {
-            border-color: color-mix(in srgb, var(--m28) 36%, transparent) !important;
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+          .wd53-item:active {
+            transform: scale(0.985);
+            border-color: var(--f29) !important;
           }
-          #v6-menu-root .v960-adm {
-            box-shadow: 0 0 calc(18px * var(--m28-glow)) rgba(250, 204, 21, 0.38);
+          #f29-paste {
+            height: 30px;
+            width: 100%;
+            border-radius: 9px;
+            border: 1px solid color-mix(in srgb, var(--f29) 40%, transparent);
+            background: rgba(11, 19, 42, 0.92);
+            color: var(--f29);
+            font-size: 11px;
+            font-weight: 900;
+            pointer-events: auto;
+            touch-action: manipulation;
           }
           @media (prefers-reduced-motion: reduce) {
-            #v6-menu-root .v960-hero,
-            #v6-menu-root .v960-hero::after,
-            #v6-menu-root .v960-title,
-            #v6-menu-root .v960-pass,
-            #v6-menu-root .v960-pass::after {
+            #topup .modal-header,
+            #withdraw .modal-header,
+            #promo .modal-header,
+            .tu52-hero,
+            .wd53-hero,
+            .pr54-hero,
+            .wd53-cta:not(.lack)::after,
+            .pr54-cta:not(:disabled)::after {
               animation: none !important;
             }
           }
-          body.v980-reduce #v6-menu-root .v960-hero,
-          body.v980-reduce #v6-menu-root .v960-hero::after,
-          body.v980-reduce #v6-menu-root .v960-title,
-          body.v980-reduce #v6-menu-root .v960-pass,
-          body.v980-reduce #v6-menu-root .v960-pass::after {
+          body.v980-reduce #topup .modal-header,
+          body.v980-reduce #withdraw .modal-header,
+          body.v980-reduce #promo .modal-header,
+          body.v980-reduce .tu52-hero,
+          body.v980-reduce .wd53-hero,
+          body.v980-reduce .pr54-hero,
+          body.v980-reduce .wd53-cta:not(.lack)::after,
+          body.v980-reduce .pr54-cta:not(:disabled)::after {
             animation: none !important;
           }
           </style>
           """
-          html = html.replace("</head>", css_v928 + "\n</head>", 1)
+          html = html.replace("</head>", css_v929 + "\n</head>", 1)
 
-          js_v928 = r"""<script id="v928-menu-neon-js">
+          js_v929 = r"""<script id="v929-fin-neon-js">
           (() => {
             "use strict";
-            if (window.__v928MenuNeon) return;
-            window.__v928MenuNeon = 30;
+            if (window.__v929FinNeon) return;
+            window.__v929FinNeon = 30;
 
-            const PAL_KEY = "m28Pal";
-            const GLOW_KEY = "m28Soft";
+            const PAL_KEY = "f29Pal";
+            const GLOW_KEY = "f29Soft";
             const PALS = Array.of("auto", "cyber", "sunset");
             const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
+            const IDS = Array.of("topup", "withdraw", "promo");
 
             let pal = "auto";
             let soft = false;
@@ -253,89 +311,139 @@ jobs:
               } catch (_) {}
             };
 
-            function syncMenu28() {
-              const menu = document.getElementById("menu");
-              if (!menu) return;
-              menu.setAttribute("data-m28-pal", pal);
-              menu.classList.toggle("m28-soft", soft);
-
-              const pBtn = document.getElementById("m28-pal");
-              if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
-              const gBtn = document.getElementById("m28-glow");
-              if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
+            function switchModal(targetId) {
+              IDS.forEach((id) => {
+                const el = document.getElementById(id);
+                if (el && id !== targetId) el.style.display = "none";
+              });
+              if (targetId === "topup" && typeof window.topUpStars === "function") window.topUpStars();
+              else if (targetId === "withdraw" && typeof window.openWithdraw === "function") window.openWithdraw();
+              else if (targetId === "promo" && typeof window.renderPromo === "function") window.renderPromo();
+              buzz();
             }
 
-            function mountMenu28() {
-              const topSlot = document.getElementById("v960-top");
-              const menu = document.getElementById("menu");
-              if (!topSlot || !menu) return;
+            function syncAllFin() {
+              IDS.forEach((id) => {
+                const modal = document.getElementById(id);
+                if (!modal) return;
+                modal.setAttribute("data-f29-pal", pal);
+                modal.classList.toggle("f29-soft", soft);
+                const pBtn = modal.querySelector("[data-f29-pal-btn]");
+                if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
+                const gBtn = modal.querySelector("[data-f29-glow-btn]");
+                if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
+              });
+            }
 
-              if (!document.getElementById("m28-tools")) {
+            function mountFor(modalId) {
+              const modal = document.getElementById(modalId);
+              const header = modal && modal.querySelector(".modal-header");
+              if (!modal || !header) return;
+
+              if (header.dataset.f29Dbl !== "1") {
+                header.dataset.f29Dbl = "1";
+                let lastTap = 0;
+                header.addEventListener("click", () => {
+                  const now = performance.now();
+                  if (now - lastTap < 360) {
+                    if (modalId === "topup" && typeof window.tuSet === "function") window.tuSet(1);
+                    else if (modalId === "withdraw") {
+                      const wi = document.getElementById("wd-input");
+                      if (wi) {
+                        wi.value = "50";
+                        wi.dispatchEvent(new Event("input", { bubbles: true }));
+                      }
+                    }
+                    buzz();
+                  }
+                  lastTap = now;
+                });
+              }
+
+              if (!modal.querySelector(".f29-tools")) {
                 const bar = document.createElement("div");
-                bar.id = "m28-tools";
+                bar.className = "f29-tools";
                 bar.innerHTML =
-                  '<button id="m28-pal" class="m28-tbtn" type="button">АВТО</button>' +
-                  '<button id="m28-glow" class="m28-tbtn" type="button">ЯРК</button>' +
-                  '<button id="m28-cmp" class="m28-tbtn" type="button">СЕТКА</button>' +
-                  '<button id="m28-last" class="m28-tbtn" type="button">ПОСЛ.</button>' +
-                  '<button id="m28-top" class="m28-tbtn" type="button">ВЕРХ</button>';
-                topSlot.insertAdjacentElement("afterend", bar);
+                  '<button class="f29-tbtn' + (modalId === "topup" ? " on" : "") + '" type="button" data-f29-go="topup">ВВОД</button>' +
+                  '<button class="f29-tbtn' + (modalId === "withdraw" ? " on" : "") + '" type="button" data-f29-go="withdraw">ВЫВОД</button>' +
+                  '<button class="f29-tbtn' + (modalId === "promo" ? " on" : "") + '" type="button" data-f29-go="promo">ПРОМО</button>' +
+                  '<button class="f29-tbtn" type="button" data-f29-pal-btn="1">АВТО</button>' +
+                  '<button class="f29-tbtn" type="button" data-f29-glow-btn="1">ЯРК</button>';
+                header.insertAdjacentElement("afterend", bar);
 
-                document.getElementById("m28-pal").onclick = () => {
+                bar.querySelectorAll("[data-f29-go]").forEach((btn) => {
+                  btn.onclick = () => {
+                    const target = btn.getAttribute("data-f29-go");
+                    if (target && target !== modalId) switchModal(target);
+                  };
+                });
+                bar.querySelector("[data-f29-pal-btn]").onclick = () => {
                   pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
                   try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
                   buzz();
-                  syncMenu28();
+                  syncAllFin();
                 };
-                document.getElementById("m28-glow").onclick = () => {
+                bar.querySelector("[data-f29-glow-btn]").onclick = () => {
                   soft = !soft;
                   try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
                   buzz();
-                  syncMenu28();
-                };
-                document.getElementById("m28-cmp").onclick = () => {
-                  const cur = localStorage.getItem("v950Compact") || "auto";
-                  const isCmp = cur === "1" || (cur === "auto" && window.innerHeight <= 720);
-                  try { localStorage.setItem("v950Compact", isCmp ? "0" : "1"); } catch (_) {}
-                  if (window.__v980MenuCtl && typeof window.__v980MenuCtl.apply === "function") {
-                    window.__v980MenuCtl.apply();
-                  }
-                  buzz();
-                  syncMenu28();
-                };
-                document.getElementById("m28-last").onclick = () => {
-                  let lastKey = "";
-                  try { lastKey = localStorage.getItem("v960LastMode") || ""; } catch (_) {}
-                  const target = lastKey
-                    ? document.querySelector('#v6-menu-root [data-mode="' + lastKey + '"]')
-                    : document.querySelector('#v6-menu-root [data-mode="crash"]');
-                  if (target) target.click();
-                  buzz();
-                };
-                document.getElementById("m28-top").onclick = () => {
-                  menu.scrollTo({ top: 0, behavior: "smooth" });
-                  buzz();
+                  syncAllFin();
                 };
               }
 
-              syncMenu28();
+              if (modalId === "promo") {
+                const prCard = modal.querySelector(".pr54-card");
+                if (prCard && !document.getElementById("f29-paste")) {
+                  const pBtn = document.createElement("button");
+                  pBtn.id = "f29-paste";
+                  pBtn.type = "button";
+                  pBtn.textContent = "Вставить код из буфера";
+                  pBtn.onclick = async () => {
+                    try {
+                      const clip = await navigator.clipboard.readText();
+                      const inp = document.getElementById("promo-input");
+                      if (inp && clip) {
+                        inp.value = String(clip).trim();
+                        inp.dispatchEvent(new Event("input", { bubbles: true }));
+                      }
+                    } catch (_) {}
+                    buzz();
+                  };
+                  prCard.appendChild(pBtn);
+                }
+              }
+
+              syncAllFin();
             }
 
-            const prevHud = window.updateHUD;
-            window.updateHUD = function () {
-              const out = typeof prevHud === "function" ? prevHud.apply(this, arguments) : undefined;
-              setTimeout(mountMenu28, 20);
-              return out;
-            };
-            if (document.readyState === "loading") {
-              document.addEventListener("DOMContentLoaded", () => setTimeout(mountMenu28, 40), { once: true });
-            } else {
-              setTimeout(mountMenu28, 40);
+            const origTopup = window.topUpStars;
+            if (typeof origTopup === "function") {
+              window.topUpStars = function () {
+                const out = origTopup.apply(this, arguments);
+                setTimeout(() => mountFor("topup"), 20);
+                return out;
+              };
+            }
+            const origWd = window.openWithdraw;
+            if (typeof origWd === "function") {
+              window.openWithdraw = function () {
+                const out = origWd.apply(this, arguments);
+                setTimeout(() => mountFor("withdraw"), 20);
+                return out;
+              };
+            }
+            const origPromo = window.renderPromo;
+            if (typeof origPromo === "function") {
+              window.renderPromo = function () {
+                const out = origPromo.apply(this, arguments);
+                setTimeout(() => mountFor("promo"), 20);
+                return out;
+              };
             }
           })();
           </script>
           """
-          html = html.replace("</body>", js_v928 + "\n</body>", 1)
+          html = html.replace("</body>", js_v929 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -352,7 +460,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v928 applied 30 neon main menu enhancements")
+          print("[OK] v929 applied 30 neon enhancements to topup, withdraw and promo")
           PY
 
       - name: Push changes
@@ -363,7 +471,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v928 30 neon main menu enhancements [skip ci]"
+            git commit -m "chore: apply v929 30 neon enhancements for topup withdraw promo [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
