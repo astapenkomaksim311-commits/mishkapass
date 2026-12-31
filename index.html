@@ -4733,6 +4733,242 @@ body.v980-reduce #gifts-shop .g31-card button:not(:disabled)::after {
 }
 </style>
 
+<style id="v932-quests-neon-css">
+@keyframes q32Flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@keyframes q32Sheen {
+  0% { transform: translateX(-130%) skewX(-20deg); }
+  100% { transform: translateX(240%) skewX(-20deg); }
+}
+@keyframes q32In {
+  from { opacity: 0; transform: translateY(5px) scale(0.986); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes q32Ready {
+  0%, 100% { box-shadow: 0 0 calc(10px * var(--q32-glow, 1)) color-mix(in srgb, var(--q32) 36%, transparent); }
+  50% { box-shadow: 0 0 calc(20px * var(--q32-glow, 1)) color-mix(in srgb, var(--q32b) 56%, transparent); }
+}
+#v6-quests {
+  --q32: #34f5b5;
+  --q32b: #38e8ff;
+  --q32-glow: 1;
+  background:
+    radial-gradient(circle at 50% 6%, color-mix(in srgb, var(--q32) 22%, transparent), transparent 46%),
+    linear-gradient(rgba(52, 245, 181, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 232, 255, 0.032) 1px, transparent 1px),
+    #050814 !important;
+  background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
+  font-variant-numeric: tabular-nums;
+}
+#v6-quests[data-q32-pal="cyber"] {
+  --q32: #00f5d4;
+  --q32b: #b5179e;
+}
+#v6-quests[data-q32-pal="sunset"] {
+  --q32: #ff4d6d;
+  --q32b: #ffb703;
+}
+#v6-quests.q32-soft {
+  --q32-glow: 0.45;
+}
+#v6-quests::-webkit-scrollbar {
+  width: 4px;
+}
+#v6-quests::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--q32) 55%, transparent);
+}
+#v6-quests .modal-header {
+  background: linear-gradient(90deg, #f8fafc, var(--q32), var(--q32b), #f8fafc);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: q32Flow 6s linear infinite;
+}
+#v6-quests .close-modal {
+  border: 1px solid color-mix(in srgb, var(--q32) 46%, transparent) !important;
+  color: var(--q32) !important;
+  background: rgba(11, 18, 40, 0.92) !important;
+}
+#q32-wrap {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 8px;
+  border-radius: 13px;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(155deg, rgba(14, 22, 48, 0.95), rgba(7, 11, 26, 0.98)) padding-box,
+    linear-gradient(120deg, var(--q32), var(--q32b), #fde047, var(--q32)) border-box;
+  background-size: 100% 100%, 240% 240%;
+  animation: q32Flow 5.6s linear infinite;
+}
+#q32-hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.q32-kpi {
+  padding: 5px 4px;
+  border-radius: 9px;
+  background: rgba(9, 15, 34, 0.9);
+  border: 1px solid color-mix(in srgb, var(--q32) 28%, transparent);
+  text-align: center;
+}
+.q32-kpi b {
+  display: block;
+  font-size: 11.5px;
+  color: #f8fafc;
+}
+.q32-kpi span {
+  display: block;
+  font-size: 9px;
+  color: #93a8cf;
+}
+#q32-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+#q32-bar > i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--q32), var(--q32b), #fde047);
+  box-shadow: 0 0 10px var(--q32);
+  transition: width 0.22s ease;
+}
+#q32-tools {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+.q32-tbtn {
+  height: 28px;
+  padding: 0 3px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--q32) 34%, transparent);
+  background: rgba(11, 19, 42, 0.92);
+  color: #e2e8f0;
+  font-size: 9px;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.q32-tbtn.on {
+  border-color: var(--q32);
+  background: color-mix(in srgb, var(--q32) 24%, #0a142c);
+  color: #ffffff;
+}
+.q32-tbtn:active {
+  transform: scale(0.95);
+}
+#q32-jump {
+  height: 28px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--q32b) 42%, transparent);
+  background: rgba(10, 18, 40, 0.92);
+  color: var(--q32);
+  font-size: 10.5px;
+  font-weight: 900;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#v6-quests .v6-box.q32-card {
+  border: 1px solid color-mix(in srgb, var(--q32) 28%, transparent) !important;
+  border-left: 3px solid color-mix(in srgb, var(--q32b) 62%, transparent) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: q32In 0.18s ease both;
+}
+#v6-quests .v6-box.q32-done {
+  border-left-color: #34f5b5 !important;
+  border-color: rgba(52, 245, 181, 0.34) !important;
+}
+#v6-quests .v6-box.q32-ready {
+  border-left-color: #fde047 !important;
+  border-color: var(--q32) !important;
+  animation: q32In 0.18s ease both, q32Ready 2s ease-in-out infinite;
+}
+.q32-st {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  color: var(--q32);
+  background: rgba(5, 10, 26, 0.88);
+  border: 1px solid color-mix(in srgb, var(--q32) 45%, transparent);
+  vertical-align: 1px;
+}
+#v6-quests .v6-badge {
+  border-color: color-mix(in srgb, var(--q32) 44%, transparent) !important;
+  color: var(--q32) !important;
+}
+#v6-quests .v6-progress > i {
+  background: linear-gradient(90deg, var(--q32), var(--q32b), #fde047) !important;
+  box-shadow: 0 0 10px var(--q32);
+}
+#v6-quests button.v6-act:not(:disabled) {
+  position: relative;
+  overflow: hidden;
+}
+#v6-quests button.v6-act:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  animation: q32Sheen 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+#v6-quests button:disabled {
+  opacity: 0.56 !important;
+  filter: saturate(0.5);
+}
+#q32-empty {
+  display: none;
+  width: 100%;
+  max-width: 400px;
+  padding: 14px 10px;
+  border-radius: 11px;
+  border: 1px dashed color-mix(in srgb, var(--q32) 40%, transparent);
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #93a8cf;
+}
+@media (prefers-reduced-motion: reduce) {
+  #v6-quests .modal-header,
+  #q32-wrap,
+  #v6-quests .v6-box.q32-card,
+  #v6-quests button.v6-act:not(:disabled)::after {
+    animation: none !important;
+  }
+}
+body.v980-reduce #v6-quests .modal-header,
+body.v980-reduce #q32-wrap,
+body.v980-reduce #v6-quests .v6-box.q32-card,
+body.v980-reduce #v6-quests button.v6-act:not(:disabled)::after {
+  animation: none !important;
+}
+</style>
+
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -20779,6 +21015,195 @@ setInterval(run,120);
       }
     }).observe(shopEl, { attributes: true, attributeFilter: ["style"] });
   }
+})();
+</script>
+
+<script id="v932-quests-neon-js">
+(() => {
+  "use strict";
+  if (window.__v932QuestsNeon) return;
+  window.__v932QuestsNeon = 30;
+
+  const PAL_KEY = "q32Pal";
+  const GLOW_KEY = "q32Soft";
+  const PALS = Array.of("auto", "cyber", "sunset");
+  const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
+
+  let pal = "auto";
+  let soft = false;
+  let filterMode = "all";
+  let syncing = false;
+
+  try {
+    const saved = localStorage.getItem(PAL_KEY) || "auto";
+    if (PALS.includes(saved)) pal = saved;
+    soft = localStorage.getItem(GLOW_KEY) === "1";
+  } catch (_) {}
+
+  const buzz = () => {
+    try {
+      if (typeof window.haptic === "function") window.haptic("light");
+    } catch (_) {}
+  };
+
+  function syncQuests32() {
+    if (syncing) return;
+    const modal = document.getElementById("v6-quests");
+    if (!modal) return;
+    syncing = true;
+    try {
+      modal.setAttribute("data-q32-pal", pal);
+      modal.classList.toggle("q32-soft", soft);
+
+      const pBtn = document.getElementById("q32-pal");
+      if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
+      const gBtn = document.getElementById("q32-glow");
+      if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
+
+      modal.querySelectorAll("[data-q32-f]").forEach((b) => {
+        b.classList.toggle("on", b.getAttribute("data-q32-f") === filterMode);
+      });
+
+      const cards = Array.from(modal.querySelectorAll(".v6-box"));
+      let doneCount = 0;
+      let readyCount = 0;
+      let shownCount = 0;
+
+      cards.forEach((card, idx) => {
+        const txt = String(card.textContent || "");
+        const isDone = /Забрано|Выполнено/i.test(txt);
+        const actBtn = card.querySelector("button.v6-act:not(:disabled)");
+        const isReady = Boolean(actBtn) && !isDone;
+        if (isDone) doneCount += 1;
+        if (isReady) readyCount += 1;
+
+        card.classList.add("q32-card");
+        card.classList.toggle("q32-done", isDone);
+        card.classList.toggle("q32-ready", isReady);
+        card.classList.toggle("q32-active", !isDone && !isReady);
+        card.style.animationDelay = Math.min(240, idx * 20) + "ms";
+
+        let badge = card.querySelector(".q32-st");
+        if (!badge) {
+          badge = document.createElement("span");
+          badge.className = "q32-st";
+          card.insertBefore(badge, card.firstChild);
+        }
+        badge.textContent = isReady ? "READY" : isDone ? "DONE" : "LIVE";
+
+        const vis =
+          filterMode === "all" ||
+          (filterMode === "done" && (isDone || isReady)) ||
+          (filterMode === "live" && !isDone);
+        card.style.display = vis ? "" : "none";
+        if (vis) shownCount += 1;
+      });
+
+      const total = cards.length;
+      const pct = total > 0 ? Math.round(((doneCount + readyCount) / total) * 100) : 0;
+
+      const dEl = document.getElementById("q32-done");
+      if (dEl) dEl.textContent = doneCount + " / " + total;
+      const rEl = document.getElementById("q32-ready");
+      if (rEl) rEl.textContent = String(readyCount);
+      const pEl = document.getElementById("q32-pct");
+      if (pEl) pEl.textContent = pct + "%";
+      const fill = document.querySelector("#q32-bar > i");
+      if (fill) fill.style.width = pct + "%";
+
+      let empty = document.getElementById("q32-empty");
+      if (!empty) {
+        empty = document.createElement("div");
+        empty.id = "q32-empty";
+        empty.textContent = "По выбранному фильтру заданий нет";
+        modal.appendChild(empty);
+      }
+      empty.style.display = total > 0 && shownCount === 0 ? "block" : "none";
+    } finally {
+      syncing = false;
+    }
+  }
+
+  function mountQuests32() {
+    const modal = document.getElementById("v6-quests");
+    const header = modal && modal.querySelector(".modal-header");
+    if (!modal || !header) return;
+
+    if (header.dataset.q32Dbl !== "1") {
+      header.dataset.q32Dbl = "1";
+      let lastTap = 0;
+      header.addEventListener("click", () => {
+        const now = performance.now();
+        if (now - lastTap < 360) {
+          modal.scrollTo({ top: 0, behavior: "smooth" });
+          buzz();
+        }
+        lastTap = now;
+      });
+    }
+
+    if (!document.getElementById("q32-wrap")) {
+      const wrap = document.createElement("div");
+      wrap.id = "q32-wrap";
+      wrap.innerHTML =
+        '<div id="q32-hud">' +
+          '<div class="q32-kpi"><b id="q32-done">0 / 0</b><span>Закрыто</span></div>' +
+          '<div class="q32-kpi"><b id="q32-ready">0</b><span>К призу</span></div>' +
+          '<div class="q32-kpi"><b id="q32-pct">0%</b><span>Прогресс</span></div>' +
+        "</div>" +
+        '<div id="q32-bar"><i></i></div>' +
+        '<div id="q32-tools">' +
+          '<button class="q32-tbtn on" type="button" data-q32-f="all">ВСЕ</button>' +
+          '<button class="q32-tbtn" type="button" data-q32-f="done">ГОТОВО</button>' +
+          '<button class="q32-tbtn" type="button" data-q32-f="live">АКТИВ</button>' +
+          '<button id="q32-pal" class="q32-tbtn" type="button">АВТО</button>' +
+          '<button id="q32-glow" class="q32-tbtn" type="button">ЯРК</button>' +
+        "</div>" +
+        '<button id="q32-jump" type="button">Перейти к готовой награде</button>';
+      header.insertAdjacentElement("afterend", wrap);
+
+      wrap.querySelectorAll("[data-q32-f]").forEach((btn) => {
+        btn.onclick = () => {
+          filterMode = btn.getAttribute("data-q32-f") || "all";
+          buzz();
+          syncQuests32();
+        };
+      });
+      wrap.querySelector("#q32-pal").onclick = () => {
+        pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
+        try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
+        buzz();
+        syncQuests32();
+      };
+      wrap.querySelector("#q32-glow").onclick = () => {
+        soft = !soft;
+        try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
+        buzz();
+        syncQuests32();
+      };
+      wrap.querySelector("#q32-jump").onclick = () => {
+        const target = modal.querySelector(".v6-box.q32-ready");
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+        buzz();
+      };
+    }
+
+    syncQuests32();
+  }
+
+  const qEl = document.getElementById("v6-quests");
+  if (qEl && typeof MutationObserver !== "undefined") {
+    new MutationObserver(() => {
+      if (qEl.style.display && qEl.style.display !== "none") {
+        setTimeout(mountQuests32, 25);
+      }
+    }).observe(qEl, { attributes: true, attributeFilter: ["style"] });
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#v6-quests button")) {
+      setTimeout(syncQuests32, 40);
+    }
+  });
 })();
 </script>
 
