@@ -1327,6 +1327,9 @@
 .cs86-ic { width: 20px; height: 20px; flex-shrink: 0; filter: drop-shadow(0 0 6px rgba(253,224,71,.55)); }
 .cs86-st { width: 13px !important; height: 13px !important; flex-shrink: 0; vertical-align: -2px; }
 .cs86-val { display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; will-change: auto; }
+
+/* v889 lock cases CTA button star geometry */
+.cs86-st { display: inline-block !important; width: 13px !important; height: 13px !important; margin-left: 4px !important; vertical-align: -2px !important; flex-shrink: 0 !important; }
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -14947,7 +14950,12 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
       const txt = (btn.textContent || "").replace(/⭐/g, "").trim();
       if (/^(Не хватает|Открыть)\b/.test(txt) && /\d/.test(txt)) {
         const clean = txt.replace(/\s+/g, " ");
-        if (btn.dataset.v887b !== clean || !btn.querySelector("svg.cs86-st")) {
+        const hasStar = !!btn.querySelector("svg.cs86-st");
+        if (btn.dataset.v887b !== clean || !hasStar) {
+          if (hasStar && (btn.textContent || "").replace(/\s+/g, " ").trim() === clean) {
+            btn.dataset.v887b = clean;
+            return;
+          }
           btn.dataset.v887b = clean;
           btn.innerHTML = clean + " " + STAR;
         }
