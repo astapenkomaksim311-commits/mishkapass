@@ -1,4 +1,4 @@
-name: Mishka V930 Leaders, Referrals & Settings 30 Neon Enhancements
+name: Mishka V931 Gifts Shop 30 Neon Enhancements
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v930-${{ github.ref }}
+  group: mishka-v931-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v930 30 neon enhancements to leaders, referrals and settings
+      - name: Apply v931 30 neon enhancements to gifts shop
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -42,104 +42,150 @@ jobs:
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
           for pat in (
-              r'\n?<style id="v930-soc-neon-css">.*?</style>\n?',
-              r'\n?<script id="v930-soc-neon-js">.*?</script>\n?',
+              r'\n?<style id="v931-gifts-neon-css">.*?</style>\n?',
+              r'\n?<script id="v931-gifts-neon-js">.*?</script>\n?',
           ):
               html = re.sub(pat, "\n", html, flags=re.S)
 
-          css_v930 = r"""<style id="v930-soc-neon-css">
-          @keyframes s30Flow {
+          css_v931 = r"""<style id="v931-gifts-neon-css">
+          @keyframes g31Flow {
             0% { background-position: 0% 50%; }
             100% { background-position: 200% 50%; }
           }
-          @keyframes s30Sheen {
+          @keyframes g31Sheen {
             0% { transform: translateX(-130%) skewX(-20deg); }
             100% { transform: translateX(240%) skewX(-20deg); }
           }
-          @keyframes s30In {
-            from { opacity: 0; transform: translateY(5px) scale(0.988); }
+          @keyframes g31In {
+            from { opacity: 0; transform: translateY(5px) scale(0.986); }
             to { opacity: 1; transform: translateY(0) scale(1); }
           }
-          #v7-lb,
-          #v7-ref,
-          #v7-settings {
-            --s30: #fde047;
-            --s30b: #38e8ff;
-            --s30-glow: 1;
+          #gifts-shop {
+            --g31: #f472b6;
+            --g31b: #38e8ff;
+            --g31-glow: 1;
             background:
-              radial-gradient(circle at 50% 6%, color-mix(in srgb, var(--s30) 22%, transparent), transparent 46%),
-              linear-gradient(rgba(56, 232, 255, 0.032) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(167, 139, 250, 0.032) 1px, transparent 1px),
+              radial-gradient(circle at 50% 6%, color-mix(in srgb, var(--g31) 22%, transparent), transparent 46%),
+              linear-gradient(rgba(244, 114, 182, 0.032) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(56, 232, 255, 0.032) 1px, transparent 1px),
               #050814 !important;
             background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
             font-variant-numeric: tabular-nums;
           }
-          #v7-ref {
-            --s30: #34f5b5;
-            --s30b: #38e8ff;
+          #gifts-shop[data-g31-pal="cyber"] {
+            --g31: #00f5d4;
+            --g31b: #b5179e;
           }
-          #v7-settings {
-            --s30: #a78bfa;
-            --s30b: #38e8ff;
+          #gifts-shop[data-g31-pal="sunset"] {
+            --g31: #ff4d6d;
+            --g31b: #ffb703;
           }
-          #v7-lb[data-s30-pal="cyber"],
-          #v7-ref[data-s30-pal="cyber"],
-          #v7-settings[data-s30-pal="cyber"] {
-            --s30: #00f5d4;
-            --s30b: #b5179e;
+          #gifts-shop.g31-soft {
+            --g31-glow: 0.45;
           }
-          #v7-lb[data-s30-pal="sunset"],
-          #v7-ref[data-s30-pal="sunset"],
-          #v7-settings[data-s30-pal="sunset"] {
-            --s30: #ff4d6d;
-            --s30b: #ffb703;
-          }
-          #v7-lb.s30-soft,
-          #v7-ref.s30-soft,
-          #v7-settings.s30-soft {
-            --s30-glow: 0.45;
-          }
-          #v7-lb::-webkit-scrollbar,
-          #v7-ref::-webkit-scrollbar,
-          #v7-settings::-webkit-scrollbar {
+          #gifts-shop::-webkit-scrollbar {
             width: 4px;
           }
-          #v7-lb::-webkit-scrollbar-thumb,
-          #v7-ref::-webkit-scrollbar-thumb,
-          #v7-settings::-webkit-scrollbar-thumb {
+          #gifts-shop::-webkit-scrollbar-thumb {
             border-radius: 999px;
-            background: color-mix(in srgb, var(--s30) 55%, transparent);
+            background: color-mix(in srgb, var(--g31) 55%, transparent);
           }
-          #v7-lb .modal-header,
-          #v7-ref .modal-header,
-          #v7-settings .modal-header {
-            background: linear-gradient(90deg, #f8fafc, var(--s30), var(--s30b), #f8fafc);
+          #gifts-shop .modal-header {
+            background: linear-gradient(90deg, #f8fafc, var(--g31), var(--g31b), #f8fafc);
             background-size: 200% 100%;
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent !important;
-            animation: s30Flow 6s linear infinite;
+            animation: g31Flow 6s linear infinite;
           }
-          #v7-lb .close-modal,
-          #v7-ref .close-modal,
-          #v7-settings .close-modal {
-            border: 1px solid color-mix(in srgb, var(--s30) 46%, transparent) !important;
-            color: var(--s30) !important;
+          #gifts-shop .close-modal {
+            border: 1px solid color-mix(in srgb, var(--g31) 46%, transparent) !important;
+            color: var(--g31) !important;
             background: rgba(11, 18, 40, 0.92) !important;
           }
-          .s30-tools {
+          #g31-wrap {
             width: 100%;
-            max-width: 396px;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 10px;
+            padding: 8px;
+            border-radius: 13px;
+            border: 1.5px solid transparent;
+            background:
+              linear-gradient(155deg, rgba(14, 22, 48, 0.95), rgba(7, 11, 26, 0.98)) padding-box,
+              linear-gradient(120deg, var(--g31), var(--g31b), #fde047, var(--g31)) border-box;
+            background-size: 100% 100%, 240% 240%;
+            animation: g31Flow 5.6s linear infinite;
+          }
+          #g31-hud {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+          }
+          .g31-kpi {
+            padding: 5px 4px;
+            border-radius: 9px;
+            background: rgba(9, 15, 34, 0.9);
+            border: 1px solid color-mix(in srgb, var(--g31) 28%, transparent);
+            text-align: center;
+          }
+          .g31-kpi b {
+            display: block;
+            font-size: 11.5px;
+            color: #f8fafc;
+          }
+          .g31-kpi span {
+            display: block;
+            font-size: 9px;
+            color: #93a8cf;
+          }
+          #g31-srow {
+            position: relative;
+            display: flex;
+            align-items: center;
+          }
+          #g31-find {
+            width: 100%;
+            height: 30px;
+            padding: 0 28px 0 9px;
+            border-radius: 8px;
+            border: 1px solid color-mix(in srgb, var(--g31) 34%, transparent);
+            background: #060b1a;
+            color: #f8fafc;
+            font-size: 11px;
+            font-weight: 700;
+            outline: none;
+          }
+          #g31-find:focus {
+            border-color: var(--g31);
+            box-shadow: 0 0 calc(12px * var(--g31-glow)) color-mix(in srgb, var(--g31) 36%, transparent);
+          }
+          #g31-fclr {
+            position: absolute;
+            right: 6px;
+            width: 19px;
+            height: 19px;
+            border: 0;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.24);
+            color: #f8fafc;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 0;
+            display: none;
+          }
+          #g31-tools {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
-            gap: 5px;
-            margin-bottom: 9px;
+            gap: 4px;
           }
-          .s30-tbtn {
-            height: 29px;
+          .g31-tbtn {
+            height: 28px;
             padding: 0 3px;
-            border-radius: 9px;
-            border: 1px solid color-mix(in srgb, var(--s30) 34%, transparent);
+            border-radius: 8px;
+            border: 1px solid color-mix(in srgb, var(--g31) 34%, transparent);
             background: rgba(11, 19, 42, 0.92);
             color: #e2e8f0;
             font-size: 9px;
@@ -150,142 +196,115 @@ jobs:
             pointer-events: auto;
             touch-action: manipulation;
           }
-          .s30-tbtn.on {
-            border-color: var(--s30);
-            background: color-mix(in srgb, var(--s30) 22%, #0a142c);
+          .g31-tbtn.on {
+            border-color: var(--g31);
+            background: color-mix(in srgb, var(--g31) 24%, #0a142c);
             color: #ffffff;
           }
-          .s30-tbtn:active {
+          .g31-tbtn:active {
             transform: scale(0.95);
           }
-          #v7-lb .v6-box,
-          #v7-ref .v6-box,
-          #v7-settings .v6-box {
-            border: 1px solid color-mix(in srgb, var(--s30) 30%, transparent) !important;
-            border-left: 3px solid color-mix(in srgb, var(--s30) 60%, transparent) !important;
+          #gifts-shop .g31-card {
+            position: relative;
+            border: 1px solid var(--g31-tc, color-mix(in srgb, var(--g31) 32%, transparent)) !important;
+            border-left: 3px solid var(--g31-tc, var(--g31)) !important;
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
-            animation: s30In 0.18s ease both;
+            animation: g31In 0.18s ease both;
           }
-          #v7-lb .v6-box.s30-top1 {
-            border-color: rgba(253, 224, 71, 0.72) !important;
-            border-left-color: #fde047 !important;
-            box-shadow: 0 0 calc(16px * var(--s30-glow)) rgba(253, 224, 71, 0.25);
+          #gifts-shop .g31-card.g31-t-base {
+            --g31-tc: #34f5b5;
           }
-          #v7-lb .v6-box.s30-top2 {
-            border-color: rgba(125, 211, 252, 0.62) !important;
-            border-left-color: #7dd3fc !important;
+          #gifts-shop .g31-card.g31-t-rare {
+            --g31-tc: #38e8ff;
           }
-          #v7-lb .v6-box.s30-top3 {
-            border-color: rgba(251, 146, 60, 0.62) !important;
-            border-left-color: #fb923c !important;
+          #gifts-shop .g31-card.g31-t-epic {
+            --g31-tc: #c084fc;
           }
-          #v7-lb .v6-box.s30-me {
-            box-shadow: 0 0 0 1px var(--s30b), 0 0 calc(14px * var(--s30-glow)) color-mix(in srgb, var(--s30b) 28%, transparent);
+          #gifts-shop .g31-card.g31-t-top {
+            --g31-tc: #fde047;
+            box-shadow: 0 0 calc(16px * var(--g31-glow)) rgba(253, 224, 71, 0.22);
           }
-          #v7-lb .v6-badge,
-          #v7-ref .v6-badge,
-          #v7-settings .v6-badge {
-            border-color: color-mix(in srgb, var(--s30) 44%, transparent) !important;
-            color: var(--s30) !important;
+          #gifts-shop .g31-card.g31-afford {
+            box-shadow: 0 0 calc(12px * var(--g31-glow)) color-mix(in srgb, var(--g31-tc, var(--g31)) 24%, transparent);
           }
-          #v7-lb .v6-tabs .v6-tab.on,
-          #v7-ref .v6-tabs .v6-tab.on,
-          #v7-settings .v6-tabs .v6-tab.on {
-            border-color: var(--s30) !important;
-            background: color-mix(in srgb, var(--s30) 22%, #0a142c) !important;
-            color: #ffffff !important;
+          .g31-rar {
+            display: inline-block;
+            margin-right: 5px;
+            padding: 1px 5px;
+            border-radius: 999px;
+            font-size: 8.5px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            color: var(--g31-tc, var(--g31));
+            background: rgba(5, 10, 26, 0.88);
+            border: 1px solid color-mix(in srgb, var(--g31-tc, var(--g31)) 48%, transparent);
+            vertical-align: 1px;
           }
-          #v7-lb .v6-act,
-          #v7-ref .v6-act,
-          #v7-settings .v6-act {
+          #gifts-shop .g31-card button:not(:disabled) {
             position: relative;
             overflow: hidden;
           }
-          #v7-lb .v6-act::after,
-          #v7-ref .v6-act::after,
-          #v7-settings .v6-act::after {
+          #gifts-shop .g31-card button:not(:disabled)::after {
             content: "";
             position: absolute;
             inset: 0;
-            width: 40%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
-            animation: s30Sheen 3.2s ease-in-out infinite;
+            width: 38%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+            animation: g31Sheen 3.4s ease-in-out infinite;
             pointer-events: none;
           }
-          #v7-lb .v6-progress > i,
-          #v7-ref .v6-progress > i,
-          #v7-settings .v6-progress > i {
-            background: linear-gradient(90deg, var(--s30), var(--s30b), #fde047) !important;
-            box-shadow: 0 0 10px var(--s30);
+          #gifts-shop .g31-card button:disabled {
+            opacity: 0.56 !important;
+            filter: saturate(0.5);
           }
-          #v7-ref input:focus,
-          #v7-settings input:focus,
-          #v7-settings select:focus {
-            border-color: var(--s30) !important;
-            box-shadow: 0 0 calc(12px * var(--s30-glow)) color-mix(in srgb, var(--s30) 36%, transparent);
-          }
-          #v7-settings input[type="checkbox"],
-          #v7-settings input[type="range"] {
-            accent-color: var(--s30);
-          }
-          #s30-copy-ref {
+          #g31-empty {
+            display: none;
             width: 100%;
-            max-width: 396px;
-            height: 31px;
-            margin-bottom: 8px;
-            border-radius: 9px;
-            border: 1px solid color-mix(in srgb, var(--s30) 42%, transparent);
-            background: rgba(11, 19, 42, 0.92);
-            color: var(--s30);
-            font-size: 11px;
-            font-weight: 900;
-            pointer-events: auto;
-            touch-action: manipulation;
+            max-width: 400px;
+            padding: 14px 10px;
+            border-radius: 11px;
+            border: 1px dashed color-mix(in srgb, var(--g31) 40%, transparent);
+            text-align: center;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #93a8cf;
           }
           @media (prefers-reduced-motion: reduce) {
-            #v7-lb .modal-header,
-            #v7-ref .modal-header,
-            #v7-settings .modal-header,
-            #v7-lb .v6-box,
-            #v7-ref .v6-box,
-            #v7-settings .v6-box,
-            #v7-lb .v6-act::after,
-            #v7-ref .v6-act::after,
-            #v7-settings .v6-act::after {
+            #gifts-shop .modal-header,
+            #g31-wrap,
+            #gifts-shop .g31-card,
+            #gifts-shop .g31-card button:not(:disabled)::after {
               animation: none !important;
             }
           }
-          body.v980-reduce #v7-lb .modal-header,
-          body.v980-reduce #v7-ref .modal-header,
-          body.v980-reduce #v7-settings .modal-header,
-          body.v980-reduce #v7-lb .v6-box,
-          body.v980-reduce #v7-ref .v6-box,
-          body.v980-reduce #v7-settings .v6-box,
-          body.v980-reduce #v7-lb .v6-act::after,
-          body.v980-reduce #v7-ref .v6-act::after,
-          body.v980-reduce #v7-settings .v6-act::after {
+          body.v980-reduce #gifts-shop .modal-header,
+          body.v980-reduce #g31-wrap,
+          body.v980-reduce #gifts-shop .g31-card,
+          body.v980-reduce #gifts-shop .g31-card button:not(:disabled)::after {
             animation: none !important;
           }
           </style>
           """
-          html = html.replace("</head>", css_v930 + "\n</head>", 1)
+          html = html.replace("</head>", css_v931 + "\n</head>", 1)
 
-          js_v930 = r"""<script id="v930-soc-neon-js">
+          js_v931 = r"""<script id="v931-gifts-neon-js">
           (() => {
             "use strict";
-            if (window.__v930SocNeon) return;
-            window.__v930SocNeon = 30;
+            if (window.__v931GiftsNeon) return;
+            window.__v931GiftsNeon = 30;
 
-            const PAL_KEY = "s30Pal";
-            const GLOW_KEY = "s30Soft";
+            const PAL_KEY = "g31Pal";
+            const GLOW_KEY = "g31Soft";
             const PALS = Array.of("auto", "cyber", "sunset");
             const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
-            const IDS = Array.of("v7-lb", "v7-ref", "v7-settings");
-            const MODE_MAP = { "v7-lb": "lb", "v7-ref": "ref", "v7-settings": "settings" };
 
             let pal = "auto";
             let soft = false;
+            let priceMode = "all";
+            let query = "";
+            let syncing = false;
+
             try {
               const saved = localStorage.getItem(PAL_KEY) || "auto";
               if (PALS.includes(saved)) pal = saved;
@@ -298,55 +317,114 @@ jobs:
               } catch (_) {}
             };
 
-            function openSocModal(targetId) {
-              IDS.forEach((id) => {
-                const el = document.getElementById(id);
-                if (el && id !== targetId) el.style.display = "none";
-              });
-              const mode = MODE_MAP[targetId];
-              const trigger = mode && document.querySelector('#v6-menu-root [data-mode="' + mode + '"]');
-              if (trigger) {
-                trigger.click();
-              } else {
-                const el = document.getElementById(targetId);
-                if (el) el.style.display = "flex";
-              }
-              setTimeout(() => mountSoc(targetId), 30);
-              buzz();
+            function tierMeta(price) {
+              if (price >= 120) return { cls: "g31-t-top", tag: "TOP" };
+              if (price >= 60) return { cls: "g31-t-epic", tag: "EPIC" };
+              if (price >= 30) return { cls: "g31-t-rare", tag: "RARE" };
+              return { cls: "g31-t-base", tag: "BASE" };
             }
 
-            function syncSoc() {
-              IDS.forEach((id) => {
-                const modal = document.getElementById(id);
-                if (!modal) return;
-                modal.setAttribute("data-s30-pal", pal);
-                modal.classList.toggle("s30-soft", soft);
-                const pBtn = modal.querySelector("[data-s30-pal-btn]");
+            function collectCards(modal) {
+              const found = Array.of();
+              const seen = new Set();
+              modal.querySelectorAll("button").forEach((btn) => {
+                if (btn.closest("#g31-wrap") || btn.classList.contains("close-modal")) return;
+                const card = btn.parentElement;
+                if (!card || card === modal || card.id === "g31-wrap" || seen.has(card)) return;
+                const txt = String(card.textContent || "");
+                if (/\d+/.test(txt)) {
+                  seen.add(card);
+                  found.push(card);
+                }
+              });
+              return found;
+            }
+
+            function syncGifts31() {
+              if (syncing) return;
+              const modal = document.getElementById("gifts-shop");
+              if (!modal) return;
+              syncing = true;
+              try {
+                modal.setAttribute("data-g31-pal", pal);
+                modal.classList.toggle("g31-soft", soft);
+
+                const pBtn = document.getElementById("g31-pal");
                 if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
-                const gBtn = modal.querySelector("[data-s30-glow-btn]");
+                const gBtn = document.getElementById("g31-glow");
                 if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
+                const clr = document.getElementById("g31-fclr");
+                if (clr) clr.style.display = query ? "block" : "none";
 
-                const boxes = Array.from(modal.querySelectorAll(".v6-box"));
-                boxes.forEach((box, i) => {
-                  box.style.animationDelay = Math.min(240, i * 18) + "ms";
-                  const txt = String(box.textContent || "");
-                  box.classList.toggle("s30-me", /\bВы\b/.test(txt));
-                  if (id === "v7-lb") {
-                    box.classList.toggle("s30-top1", /(^|\s)(#?1\.|🥇)/.test(txt));
-                    box.classList.toggle("s30-top2", /(^|\s)(#?2\.|🥈)/.test(txt));
-                    box.classList.toggle("s30-top3", /(^|\s)(#?3\.|🥉)/.test(txt));
-                  }
+                modal.querySelectorAll("[data-g31-f]").forEach((b) => {
+                  b.classList.toggle("on", b.getAttribute("data-g31-f") === priceMode);
                 });
-              });
+
+                const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 0;
+                const cards = collectCards(modal);
+                let shown = 0;
+                let afford = 0;
+                let minPrice = Infinity;
+
+                cards.forEach((card, idx) => {
+                  const txt = String(card.textContent || "");
+                  const nums = txt.match(/\d+/g);
+                  const price = nums ? Number(nums[nums.length - 1]) : 0;
+                  const meta = tierMeta(price);
+
+                  card.classList.add("g31-card");
+                  card.classList.remove("g31-t-base", "g31-t-rare", "g31-t-epic", "g31-t-top");
+                  card.classList.add(meta.cls);
+                  card.classList.toggle("g31-afford", price > 0 && bal >= price);
+                  card.style.animationDelay = Math.min(240, idx * 20) + "ms";
+
+                  if (price > 0 && price < minPrice) minPrice = price;
+                  if (price > 0 && bal >= price) afford += 1;
+
+                  if (!card.querySelector(".g31-rar")) {
+                    const badge = document.createElement("span");
+                    badge.className = "g31-rar";
+                    badge.textContent = meta.tag;
+                    card.insertBefore(badge, card.firstChild);
+                  }
+
+                  const okPrice =
+                    priceMode === "all" ||
+                    (priceMode === "low" && price < 50) ||
+                    (priceMode === "hi" && price >= 50);
+                  const okQuery = !query || txt.toLowerCase().includes(query);
+                  const vis = okPrice && okQuery;
+                  card.style.display = vis ? "" : "none";
+                  if (vis) shown += 1;
+                });
+
+                const shEl = document.getElementById("g31-shown");
+                if (shEl) shEl.textContent = String(shown);
+                const afEl = document.getElementById("g31-afford");
+                if (afEl) afEl.textContent = String(afford);
+                const mnEl = document.getElementById("g31-minp");
+                if (mnEl) mnEl.textContent = Number.isFinite(minPrice) ? minPrice + " зв." : "—";
+
+                let empty = document.getElementById("g31-empty");
+                if (!empty) {
+                  empty = document.createElement("div");
+                  empty.id = "g31-empty";
+                  empty.textContent = "По выбранному фильтру подарков нет";
+                  modal.appendChild(empty);
+                }
+                empty.style.display = cards.length > 0 && shown === 0 ? "block" : "none";
+              } finally {
+                syncing = false;
+              }
             }
 
-            function mountSoc(modalId) {
-              const modal = document.getElementById(modalId);
+            function mountGifts31() {
+              const modal = document.getElementById("gifts-shop");
               const header = modal && modal.querySelector(".modal-header");
               if (!modal || !header) return;
 
-              if (header.dataset.s30Dbl !== "1") {
-                header.dataset.s30Dbl = "1";
+              if (header.dataset.g31Dbl !== "1") {
+                header.dataset.g31Dbl = "1";
                 let lastTap = 0;
                 header.addEventListener("click", () => {
                   const now = performance.now();
@@ -358,72 +436,75 @@ jobs:
                 });
               }
 
-              if (!modal.querySelector(".s30-tools")) {
-                const bar = document.createElement("div");
-                bar.className = "s30-tools";
-                bar.innerHTML =
-                  '<button class="s30-tbtn' + (modalId === "v7-lb" ? " on" : "") + '" type="button" data-s30-go="v7-lb">ТОП</button>' +
-                  '<button class="s30-tbtn' + (modalId === "v7-ref" ? " on" : "") + '" type="button" data-s30-go="v7-ref">РЕФ</button>' +
-                  '<button class="s30-tbtn' + (modalId === "v7-settings" ? " on" : "") + '" type="button" data-s30-go="v7-settings">НАСТР</button>' +
-                  '<button class="s30-tbtn" type="button" data-s30-pal-btn="1">АВТО</button>' +
-                  '<button class="s30-tbtn" type="button" data-s30-glow-btn="1">ЯРК</button>';
-                header.insertAdjacentElement("afterend", bar);
+              if (!document.getElementById("g31-wrap")) {
+                const wrap = document.createElement("div");
+                wrap.id = "g31-wrap";
+                wrap.innerHTML =
+                  '<div id="g31-hud">' +
+                    '<div class="g31-kpi"><b id="g31-shown">0</b><span>Показано</span></div>' +
+                    '<div class="g31-kpi"><b id="g31-afford">0</b><span>По балансу</span></div>' +
+                    '<div class="g31-kpi"><b id="g31-minp">—</b><span>Мин. цена</span></div>' +
+                  "</div>" +
+                  '<div id="g31-srow">' +
+                    '<input id="g31-find" type="search" autocomplete="off" placeholder="Поиск по названию или цене...">' +
+                    '<button id="g31-fclr" type="button" aria-label="Очистить">×</button>' +
+                  "</div>" +
+                  '<div id="g31-tools">' +
+                    '<button class="g31-tbtn on" type="button" data-g31-f="all">ВСЕ</button>' +
+                    '<button class="g31-tbtn" type="button" data-g31-f="low">ДО 50</button>' +
+                    '<button class="g31-tbtn" type="button" data-g31-f="hi">50+</button>' +
+                    '<button id="g31-pal" class="g31-tbtn" type="button">АВТО</button>' +
+                    '<button id="g31-glow" class="g31-tbtn" type="button">ЯРК</button>' +
+                  "</div>";
+                header.insertAdjacentElement("afterend", wrap);
 
-                bar.querySelectorAll("[data-s30-go]").forEach((btn) => {
+                wrap.querySelector("#g31-find").oninput = (e) => {
+                  query = String(e.target.value || "").trim().toLowerCase();
+                  syncGifts31();
+                };
+                wrap.querySelector("#g31-fclr").onclick = () => {
+                  query = "";
+                  const inp = document.getElementById("g31-find");
+                  if (inp) inp.value = "";
+                  buzz();
+                  syncGifts31();
+                };
+                wrap.querySelectorAll("[data-g31-f]").forEach((btn) => {
                   btn.onclick = () => {
-                    const target = btn.getAttribute("data-s30-go");
-                    if (target && target !== modalId) openSocModal(target);
+                    priceMode = btn.getAttribute("data-g31-f") || "all";
+                    buzz();
+                    syncGifts31();
                   };
                 });
-                bar.querySelector("[data-s30-pal-btn]").onclick = () => {
+                wrap.querySelector("#g31-pal").onclick = () => {
                   pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
                   try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
                   buzz();
-                  syncSoc();
+                  syncGifts31();
                 };
-                bar.querySelector("[data-s30-glow-btn]").onclick = () => {
+                wrap.querySelector("#g31-glow").onclick = () => {
                   soft = !soft;
                   try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
                   buzz();
-                  syncSoc();
+                  syncGifts31();
                 };
-
-                if (modalId === "v7-ref" && !document.getElementById("s30-copy-ref")) {
-                  const cBtn = document.createElement("button");
-                  cBtn.id = "s30-copy-ref";
-                  cBtn.type = "button";
-                  cBtn.textContent = "Скопировать реферальную ссылку";
-                  cBtn.onclick = () => {
-                    const inp = modal.querySelector("input");
-                    const link = inp && inp.value ? String(inp.value).trim() : String(location.href || "");
-                    try {
-                      navigator.clipboard.writeText(link);
-                      cBtn.textContent = "Скопировано";
-                      setTimeout(() => { cBtn.textContent = "Скопировать реферальную ссылку"; }, 1200);
-                    } catch (_) {}
-                    buzz();
-                  };
-                  bar.insertAdjacentElement("afterend", cBtn);
-                }
               }
 
-              syncSoc();
+              syncGifts31();
             }
 
-            IDS.forEach((id) => {
-              const el = document.getElementById(id);
-              if (el && typeof MutationObserver !== "undefined") {
-                new MutationObserver(() => {
-                  if (el.style.display && el.style.display !== "none") {
-                    mountSoc(id);
-                  }
-                }).observe(el, { attributes: true, attributeFilter: ["style"] });
-              }
-            });
+            const shopEl = document.getElementById("gifts-shop");
+            if (shopEl && typeof MutationObserver !== "undefined") {
+              new MutationObserver(() => {
+                if (shopEl.style.display && shopEl.style.display !== "none") {
+                  setTimeout(mountGifts31, 25);
+                }
+              }).observe(shopEl, { attributes: true, attributeFilter: ["style"] });
+            }
           })();
           </script>
           """
-          html = html.replace("</body>", js_v930 + "\n</body>", 1)
+          html = html.replace("</body>", js_v931 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -440,7 +521,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v930 applied 30 neon enhancements to leaders, referrals and settings")
+          print("[OK] v931 applied 30 neon enhancements to gifts shop")
           PY
 
       - name: Push changes
@@ -451,7 +532,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v930 30 neon enhancements for leaders referrals settings [skip ci]"
+            git commit -m "chore: apply v931 30 neon enhancements for gifts shop [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
