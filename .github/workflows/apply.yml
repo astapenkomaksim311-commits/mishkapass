@@ -1,4 +1,4 @@
-name: Mishka V927 Dice 30 Neon Enhancements
+name: Mishka V928 Main Menu 30 Neon Enhancements
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v927-${{ github.ref }}
+  group: mishka-v928-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v927 30 neon dice enhancements
+      - name: Apply v928 30 neon main menu enhancements
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -42,269 +42,205 @@ jobs:
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
           for pat in (
-              r'\n?<style id="v927-dice-neon-css">.*?</style>\n?',
-              r'\n?<script id="v927-dice-neon-js">.*?</script>\n?',
+              r'\n?<style id="v928-menu-neon-css">.*?</style>\n?',
+              r'\n?<script id="v928-menu-neon-js">.*?</script>\n?',
           ):
               html = re.sub(pat, "\n", html, flags=re.S)
 
-          css_v927 = r"""<style id="v927-dice-neon-css">
-          @keyframes d27Flow {
+          css_v928 = r"""<style id="v928-menu-neon-css">
+          @keyframes m28Flow {
             0% { background-position: 0% 50%; }
             100% { background-position: 200% 50%; }
           }
-          @keyframes d27Sheen {
+          @keyframes m28Sheen {
             0% { transform: translateX(-130%) skewX(-20deg); }
             100% { transform: translateX(240%) skewX(-20deg); }
           }
-          #v900-dice {
-            --d27: #34f5b5;
-            --d27b: #38e8ff;
-            --d27-glow: 1;
+          #menu {
+            --m28: #38e8ff;
+            --m28b: #a78bfa;
+            --m28-glow: 1;
             background:
-              radial-gradient(circle at 50% 8%, color-mix(in srgb, var(--d27) 20%, transparent), transparent 46%),
-              linear-gradient(rgba(52, 245, 181, 0.035) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(56, 232, 255, 0.035) 1px, transparent 1px),
+              radial-gradient(circle at 50% 4%, color-mix(in srgb, var(--m28) 20%, transparent), transparent 44%),
+              linear-gradient(rgba(56, 232, 255, 0.032) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(167, 139, 250, 0.032) 1px, transparent 1px),
               #050814 !important;
             background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
-            font-variant-numeric: tabular-nums;
           }
-          #v900-dice[data-d27-pal="cyber"] {
-            --d27: #00f5d4;
-            --d27b: #b5179e;
+          #menu[data-m28-pal="cyber"] {
+            --m28: #00f5d4;
+            --m28b: #b5179e;
           }
-          #v900-dice[data-d27-pal="sunset"] {
-            --d27: #ff4d6d;
-            --d27b: #ffb703;
+          #menu[data-m28-pal="sunset"] {
+            --m28: #ff4d6d;
+            --m28b: #ffb703;
           }
-          #v900-dice.d27-soft {
-            --d27-glow: 0.45;
+          #menu.m28-soft {
+            --m28-glow: 0.45;
           }
-          #v900-top {
+          #menu::-webkit-scrollbar {
+            width: 4px;
+          }
+          #menu::-webkit-scrollbar-thumb {
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--m28) 55%, transparent);
+          }
+          #v6-menu-root .v960-hero {
             position: relative;
-            background: rgba(7, 11, 26, 0.86) !important;
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border-bottom: 1px solid color-mix(in srgb, var(--d27) 34%, transparent) !important;
+            border: 1.5px solid transparent !important;
+            background:
+              linear-gradient(155deg, rgba(16, 26, 56, 0.96), rgba(7, 11, 26, 0.98)) padding-box,
+              linear-gradient(120deg, var(--m28), var(--m28b), #fde047, var(--m28)) border-box !important;
+            background-size: 100% 100%, 240% 240% !important;
+            animation: m28Flow 5.8s linear infinite;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.46), 0 0 calc(20px * var(--m28-glow)) color-mix(in srgb, var(--m28) 20%, transparent) !important;
           }
-          #v900-top::after {
+          #v6-menu-root .v960-hero::after {
             content: "";
             position: absolute;
-            left: 0;
-            right: 0;
-            bottom: -1px;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, var(--d27), var(--d27b), transparent);
+            left: 12px;
+            right: 12px;
+            bottom: 0;
+            height: 1.5px;
+            background: linear-gradient(90deg, transparent, var(--m28), var(--m28b), transparent);
             background-size: 200% 100%;
-            animation: d27Flow 3.8s linear infinite;
+            animation: m28Flow 3.8s linear infinite;
             pointer-events: none;
           }
-          #v900-top > b {
-            background: linear-gradient(90deg, #f8fafc, var(--d27), var(--d27b), #f8fafc);
+          #v6-menu-root .v960-title {
+            background: linear-gradient(90deg, #f8fafc, var(--m28), var(--m28b), #f8fafc);
             background-size: 200% 100%;
             -webkit-background-clip: text;
             background-clip: text;
-            color: transparent;
-            animation: d27Flow 6s linear infinite;
+            color: transparent !important;
+            animation: m28Flow 6.5s linear infinite;
           }
-          #v900-bal {
-            border-color: color-mix(in srgb, var(--d27) 50%, rgba(250, 204, 21, 0.45)) !important;
-            box-shadow: 0 0 calc(14px * var(--d27-glow)) color-mix(in srgb, var(--d27) 26%, transparent);
+          #v6-menu-root .v960-ava-ring {
+            box-shadow: 0 0 calc(14px * var(--m28-glow)) color-mix(in srgb, var(--m28) 45%, transparent);
           }
-          #v900-close {
-            border-color: color-mix(in srgb, var(--d27b) 46%, transparent) !important;
-            color: var(--d27b) !important;
+          #v6-menu-root .v960-stat {
+            border-color: color-mix(in srgb, var(--m28) 30%, transparent) !important;
           }
-          #v900-snd.on {
-            border-color: var(--d27) !important;
-            box-shadow: 0 0 calc(10px * var(--d27-glow)) color-mix(in srgb, var(--d27) 30%, transparent);
+          #v6-menu-root .v960-bal {
+            border-color: color-mix(in srgb, var(--m28) 46%, rgba(250, 204, 21, 0.56)) !important;
+            box-shadow: 0 0 calc(14px * var(--m28-glow)) rgba(250, 204, 21, 0.24);
           }
-          #v900-body::-webkit-scrollbar {
-            width: 4px;
+          #v6-menu-root .v960-chip {
+            border-color: color-mix(in srgb, var(--m28) 32%, transparent) !important;
+            background: rgba(12, 20, 46, 0.88) !important;
           }
-          #v900-body::-webkit-scrollbar-thumb {
-            border-radius: 999px;
-            background: color-mix(in srgb, var(--d27) 55%, transparent);
-          }
-          #v900-arena {
-            border: 1.5px solid transparent !important;
-            background:
-              linear-gradient(160deg, rgba(16, 26, 56, 0.95), rgba(7, 11, 26, 0.98)) padding-box,
-              linear-gradient(120deg, var(--d27), var(--d27b), #fde047, var(--d27)) border-box !important;
-            background-size: 100% 100%, 240% 240% !important;
-            animation: d27Flow 5.6s linear infinite;
-          }
-          #v900-arena.win {
-            box-shadow: 0 0 calc(26px * var(--d27-glow)) rgba(52, 245, 181, 0.46) !important;
-          }
-          #v900-arena.lose {
-            box-shadow: 0 0 calc(24px * var(--d27-glow)) rgba(251, 113, 133, 0.42) !important;
-          }
-          #v900-m1,
-          #v900-m2 {
-            box-shadow: 0 0 calc(14px * var(--d27-glow)) color-mix(in srgb, var(--d27) 42%, transparent), 0 6px 14px rgba(0, 0, 0, 0.42) !important;
-          }
-          #v900-b1,
-          #v900-b2 {
-            box-shadow: 0 0 calc(12px * var(--d27-glow)) color-mix(in srgb, var(--d27b) 36%, transparent), 0 6px 14px rgba(0, 0, 0, 0.42) !important;
-          }
-          #v900-dice .v900-pip.red.on {
-            box-shadow: 0 0 6px rgba(244, 63, 94, 0.7);
-          }
-          #d27-hud {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-          }
-          .d27-kpi {
-            padding: 6px 5px;
-            border-radius: 11px;
-            background: rgba(11, 18, 40, 0.9);
-            border: 1px solid color-mix(in srgb, var(--d27) 30%, transparent);
-            text-align: center;
-          }
-          .d27-kpi b {
-            display: block;
-            font-size: 12px;
-            color: #f8fafc;
-          }
-          .d27-kpi span {
-            display: block;
-            font-size: 9.5px;
-            color: #93a8cf;
-          }
-          #d27-prog {
-            width: 100%;
-            height: 5px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.09);
-            overflow: hidden;
-          }
-          #d27-prog > i {
-            display: block;
-            height: 100%;
-            width: 10%;
-            border-radius: 999px;
-            background: linear-gradient(90deg, var(--d27), var(--d27b), #fde047);
-            box-shadow: 0 0 10px var(--d27);
-            transition: width 0.2s ease;
-          }
-          #v900-dice .v900-card {
-            background: linear-gradient(155deg, rgba(14, 22, 48, 0.94), rgba(8, 12, 28, 0.97)) !important;
-            border: 1px solid color-mix(in srgb, var(--d27) 32%, transparent) !important;
-          }
-          #v900-bet:focus {
-            border-color: var(--d27) !important;
-            box-shadow: 0 0 calc(14px * var(--d27-glow)) color-mix(in srgb, var(--d27) 38%, transparent);
-          }
-          #v900-dice .v900-btn.on {
-            border-color: var(--d27) !important;
-            background: color-mix(in srgb, var(--d27) 20%, #0b142c) !important;
-            color: #ffffff !important;
-          }
-          #d27-tools {
+          #m28-tools {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
             gap: 5px;
+            width: 100%;
           }
-          .d27-tbtn {
+          .m28-tbtn {
             height: 29px;
             padding: 0 3px;
             border-radius: 9px;
-            border: 1px solid color-mix(in srgb, var(--d27) 34%, transparent);
+            border: 1px solid color-mix(in srgb, var(--m28) 34%, transparent);
             background: rgba(11, 19, 42, 0.92);
             color: #e2e8f0;
             font-size: 9.5px;
             font-weight: 900;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            pointer-events: auto;
             touch-action: manipulation;
           }
-          .d27-tbtn:active {
+          .m28-tbtn:active {
             transform: scale(0.95);
-            border-color: var(--d27b);
+            border-color: var(--m28b);
           }
-          #v900-go:not(:disabled) {
-            position: relative;
-            overflow: hidden;
-            background: linear-gradient(120deg, var(--d27), var(--d27b), #fde047) !important;
-            background-size: 220% 220% !important;
-            color: #051214 !important;
-            box-shadow: 0 8px 24px color-mix(in srgb, var(--d27) 36%, transparent) !important;
+          #v6-menu-root .v960-game {
+            border-color: color-mix(in srgb, var(--v960-ring, var(--m28)) 52%, rgba(255, 255, 255, 0.2)) !important;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38), 0 0 calc(16px * var(--m28-glow)) color-mix(in srgb, var(--v960-ring, var(--m28)) 24%, transparent) !important;
           }
-          #v900-go:not(:disabled)::after {
+          #v6-menu-root .v960-tag {
+            border-color: color-mix(in srgb, var(--v960-ring, var(--m28)) 56%, transparent) !important;
+            box-shadow: 0 0 8px color-mix(in srgb, var(--v960-ring, var(--m28)) 30%, transparent);
+          }
+          #v6-menu-root .v960-ic {
+            filter: drop-shadow(0 0 calc(8px * var(--m28-glow)) color-mix(in srgb, var(--v960-ring, var(--m28)) 55%, transparent));
+          }
+          #v6-menu-root .v960-tile {
+            border-color: color-mix(in srgb, var(--v960-ring, var(--m28)) 32%, transparent) !important;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+          }
+          #v6-menu-root .v960-tile.mid {
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34), 0 0 calc(12px * var(--m28-glow)) color-mix(in srgb, var(--v960-ring, var(--m28)) 18%, transparent) !important;
+          }
+          #v6-menu-root .v960-pass {
+            border: 1.5px solid transparent !important;
+            background:
+              linear-gradient(118deg, rgba(132, 82, 14, 0.94), rgba(58, 28, 108, 0.96), rgba(132, 82, 14, 0.94)) padding-box,
+              linear-gradient(120deg, #fde047, var(--m28), var(--m28b), #fde047) border-box !important;
+            background-size: 100% 100%, 240% 240% !important;
+            animation: m28Flow 5.4s linear infinite;
+          }
+          #v6-menu-root .v960-pass::after {
             content: "";
             position: absolute;
             inset: 0;
-            width: 40%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
-            animation: d27Sheen 3.2s ease-in-out infinite;
+            width: 38%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: m28Sheen 3.8s ease-in-out infinite;
             pointer-events: none;
           }
-          #v900-res:not(:empty) {
-            padding: 6px 10px;
-            border-radius: 11px;
-            background: rgba(10, 18, 40, 0.9);
-            border: 1px solid color-mix(in srgb, var(--d27) 38%, transparent);
+          #v6-menu-root .v960-pill {
+            box-shadow: 0 0 calc(12px * var(--m28-glow)) rgba(250, 204, 21, 0.32);
           }
-          #d27-tape {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            flex-wrap: wrap;
-            min-height: 22px;
+          #v6-menu-root .v960-last {
+            border-color: var(--m28) !important;
+            box-shadow: 0 0 0 1px var(--m28), 0 0 calc(16px * var(--m28-glow)) color-mix(in srgb, var(--m28) 32%, transparent) !important;
           }
-          .d27-chip {
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 10px;
-            font-weight: 900;
-            border: 1px solid rgba(255, 255, 255, 0.16);
+          #v6-menu-root [data-mode="promo"] {
+            border-color: color-mix(in srgb, var(--m28b) 48%, transparent) !important;
           }
-          .d27-chip.w {
-            color: #6ee7b7;
-            border-color: rgba(52, 245, 181, 0.55);
-            background: rgba(6, 78, 59, 0.45);
+          #v6-menu-root .v960-fbtn {
+            border-color: color-mix(in srgb, var(--m28) 36%, transparent) !important;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
           }
-          .d27-chip.l {
-            color: #fecdd3;
-            border-color: rgba(251, 113, 133, 0.55);
-            background: rgba(136, 19, 55, 0.42);
-          }
-          .d27-chip:first-child {
-            box-shadow: 0 0 10px currentColor;
+          #v6-menu-root .v960-adm {
+            box-shadow: 0 0 calc(18px * var(--m28-glow)) rgba(250, 204, 21, 0.38);
           }
           @media (prefers-reduced-motion: reduce) {
-            #v900-top::after, #v900-top > b, #v900-arena, #v900-go:not(:disabled)::after {
+            #v6-menu-root .v960-hero,
+            #v6-menu-root .v960-hero::after,
+            #v6-menu-root .v960-title,
+            #v6-menu-root .v960-pass,
+            #v6-menu-root .v960-pass::after {
               animation: none !important;
             }
           }
-          body.v980-reduce #v900-top::after,
-          body.v980-reduce #v900-top > b,
-          body.v980-reduce #v900-arena,
-          body.v980-reduce #v900-go:not(:disabled)::after {
+          body.v980-reduce #v6-menu-root .v960-hero,
+          body.v980-reduce #v6-menu-root .v960-hero::after,
+          body.v980-reduce #v6-menu-root .v960-title,
+          body.v980-reduce #v6-menu-root .v960-pass,
+          body.v980-reduce #v6-menu-root .v960-pass::after {
             animation: none !important;
           }
           </style>
           """
-          html = html.replace("</head>", css_v927 + "\n</head>", 1)
+          html = html.replace("</head>", css_v928 + "\n</head>", 1)
 
-          js_v927 = r"""<script id="v927-dice-neon-js">
+          js_v928 = r"""<script id="v928-menu-neon-js">
           (() => {
             "use strict";
-            if (window.__v927DiceNeon) return;
-            window.__v927DiceNeon = 30;
+            if (window.__v928MenuNeon) return;
+            window.__v928MenuNeon = 30;
 
-            const PAL_KEY = "d27Pal";
-            const GLOW_KEY = "d27Soft";
+            const PAL_KEY = "m28Pal";
+            const GLOW_KEY = "m28Soft";
             const PALS = Array.of("auto", "cyber", "sunset");
             const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
 
             let pal = "auto";
             let soft = false;
-            let wins = 0;
-            let losses = 0;
-            let lastRes = "";
-            const tape = Array.of();
-
             try {
               const saved = localStorage.getItem(PAL_KEY) || "auto";
               if (PALS.includes(saved)) pal = saved;
@@ -317,164 +253,89 @@ jobs:
               } catch (_) {}
             };
 
-            function stepDiceBet(delta) {
-              const inp = document.getElementById("v900-bet");
-              if (!inp) return;
-              const cur = parseInt(inp.value || "10", 10) || 10;
-              const next = Math.max(1, Math.min(100, cur + delta));
-              inp.value = String(next);
-              inp.dispatchEvent(new Event("input", { bubbles: true }));
-              buzz();
-              syncDice27();
-            }
+            function syncMenu28() {
+              const menu = document.getElementById("menu");
+              if (!menu) return;
+              menu.setAttribute("data-m28-pal", pal);
+              menu.classList.toggle("m28-soft", soft);
 
-            function renderTape() {
-              const host = document.getElementById("d27-tape");
-              if (!host) return;
-              host.innerHTML = "";
-              tape.slice(0, 8).forEach((item) => {
-                const chip = document.createElement("span");
-                chip.className = "d27-chip " + (item.win ? "w" : "l");
-                chip.textContent = item.label;
-                host.appendChild(chip);
-              });
-            }
-
-            function syncDice27() {
-              const root = document.getElementById("v900-dice");
-              const inp = document.getElementById("v900-bet");
-              if (!root || !inp) return;
-
-              root.setAttribute("data-d27-pal", pal);
-              root.classList.toggle("d27-soft", soft);
-
-              const bet = Math.max(1, Math.min(100, parseInt(inp.value || "10", 10) || 10));
-              const bEl = document.getElementById("d27-bet");
-              if (bEl) bEl.textContent = bet + " зв.";
-              const pEl = document.getElementById("d27-pay");
-              if (pEl) pEl.textContent = (bet * 2) + " зв.";
-              const sEl = document.getElementById("d27-wl");
-              if (sEl) sEl.textContent = wins + " / " + losses;
-
-              const fill = document.querySelector("#d27-prog > i");
-              if (fill) fill.style.width = bet + "%";
-
-              const pBtn = document.getElementById("d27-pal");
+              const pBtn = document.getElementById("m28-pal");
               if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
-              const gBtn = document.getElementById("d27-glow");
+              const gBtn = document.getElementById("m28-glow");
               if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
-
-              const resEl = document.getElementById("v900-res");
-              const resStr = resEl ? String(resEl.textContent || "").trim() : "";
-              if (resStr && resStr !== lastRes && /Победа|Промах/.test(resStr)) {
-                lastRes = resStr;
-                const won = resStr.startsWith("Победа");
-                const sm = resStr.match(/(\d+:\d+)/);
-                if (won) wins += 1;
-                else losses += 1;
-                tape.unshift({ win: won, label: (won ? "W " : "L ") + (sm ? sm[1] : "") });
-                if (tape.length > 8) tape.length = 8;
-                renderTape();
-                const wlNow = document.getElementById("d27-wl");
-                if (wlNow) wlNow.textContent = wins + " / " + losses;
-              }
             }
 
-            function mountDice27() {
-              const arena = document.getElementById("v900-arena");
-              const card = document.querySelector("#v900-dice .v900-card");
-              const resEl = document.getElementById("v900-res");
-              const inp = document.getElementById("v900-bet");
-              if (!arena || !card || !resEl || !inp) return;
+            function mountMenu28() {
+              const topSlot = document.getElementById("v960-top");
+              const menu = document.getElementById("menu");
+              if (!topSlot || !menu) return;
 
-              if (!document.getElementById("d27-hud")) {
-                const hud = document.createElement("div");
-                hud.id = "d27-hud";
-                hud.innerHTML =
-                  '<div class="d27-kpi"><b id="d27-bet">10 зв.</b><span>Ставка</span></div>' +
-                  '<div class="d27-kpi"><b id="d27-pay">20 зв.</b><span>Выплата ×2</span></div>' +
-                  '<div class="d27-kpi"><b id="d27-wl">0 / 0</b><span>W / L</span></div>';
-                arena.insertAdjacentElement("afterend", hud);
+              if (!document.getElementById("m28-tools")) {
+                const bar = document.createElement("div");
+                bar.id = "m28-tools";
+                bar.innerHTML =
+                  '<button id="m28-pal" class="m28-tbtn" type="button">АВТО</button>' +
+                  '<button id="m28-glow" class="m28-tbtn" type="button">ЯРК</button>' +
+                  '<button id="m28-cmp" class="m28-tbtn" type="button">СЕТКА</button>' +
+                  '<button id="m28-last" class="m28-tbtn" type="button">ПОСЛ.</button>' +
+                  '<button id="m28-top" class="m28-tbtn" type="button">ВЕРХ</button>';
+                topSlot.insertAdjacentElement("afterend", bar);
 
-                const prog = document.createElement("div");
-                prog.id = "d27-prog";
-                prog.innerHTML = "<i></i>";
-                hud.insertAdjacentElement("afterend", prog);
-              }
-
-              if (!document.getElementById("d27-tools")) {
-                const tools = document.createElement("div");
-                tools.id = "d27-tools";
-                tools.innerHTML =
-                  '<button id="d27-m1" class="d27-tbtn" type="button">−1</button>' +
-                  '<button id="d27-p1" class="d27-tbtn" type="button">+1</button>' +
-                  '<button id="d27-turbo" class="d27-tbtn" type="button">ТУРБО</button>' +
-                  '<button id="d27-pal" class="d27-tbtn" type="button">АВТО</button>' +
-                  '<button id="d27-glow" class="d27-tbtn" type="button">ЯРК</button>';
-                card.insertAdjacentElement("afterend", tools);
-
-                document.getElementById("d27-m1").onclick = () => stepDiceBet(-1);
-                document.getElementById("d27-p1").onclick = () => stepDiceBet(1);
-                document.getElementById("d27-turbo").onclick = () => {
-                  const chk = document.getElementById("v900-turbo");
-                  if (chk) {
-                    chk.checked = !chk.checked;
-                    if (typeof chk.onchange === "function") chk.onchange({ target: chk });
-                  }
-                  buzz();
-                  syncDice27();
-                };
-                document.getElementById("d27-pal").onclick = () => {
+                document.getElementById("m28-pal").onclick = () => {
                   pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
                   try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
                   buzz();
-                  syncDice27();
+                  syncMenu28();
                 };
-                document.getElementById("d27-glow").onclick = () => {
+                document.getElementById("m28-glow").onclick = () => {
                   soft = !soft;
                   try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
                   buzz();
-                  syncDice27();
+                  syncMenu28();
                 };
-                inp.addEventListener("input", syncDice27);
+                document.getElementById("m28-cmp").onclick = () => {
+                  const cur = localStorage.getItem("v950Compact") || "auto";
+                  const isCmp = cur === "1" || (cur === "auto" && window.innerHeight <= 720);
+                  try { localStorage.setItem("v950Compact", isCmp ? "0" : "1"); } catch (_) {}
+                  if (window.__v980MenuCtl && typeof window.__v980MenuCtl.apply === "function") {
+                    window.__v980MenuCtl.apply();
+                  }
+                  buzz();
+                  syncMenu28();
+                };
+                document.getElementById("m28-last").onclick = () => {
+                  let lastKey = "";
+                  try { lastKey = localStorage.getItem("v960LastMode") || ""; } catch (_) {}
+                  const target = lastKey
+                    ? document.querySelector('#v6-menu-root [data-mode="' + lastKey + '"]')
+                    : document.querySelector('#v6-menu-root [data-mode="crash"]');
+                  if (target) target.click();
+                  buzz();
+                };
+                document.getElementById("m28-top").onclick = () => {
+                  menu.scrollTo({ top: 0, behavior: "smooth" });
+                  buzz();
+                };
               }
 
-              if (!document.getElementById("d27-tape")) {
-                const tp = document.createElement("div");
-                tp.id = "d27-tape";
-                resEl.insertAdjacentElement("afterend", tp);
-                renderTape();
-              }
-
-              syncDice27();
+              syncMenu28();
             }
 
-            const prevOpen = window.openDiceV6;
-            if (typeof prevOpen === "function") {
-              window.openDiceV6 = function () {
-                const out = prevOpen.apply(this, arguments);
-                setTimeout(mountDice27, 25);
-                return out;
-              };
-              window.openDice = window.openDiceV6;
-            }
-            document.addEventListener("click", (e) => {
-              if (e.target && e.target.closest && e.target.closest("#v900-dice button")) {
-                setTimeout(syncDice27, 30);
-              }
-            });
-            const resNode = document.getElementById("v900-res");
-            if (resNode && typeof MutationObserver !== "undefined") {
-              new MutationObserver(syncDice27).observe(resNode, {
-                childList: true,
-                characterData: true,
-                subtree: true
-              });
+            const prevHud = window.updateHUD;
+            window.updateHUD = function () {
+              const out = typeof prevHud === "function" ? prevHud.apply(this, arguments) : undefined;
+              setTimeout(mountMenu28, 20);
+              return out;
+            };
+            if (document.readyState === "loading") {
+              document.addEventListener("DOMContentLoaded", () => setTimeout(mountMenu28, 40), { once: true });
+            } else {
+              setTimeout(mountMenu28, 40);
             }
           })();
           </script>
           """
-          html = html.replace("</body>", js_v927 + "\n</body>", 1)
+          html = html.replace("</body>", js_v928 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -491,7 +352,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v927 applied 30 neon dice enhancements")
+          print("[OK] v928 applied 30 neon main menu enhancements")
           PY
 
       - name: Push changes
@@ -502,7 +363,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v927 30 neon dice enhancements [skip ci]"
+            git commit -m "chore: apply v928 30 neon main menu enhancements [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
