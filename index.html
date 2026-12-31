@@ -4408,6 +4408,9 @@ maskAllBalancesNow();
   const MIN_BET = 1;
   const MAX_BET = 500;
   const MY_HIST_KEY = "mishkaCrashMyBetsV8";
+  const C8_STAR = '<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
+  const C8_STAR_DARK = '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  const c8HtmlOnce = (el, key, markup) => { if (el && el.dataset.v882 !== key) { el.dataset.v882 = key; el.innerHTML = markup; } };
 
   let active = false;
   let rafId = 0;
@@ -4515,8 +4518,7 @@ maskAllBalancesNow();
       const row = liveRows[i];
       if (row.cash) continue;
       const span = rows[i].querySelector(".v1023-bval");
-      const want = mTxt + " → " + Math.floor(Number(row.amt || 0) * liveMult) + " ";
-      if (span && span.textContent !== want) span.textContent = want;
+      const _fw = Math.floor(Number(row.amt || 0) * liveMult); if (span) c8HtmlOnce(span, mTxt + "_" + _fw, mTxt + " → " + _fw + " " + C8_STAR);
     }
   }
 
@@ -4671,7 +4673,7 @@ maskAllBalancesNow();
     sh.id = "c8-shell";
     sh.innerHTML =
       '<div class="c8-top">' +
-        '<div class="c8-bal"> <span id="c8-bal-val">0</span></div>' +
+        '<div class="c8-bal">' + C8_STAR + ' <span id="c8-bal-val">0</span></div>' +
         '<button id="c8-btn-sfx" class="c8-ico' + (soundEnabled ? " on" : "") + '">' + (soundEnabled ? "" : "") + '</button>' +
         '<button id="c8-btn-str" class="c8-ico' + (streamerMode ? " on" : "") + '"></button>' +
         '<button id="c8-btn-fair" class="c8-ico"></button>' +
@@ -4688,10 +4690,10 @@ maskAllBalancesNow();
           '<button class="c8-mini" data-op="max">MAX</button>' +
         '</div>' +
         '<div class="c8-presets">' +
-          '<button class="c8-mini" data-set="10">10 </button>' +
-          '<button class="c8-mini" data-set="50">50 </button>' +
-          '<button class="c8-mini" data-set="100">100 </button>' +
-          '<button class="c8-mini" data-set="250">250 </button>' +
+          '<button class="c8-mini" data-set="10">10 ' + C8_STAR + '</button>' +
+          '<button class="c8-mini" data-set="50">50 ' + C8_STAR + '</button>' +
+          '<button class="c8-mini" data-set="100">100 ' + C8_STAR + '</button>' +
+          '<button class="c8-mini" data-set="250">250 ' + C8_STAR + '</button>' +
         '</div>' +
         '<div class="c8-auto-row">' +
           '<div id="c8-auto-toggle" class="c8-auto-left">' +
@@ -4998,14 +5000,12 @@ maskAllBalancesNow();
       const isMine = meId && String(x.uid || '') === String(meId);
       const ava = typeof avaHTML === "function" ? avaHTML(x.avatar || "snow", 26) : "🐻";
       const autoChip = x.autoTarget ? ('<em class="v1023-auto">AUTO ' + Number(x.autoTarget).toFixed(2) + '×</em>') : (x.auto ? '<em class="v1023-auto">AUTO</em>' : '');
-      const val = won
-        ? Number(x.mult).toFixed(2) + '× · +' + Math.floor(x.amt * x.mult) + ' '
-        : (fsm === "FLYING" ? (liveMult.toFixed(2) + '× → ' + Math.floor(x.amt * liveMult) + ' ') : (x.amt + ' '));
+      const val = won ? Number(x.mult).toFixed(2) + '× · +' + Math.floor(x.amt * x.mult) + ' ' + C8_STAR : (fsm === "FLYING" ? (liveMult.toFixed(2) + '× → ' + Math.floor(x.amt * liveMult) + ' ' + C8_STAR) : (x.amt + ' ' + C8_STAR));
       return (
         '<div class="c8-row v1023-betcard' + (won ? ' won' : '') + (isMine ? ' mine' : '') + '">' +
           '<div class="v1023-bleft">' + ava +
             '<div class="v1023-bmeta"><b>' + escH(x.name) + (isMine ? ' · ты' : '') + '</b>' +
-            '<small>Ур. ' + (x.lvl || 1) + ' · ' + x.amt + '  ' + autoChip + '</small></div></div>' +
+            '<small>Ур. ' + (x.lvl || 1) + ' · ' + x.amt + ' ' + C8_STAR + ' ' + autoChip + '</small></div></div>' +
           '<span class="v1023-bval" style="color:' + (won ? '#2ff5b2' : (fsm === 'FLYING' ? '#7dd3fc' : '#fde047')) + '">' + val + '</span>' +
         '</div>'
       );
@@ -5018,37 +5018,40 @@ maskAllBalancesNow();
     if (!btn || !stakeEl) return;
     const stake = Math.max(MIN_BET, Math.min(MAX_BET, parseInt(stakeEl.value, 10) || MIN_BET));
     if (fsm === "BETTING") {
-      const autoSuffix = autoOn ? (" · авто " + autoTarget.toFixed(2) + "× → +" + Math.floor((isPlaced ? activeBet : stake) * autoTarget) + " ") : "";
+      const _useBet = isPlaced ? activeBet : stake;
+      const _aWin = Math.floor(_useBet * autoTarget);
+      const _ic = isPlaced ? C8_STAR : C8_STAR_DARK;
+      const autoSuffix = autoOn ? (" · авто " + autoTarget.toFixed(2) + "× → +" + _aWin + " " + _ic) : "";
       if (isPlaced) {
         btn.className = "wait";
-        btn.textContent = "Ставка " + activeBet + "  принята" + autoSuffix;
+        c8HtmlOnce(btn, "bp_" + activeBet + "_" + (autoOn ? autoTarget.toFixed(2) : "0"), "Ставка " + activeBet + " " + C8_STAR + " принята" + autoSuffix);
       } else {
         btn.className = "";
-        btn.textContent = "Поставить " + stake + " " + autoSuffix;
+        c8HtmlOnce(btn, "b_" + stake + "_" + (autoOn ? autoTarget.toFixed(2) : "0"), "Поставить " + stake + " " + C8_STAR_DARK + autoSuffix);
       }
     } else if (fsm === "FLYING") {
       if (isPlaced && !isCashed) {
         btn.className = "cash";
         if (cashoutBusy) {
-          btn.textContent = "Забираю " + Math.floor(activeBet * pendingMult) + " …";
+          const _pw = Math.floor(activeBet * pendingMult);
+          c8HtmlOnce(btn, "cb_" + _pw, "Забираю " + _pw + " " + C8_STAR_DARK + "…");
         } else {
-          btn.textContent = "Забрать " + Math.floor(activeBet * liveMult) + "  (" + liveMult.toFixed(2) + "×)";
+          const _lw = Math.floor(activeBet * liveMult);
+          c8HtmlOnce(btn, "c_" + _lw + "_" + liveMult.toFixed(2), "Забрать " + _lw + " " + C8_STAR_DARK + " (" + liveMult.toFixed(2) + "×)");
         }
       } else if (queuedBet) {
         btn.className = "queued";
-        btn.textContent = "Отменить очередь (" + queuedBet.amt + " )";
+        c8HtmlOnce(btn, "q_" + queuedBet.amt, "Отменить очередь (" + queuedBet.amt + " " + C8_STAR + ")");
       } else {
         btn.className = "";
-        btn.textContent = "В очередь на след. раунд (" + stake + " )";
+        c8HtmlOnce(btn, "qn_" + stake, "В очередь на след. раунд (" + stake + " " + C8_STAR_DARK + ")");
       }
+    } else if (queuedBet) {
+      btn.className = "queued";
+      c8HtmlOnce(btn, "q_" + queuedBet.amt, "Отменить очередь (" + queuedBet.amt + " " + C8_STAR + ")");
     } else {
-      if (queuedBet) {
-        btn.className = "queued";
-        btn.textContent = "Отменить очередь (" + queuedBet.amt + " )";
-      } else {
-        btn.className = "wait";
-        btn.textContent = "Новый раунд…";
-      }
+      btn.className = "wait";
+      c8HtmlOnce(btn, "nr", "Новый раунд…");
     }
   }
 
@@ -5790,7 +5793,7 @@ maskAllBalancesNow();
       } else {
         const tot = liveRows.reduce((a, x) => a + Number(x.amt || 0), 0);
         const wonCnt = liveRows.filter((x) => x.cash).length;
-        bk.textContent = "Игроков: " + liveRows.length + " (забрали " + wonCnt + ") · Банк: " + tot + " ";
+        c8HtmlOnce(bk, "bk_" + liveRows.length + "_" + wonCnt + "_" + tot, "<span>Игроков: " + liveRows.length + " (забрали " + wonCnt + ") · Банк: " + tot + " " + C8_STAR + "</span>");
       }
     }
     const prevOpen841 = window.openCrash;
@@ -5844,7 +5847,7 @@ maskAllBalancesNow();
       const stEl = document.getElementById("c8-stake");
       const st = Math.max(MIN_BET, Math.min(MAX_BET, parseInt(stEl ? stEl.value : 10, 10) || 10));
       const pay = document.getElementById("c842-pay");
-      if (pay) pay.textContent = autoOn ? ("→ +" + Math.floor(st * autoTarget) + " ") : "";
+      if (pay) { const _ap = Math.floor(st * autoTarget); c8HtmlOnce(pay, autoOn ? ("p_" + _ap) : "off", autoOn ? ("→ +" + _ap + " " + C8_STAR) : ""); }
       document.querySelectorAll("#c8-shell .c8-presets .c8-mini").forEach((b) => {
         b.classList.toggle("on", Number(b.dataset.set) === st);
       });
