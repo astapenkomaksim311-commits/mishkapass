@@ -1429,7 +1429,7 @@ def cr_state_response(user, ms):
         p = PLAYERS.get(uid) or {}
         shown_nm = "Стример" if p.get("hideNick") else (b.get("name") or "Игрок")
         bets.append({"uid": uid, "name": shown_nm,
-                     "avatar": p.get("avatar") or "snow", "lvl": player_level(p),
+                     "avatar": p.get("avatar") or "snow", "photo": p.get("photo") or "", "lvl": player_level(p),
                      "amt": b["amt"],
                      "auto": bool(b.get("auto")),
                      "autoTarget": float(b["auto"]) if b.get("auto") else None,
@@ -2231,6 +2231,7 @@ def arena_state(user):
                     "uid": pl["uid"],
                     "name": "Стример" if (PLAYERS.get(pl["uid"]) or {}).get("hideNick") else pl["name"],
                     "avatar": pl["avatar"],
+                    "photo": (PLAYERS.get(pl["uid"]) or {}).get("photo") or "",
                     "stake": pl["stake"],
                     "chance": round(100.0 * pl["stake"] / total, 2) if total else 0,
                 }
@@ -2299,6 +2300,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                         "hideNick": bool(p.get("hideNick", False)),
                         "hideBal": bool(p.get("hideBal", False)),
                         "avatar": p.get("avatar") or "snow",
+                        "photo": p.get("photo") or "",
                         "lvl": player_level(p),
                         "online": (now - float(p.get("ts", 0) or 0)) < ONLINE_SEC,
                     }
@@ -5286,18 +5288,31 @@ if __name__ == "__main__":
 # v904_tg_photo_helper
 def _v904_sync_tg_photo(uid, payload=None):
     try:
+        suid = str(uid or '').strip()
+        if not suid:
+            return ''
         url = ''
         if isinstance(payload, dict):
-            url = str(payload.get('photo_url') or payload.get('photoUrl') or '').strip()
-        if not url and 'bot' in globals() and uid:
-            photos = bot.get_user_profile_photos(int(uid), limit=1)
+            cand = str(payload.get('photo_url') or payload.get('photoUrl') or '').strip()
+            if cand.startswith('https://') or cand.startswith('http://'):
+                url = cand[:500]
+        with LOCK:
+            rec = PLAYERS.get(suid)
+            if not url and isinstance(rec, dict):
+                url = str(rec.get('photo') or '')
+        if not url and suid.isdigit():
+            photos = bot.get_user_profile_photos(int(suid), limit=1)
             if photos and photos.total_count > 0 and photos.photos and photos.photos[0]:
                 fid = photos.photos[0][-1].file_id
-                url = bot.get_file_url(fid) or ''
-        if url and 'USERS' in globals() and isinstance(USERS, dict):
-            rec = USERS.get(str(uid)) or USERS.get(int(uid))
-            if isinstance(rec, dict):
-                rec['photo_url'] = url
+                furl = str(bot.get_file_url(fid) or '').strip()
+                if furl.startswith('https://'):
+                    url = furl[:500]
+        if url:
+            with LOCK:
+                rec = PLAYERS.get(suid)
+                if isinstance(rec, dict) and rec.get('photo') != url:
+                    rec['photo'] = url
+                    save_players()
         return url
     except Exception:
         return ''

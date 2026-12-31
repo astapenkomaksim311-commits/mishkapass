@@ -1411,6 +1411,15 @@
 /* v904 remove Avatars/Stats, corner ghost under Close, real TG profile photos */
 .v904-gone{display:none!important;visibility:hidden!important;pointer-events:none!important}
 img.v904-tg-ava{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:999px!important;display:block!important}
+
+/* v906 fixed avatar ring, 4-col hero actions, clean TG photos */
+.v960-ava-ring{width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;min-height:44px!important;max-height:44px!important;overflow:hidden!important;border-radius:999px!important;align-items:center!important;justify-content:center!important}
+.v960-ava-ring .ava{width:40px!important;height:40px!important;max-width:40px!important;max-height:40px!important;overflow:hidden!important}
+.v960-ava-ring .ava::before,.v960-ava-ring .ava::after{display:none!important}
+.v960-actions{grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr))!important}
+button[data-mode='avatars'],button[data-mode='stats'],#v960-theme-btn,#avatars,#stats{display:none!important}
+.v906-ava-img{width:100%!important;height:100%!important;border-radius:999px!important;object-fit:cover!important;display:block!important}
+.v906-ava-let{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:999px;background:linear-gradient(145deg,#1d4ed8,#4338ca);color:#f8fafc;font-weight:900;line-height:1}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -1915,7 +1924,7 @@ return d}catch(e){if(tm)clearTimeout(tm);return null}}
 async function apiGet(ep){try{const r=await fetch(API+ep);return await r.json()}catch(e){return null}}
 
 async function syncToServer(){try{if(!tg.initData)return;
-const res=await fetch(API+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,best:state.best,avatar:state.avatar,gifts:state.inv.map(x=>(x&&typeof x==='object')?(x.gid||x.g||x.id):x).filter(Boolean),runStars:pendingRunStars,hideNick:(()=>{try{return Boolean((JSON.parse(localStorage.getItem('mishkaPrefsV7')||'{}')||{}).hideNick)}catch(_){return false}})(),hideBal:(()=>{try{const p=JSON.parse(localStorage.getItem('mishkaPrefsV7')||'{}')||{};return p.hideBal!=null?Boolean(p.hideBal):(localStorage.getItem('m260HideBal')==='1')}catch(_){return false}})()})});const d=await res.json();
+const res=await fetch(API+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,best:state.best,avatar:state.avatar,photo_url:(tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.photo_url)||'',gifts:state.inv.map(x=>(x&&typeof x==='object')?(x.gid||x.g||x.id):x).filter(Boolean),runStars:pendingRunStars,hideNick:(()=>{try{return Boolean((JSON.parse(localStorage.getItem('mishkaPrefsV7')||'{}')||{}).hideNick)}catch(_){return false}})(),hideBal:(()=>{try{const p=JSON.parse(localStorage.getItem('mishkaPrefsV7')||'{}')||{};return p.hideBal!=null?Boolean(p.hideBal):(localStorage.getItem('m260HideBal')==='1')}catch(_){return false}})()})});const d=await res.json();
 if(d.ok&&d.you){const sv=d.you.stars||0;
 if(sv!==(state.stars||0)){state.stars=sv}
 if(d.you.best>(state.best||0))state.best=d.you.best;
@@ -2165,7 +2174,7 @@ const seg=document.createElement('div');
 seg.className='ar-seg';
 seg.style.background=['#3b7ddd','#2e8b57','#e05656','#8e44ad'][i%4];
 seg.style.width=(total>0?(p.stake/total*100):100/Math.max(1,players.length))+'%';
-seg.innerHTML=`<div class="ar-ava">${avaHTML(p.avatar||'snow',52)}</div><div class="ar-amt">${AR_STAR} ${p.stake} · ${p.chance}%</div>`;
+seg.innerHTML=`<div class="ar-ava">${avaHTML(p.avatar||'snow',52,p.photo,p.name)}</div><div class="ar-amt">${AR_STAR} ${p.stake} · ${p.chance}%</div>`;
 panel.appendChild(seg)})}}
 const l=$('ap-list');
 const apSig=players.map(p=>p.uid+':'+p.stake+':'+p.chance).join('|');
@@ -4297,7 +4306,7 @@ maskAllBalancesNow();
       return (
         '<div class="v7-pod-card' + (place === 1 ? " p1" : "") + '">' +
           '<div style="font-size:20px">' + medal + '</div>' +
-          avaHTML(p.avatar || "snow", place === 1 ? 46 : 38) +
+          avaHTML(p.avatar || "snow", place === 1 ? 46 : 38, p.photo, p.name) +
           '<div style="font-size:12px;font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escH(p.name) + '</div>' +
           '<div style="font-size:10px;color:#93a8cf">Рекорд: ' + (p.best || 0) + '</div>' +
           '<div style="font-size:11px;font-weight:800;color:#ffd45e"> ' + (p.wallet == null ? "•••" : p.wallet) + '</div>' +
@@ -4319,7 +4328,7 @@ maskAllBalancesNow();
             '<div class="v6-between">' +
               '<div style="display:flex;align-items:center;gap:9px;min-width:0">' +
                 '<span style="font-size:13px;font-weight:900;color:#93a8cf;width:22px">' + (idx + 4) + '</span>' +
-                avaHTML(p.avatar || "snow", 30) +
+                avaHTML(p.avatar || "snow", 30, p.photo, p.name) +
                 '<div style="min-width:0">' +
                   '<div style="font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (p.online ? " " : "") + escH(p.name) + (isMe ? " (ты)" : "") + '</div>' +
                   '<div style="font-size:10px;color:#93a8cf">Рекорд: ' + (p.best || 0) + '</div>' +
@@ -5111,7 +5120,7 @@ maskAllBalancesNow();
     box.innerHTML = liveRows.map((x) => {
       const won = Boolean(x.cash);
       const isMine = meId && String(x.uid || '') === String(meId);
-      const ava = typeof avaHTML === "function" ? avaHTML(x.avatar || "snow", 26) : "🐻";
+      const ava = typeof avaHTML === "function" ? avaHTML(x.avatar || "snow", 26, x.photo, x.name) : "🐻";
       const autoChip = x.autoTarget ? ('<em class="v1023-auto">AUTO ' + Number(x.autoTarget).toFixed(2) + '×</em>') : (x.auto ? '<em class="v1023-auto">AUTO</em>' : '');
       const val = won ? Number(x.mult).toFixed(2) + '× · +' + Math.floor(x.amt * x.mult) + ' ' + C8_STAR : (fsm === "FLYING" ? (liveMult.toFixed(2) + '× → ' + Math.floor(x.amt * liveMult) + ' ' + C8_STAR) : (x.amt + ' ' + C8_STAR));
       return (
@@ -9435,7 +9444,7 @@ body.v960-menu-on #hud{opacity:0!important;pointer-events:none!important;visibil
     if (cmp) cmp.classList.toggle('on', isCompact());
     const invLen = typeof state !== 'undefined' && state && Array.isArray(state.inv) ? state.inv.length : 0;
     const best = fmtNum(typeof state !== 'undefined' && state ? state.best : 0);
-    const ava = typeof avaHTML === 'function' ? avaHTML((typeof state !== 'undefined' && state && state.avatar) || 'snow', 40) : '🐻';
+    const ava = typeof avaHTML === 'function' ? avaHTML((typeof state !== 'undefined' && state && state.avatar) || 'snow', 40, (window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe&&Telegram.WebApp.initDataUnsafe.user&&Telegram.WebApp.initDataUnsafe.user.photo_url)||'', (window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe&&Telegram.WebApp.initDataUnsafe.user&&Telegram.WebApp.initDataUnsafe.user.first_name)||'M') : '🐻';
     const adm = typeof isAdmin === 'function' && isAdmin() ? '<button class="v960-adm" type="button" onclick="__v960Call(\'renderAdmin\',undefined,\'admin\')"> Заявки игроков (админ)</button>' : '';
     const qDot = hasQuestReady() ? '<i class="v960-badge-dot" aria-hidden="true"></i>' : '';
     const dDot = hasDailyReady() ? '<i class="v960-badge-dot gold" aria-hidden="true"></i>' : '';
@@ -9455,7 +9464,7 @@ body.v960-menu-on #hud{opacity:0!important;pointer-events:none!important;visibil
           '<button id="v960-mus-btn" class="v960-chip ' + (window.__v980IsMusOn && window.__v980IsMusOn() ? 'v980-mus-on' : 'v980-mus-off') + '" type="button" aria-pressed="' + (window.__v980IsMusOn && window.__v980IsMusOn() ? 'true' : 'false') + '" aria-label="Фоновая музыка">' + (window.__v980IsMusOn && window.__v980IsMusOn() ? '' : '') + '</button>' +
           '<button id="v960-eye-btn" class="v960-chip" type="button" aria-label="Скрыть баланс">' + (isBalHidden() ? '' : '') + '</button>' +
           '<button class="v960-chip" type="button" onclick="__v960Call(\'openUpgrade500\',\'inv\',\'inv\')" aria-label="Инвентарь"> ' + invLen + '</button>' +
-          '<button id="v960-theme-btn" class="v960-chip" type="button" aria-label="' + thLabel + '"></button>' +
+          '' +
         '</div>' +
       '</div>';
     document.getElementById('v960-body').innerHTML =
@@ -15201,141 +15210,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 setInterval(run,120);
 })();
 </script>
-<script id="v903-fixes">
+<script id="v906-clean">
 (function(){
-if(window.__v903Ok)return;window.__v903Ok=true;
-function hideTargets(){
-  ['arena-screen','tower-screen','crash-screen','c8-root'].forEach(id=>{
-    const root=document.getElementById(id);if(!root)return;
-    root.querySelectorAll('button').forEach(b=>{
-      const t=(b.textContent||'').trim();
-      const r=b.getBoundingClientRect();
-      if((t==='←'||t==='‹'||t==='<'||b.getAttribute('aria-label')==='Назад')&&r.width>0&&r.top<120&&r.left<120){
-        b.classList.add('v903-gone');
-      }
-    });
-  });
-  document.querySelectorAll('button,div').forEach(el=>{
-    if(el.classList.contains('v903-gone'))return;
-    const t=(el.textContent||'').replace(/\s+/g,' ').trim();
-    if(t==='Стата'&&el.tagName==='BUTTON')el.classList.add('v903-gone');
-  });
-}
-function lockDiceSound(){
-  const btn=document.getElementById('v900-snd');
-  if(!btn||btn.dataset.v903Lock)return;
-  btn.dataset.v903Lock='1';
-  let userOn=btn.classList.contains('on');
-  const saved=localStorage.getItem('mishkaDiceSnd903');
-  if(saved==='1'||saved==='0')userOn=saved==='1';
-  let lockedHtml=btn.innerHTML;
-  btn.addEventListener('click',()=>{
-    userOn=!userOn;
-    try{localStorage.setItem('mishkaDiceSnd903',userOn?'1':'0');}catch(_){}
-    setTimeout(()=>{lockedHtml=btn.innerHTML;},0);
-  },true);
-  const desc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
-  Object.defineProperty(btn,'innerHTML',{
-    configurable:true,
-    get(){return desc.get.call(btn);},
-    set(v){
-      const s=String(v||'');
-      const looksOff=s.includes('#fb7185');
-      if(userOn&&looksOff){desc.set.call(btn,lockedHtml);btn.classList.add('on');return;}
-      if(!userOn&&!looksOff){desc.set.call(btn,lockedHtml);btn.classList.remove('on');return;}
-      lockedHtml=s;
-      desc.set.call(btn,s);
-    }
-  });
-}
-function run(){hideTargets();lockDiceSound();}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();
-document.addEventListener('click',()=>setTimeout(run,20),true);
-})();
-</script>
-<script id="v904-tg-avatars">
-(function(){
-if(window.__v905Ok)return;window.__v905Ok=true;
-const tgU=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;
-const myPhoto=(tgU&&tgU.photo_url)||'';
-const myId=tgU&&tgU.id?String(tgU.id):'';
-const pMap=new Map();
-try{Object.entries(JSON.parse(localStorage.getItem('mishkaTgPhotosV904')||'{}')).forEach(([k,v])=>{if(v)pMap.set(String(k),String(v));});}catch(_){}
-if(myId&&myPhoto)pMap.set(myId,myPhoto);
-function pickLetter(row){
-  if(!row)return '';
-  const txt=(row.textContent||'').replace(/\s+/g,' ').trim();
-  const at=txt.match(/@([A-Za-z0-9_]+)/);
-  if(at&&at[1])return at[1][0].toUpperCase();
-  const nm=txt.replace(/^\d+\s*/,'').replace(/Рекорд:.*$/i,'').trim();
-  const ch=nm.match(/[A-Za-zА-Яа-яЁё0-9]/);
-  return ch?ch[0].toUpperCase():'?';
-}
-function setImg(el,url){
-  const cur=el.querySelector('img.v904-tg-ava');
-  if(cur&&cur.src===url)return;
-  el.textContent='';
-  const im=document.createElement('img');
-  im.className='v904-tg-ava';im.src=url;im.alt='';im.referrerPolicy='no-referrer';
-  el.appendChild(im);
-}
-function cleanUi(){
-  // Убираем раздутые картинки, если они попали в элемент > 84px
-  document.querySelectorAll('img.v904-tg-ava').forEach(im=>{
-    const p=im.parentElement;if(!p)return;
-    const r=p.getBoundingClientRect();
-    if(r.width>84||r.height>84)im.remove();
-  });
-  // Прячем плитки Аватары и Стата и маленькую кнопку аватарок справа от иконки сумки
-  document.querySelectorAll('button').forEach(b=>{
-    const t=(b.textContent||'').replace(/\s+/g,' ').trim();
-    const oc=String(b.getAttribute('onclick')||'');
-    if(t==='Аватары'||t==='Стата'||/avatar|openAva|shopAva|openStats/i.test(oc)){
-      b.classList.add('v904-gone');
-    }
-  });
-  // Прячем круглую кнопку под системным 'Закрыть' в Арене, Башне и Краше
-  ['arena-screen','tower-screen','crash-screen','c8-root'].forEach(id=>{
-    const root=document.getElementById(id);if(!root)return;
-    root.querySelectorAll('button,a').forEach(el=>{
-      const r=el.getBoundingClientRect();
-      if(r.width>=16&&r.width<=80&&r.height>=16&&r.height<=80&&r.left<128&&r.top<110){
-        el.classList.add('v904-gone');
-      }
-    });
-  });
-}
-function paintAvatars(){
-  // Только маленькая круглая аватарка (32..68px) в шапке меню
-  if(myPhoto){
-    const menu=document.getElementById('v6-menu-root');
-    if(menu){
-      menu.querySelectorAll('[class*="ava"],[id*="ava"]').forEach(el=>{
-        const r=el.getBoundingClientRect();
-        if(r.width>=30&&r.width<=68&&r.height>=30&&r.height<=68&&Math.abs(r.width-r.height)<=8){
-          setImg(el,myPhoto);
-        }
-      });
-    }
+  const tgU=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;
+  const myPhoto=(tgU&&tgU.photo_url)||'';
+  const myName=(tgU&&(tgU.first_name||tgU.username))||'M';
+  window.avaHTML=function(aid,size,photoUrl,label){
+    const sz=Math.max(20,Math.min(64,Number(size)||32));
+    const url=String(photoUrl||'').trim();
+    const raw=String(label||myName||'M').replace(/^@+/,'').trim();
+    const m=raw.match(/[A-Za-zА-Яа-яЁё0-9]/);
+    const ch=(m?m[0]:'M').toUpperCase();
+    const safeUrl=/^https?:\/\//.test(url)?url.replace(/"/g,'&quot;'):'';
+    const fs=Math.round(sz*0.44);
+    const inner=safeUrl
+      ? '<img class="v906-ava-img" src="'+safeUrl+'" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\'"><span class="v906-ava-let" style="display:none;font-size:'+fs+'px">'+ch+'</span>'
+      : '<span class="v906-ava-let" style="font-size:'+fs+'px">'+ch+'</span>';
+    return '<span class="ava" style="width:'+sz+'px;height:'+sz+'px;overflow:hidden;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">'+inner+'</span>';
+  };
+  if(myPhoto&&typeof updateHUD==='function'){
+    setTimeout(()=>{try{updateHUD();}catch(_){}},60);
   }
-  // Лидеры и игровые карточки: фото из Telegram либо первая буква реального ника (не заглушка M)
-  document.querySelectorAll('[class*="ava"]').forEach(el=>{
-    if(el.closest('#v6-menu-root'))return;
-    const r=el.getBoundingClientRect();
-    if(r.width<24||r.width>68||r.height<24||r.height>68||Math.abs(r.width-r.height)>10)return;
-    const row=el.closest('[data-uid],li,[class*="row"],[class*="card"],[class*="pod"]')||el.parentElement;
-    const uid=el.getAttribute('data-uid')||(row&&row.getAttribute('data-uid'))||'';
-    const url=(uid&&pMap.get(String(uid)))||(uid&&uid===myId?myPhoto:'');
-    if(url){setImg(el,url);return;}
-    if(!el.querySelector('img')){
-      const ch=pickLetter(row);
-      if(ch&&el.textContent!==ch)el.textContent=ch;
-    }
-  });
-}
-function tick(){cleanUi();paintAvatars();}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick,{once:true});else tick();
-document.addEventListener('click',()=>setTimeout(tick,40),true);
 })();
 </script>
 </body>
