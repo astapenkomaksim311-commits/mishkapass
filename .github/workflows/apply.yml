@@ -1,4 +1,4 @@
-name: Mishka V929 Finance & Promo 30 Neon Enhancements
+name: Mishka V930 Leaders, Referrals & Settings 30 Neon Enhancements
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v929-${{ github.ref }}
+  group: mishka-v930-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v929 30 neon enhancements to topup, withdraw and promo
+      - name: Apply v930 30 neon enhancements to leaders, referrals and settings
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -42,90 +42,92 @@ jobs:
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
           for pat in (
-              r'\n?<style id="v929-fin-neon-css">.*?</style>\n?',
-              r'\n?<script id="v929-fin-neon-js">.*?</script>\n?',
+              r'\n?<style id="v930-soc-neon-css">.*?</style>\n?',
+              r'\n?<script id="v930-soc-neon-js">.*?</script>\n?',
           ):
               html = re.sub(pat, "\n", html, flags=re.S)
 
-          css_v929 = r"""<style id="v929-fin-neon-css">
-          @keyframes f29Flow {
+          css_v930 = r"""<style id="v930-soc-neon-css">
+          @keyframes s30Flow {
             0% { background-position: 0% 50%; }
             100% { background-position: 200% 50%; }
           }
-          @keyframes f29Sheen {
+          @keyframes s30Sheen {
             0% { transform: translateX(-130%) skewX(-20deg); }
             100% { transform: translateX(240%) skewX(-20deg); }
           }
-          #topup,
-          #withdraw,
-          #promo {
-            --f29: #fde047;
-            --f29b: #38e8ff;
-            --f29-glow: 1;
+          @keyframes s30In {
+            from { opacity: 0; transform: translateY(5px) scale(0.988); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+          }
+          #v7-lb,
+          #v7-ref,
+          #v7-settings {
+            --s30: #fde047;
+            --s30b: #38e8ff;
+            --s30-glow: 1;
             background:
-              radial-gradient(circle at 50% 6%, color-mix(in srgb, var(--f29) 22%, transparent), transparent 46%),
+              radial-gradient(circle at 50% 6%, color-mix(in srgb, var(--s30) 22%, transparent), transparent 46%),
               linear-gradient(rgba(56, 232, 255, 0.032) 1px, transparent 1px),
               linear-gradient(90deg, rgba(167, 139, 250, 0.032) 1px, transparent 1px),
               #050814 !important;
             background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
             font-variant-numeric: tabular-nums;
           }
-          #withdraw {
-            --f29: #fb7185;
-            --f29b: #fde047;
+          #v7-ref {
+            --s30: #34f5b5;
+            --s30b: #38e8ff;
           }
-          #promo {
-            --f29: #f472b6;
-            --f29b: #34f5b5;
+          #v7-settings {
+            --s30: #a78bfa;
+            --s30b: #38e8ff;
           }
-          #topup[data-f29-pal="cyber"],
-          #withdraw[data-f29-pal="cyber"],
-          #promo[data-f29-pal="cyber"] {
-            --f29: #00f5d4;
-            --f29b: #b5179e;
+          #v7-lb[data-s30-pal="cyber"],
+          #v7-ref[data-s30-pal="cyber"],
+          #v7-settings[data-s30-pal="cyber"] {
+            --s30: #00f5d4;
+            --s30b: #b5179e;
           }
-          #topup[data-f29-pal="sunset"],
-          #withdraw[data-f29-pal="sunset"],
-          #promo[data-f29-pal="sunset"] {
-            --f29: #ff4d6d;
-            --f29b: #ffb703;
+          #v7-lb[data-s30-pal="sunset"],
+          #v7-ref[data-s30-pal="sunset"],
+          #v7-settings[data-s30-pal="sunset"] {
+            --s30: #ff4d6d;
+            --s30b: #ffb703;
           }
-          #topup.f29-soft,
-          #withdraw.f29-soft,
-          #promo.f29-soft {
-            --f29-glow: 0.45;
+          #v7-lb.s30-soft,
+          #v7-ref.s30-soft,
+          #v7-settings.s30-soft {
+            --s30-glow: 0.45;
           }
-          #topup::-webkit-scrollbar,
-          #withdraw::-webkit-scrollbar,
-          #promo::-webkit-scrollbar,
-          .wd53-list::-webkit-scrollbar {
+          #v7-lb::-webkit-scrollbar,
+          #v7-ref::-webkit-scrollbar,
+          #v7-settings::-webkit-scrollbar {
             width: 4px;
           }
-          #topup::-webkit-scrollbar-thumb,
-          #withdraw::-webkit-scrollbar-thumb,
-          #promo::-webkit-scrollbar-thumb,
-          .wd53-list::-webkit-scrollbar-thumb {
+          #v7-lb::-webkit-scrollbar-thumb,
+          #v7-ref::-webkit-scrollbar-thumb,
+          #v7-settings::-webkit-scrollbar-thumb {
             border-radius: 999px;
-            background: color-mix(in srgb, var(--f29) 55%, transparent);
+            background: color-mix(in srgb, var(--s30) 55%, transparent);
           }
-          #topup .modal-header,
-          #withdraw .modal-header,
-          #promo .modal-header {
-            background: linear-gradient(90deg, #f8fafc, var(--f29), var(--f29b), #f8fafc);
+          #v7-lb .modal-header,
+          #v7-ref .modal-header,
+          #v7-settings .modal-header {
+            background: linear-gradient(90deg, #f8fafc, var(--s30), var(--s30b), #f8fafc);
             background-size: 200% 100%;
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent !important;
-            animation: f29Flow 6s linear infinite;
+            animation: s30Flow 6s linear infinite;
           }
-          #topup .close-modal,
-          #withdraw .close-modal,
-          #promo .close-modal {
-            border: 1px solid color-mix(in srgb, var(--f29) 46%, transparent) !important;
-            color: var(--f29) !important;
+          #v7-lb .close-modal,
+          #v7-ref .close-modal,
+          #v7-settings .close-modal {
+            border: 1px solid color-mix(in srgb, var(--s30) 46%, transparent) !important;
+            color: var(--s30) !important;
             background: rgba(11, 18, 40, 0.92) !important;
           }
-          .f29-tools {
+          .s30-tools {
             width: 100%;
             max-width: 396px;
             display: grid;
@@ -133,14 +135,14 @@ jobs:
             gap: 5px;
             margin-bottom: 9px;
           }
-          .f29-tbtn {
+          .s30-tbtn {
             height: 29px;
             padding: 0 3px;
             border-radius: 9px;
-            border: 1px solid color-mix(in srgb, var(--f29) 34%, transparent);
+            border: 1px solid color-mix(in srgb, var(--s30) 34%, transparent);
             background: rgba(11, 19, 42, 0.92);
             color: #e2e8f0;
-            font-size: 8.8px;
+            font-size: 9px;
             font-weight: 900;
             white-space: nowrap;
             overflow: hidden;
@@ -148,154 +150,139 @@ jobs:
             pointer-events: auto;
             touch-action: manipulation;
           }
-          .f29-tbtn.on {
-            border-color: var(--f29);
-            background: color-mix(in srgb, var(--f29) 22%, #0a142c);
+          .s30-tbtn.on {
+            border-color: var(--s30);
+            background: color-mix(in srgb, var(--s30) 22%, #0a142c);
             color: #ffffff;
           }
-          .f29-tbtn:active {
+          .s30-tbtn:active {
             transform: scale(0.95);
           }
-          .tu52-hero,
-          .wd53-hero,
-          .pr54-hero {
-            border: 1.5px solid transparent !important;
-            background:
-              linear-gradient(155deg, rgba(16, 26, 56, 0.96), rgba(7, 11, 26, 0.98)) padding-box,
-              linear-gradient(120deg, var(--f29), var(--f29b), #fde047, var(--f29)) border-box !important;
-            background-size: 100% 100%, 240% 240% !important;
-            animation: f29Flow 5.6s linear infinite !important;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42), 0 0 calc(18px * var(--f29-glow)) color-mix(in srgb, var(--f29) 22%, transparent) !important;
+          #v7-lb .v6-box,
+          #v7-ref .v6-box,
+          #v7-settings .v6-box {
+            border: 1px solid color-mix(in srgb, var(--s30) 30%, transparent) !important;
+            border-left: 3px solid color-mix(in srgb, var(--s30) 60%, transparent) !important;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            animation: s30In 0.18s ease both;
           }
-          .tu52-kpi,
-          .wd53-kpi,
-          .pr54-kpi {
-            border-color: color-mix(in srgb, var(--f29) 28%, transparent) !important;
+          #v7-lb .v6-box.s30-top1 {
+            border-color: rgba(253, 224, 71, 0.72) !important;
+            border-left-color: #fde047 !important;
+            box-shadow: 0 0 calc(16px * var(--s30-glow)) rgba(253, 224, 71, 0.25);
           }
-          .tu52-bar > i,
-          .wd53-bar > i,
-          .pr54-bar > i:not(.full) {
-            background: linear-gradient(90deg, var(--f29), var(--f29b), #fde047) !important;
-            box-shadow: 0 0 10px var(--f29);
+          #v7-lb .v6-box.s30-top2 {
+            border-color: rgba(125, 211, 252, 0.62) !important;
+            border-left-color: #7dd3fc !important;
           }
-          .tu52-card,
-          .wd53-card,
-          .pr54-card {
-            border-color: color-mix(in srgb, var(--f29) 28%, transparent) !important;
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+          #v7-lb .v6-box.s30-top3 {
+            border-color: rgba(251, 146, 60, 0.62) !important;
+            border-left-color: #fb923c !important;
           }
-          #tu-input:focus,
-          #wd-input:focus,
-          #promo-input:focus {
-            border-color: var(--f29) !important;
-            box-shadow: 0 0 calc(14px * var(--f29-glow)) color-mix(in srgb, var(--f29) 38%, transparent) !important;
+          #v7-lb .v6-box.s30-me {
+            box-shadow: 0 0 0 1px var(--s30b), 0 0 calc(14px * var(--s30-glow)) color-mix(in srgb, var(--s30b) 28%, transparent);
           }
-          #promo-input.ready {
-            box-shadow: 0 0 calc(12px * var(--f29-glow)) rgba(52, 245, 181, 0.34);
+          #v7-lb .v6-badge,
+          #v7-ref .v6-badge,
+          #v7-settings .v6-badge {
+            border-color: color-mix(in srgb, var(--s30) 44%, transparent) !important;
+            color: var(--s30) !important;
           }
-          #promo-input.full {
-            box-shadow: 0 0 calc(12px * var(--f29-glow)) rgba(251, 146, 60, 0.38);
-          }
-          .tu52-sbtn,
-          .wd53-sbtn {
-            border-color: color-mix(in srgb, var(--f29) 36%, transparent) !important;
-            color: var(--f29) !important;
-          }
-          .tu52-chip.on,
-          .wd53-chip.on {
-            border-color: var(--f29) !important;
-            background: color-mix(in srgb, var(--f29) 22%, #0a142c) !important;
+          #v7-lb .v6-tabs .v6-tab.on,
+          #v7-ref .v6-tabs .v6-tab.on,
+          #v7-settings .v6-tabs .v6-tab.on {
+            border-color: var(--s30) !important;
+            background: color-mix(in srgb, var(--s30) 22%, #0a142c) !important;
             color: #ffffff !important;
-            box-shadow: 0 0 calc(12px * var(--f29-glow)) color-mix(in srgb, var(--f29) 28%, transparent) !important;
           }
-          #tu52-rng,
-          #wd53-rng {
-            accent-color: var(--f29) !important;
-          }
-          .wd53-cta:not(.lack),
-          .pr54-cta:not(:disabled) {
+          #v7-lb .v6-act,
+          #v7-ref .v6-act,
+          #v7-settings .v6-act {
             position: relative;
             overflow: hidden;
           }
-          .wd53-cta:not(.lack)::after,
-          .pr54-cta:not(:disabled)::after {
+          #v7-lb .v6-act::after,
+          #v7-ref .v6-act::after,
+          #v7-settings .v6-act::after {
             content: "";
             position: absolute;
             inset: 0;
             width: 40%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-            animation: f29Sheen 3.2s ease-in-out infinite;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+            animation: s30Sheen 3.2s ease-in-out infinite;
             pointer-events: none;
           }
-          .tu52-pay:not(:disabled) {
-            box-shadow: 0 8px 24px color-mix(in srgb, var(--f29) 34%, transparent) !important;
+          #v7-lb .v6-progress > i,
+          #v7-ref .v6-progress > i,
+          #v7-settings .v6-progress > i {
+            background: linear-gradient(90deg, var(--s30), var(--s30b), #fde047) !important;
+            box-shadow: 0 0 10px var(--s30);
           }
-          #tu52-msg:not(:empty),
-          #wd53-msg:not(:empty),
-          #promo-status:not(:empty) {
-            padding: 6px 10px;
-            border-radius: 11px;
-            background: rgba(10, 18, 40, 0.9);
-            border: 1px solid color-mix(in srgb, var(--f29) 36%, transparent);
+          #v7-ref input:focus,
+          #v7-settings input:focus,
+          #v7-settings select:focus {
+            border-color: var(--s30) !important;
+            box-shadow: 0 0 calc(12px * var(--s30-glow)) color-mix(in srgb, var(--s30) 36%, transparent);
           }
-          .tu52-hchip,
-          .wd53-item {
-            border-color: color-mix(in srgb, var(--f29) 28%, transparent) !important;
+          #v7-settings input[type="checkbox"],
+          #v7-settings input[type="range"] {
+            accent-color: var(--s30);
           }
-          .wd53-item:active {
-            transform: scale(0.985);
-            border-color: var(--f29) !important;
-          }
-          #f29-paste {
-            height: 30px;
+          #s30-copy-ref {
             width: 100%;
+            max-width: 396px;
+            height: 31px;
+            margin-bottom: 8px;
             border-radius: 9px;
-            border: 1px solid color-mix(in srgb, var(--f29) 40%, transparent);
+            border: 1px solid color-mix(in srgb, var(--s30) 42%, transparent);
             background: rgba(11, 19, 42, 0.92);
-            color: var(--f29);
+            color: var(--s30);
             font-size: 11px;
             font-weight: 900;
             pointer-events: auto;
             touch-action: manipulation;
           }
           @media (prefers-reduced-motion: reduce) {
-            #topup .modal-header,
-            #withdraw .modal-header,
-            #promo .modal-header,
-            .tu52-hero,
-            .wd53-hero,
-            .pr54-hero,
-            .wd53-cta:not(.lack)::after,
-            .pr54-cta:not(:disabled)::after {
+            #v7-lb .modal-header,
+            #v7-ref .modal-header,
+            #v7-settings .modal-header,
+            #v7-lb .v6-box,
+            #v7-ref .v6-box,
+            #v7-settings .v6-box,
+            #v7-lb .v6-act::after,
+            #v7-ref .v6-act::after,
+            #v7-settings .v6-act::after {
               animation: none !important;
             }
           }
-          body.v980-reduce #topup .modal-header,
-          body.v980-reduce #withdraw .modal-header,
-          body.v980-reduce #promo .modal-header,
-          body.v980-reduce .tu52-hero,
-          body.v980-reduce .wd53-hero,
-          body.v980-reduce .pr54-hero,
-          body.v980-reduce .wd53-cta:not(.lack)::after,
-          body.v980-reduce .pr54-cta:not(:disabled)::after {
+          body.v980-reduce #v7-lb .modal-header,
+          body.v980-reduce #v7-ref .modal-header,
+          body.v980-reduce #v7-settings .modal-header,
+          body.v980-reduce #v7-lb .v6-box,
+          body.v980-reduce #v7-ref .v6-box,
+          body.v980-reduce #v7-settings .v6-box,
+          body.v980-reduce #v7-lb .v6-act::after,
+          body.v980-reduce #v7-ref .v6-act::after,
+          body.v980-reduce #v7-settings .v6-act::after {
             animation: none !important;
           }
           </style>
           """
-          html = html.replace("</head>", css_v929 + "\n</head>", 1)
+          html = html.replace("</head>", css_v930 + "\n</head>", 1)
 
-          js_v929 = r"""<script id="v929-fin-neon-js">
+          js_v930 = r"""<script id="v930-soc-neon-js">
           (() => {
             "use strict";
-            if (window.__v929FinNeon) return;
-            window.__v929FinNeon = 30;
+            if (window.__v930SocNeon) return;
+            window.__v930SocNeon = 30;
 
-            const PAL_KEY = "f29Pal";
-            const GLOW_KEY = "f29Soft";
+            const PAL_KEY = "s30Pal";
+            const GLOW_KEY = "s30Soft";
             const PALS = Array.of("auto", "cyber", "sunset");
             const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
-            const IDS = Array.of("topup", "withdraw", "promo");
+            const IDS = Array.of("v7-lb", "v7-ref", "v7-settings");
+            const MODE_MAP = { "v7-lb": "lb", "v7-ref": "ref", "v7-settings": "settings" };
 
             let pal = "auto";
             let soft = false;
@@ -311,139 +298,132 @@ jobs:
               } catch (_) {}
             };
 
-            function switchModal(targetId) {
+            function openSocModal(targetId) {
               IDS.forEach((id) => {
                 const el = document.getElementById(id);
                 if (el && id !== targetId) el.style.display = "none";
               });
-              if (targetId === "topup" && typeof window.topUpStars === "function") window.topUpStars();
-              else if (targetId === "withdraw" && typeof window.openWithdraw === "function") window.openWithdraw();
-              else if (targetId === "promo" && typeof window.renderPromo === "function") window.renderPromo();
+              const mode = MODE_MAP[targetId];
+              const trigger = mode && document.querySelector('#v6-menu-root [data-mode="' + mode + '"]');
+              if (trigger) {
+                trigger.click();
+              } else {
+                const el = document.getElementById(targetId);
+                if (el) el.style.display = "flex";
+              }
+              setTimeout(() => mountSoc(targetId), 30);
               buzz();
             }
 
-            function syncAllFin() {
+            function syncSoc() {
               IDS.forEach((id) => {
                 const modal = document.getElementById(id);
                 if (!modal) return;
-                modal.setAttribute("data-f29-pal", pal);
-                modal.classList.toggle("f29-soft", soft);
-                const pBtn = modal.querySelector("[data-f29-pal-btn]");
+                modal.setAttribute("data-s30-pal", pal);
+                modal.classList.toggle("s30-soft", soft);
+                const pBtn = modal.querySelector("[data-s30-pal-btn]");
                 if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
-                const gBtn = modal.querySelector("[data-f29-glow-btn]");
+                const gBtn = modal.querySelector("[data-s30-glow-btn]");
                 if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
+
+                const boxes = Array.from(modal.querySelectorAll(".v6-box"));
+                boxes.forEach((box, i) => {
+                  box.style.animationDelay = Math.min(240, i * 18) + "ms";
+                  const txt = String(box.textContent || "");
+                  box.classList.toggle("s30-me", /\bВы\b/.test(txt));
+                  if (id === "v7-lb") {
+                    box.classList.toggle("s30-top1", /(^|\s)(#?1\.|🥇)/.test(txt));
+                    box.classList.toggle("s30-top2", /(^|\s)(#?2\.|🥈)/.test(txt));
+                    box.classList.toggle("s30-top3", /(^|\s)(#?3\.|🥉)/.test(txt));
+                  }
+                });
               });
             }
 
-            function mountFor(modalId) {
+            function mountSoc(modalId) {
               const modal = document.getElementById(modalId);
               const header = modal && modal.querySelector(".modal-header");
               if (!modal || !header) return;
 
-              if (header.dataset.f29Dbl !== "1") {
-                header.dataset.f29Dbl = "1";
+              if (header.dataset.s30Dbl !== "1") {
+                header.dataset.s30Dbl = "1";
                 let lastTap = 0;
                 header.addEventListener("click", () => {
                   const now = performance.now();
                   if (now - lastTap < 360) {
-                    if (modalId === "topup" && typeof window.tuSet === "function") window.tuSet(1);
-                    else if (modalId === "withdraw") {
-                      const wi = document.getElementById("wd-input");
-                      if (wi) {
-                        wi.value = "50";
-                        wi.dispatchEvent(new Event("input", { bubbles: true }));
-                      }
-                    }
+                    modal.scrollTo({ top: 0, behavior: "smooth" });
                     buzz();
                   }
                   lastTap = now;
                 });
               }
 
-              if (!modal.querySelector(".f29-tools")) {
+              if (!modal.querySelector(".s30-tools")) {
                 const bar = document.createElement("div");
-                bar.className = "f29-tools";
+                bar.className = "s30-tools";
                 bar.innerHTML =
-                  '<button class="f29-tbtn' + (modalId === "topup" ? " on" : "") + '" type="button" data-f29-go="topup">ВВОД</button>' +
-                  '<button class="f29-tbtn' + (modalId === "withdraw" ? " on" : "") + '" type="button" data-f29-go="withdraw">ВЫВОД</button>' +
-                  '<button class="f29-tbtn' + (modalId === "promo" ? " on" : "") + '" type="button" data-f29-go="promo">ПРОМО</button>' +
-                  '<button class="f29-tbtn" type="button" data-f29-pal-btn="1">АВТО</button>' +
-                  '<button class="f29-tbtn" type="button" data-f29-glow-btn="1">ЯРК</button>';
+                  '<button class="s30-tbtn' + (modalId === "v7-lb" ? " on" : "") + '" type="button" data-s30-go="v7-lb">ТОП</button>' +
+                  '<button class="s30-tbtn' + (modalId === "v7-ref" ? " on" : "") + '" type="button" data-s30-go="v7-ref">РЕФ</button>' +
+                  '<button class="s30-tbtn' + (modalId === "v7-settings" ? " on" : "") + '" type="button" data-s30-go="v7-settings">НАСТР</button>' +
+                  '<button class="s30-tbtn" type="button" data-s30-pal-btn="1">АВТО</button>' +
+                  '<button class="s30-tbtn" type="button" data-s30-glow-btn="1">ЯРК</button>';
                 header.insertAdjacentElement("afterend", bar);
 
-                bar.querySelectorAll("[data-f29-go]").forEach((btn) => {
+                bar.querySelectorAll("[data-s30-go]").forEach((btn) => {
                   btn.onclick = () => {
-                    const target = btn.getAttribute("data-f29-go");
-                    if (target && target !== modalId) switchModal(target);
+                    const target = btn.getAttribute("data-s30-go");
+                    if (target && target !== modalId) openSocModal(target);
                   };
                 });
-                bar.querySelector("[data-f29-pal-btn]").onclick = () => {
+                bar.querySelector("[data-s30-pal-btn]").onclick = () => {
                   pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
                   try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
                   buzz();
-                  syncAllFin();
+                  syncSoc();
                 };
-                bar.querySelector("[data-f29-glow-btn]").onclick = () => {
+                bar.querySelector("[data-s30-glow-btn]").onclick = () => {
                   soft = !soft;
                   try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
                   buzz();
-                  syncAllFin();
+                  syncSoc();
                 };
-              }
 
-              if (modalId === "promo") {
-                const prCard = modal.querySelector(".pr54-card");
-                if (prCard && !document.getElementById("f29-paste")) {
-                  const pBtn = document.createElement("button");
-                  pBtn.id = "f29-paste";
-                  pBtn.type = "button";
-                  pBtn.textContent = "Вставить код из буфера";
-                  pBtn.onclick = async () => {
+                if (modalId === "v7-ref" && !document.getElementById("s30-copy-ref")) {
+                  const cBtn = document.createElement("button");
+                  cBtn.id = "s30-copy-ref";
+                  cBtn.type = "button";
+                  cBtn.textContent = "Скопировать реферальную ссылку";
+                  cBtn.onclick = () => {
+                    const inp = modal.querySelector("input");
+                    const link = inp && inp.value ? String(inp.value).trim() : String(location.href || "");
                     try {
-                      const clip = await navigator.clipboard.readText();
-                      const inp = document.getElementById("promo-input");
-                      if (inp && clip) {
-                        inp.value = String(clip).trim();
-                        inp.dispatchEvent(new Event("input", { bubbles: true }));
-                      }
+                      navigator.clipboard.writeText(link);
+                      cBtn.textContent = "Скопировано";
+                      setTimeout(() => { cBtn.textContent = "Скопировать реферальную ссылку"; }, 1200);
                     } catch (_) {}
                     buzz();
                   };
-                  prCard.appendChild(pBtn);
+                  bar.insertAdjacentElement("afterend", cBtn);
                 }
               }
 
-              syncAllFin();
+              syncSoc();
             }
 
-            const origTopup = window.topUpStars;
-            if (typeof origTopup === "function") {
-              window.topUpStars = function () {
-                const out = origTopup.apply(this, arguments);
-                setTimeout(() => mountFor("topup"), 20);
-                return out;
-              };
-            }
-            const origWd = window.openWithdraw;
-            if (typeof origWd === "function") {
-              window.openWithdraw = function () {
-                const out = origWd.apply(this, arguments);
-                setTimeout(() => mountFor("withdraw"), 20);
-                return out;
-              };
-            }
-            const origPromo = window.renderPromo;
-            if (typeof origPromo === "function") {
-              window.renderPromo = function () {
-                const out = origPromo.apply(this, arguments);
-                setTimeout(() => mountFor("promo"), 20);
-                return out;
-              };
-            }
+            IDS.forEach((id) => {
+              const el = document.getElementById(id);
+              if (el && typeof MutationObserver !== "undefined") {
+                new MutationObserver(() => {
+                  if (el.style.display && el.style.display !== "none") {
+                    mountSoc(id);
+                  }
+                }).observe(el, { attributes: true, attributeFilter: ["style"] });
+              }
+            });
           })();
           </script>
           """
-          html = html.replace("</body>", js_v929 + "\n</body>", 1)
+          html = html.replace("</body>", js_v930 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -460,7 +440,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v929 applied 30 neon enhancements to topup, withdraw and promo")
+          print("[OK] v930 applied 30 neon enhancements to leaders, referrals and settings")
           PY
 
       - name: Push changes
@@ -471,7 +451,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v929 30 neon enhancements for topup withdraw promo [skip ci]"
+            git commit -m "chore: apply v930 30 neon enhancements for leaders referrals settings [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
