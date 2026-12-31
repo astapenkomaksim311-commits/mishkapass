@@ -12922,7 +12922,10 @@ setTimeout(() => refBtn.classList.remove("g50-spin"), 750);
       btn.onclick = () => {
         try { sessionStorage.removeItem(Q_SESSION); } catch (_) {}
         try { localStorage.setItem("g32PrefsV1", JSON.stringify({ sort: "asc", cat: "all", layout: "grid2", hideSold: false })); } catch (_) {}
-        location.reload();
+        const qIn = document.getElementById("g32-q");
+        if (qIn) { qIn.value = ""; qIn.dispatchEvent(new Event("input", { bubbles: true })); }
+        const allChip = box.querySelector('[data-gcat="all"]');
+        if (allChip) allChip.click();
       };
       empty.appendChild(document.createElement("br"));
       empty.appendChild(btn);

@@ -1173,7 +1173,11 @@ def _rate_ok(key, min_interval=0.25):
         return False
     RATE_MEM[key] = now
     if len(RATE_MEM) > 5000:
-        RATE_MEM.clear()
+        for _rk in [k for k, v in RATE_MEM.items() if now - v > 60.0]:
+            RATE_MEM.pop(_rk, None)
+        if len(RATE_MEM) > 5000:
+            for _rk in list(RATE_MEM.keys())[:2500]:
+                RATE_MEM.pop(_rk, None)
     return True
 
 
@@ -1189,8 +1193,9 @@ def _claim_id_json(key):
             tail = sorted(SEEN_IDS)[-2500:]
             SEEN_IDS.clear()
             SEEN_IDS.update(tail)
-        save_json(SEEN_IDS_FILE, list(SEEN_IDS))
-        return True
+        snap = list(SEEN_IDS)
+    threading.Thread(target=save_json, args=(SEEN_IDS_FILE, snap), daemon=True).start()
+    return True
 
 def _claim_req_once(uid, data, scope):  # v807: idempotent reqId
     if not isinstance(data, dict):
@@ -1748,7 +1753,10 @@ def notify_admin_request(req):
         elif req.get("type") == "buy":
             gift = esc(req.get("gift", "?"))
             stars = req.get("n", 0)
-            markup.add(InlineKeyboardButton(" Уведомление получено", callback_data=f"buy_ok_{uid}"))
+            markup.add(
+                InlineKeyboardButton(" Уведомление получено", callback_data=f"buy_ok_{uid}"),
+                InlineKeyboardButton("❌ Отклонить", callback_data=f"buy_no_{uid}_{stars}"),
+            )
             bot.send_message(ADMIN_ID,
                              f"🛒🛒🛒 ПОКУПКА ПОДАРКА!\n\nИгрок: {name}\nID: <code>{uid}</code>\n"
                              f"Подарок: {gift}\nСписано: {stars} зв.\n\n"
@@ -1952,28 +1960,48 @@ def pre_checkout(q):
         pass
 
 
-@bot.callback_query_handler(func=lambda c: c.data.startswith(("wd_ok_", "wd_no_", "gft_ok_", "gft_no_", "gft_auto_", "buy_ok_")))
+@bot.callback_query_handler(func=lambda c: c.data.startswith(("wd_ok_", "wd_no_", "gft_ok_", "gft_no_", "gft_auto_", "buy_ok_", "buy_no_")))
 def cb_requests(c):
     try:
         if not c.from_user or int(c.from_user.id) != ADMIN_ID:
             bot.answer_callback_query(c.id, "Нет доступа", show_alert=True)
             return
         d = c.data
-        if d.startswith("buy_ok_"):
+        if d.startswith("buy_ok_") or d.startswith("buy_no_"):
             parts = d.split("_")
             uid = parts[2]
+            refund_n = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0
             with LOCK:
                 rids = [r["id"] for r in REQUESTS if r.get("uid") == uid and r.get("type") == "buy"]
             for rid in rids:
                 with LOCK:
                     _breq = next((r for r in REQUESTS if r.get("id") == rid), None)
                 if _breq:
-                    log_withdraw(uid, _breq.get("name") or "", int(_breq.get("n", 0) or 0))
+                    if d.startswith("buy_ok_"):
+                        log_withdraw(uid, _breq.get("name") or "", int(_breq.get("n", 0) or 0))
+                    elif refund_n <= 0:
+                        refund_n = int(_breq.get("n", 0) or 0)
                 remove_request(rid)
-            try:
-                bot.edit_message_text("🛒 Отмечено: уведомление о покупке получено.", c.message.chat.id, c.message.message_id)
-            except Exception:
-                pass
+            if d.startswith("buy_no_"):
+                if refund_n > 0:
+                    grant_to(uid, "stars", refund_n)
+                    with LOCK:
+                        _bp = PLAYERS.get(uid)
+                        if _bp:
+                            _sync_ledger_balance(uid, _bp["stars"], reason="cb_buy_reject")
+                try:
+                    bot.send_message(int(uid), f"❌ Покупка подарка отклонена — {refund_n} зв. возвращены на баланс.")
+                except Exception:
+                    pass
+                try:
+                    bot.edit_message_text("❌ Покупка отклонена, звёзды возвращены.", c.message.chat.id, c.message.message_id)
+                except Exception:
+                    pass
+            else:
+                try:
+                    bot.edit_message_text("🛒 Отмечено: уведомление о покупке получено.", c.message.chat.id, c.message.message_id)
+                except Exception:
+                    pass
             bot.answer_callback_query(c.id)
             return
         if d.startswith("gft_auto_"):
@@ -1982,6 +2010,8 @@ def cb_requests(c):
             target_rid = parts[3] if len(parts) > 3 else ""
             with LOCK:
                 rids = [r["id"] for r in REQUESTS if r.get("uid") == uid and r.get("type") == "gift" and (not target_rid or r.get("id") == target_rid)]
+                if not target_rid and len(rids) > 1:
+                    rids = rids[-1:]
             for rid in rids:
                 req = next((r for r in REQUESTS if r.get("id") == rid), None)
                 if req:
