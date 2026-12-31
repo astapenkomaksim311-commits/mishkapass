@@ -2958,6 +2958,265 @@ body.v980-reduce #v850-open:not(.low)::after {
 }
 </style>
 
+<style id="v924-tower-neon-css">
+@keyframes t24Flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@keyframes t24Sheen {
+  0% { transform: translateX(-130%) skewX(-20deg); }
+  100% { transform: translateX(240%) skewX(-20deg); }
+}
+@keyframes t24DoorPulse {
+  0%, 100% { box-shadow: 0 0 calc(8px * var(--t24-glow, 1)) color-mix(in srgb, var(--t24) 38%, transparent); }
+  50% { box-shadow: 0 0 calc(18px * var(--t24-glow, 1)) color-mix(in srgb, var(--t24b) 56%, transparent); }
+}
+#tower-screen {
+  --t24: #a78bfa;
+  --t24b: #38e8ff;
+  --t24-glow: 1;
+  background:
+    radial-gradient(circle at 50% 8%, color-mix(in srgb, var(--t24) 22%, transparent), transparent 46%),
+    linear-gradient(rgba(167, 139, 250, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 232, 255, 0.035) 1px, transparent 1px),
+    #060916 !important;
+  background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
+  font-variant-numeric: tabular-nums;
+}
+#tower-screen[data-t24-pal="cyber"] {
+  --t24: #00f5d4;
+  --t24b: #b5179e;
+}
+#tower-screen[data-t24-pal="sunset"] {
+  --t24: #ff4d6d;
+  --t24b: #ffb703;
+}
+#tower-screen.t24-soft {
+  --t24-glow: 0.45;
+}
+#tower-screen::-webkit-scrollbar,
+#tw-hist::-webkit-scrollbar {
+  width: 4px;
+}
+#tower-screen::-webkit-scrollbar-thumb,
+#tw-hist::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--t24) 55%, transparent);
+}
+#tw-bal {
+  background: rgba(12, 18, 40, 0.88) !important;
+  border: 1px solid color-mix(in srgb, var(--t24b) 48%, rgba(250, 204, 21, 0.45)) !important;
+  box-shadow: 0 0 calc(14px * var(--t24-glow)) color-mix(in srgb, var(--t24b) 25%, transparent);
+}
+#tw-fair {
+  background: rgba(16, 22, 48, 0.9) !important;
+  border: 1px solid color-mix(in srgb, var(--t24) 48%, transparent) !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 0 calc(12px * var(--t24-glow)) color-mix(in srgb, var(--t24) 24%, transparent);
+}
+#tw-ladder {
+  background: rgba(12, 18, 42, 0.86) !important;
+  border: 1px solid color-mix(in srgb, var(--t24) 34%, transparent) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+#t24-hud {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto 6px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.t24-kpi {
+  padding: 6px 5px;
+  border-radius: 11px;
+  background: rgba(11, 18, 40, 0.9);
+  border: 1px solid color-mix(in srgb, var(--t24) 32%, transparent);
+  text-align: center;
+}
+.t24-kpi b {
+  display: block;
+  font-size: 12px;
+  color: #f8fafc;
+}
+.t24-kpi span {
+  display: block;
+  font-size: 9.5px;
+  color: #93a8cf;
+}
+#t24-prog {
+  width: 100%;
+  max-width: 420px;
+  height: 5px;
+  margin: 0 auto 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+#t24-prog > i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--t24), var(--t24b), #fde047);
+  box-shadow: 0 0 10px var(--t24);
+  transition: width 0.22s ease;
+}
+#tw-bet {
+  background: #070d1f !important;
+  border: 1.5px solid color-mix(in srgb, var(--t24) 46%, transparent) !important;
+}
+#tw-bet:focus {
+  border-color: var(--t24b) !important;
+  box-shadow: 0 0 calc(14px * var(--t24-glow)) color-mix(in srgb, var(--t24b) 38%, transparent);
+}
+#tower-screen .tw-chip {
+  background: rgba(14, 22, 48, 0.92) !important;
+  border: 1px solid color-mix(in srgb, var(--t24) 34%, transparent) !important;
+  color: #e2e8f0 !important;
+}
+#t24-tools {
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto 8px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+.t24-tbtn {
+  height: 29px;
+  padding: 0 3px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--t24) 36%, transparent);
+  background: rgba(11, 19, 42, 0.92);
+  color: #e2e8f0;
+  font-size: 9.5px;
+  font-weight: 900;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.t24-tbtn:active {
+  transform: scale(0.95);
+  border-color: var(--t24b);
+}
+#tw-start:not(:disabled) {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--t24), var(--t24b), #fde047) !important;
+  background-size: 220% 220% !important;
+  color: #061018 !important;
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--t24) 38%, transparent) !important;
+}
+#tw-start:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: t24Sheen 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+#tw-tower {
+  padding: 8px;
+  border-radius: 16px;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(165deg, rgba(14, 21, 46, 0.95), rgba(6, 10, 22, 0.98)) padding-box,
+    linear-gradient(120deg, var(--t24), var(--t24b), #fde047, var(--t24)) border-box;
+  background-size: 100% 100%, 240% 240%;
+  animation: t24Flow 5.6s linear infinite;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+#tw-tower .tw-fl {
+  color: #93a8cf !important;
+}
+#tw-tower .tw-floor.cur .tw-fl {
+  color: var(--t24b) !important;
+  text-shadow: 0 0 8px var(--t24b);
+}
+#tw-tower .tw-door {
+  background: linear-gradient(155deg, rgba(28, 36, 76, 0.95), rgba(14, 18, 42, 0.98)) !important;
+  border: 1px solid color-mix(in srgb, var(--t24) 38%, transparent) !important;
+}
+#tw-tower .tw-floor.cur .tw-door {
+  border-color: var(--t24b) !important;
+  animation: t24DoorPulse 1.7s ease-in-out infinite !important;
+}
+#tw-tower .tw-pass {
+  background: linear-gradient(145deg, rgba(6, 95, 70, 0.95), rgba(6, 78, 59, 0.95)) !important;
+  border-color: #34f5b5 !important;
+  box-shadow: 0 0 14px rgba(52, 245, 181, 0.45);
+}
+#tw-tower .tw-safeok {
+  border-color: #38e8ff !important;
+  box-shadow: 0 0 12px rgba(56, 232, 255, 0.35);
+}
+#tw-tower .tw-boom {
+  border-color: #fb7185 !important;
+  box-shadow: 0 0 18px rgba(251, 113, 133, 0.65);
+}
+#tw-info {
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: rgba(11, 18, 40, 0.9);
+  border: 1px solid color-mix(in srgb, var(--t24) 30%, transparent);
+  color: #e2e8f0 !important;
+}
+#tw-cash:not(:disabled) {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, #fde047, #34f5b5, var(--t24b)) !important;
+  color: #061018 !important;
+  box-shadow: 0 6px 22px rgba(52, 245, 181, 0.42) !important;
+}
+#tw-cash:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: t24Sheen 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+#tw-hist-wrap {
+  margin-left: auto;
+  margin-right: auto;
+}
+#tw-hist {
+  background: rgba(10, 16, 36, 0.88) !important;
+  border: 1px solid color-mix(in srgb, var(--t24) 32%, transparent) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+#tw-hist .tw-hchip:not(.lost):not(.dim) {
+  background: rgba(6, 78, 59, 0.48) !important;
+  border-color: rgba(52, 245, 181, 0.56) !important;
+  color: #6ee7b7 !important;
+}
+#tw-hist .tw-hchip.lost {
+  background: rgba(136, 19, 55, 0.44) !important;
+  border-color: rgba(251, 113, 133, 0.52) !important;
+  color: #fecdd3 !important;
+}
+#fair-box {
+  border: 1px solid color-mix(in srgb, var(--t24b, #38e8ff) 42%, transparent) !important;
+  box-shadow: 0 0 18px rgba(56, 232, 255, 0.16);
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  #tw-tower, #tw-start:not(:disabled)::after, #tw-cash:not(:disabled)::after, #tw-tower .tw-floor.cur .tw-door {
+    animation: none !important;
+  }
+}
+body.v980-reduce #tw-tower,
+body.v980-reduce #tw-start:not(:disabled)::after,
+body.v980-reduce #tw-cash:not(:disabled)::after,
+body.v980-reduce #tw-tower .tw-floor.cur .tw-door {
+  animation: none !important;
+}
+</style>
+
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -17766,6 +18025,160 @@ setInterval(run,120);
       subtree: true
     });
   }
+})();
+</script>
+
+<script id="v924-tower-neon-js">
+(() => {
+  "use strict";
+  if (window.__v924TowerNeon) return;
+  window.__v924TowerNeon = 30;
+
+  const PAL_KEY = "t24Pal";
+  const GLOW_KEY = "t24Soft";
+  const PALS = Array.of("auto", "cyber", "sunset");
+  const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
+  const MULTS = Array.of(2.55, 7.65, 22.95, 68.85, 206.55, 619.65, 1858.95, 5576.85, 16730.55);
+
+  let pal = "auto";
+  let soft = false;
+  try {
+    const saved = localStorage.getItem(PAL_KEY) || "auto";
+    if (PALS.includes(saved)) pal = saved;
+    soft = localStorage.getItem(GLOW_KEY) === "1";
+  } catch (_) {}
+
+  const buzz = () => {
+    try {
+      if (typeof window.haptic === "function") window.haptic("light");
+    } catch (_) {}
+  };
+
+  function setTowerBet(nextVal) {
+    const inp = document.getElementById("tw-bet");
+    if (!inp || inp.disabled) return;
+    const v = Math.max(1, Math.min(500, Math.round(Number(nextVal) || 1)));
+    inp.value = String(v);
+    buzz();
+    syncTower24();
+  }
+
+  function syncTower24() {
+    const scr = document.getElementById("tower-screen");
+    if (!scr) return;
+    scr.setAttribute("data-t24-pal", pal);
+    scr.classList.toggle("t24-soft", soft);
+
+    const g = typeof twGame !== "undefined" && twGame ? twGame : null;
+    const floor = g ? Math.max(0, Math.min(9, Number(g.floor) || 0)) : 0;
+    const bet = g
+      ? Math.max(1, Number(g.bet) || 1)
+      : Math.max(1, Math.min(500, parseInt((document.getElementById("tw-bet") || {}).value || "10", 10) || 10));
+    const curMult = floor > 0 ? MULTS[floor - 1] : 1;
+    const nextMult = floor < 9 ? MULTS[floor] : MULTS[8];
+    const estWin = Math.min(250000, Math.floor(bet * (floor > 0 ? curMult : nextMult)));
+
+    const flEl = document.getElementById("t24-floor");
+    if (flEl) flEl.textContent = floor + " / 9";
+    const mxEl = document.getElementById("t24-mult");
+    if (mxEl) mxEl.textContent = "×" + (floor > 0 ? curMult : nextMult).toFixed(2);
+    const wnEl = document.getElementById("t24-win");
+    if (wnEl) wnEl.textContent = estWin + " зв.";
+
+    const fill = document.querySelector("#t24-prog > i");
+    if (fill) fill.style.width = Math.round((floor / 9) * 100) + "%";
+
+    const pBtn = document.getElementById("t24-pal");
+    if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
+    const gBtn = document.getElementById("t24-glow");
+    if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
+  }
+
+  function mountTower24() {
+    const ladder = document.getElementById("tw-ladder");
+    const betline = document.getElementById("tw-betline");
+    const inp = document.getElementById("tw-bet");
+    const fairBox = document.getElementById("fair-box");
+    if (!ladder || !betline || !inp) return;
+
+    if (!document.getElementById("t24-hud")) {
+      const hud = document.createElement("div");
+      hud.id = "t24-hud";
+      hud.innerHTML =
+        '<div class="t24-kpi"><b id="t24-floor">0 / 9</b><span>Этаж</span></div>' +
+        '<div class="t24-kpi"><b id="t24-mult">×2.55</b><span>Множитель</span></div>' +
+        '<div class="t24-kpi"><b id="t24-win">25 зв.</b><span>Цель</span></div>';
+      ladder.insertAdjacentElement("afterend", hud);
+
+      const prog = document.createElement("div");
+      prog.id = "t24-prog";
+      prog.innerHTML = "<i></i>";
+      hud.insertAdjacentElement("afterend", prog);
+    }
+
+    if (!document.getElementById("t24-tools")) {
+      const tools = document.createElement("div");
+      tools.id = "t24-tools";
+      tools.innerHTML =
+        '<button id="t24-min" class="t24-tbtn" type="button">MIN</button>' +
+        '<button id="t24-x2" class="t24-tbtn" type="button">×2</button>' +
+        '<button id="t24-max" class="t24-tbtn" type="button">MAX</button>' +
+        '<button id="t24-pal" class="t24-tbtn" type="button">АВТО</button>' +
+        '<button id="t24-glow" class="t24-tbtn" type="button">ЯРК</button>';
+      betline.insertAdjacentElement("afterend", tools);
+
+      document.getElementById("t24-min").onclick = () => setTowerBet(1);
+      document.getElementById("t24-x2").onclick = () => setTowerBet((parseInt(inp.value, 10) || 1) * 2);
+      document.getElementById("t24-max").onclick = () => {
+        const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 500;
+        setTowerBet(Math.min(500, Math.max(1, bal)));
+      };
+      document.getElementById("t24-pal").onclick = () => {
+        pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
+        try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
+        buzz();
+        syncTower24();
+      };
+      document.getElementById("t24-glow").onclick = () => {
+        soft = !soft;
+        try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
+        buzz();
+        syncTower24();
+      };
+      inp.addEventListener("input", syncTower24);
+    }
+
+    if (fairBox && fairBox.dataset.t24Copy !== "1") {
+      fairBox.dataset.t24Copy = "1";
+      fairBox.addEventListener("click", () => {
+        const txt = String(fairBox.textContent || "").trim();
+        if (!txt) return;
+        try {
+          navigator.clipboard.writeText(txt);
+          if (typeof toast === "function") toast("Данные честности скопированы");
+        } catch (_) {}
+        buzz();
+      });
+    }
+
+    syncTower24();
+  }
+
+  ["openTower", "renderTowerIdle", "renderTowerActive"].forEach((fnName) => {
+    const orig = window[fnName];
+    if (typeof orig === "function") {
+      window[fnName] = function () {
+        const out = orig.apply(this, arguments);
+        setTimeout(mountTower24, 25);
+        return out;
+      };
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#tower-screen button")) {
+      setTimeout(syncTower24, 30);
+    }
+  });
 })();
 </script>
 
