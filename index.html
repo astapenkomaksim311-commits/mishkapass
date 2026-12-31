@@ -2412,6 +2412,293 @@ body.v980-reduce #v827-inv .v827-inv-item {
 }
 </style>
 
+<style id="v922-arena-neon-css">
+@keyframes ar22Flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@keyframes ar22Sheen {
+  0% { transform: translateX(-130%) skewX(-20deg); }
+  100% { transform: translateX(240%) skewX(-20deg); }
+}
+@keyframes ar22Pulse {
+  0%, 100% { box-shadow: 0 0 calc(14px * var(--ar22-glow, 1)) color-mix(in srgb, var(--ar22-c) 38%, transparent); }
+  50% { box-shadow: 0 0 calc(26px * var(--ar22-glow, 1)) color-mix(in srgb, var(--ar22-c2) 55%, transparent); }
+}
+#arena-screen {
+  --ar22-c: #ff4d6d;
+  --ar22-c2: #38e8ff;
+  --ar22-glow: 1;
+  background:
+    radial-gradient(circle at 50% 10%, color-mix(in srgb, var(--ar22-c) 20%, transparent), transparent 46%),
+    linear-gradient(rgba(56, 232, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 77, 109, 0.035) 1px, transparent 1px),
+    #060916 !important;
+  background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
+  font-variant-numeric: tabular-nums;
+}
+#arena-screen[data-ar22-pal="cyber"] {
+  --ar22-c: #00f5d4;
+  --ar22-c2: #b5179e;
+}
+#arena-screen[data-ar22-pal="sunset"] {
+  --ar22-c: #ff4d6d;
+  --ar22-c2: #ffb703;
+}
+#arena-screen.ar22-soft {
+  --ar22-glow: 0.45;
+}
+#ar-bal {
+  background: rgba(12, 18, 40, 0.88) !important;
+  border: 1px solid color-mix(in srgb, var(--ar22-c2) 48%, rgba(250, 204, 21, 0.45)) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 0 calc(14px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c2) 26%, transparent);
+}
+#ar-panel {
+  border: 2px solid transparent !important;
+  background:
+    linear-gradient(#0b1024, #0b1024) padding-box,
+    linear-gradient(120deg, var(--ar22-c), var(--ar22-c2), #fde047, var(--ar22-c)) border-box !important;
+  background-size: 100% 100%, 240% 240% !important;
+  animation: ar22Flow 5.5s linear infinite;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48), 0 0 calc(22px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c) 24%, transparent);
+}
+#ar-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(6, 9, 22, 0.16), transparent 36%, rgba(6, 9, 22, 0.34));
+  z-index: 2;
+}
+#ar-panel .ar-seg + .ar-seg {
+  border-left: 1.5px solid rgba(255, 255, 255, 0.48);
+}
+#ar-panel .ar-ava {
+  position: relative;
+  z-index: 3;
+  border: 2.5px solid #ffffff !important;
+  box-shadow: 0 0 calc(16px * var(--ar22-glow)) rgba(255, 255, 255, 0.45), 0 4px 14px rgba(0, 0, 0, 0.5) !important;
+}
+#ar-panel .ar-amt {
+  z-index: 3;
+  background: rgba(6, 10, 24, 0.78) !important;
+  border: 1px solid color-mix(in srgb, var(--ar22-c2) 45%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+#ar-total {
+  background: rgba(8, 12, 28, 0.92) !important;
+  border: 1.5px solid var(--ar22-c2) !important;
+  animation: ar22Pulse 2.6s ease-in-out infinite;
+}
+#ar-ball {
+  background: radial-gradient(circle at 32% 28%, #ffffff, #fde047 52%, var(--ar22-c)) !important;
+  box-shadow: 0 0 18px #fde047, 0 0 30px var(--ar22-c2) !important;
+}
+#ar-status {
+  color: #e2e8f0 !important;
+  text-shadow: 0 0 calc(10px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c2) 45%, transparent);
+}
+#ar-timerbar {
+  background: rgba(14, 22, 46, 0.92) !important;
+  border: 1px solid color-mix(in srgb, var(--ar22-c2) 30%, transparent);
+}
+#ar-timerfill {
+  background: linear-gradient(90deg, var(--ar22-c2), #fde047, var(--ar22-c)) !important;
+  box-shadow: 0 0 12px var(--ar22-c);
+}
+#ar22-hud {
+  width: 100%;
+  max-width: 430px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 7px;
+}
+.ar22-kpi {
+  padding: 6px 8px;
+  border-radius: 11px;
+  background: rgba(11, 18, 40, 0.9);
+  border: 1px solid color-mix(in srgb, var(--ar22-c2) 32%, transparent);
+  text-align: center;
+}
+.ar22-kpi b {
+  display: block;
+  font-size: 12.5px;
+  color: #f8fafc;
+}
+.ar22-kpi span {
+  display: block;
+  font-size: 9.5px;
+  color: #93a8cf;
+}
+#ar-players {
+  background: linear-gradient(155deg, rgba(16, 24, 52, 0.92), rgba(8, 12, 28, 0.96)) !important;
+  border: 1px solid color-mix(in srgb, var(--ar22-c2) 30%, transparent) !important;
+}
+#ar-players::-webkit-scrollbar {
+  width: 4px;
+}
+#ar-players::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ar22-c2) 55%, transparent);
+}
+#ar-players .ap-row.mine {
+  border-left: 3px solid var(--ar22-c2);
+  background: color-mix(in srgb, var(--ar22-c2) 14%, transparent) !important;
+  padding-left: 7px;
+}
+#ar-players .ap-chance {
+  color: var(--ar22-c2) !important;
+}
+#ar-stake {
+  background: #070d1f !important;
+  border: 1.5px solid color-mix(in srgb, var(--ar22-c2) 45%, transparent) !important;
+  border-radius: 12px !important;
+}
+#ar-stake:focus {
+  border-color: var(--ar22-c2) !important;
+  box-shadow: 0 0 calc(14px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c2) 40%, transparent);
+}
+.ar22-step {
+  height: 40px;
+  min-width: 44px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--ar22-c2) 42%, transparent);
+  background: rgba(12, 20, 44, 0.92);
+  color: var(--ar22-c2);
+  font-size: 13px;
+  font-weight: 900;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.ar22-step:active {
+  transform: scale(0.95);
+}
+#ar-chips .ar-chip {
+  background: rgba(14, 22, 48, 0.92) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid color-mix(in srgb, var(--ar22-c2) 28%, transparent) !important;
+}
+#ar-chips .ar-chip.sel {
+  background: linear-gradient(135deg, var(--ar22-c), var(--ar22-c2)) !important;
+  color: #061018 !important;
+  border-color: transparent !important;
+  box-shadow: 0 0 calc(14px * var(--ar22-glow)) color-mix(in srgb, var(--ar22-c) 40%, transparent);
+}
+#ar22-quick {
+  width: 100%;
+  max-width: 430px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.ar22-qbtn {
+  height: 29px;
+  padding: 0 3px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--ar22-c2) 34%, transparent);
+  background: rgba(11, 19, 42, 0.92);
+  color: #e2e8f0;
+  font-size: 9.5px;
+  font-weight: 900;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.ar22-qbtn:active {
+  transform: scale(0.95);
+  border-color: var(--ar22-c);
+}
+#ar-action {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--ar22-c), var(--ar22-c2), #fde047) !important;
+  background-size: 220% 220% !important;
+  color: #061018 !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ar22-c) 34%, transparent) !important;
+}
+#ar-action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: ar22Sheen 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+#ar-action.cancel {
+  background: linear-gradient(135deg, #fb7185, #be123c) !important;
+  color: #ffffff !important;
+}
+#ar-action.cool {
+  background: rgba(20, 30, 58, 0.88) !important;
+  color: #93a8cf !important;
+  border: 1px solid rgba(142, 182, 255, 0.24) !important;
+  box-shadow: none !important;
+}
+#ar-action.cool::after {
+  display: none;
+}
+#ar-hash {
+  color: #93a8cf !important;
+  cursor: pointer;
+  pointer-events: auto;
+}
+#ar22-tape {
+  width: 100%;
+  max-width: 430px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-top: 6px;
+  min-height: 24px;
+}
+#ar22-tape::-webkit-scrollbar {
+  display: none;
+}
+.ar22-win-chip {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #e2e8f0;
+  background: rgba(12, 20, 44, 0.9);
+  border: 1px solid color-mix(in srgb, var(--ar22-c2) 38%, transparent);
+}
+#ar-res {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+#ar-res-card {
+  background: linear-gradient(160deg, rgba(18, 28, 58, 0.97), rgba(8, 12, 28, 0.98)) !important;
+  border-top: 2px solid var(--ar22-c2);
+  box-shadow: 0 -10px 32px color-mix(in srgb, var(--ar22-c2) 24%, transparent);
+}
+#ar-res-mult {
+  box-shadow: 0 0 14px rgba(46, 204, 113, 0.45);
+}
+#ar-res-close {
+  background: linear-gradient(120deg, var(--ar22-c2), #34f5b5) !important;
+  color: #061018 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ar-panel, #ar-total, #ar-action::after {
+    animation: none !important;
+  }
+}
+body.v980-reduce #ar-panel,
+body.v980-reduce #ar-total,
+body.v980-reduce #ar-action::after {
+  animation: none !important;
+}
+</style>
+
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -16809,6 +17096,215 @@ setInterval(run,120);
   document.addEventListener("click", (e) => {
     if (e.target && e.target.closest && e.target.closest("#v827-t-inv, #v827-inv button")) {
       setTimeout(enhanceInv, 30);
+    }
+  });
+})();
+</script>
+
+<script id="v922-arena-neon-js">
+(() => {
+  "use strict";
+  if (window.__v922ArenaNeon) return;
+  window.__v922ArenaNeon = 30;
+
+  const PAL_KEY = "ar22Pal";
+  const GLOW_KEY = "ar22Soft";
+  const PALS = ["auto", "cyber", "sunset"];
+  const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
+
+  let pal = "auto";
+  let soft = false;
+  try {
+    const sp = localStorage.getItem(PAL_KEY) || "auto";
+    if (PALS.includes(sp)) pal = sp;
+    soft = localStorage.getItem(GLOW_KEY) === "1";
+  } catch (_) {}
+
+  const winnersTape = [];
+  let lastRoundSeen = -1;
+
+  const buzz = () => {
+    try {
+      if (typeof window.haptic === "function") window.haptic("light");
+    } catch (_) {}
+  };
+
+  function setStakeClamped(nextVal) {
+    const inp = document.getElementById("ar-stake");
+    if (!inp) return;
+    const v = Math.max(10, Math.min(500, Math.round(Number(nextVal) || 10)));
+    inp.value = String(v);
+    if (typeof window.arStakeInput === "function") window.arStakeInput();
+    buzz();
+    syncArena22();
+  }
+
+  function renderTape() {
+    const host = document.getElementById("ar22-tape");
+    if (!host) return;
+    host.innerHTML = "";
+    winnersTape.slice(0, 8).forEach((w) => {
+      const chip = document.createElement("span");
+      chip.className = "ar22-win-chip";
+      chip.textContent = w;
+      host.appendChild(chip);
+    });
+  }
+
+  function syncArena22() {
+    const scr = document.getElementById("arena-screen");
+    if (!scr) return;
+    scr.setAttribute("data-ar22-pal", pal);
+    scr.classList.toggle("ar22-soft", soft);
+
+    const pBtn = document.getElementById("ar22-pal");
+    if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
+    const gBtn = document.getElementById("ar22-glow");
+    if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
+
+    const rnd = typeof arState !== "undefined" && arState ? arState.round : null;
+    const players = rnd && Array.isArray(rnd.players) ? rnd.players : [];
+    const maxp = (rnd && rnd.maxp) || 4;
+    const total = players.reduce((acc, p) => acc + Number(p.stake || 0), 0);
+    const stake = Math.max(10, Math.min(500, parseInt((document.getElementById("ar-stake") || {}).value || "10", 10) || 10));
+    const myUidVal = typeof myUid === "function" ? myUid() : "";
+    const mine = players.find((p) => String(p.uid) === String(myUidVal));
+    const projTotal = mine ? total : total + stake;
+    const myStake = mine ? Number(mine.stake || stake) : stake;
+    const chance = projTotal > 0 ? (myStake / projTotal) * 100 : 0;
+    const estMult = myStake > 0 && projTotal > 0 ? (projTotal * 0.95) / myStake : 1;
+
+    const seatsEl = document.getElementById("ar22-seats");
+    if (seatsEl) seatsEl.textContent = players.length + " / " + maxp;
+    const chEl = document.getElementById("ar22-chance");
+    if (chEl) chEl.textContent = chance.toFixed(1) + "%";
+    const mxEl = document.getElementById("ar22-mult");
+    if (mxEl) mxEl.textContent = "×" + estMult.toFixed(2);
+
+    if (rnd && rnd.phase === "finished" && rnd.result && rnd.id !== lastRoundSeen) {
+      lastRoundSeen = rnd.id;
+      const nm = String(rnd.result.name || "Игрок").slice(0, 12);
+      const m = Number(rnd.result.mult || 1).toFixed(2);
+      const win = Number(rnd.result.win || 0);
+      winnersTape.unshift(nm + " ×" + m + " +" + win);
+      if (winnersTape.length > 8) winnersTape.length = 8;
+      renderTape();
+    }
+  }
+
+  function mountArena22() {
+    const scr = document.getElementById("arena-screen");
+    const playersBox = document.getElementById("ar-players");
+    const stakeLine = document.getElementById("ar-stake-line");
+    const stakeInp = document.getElementById("ar-stake");
+    const chips = document.getElementById("ar-chips");
+    const hashEl = document.getElementById("ar-hash");
+    if (!scr || !playersBox || !stakeLine || !stakeInp) return;
+
+    if (!document.getElementById("ar22-hud")) {
+      const hud = document.createElement("div");
+      hud.id = "ar22-hud";
+      hud.innerHTML =
+        '<div class="ar22-kpi"><b id="ar22-seats">0 / 4</b><span>Места</span></div>' +
+        '<div class="ar22-kpi"><b id="ar22-chance">0.0%</b><span>Твой шанс</span></div>' +
+        '<div class="ar22-kpi"><b id="ar22-mult">×1.00</b><span>Прогноз</span></div>';
+      playersBox.insertAdjacentElement("beforebegin", hud);
+    }
+
+    if (!document.getElementById("ar22-minus")) {
+      const minus = document.createElement("button");
+      minus.id = "ar22-minus";
+      minus.type = "button";
+      minus.className = "ar22-step";
+      minus.textContent = "−10";
+      minus.onclick = () => setStakeClamped((parseInt(stakeInp.value, 10) || 10) - 10);
+
+      const plus = document.createElement("button");
+      plus.id = "ar22-plus";
+      plus.type = "button";
+      plus.className = "ar22-step";
+      plus.textContent = "+10";
+      plus.onclick = () => setStakeClamped((parseInt(stakeInp.value, 10) || 10) + 10);
+
+      stakeLine.insertBefore(minus, stakeInp);
+      stakeInp.insertAdjacentElement("afterend", plus);
+      stakeInp.addEventListener("input", syncArena22);
+    }
+
+    if (chips && !document.getElementById("ar22-quick")) {
+      const q = document.createElement("div");
+      q.id = "ar22-quick";
+      q.innerHTML =
+        '<button id="ar22-min" class="ar22-qbtn" type="button">MIN</button>' +
+        '<button id="ar22-x2" class="ar22-qbtn" type="button">×2</button>' +
+        '<button id="ar22-half" class="ar22-qbtn" type="button">50%</button>' +
+        '<button id="ar22-max" class="ar22-qbtn" type="button">MAX</button>' +
+        '<button id="ar22-pal" class="ar22-qbtn" type="button">АВТО</button>' +
+        '<button id="ar22-glow" class="ar22-qbtn" type="button">ЯРК</button>';
+      chips.insertAdjacentElement("afterend", q);
+
+      document.getElementById("ar22-min").onclick = () => setStakeClamped(10);
+      document.getElementById("ar22-x2").onclick = () => setStakeClamped((parseInt(stakeInp.value, 10) || 10) * 2);
+      document.getElementById("ar22-half").onclick = () => {
+        const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 100;
+        setStakeClamped(Math.min(500, Math.floor(bal * 0.5)));
+      };
+      document.getElementById("ar22-max").onclick = () => {
+        const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 500;
+        setStakeClamped(Math.min(500, bal));
+      };
+      document.getElementById("ar22-pal").onclick = () => {
+        pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
+        try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
+        buzz();
+        syncArena22();
+      };
+      document.getElementById("ar22-glow").onclick = () => {
+        soft = !soft;
+        try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
+        buzz();
+        syncArena22();
+      };
+    }
+
+    if (hashEl && !document.getElementById("ar22-tape")) {
+      const tape = document.createElement("div");
+      tape.id = "ar22-tape";
+      hashEl.insertAdjacentElement("afterend", tape);
+      hashEl.addEventListener("click", () => {
+        const txt = String(hashEl.textContent || "").trim();
+        if (!txt || txt.endsWith("—")) return;
+        try {
+          navigator.clipboard.writeText(txt);
+          if (typeof toast === "function") toast("Хэш скопирован");
+        } catch (_) {}
+        buzz();
+      });
+      renderTape();
+    }
+
+    syncArena22();
+  }
+
+  const prevOpen = window.openArena;
+  if (typeof prevOpen === "function") {
+    window.openArena = function () {
+      const out = prevOpen.apply(this, arguments);
+      setTimeout(mountArena22, 30);
+      return out;
+    };
+  }
+  const prevRender = window.renderArena;
+  if (typeof prevRender === "function") {
+    window.renderArena = function () {
+      const out = prevRender.apply(this, arguments);
+      syncArena22();
+      return out;
+    };
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#arena-screen button")) {
+      setTimeout(syncArena22, 20);
     }
   });
 })();
