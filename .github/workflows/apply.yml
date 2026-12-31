@@ -117,10 +117,10 @@ jobs:
               '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
               '                        return\n'
               '                    _sync_ledger_balance(uid, me["stars"], reason="pass_claim_all", req_id=data.get("reqId"))\n',
-              '                    if not _claim_req_once(uid, data, "pass_claim_all"):\n'
+              '                    if claimed_count == 0:\n'
               '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
               '                        return\n'
-              '                    if claimed_count == 0:\n'
+              '                    if not _claim_req_once(uid, data, "pass_claim_all"):\n'
               '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
               '                        return\n'
               '                    _sync_ledger_balance(uid, me["stars"], reason="pass_claim_all", req_id=data.get("reqId"))\n',
