@@ -1,4 +1,4 @@
-name: Mishka V886 Cases Baked Neon Icons & Stars
+name: Mishka V887 Fix Cases SVG Text, Stars & Balance Flicker
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v886-${{ github.ref }}
+  group: mishka-v887-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Bake neon cupcake/tier SVG icons and stars into Cases (V850)
+      - name: Fix Cases raw SVG text, add neon stars everywhere and stop balance flicker
         run: |
           python3 - <<'PY'
           import re
@@ -41,85 +41,117 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          def sub_all(label, pattern, repl, count=0):
-              global html
-              html, n = re.subn(pattern, repl, html, count=count, flags=re.S)
-              print(f"[{'APPLIED' if n else 'CHECK'}]   {label} ({n})")
-
           star = '<svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>'
-          cupcake = '<svg class="cs86-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12l-1.3 8H7.3L6 12z" fill="#38bdf8" fill-opacity=".28" stroke="#7dd3fc" stroke-width="1.7" stroke-linejoin="round"/><path d="M5 12a3.2 3.2 0 0 1 2.7-3.1A4.3 4.3 0 0 1 12 6a4.3 4.3 0 0 1 4.3 2.9A3.2 3.2 0 0 1 19 12H5z" fill="#fde047" fill-opacity=".26" stroke="#fef08a" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="4.2" r="1.4" fill="#fef08a"/></svg>'
-          gem = '<svg class="cs86-ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 18,4 21.5,9.5 12,20.5 2.5,9.5" fill="#a855f7" fill-opacity=".3" stroke="#e879f9" stroke-width="1.7" stroke-linejoin="round"/><path d="M2.5 9.5h19M8.5 4l3.5 16.5L15.5 4" fill="none" stroke="#f5d0fe" stroke-width="1.2" opacity=".8"/></svg>'
-          crown = '<svg class="cs86-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5L2.5 7.5l5.2 4.3L12 5l4.3 6.8 5.2-4.3-1 11H3.5z" fill="#fde047" fill-opacity=".32" stroke="#fef08a" stroke-width="1.7" stroke-linejoin="round"/></svg>'
 
-          css_inject = (
-              "\n/* v886 cases neon icons & anti-jitter stars */\n"
-              ".v850-tier > span { display: inline-flex !important; align-items: center; justify-content: center; height: 22px; margin-bottom: 2px; }\n"
-              ".v850-tier small { display: inline-flex !important; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }\n"
-              ".cs86-ic { width: 20px; height: 20px; flex-shrink: 0; filter: drop-shadow(0 0 6px rgba(253,224,71,.55)); }\n"
-              ".cs86-st { width: 13px !important; height: 13px !important; flex-shrink: 0; vertical-align: -2px; }\n"
-              ".cs86-val { display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; will-change: auto; }\n"
+          # 1. Любой узел внутри #v850-*, куда кладут .icon через textContent, переводим на innerHTML
+          html, n1 = re.subn(
+              r'(\.[a-zA-Z0-9_-]*icon[a-zA-Z0-9_-]*\s*\)\s*;\s*if\s*\([^)]+\)\s*[a-zA-Z0-9_]+\.)textContent(\s*=\s*[a-zA-Z0-9_.]+\.icon)',
+              r'\1innerHTML\2',
+              html,
           )
-          if "/* v886 cases neon icons" not in html:
-              sub_all("cases CSS", r'(</style>)', css_inject + r"\1", count=1)
+          html, n2 = re.subn(
+              r'([a-zA-Z0-9_$]+)\.textContent\s*=\s*([a-zA-Z0-9_$]+\.icon)\b',
+              r'\1.innerHTML = \2',
+              html,
+          )
+          print(f"[APPLIED] icon textContent->innerHTML: {n1 + n2}")
 
-          sub_all(
-              "tier button basic",
-              r'(<button[^>]*data-ct="basic"[^>]*>)<span>[^<]*</span><b>Снежный</b><small>25[^<]*</small>(</button>)',
-              rf'\1<span>{cupcake}</span><b>Снежный</b><small>25 {star}</small>\2',
-              count=1,
-          )
-          sub_all(
-              "tier button rare",
-              r'(<button[^>]*data-ct="rare"[^>]*>)<span>[^<]*</span><b>Неоновый</b><small>100[^<]*</small>(</button>)',
-              rf'\1<span>{gem}</span><b>Неоновый</b><small>100 {star}</small>\2',
-              count=1,
-          )
-          sub_all(
-              "tier button legend",
-              r'(<button[^>]*data-ct="legend"[^>]*>)<span>[^<]*</span><b>Легенда</b><small>500[^<]*</small>(</button>)',
-              rf'\1<span>{crown}</span><b>Легенда</b><small>500 {star}</small>\2',
-              count=1,
-          )
+          # 2. Единый рантайм-слой V887 без мерцания:
+          #    - чинит любой сырой текст "<svg" в узлах кейсов (если ещё остался)
+          #    - вшивает неоновую SVG-звезду во все ячейки рулетки x1/x3/x5, кнопку открытия/нехватки и "Подробнее"
+          #    - фиксирует баланс наверху, чтобы SVG не пересоздавался при неизменном числе
+          helper = f'''
+          <script id="v887-cases-and-bal-fix">
+          (function () {{
+            if (window.__v887Installed) return;
+            window.__v887Installed = true;
+            const STAR = '{star}';
 
-          if "const CS_STAR =" not in html:
-              sub_all(
-                  "CS_STAR helpers",
-                  r'(basic:\s*\{\s*icon:\s*[^,]+,\s*name:\s*"Снежный")',
-                  f"CS_STAR: '{star}', CS_IC: {{ basic: '{cupcake}', rare: '{gem}', legend: '{crown}' }},\n    " + r"\1",
-                  count=1,
-              )
+            function fixRawSvgText(root) {{
+              const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+              const hit = [];
+              let node;
+              while ((node = walker.nextNode())) {{
+                const v = node.nodeValue || "";
+                if (v.indexOf('<svg class="cs86-ic"') !== -1 && node.parentElement && node.parentElement.tagName !== "SCRIPT" && node.parentElement.tagName !== "STYLE") {{
+                  hit.push(node.parentElement);
+                }}
+              }}
+              for (const el of hit) {{
+                const raw = (el.textContent || "").trim();
+                if (raw.startsWith("<svg") && raw.endsWith("</svg>")) {{
+                  el.innerHTML = raw;
+                }}
+              }}
+            }}
 
-          sub_all("META basic icon", r'(basic:\s*\{\s*icon:\s*)"[^"]*"', rf"\1'{cupcake}'", count=1)
-          sub_all("META rare icon", r'(rare:\s*\{\s*icon:\s*)"[^"]*"', rf"\1'{gem}'", count=1)
-          sub_all("META legend icon", r'(legend:\s*\{\s*icon:\s*)"[^"]*"', rf"\1'{crown}'", count=1)
+            function patchCasesDom() {{
+              const box = document.getElementById("v850-cases") || document.querySelector("[id^='v850']");
+              if (!box) return;
+              fixRawSvgText(box);
 
-          sub_all(
-              "roulette cell value label",
-              r'(\bv\s*>\s*0\s*\?\s*)([\'"])\s*\+\s*v\s*\+\s*[\'"][^\'"]*[\'"]|\bv\s*>\s*0\s*\?\s*String\(v\)\s*:\s*[\'"]Пусто[\'"]',
-              f'v > 0 ? \'<span class="cs86-val">\' + v + \' {star}</span>\' : "Пусто"',
-          )
-          sub_all(
-              "roulette cell template literal",
-              r'\$\{v\s*>\s*0\s*\?\s*`\$\{v\}[^`]*`\s*:\s*[\'"]Пусто[\'"]\}',
-              '$' + '{v > 0 ? \'<span class="cs86-val">\' + v + \' ' + star + '</span>\' : "Пусто"}',
-          )
+              // Ячейки рулетки (работает сразу для x1, x3 и x5 лент одновременно)
+              box.querySelectorAll("div, span, b").forEach((el) => {{
+                if (el.children.length > 0 || el.dataset.v887s) return;
+                const t = (el.textContent || "").trim();
+                if (/^(5|10|20|25|40|50|100|200|250|300|400|500|1000|2000|2500|5000|15000)$/.test(t)) {{
+                  el.dataset.v887s = t;
+                  el.innerHTML = '<span class="cs86-val">' + t + ' ' + STAR + '</span>';
+                }}
+              }});
 
-          sub_all(
-              "cases action button insufficient text",
-              r'("Не хватает "\s*\+\s*[^+;\n]+?)\s*\+\s*[\'"]\s*⭐[\'"]',
-              rf'\1 + \' {star}\'',
-          )
-          sub_all(
-              "cases action button open text",
-              r'("Открыть[^"]*?"\s*\+\s*[^+;\n]+?)\s*\+\s*[\'"]\s*⭐[\'"]',
-              rf'\1 + \' {star}\'',
-          )
-          sub_all(
-              "cases template stars inside v850",
-              r'(id="v850-[^"]*"[\s\S]{0,18000}?)(⭐)',
-              lambda m: m.group(1) + star,
-              count=1,
-          )
+              // Кнопки "Не хватает ..." / "Открыть ..." внутри кейсов
+              box.querySelectorAll("button").forEach((btn) => {{
+                if (btn.classList.contains("v850-tier")) return;
+                const txt = (btn.textContent || "").replace(/⭐/g, "").trim();
+                if (/^(Не хватает|Открыть)\\b/.test(txt) && /\\d/.test(txt)) {{
+                  const clean = txt.replace(/\\s+/g, " ");
+                  if (btn.dataset.v887b !== clean || !btn.querySelector("svg.cs86-st")) {{
+                    btn.dataset.v887b = clean;
+                    btn.innerHTML = clean + " " + STAR;
+                  }}
+                }}
+              }});
+            }}
+
+            function stabiliseBalancePills() {{
+              document.querySelectorAll("#v850-bal, #c8-bal-val, #ar-stars, #tw-stars").forEach((el) => {{
+                const p = el.parentElement;
+                if (!p) return;
+                const digits = (el.textContent || "").replace(/\\s+/g, "");
+                if (p.dataset.v887bal === digits && p.querySelector("svg")) return;
+                p.dataset.v887bal = digits;
+              }});
+            }}
+
+            // Защита от лишнего мигания: не дёргаем перерисовку, если ничего не поменялось
+            let queued = false;
+            function runOnce() {{
+              queued = false;
+              patchCasesDom();
+              stabiliseBalancePills();
+            }}
+            function schedule() {{
+              if (queued) return;
+              queued = true;
+              requestAnimationFrame(runOnce);
+            }}
+
+            if (document.readyState === "loading") {{
+              document.addEventListener("DOMContentLoaded", runOnce, {{ once: true }});
+            }} else {{
+              runOnce();
+            }}
+            document.addEventListener("click", schedule, true);
+            if (typeof MutationObserver !== "undefined" && document.documentElement) {{
+              new MutationObserver(schedule).observe(document.documentElement, {{ childList: true, subtree: true }});
+            }}
+          }})();
+          </script>
+          '''
+
+          html = re.sub(r'\n?<script id="v887-cases-and-bal-fix">.*?</script>\n?', '\n', html, flags=re.S)
+          html = html.replace("</body>", helper + "\n</body>", 1)
 
           idx.write_text(html, encoding="utf-8")
           PY
@@ -155,7 +187,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v886 cases baked neon icons and stars [skip ci]"
+            git commit -m "chore: apply v887 fix cases svg text, stars and balance flicker [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
