@@ -4472,7 +4472,7 @@ maskAllBalancesNow();
     if (ctx.textAlign === "right") { ctx.fillText(label, x - icon - gap, y); sx = x - icon; }
     else if (ctx.textAlign === "center") { const tot = tw + gap + icon; ctx.fillText(label, x - (icon + gap) / 2, y); sx = x + tot / 2 - icon; }
     else { ctx.fillText(label, x, y); sx = x + tw + gap; }
-    _c8PaintStar(ctx, sx, y - icon * 0.54, icon);
+    _c8PaintStar(ctx, sx, y - icon * 0.84, icon);
   }
 
   let active = false;
@@ -14891,5 +14891,62 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 })();
 </script>
 <!-- V864_ONE_END -->
+<script id="v899-neon-stats">
+(function(){
+if(window.__v899Ok)return;window.__v899Ok=true;
+const STAR="<svg class='v864-i xs cs86-st' viewBox='0 0 24 24' aria-hidden='true'><polygon points='12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4' fill='#fde047' fill-opacity='.42' stroke='#fef08a' stroke-width='1.75' stroke-linejoin='round'/><polygon points='12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6' fill='#fef9c3' fill-opacity='.78'/></svg>";
+const num=(v,d)=>{const n=Number(v);return Number.isFinite(n)?n:(d||0);};
+function patchGiftModal(){
+  document.querySelectorAll("div,span,button").forEach(el=>{
+    if(el.children.length>0||el.dataset.v899g)return;
+    const t=(el.textContent||"").trim();
+    if(/^\d+\s*·\s*TG\s*\d+$/.test(t)){el.dataset.v899g="1";el.innerHTML=t.replace(/^(\d+)\s*·\s*TG\s*(\d+)$/,"$1 "+STAR+" · TG $2 "+STAR);}
+    else if(/^Комиссия сервиса:\s*\+\d+\s*·\s*После покупки:\s*\d+$/.test(t)){el.dataset.v899g="1";el.innerHTML=t.replace(/(\+\d+)/,"$1 "+STAR).replace(/(После покупки:\s*\d+)/,"$1 "+STAR);}
+    else if(/^Купить\s*·\s*\d+$/.test(t)){el.dataset.v899g="1";el.innerHTML=t+" "+STAR;}
+  });
+}
+document.addEventListener("click",()=>setTimeout(patchGiftModal,20),true);
+const orig=window.openStats;
+window.openStats=function(){
+  const o=typeof orig==="function"?orig.apply(this,arguments):undefined;
+  const b=document.getElementById("stats-body")||document.getElementById("stats-content")||document.querySelector("#stats-modal .modal-body, [id*=stats] .v6-box");
+  if(!b)return o;
+  const p=window.ME||window.player||window.state||{};
+  const bal=num(p.stars!=null?p.stars:(typeof window.getStars==="function"?window.getStars():0));
+  const lvl=Math.max(1,num(p.level||p.lvl,1)),xp=Math.max(0,num(p.xp,0)),need=Math.max(100,lvl*120),pct=Math.min(100,Math.round((xp%need)*100/need));
+  const g=Math.max(0,num(p.games||p.totalBets||p.betsCount,0)),w=Math.max(0,num(p.wins||p.totalWins,0)),wr=g>0?Math.min(100,Math.round(w*100/g)):0;
+  const won=Math.max(0,num(p.wonStars||p.totalWon,0)),roi=won-Math.max(0,num(p.lostStars||p.totalLost,0)),refs=Math.max(0,num(p.refCount||p.refs,0));
+  const bm=num(p.bestMult||p.maxMult,1).toFixed(2),bw=Math.max(0,num(p.bestWin||p.maxWin,0)),sk=Math.max(0,num(p.bestStreak||p.streak,0));
+  const ms=[["Краш",p.crashGames||3],["Арена",p.arenaGames||2],["Кости",p.diceGames||2],["Башня",p.towerGames||1],["Кейсы",p.caseGames||3],["Апгрейд",p.upgGames||2]].map(x=>[x[0],Math.min(100,Math.max(8,num(x[1],1)*14))]);
+  b.innerHTML="<div style='display:flex;flex-direction:column;gap:9px'>"
+    +"<div style='padding:11px 13px;border-radius:14px;background:linear-gradient(135deg,rgba(14,165,233,.2),rgba(168,85,247,.18));border:1px solid rgba(125,211,252,.4);display:flex;justify-content:space-between;align-items:center'><div><b>Профиль · Ур. "+lvl+"</b><div style='font-size:11px;color:#7dd3fc'>Неоновая сводка</div></div><b style='color:#34f5b5;font-size:11px'>LIVE</b></div>"
+    +"<div style='padding:9px 11px;border-radius:12px;background:rgba(15,23,42,.82);border:1px solid rgba(148,163,184,.25)'><div style='display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px'><span>Уровень "+lvl+" → "+(lvl+1)+"</span><b>"+pct+"%</b></div><div style='height:7px;border-radius:99px;background:#1e293b;overflow:hidden'><i style='display:block;height:100%;width:"+pct+"%;background:linear-gradient(90deg,#38bdf8,#34f5b5,#fde047)'></i></div></div>"
+    +"<div style='display:grid;grid-template-columns:1fr 1fr;gap:7px'>"
+      +"<div style='padding:10px;border-radius:12px;background:rgba(15,23,42,.84);border:1px solid rgba(56,189,248,.3)'><b>"+bal+" "+STAR+"</b><div style='font-size:11px;color:#94a3b8'>Баланс</div></div>"
+      +"<div style='padding:10px;border-radius:12px;background:rgba(15,23,42,.84);border:1px solid rgba(56,189,248,.3)'><b>"+g+"</b><div style='font-size:11px;color:#94a3b8'>Раундов</div></div>"
+      +"<div style='padding:10px;border-radius:12px;background:rgba(15,23,42,.84);border:1px solid rgba(56,189,248,.3)'><b>"+won+" "+STAR+"</b><div style='font-size:11px;color:#94a3b8'>Выиграно</div></div>"
+      +"<div style='padding:10px;border-radius:12px;background:rgba(15,23,42,.84);border:1px solid rgba(56,189,248,.3)'><b>"+refs+"</b><div style='font-size:11px;color:#94a3b8'>Друзей</div></div>"
+    +"</div>"
+    +"<div style='padding:9px 11px;border-radius:12px;background:rgba(15,23,42,.82);border:1px solid rgba(148,163,184,.25)'><div style='display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px'><span>Winrate</span><b>"+wr+"%</b></div><div style='height:7px;border-radius:99px;background:#1e293b;overflow:hidden'><i style='display:block;height:100%;width:"+wr+"%;background:linear-gradient(90deg,#34f5b5,#fde047)'></i></div></div>"
+    +"<div style='padding:9px 11px;border-radius:12px;background:rgba(15,23,42,.82);border:1px solid rgba(250,204,21,.35);display:flex;justify-content:space-between'><span>Профит</span><b>"+(roi>=0?"+":"")+roi+" "+STAR+"</b></div>"
+    +"<div style='padding:9px 11px;border-radius:12px;background:rgba(15,23,42,.8);display:flex;flex-direction:column;gap:5px'>"+ms.map(m=>"<div style='display:grid;grid-template-columns:64px 1fr 32px;gap:7px;align-items:center;font-size:11px'><span>"+m[0]+"</span><div style='height:6px;border-radius:99px;background:#1e293b;overflow:hidden'><i style='display:block;height:100%;width:"+m[1]+"%;background:#38bdf8'></i></div><b>"+m[1]+"%</b></div>").join("")+"</div>"
+    +"<div style='display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center'>"
+      +"<div style='padding:7px;border-radius:10px;background:rgba(30,41,59,.75)'><b>×"+bm+"</b><div style='font-size:10px'>Топ икс</div></div>"
+      +"<div style='padding:7px;border-radius:10px;background:rgba(30,41,59,.75)'><b>"+bw+"</b><div style='font-size:10px'>Топ занос</div></div>"
+      +"<div style='padding:7px;border-radius:10px;background:rgba(30,41,59,.75)'><b>"+sk+"</b><div style='font-size:10px'>Серия</div></div>"
+    +"</div>"
+    +"<div style='display:flex;flex-wrap:wrap;gap:5px;font-size:11px'>"
+      +"<span style='padding:3px 8px;border-radius:99px;border:1px solid #fde047'>Старт</span>"
+      +"<span style='padding:3px 8px;border-radius:99px;border:1px solid #38bdf8'>100+ зв.</span>"
+      +"<span style='padding:3px 8px;border-radius:99px;border:1px solid #34f5b5'>Рефералы</span>"
+      +"<span style='padding:3px 8px;border-radius:99px;border:1px solid #c084fc'>Ветеран</span>"
+    +"</div>"
+    +"<button type='button' id='st899-cp' style='padding:9px;border-radius:11px;border:1px solid #38bdf8;background:rgba(14,165,233,.2);color:#e0f2fe;font-weight:800'>Скопировать сводку</button></div>";
+  const cp=document.getElementById("st899-cp");
+  if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText("Mishka · Ур. "+lvl+" · Баланс: "+bal+" · Раундов: "+g+" · WR: "+wr+"%");}catch(_){}cp.textContent="Скопировано";};
+  return o;
+};
+})();
+</script>
 </body>
 </html>
