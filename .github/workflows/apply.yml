@@ -1,19 +1,18 @@
-name: Mishka UI & Core Fix
+name: Mishka V865 Clean Patch
 
 on:
   push:
     paths:
       - "bot.py"
       - "index.html"
-      - ".github/workflows/apply.yml"
-      - ".github/workflows/mishka_ui_fix.yml"
+      - ".github/workflows/mishka_v865_clean.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: mishka-ui-core-fix-${{ github.ref }}
+  group: mishka-v865-clean-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -35,7 +34,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply fixes to index.html and bot.py
+      - name: Apply v865 fixes to index.html and bot.py
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -53,95 +52,26 @@ jobs:
 
               html = replace_once(
                   html,
-                  "  let liveMult = 1.0;\n      smoothMultDisplay = 1.0;\n",
-                  "  let liveMult = 1.0;\n",
+                  '    const v824s = document.getElementById("v824-snd");\n'
+                  '    if (v824s) v824s.innerHTML = svg("sndOn");\n',
+                  '    const v824s = document.getElementById("v824-snd");\n'
+                  '    if (v824s) {\n'
+                  '      const sfxOk = window.__v1004SfxScale ? window.__v1004SfxScale() > 0 : true;\n'
+                  '      v824s.innerHTML = svg(sfxOk ? "sndOn" : "sndOff");\n'
+                  '    }\n',
               )
 
               html = replace_once(
                   html,
-                  '      e.currentTarget.classList.toggle("on", soundEnabled);\n'
-                  '      e.currentTarget.textContent = soundEnabled ? "" : "";\n',
-                  '      e.currentTarget.classList.toggle("on", soundEnabled);\n',
-              )
-
-              html = replace_once(
-                  html,
-                  "      } catch (_) {}\n      if (!soundEnabled) stopHum();\n",
-                  "      } catch (_) {}\n      if (window.__v864Render) window.__v864Render();\n      if (!soundEnabled) stopHum();\n",
-              )
-
-              html = replace_once(
-                  html,
-                  "      const rawStep = multFromMs(flyElapsed);\n"
-                  "      if (rawStep > liveMult) {\n"
-                  "        liveMult = Math.min(rawStep, Math.round((liveMult + 0.01) * 100) / 100);\n"
-                  "      }\n",
-                  "      liveMult = Math.min(roundCrashMult, multFromMs(flyElapsed));\n",
-              )
-
-              html = replace_once(
-                  html,
-                  "    if (btn) {\n"
-                  "      btn.classList.toggle('on', soundEnabled);\n"
-                  "      btn.textContent = soundEnabled ? '' : '';\n"
-                  "    }\n",
-                  "    if (btn) {\n"
-                  "      btn.classList.toggle('on', soundEnabled);\n"
-                  "    }\n"
-                  "    if (window.__v864Render) window.__v864Render();\n",
-              )
-
-              html = replace_once(
-                  html,
-                  '        sfxB.classList.toggle("on", soundEnabled);\n'
-                  '        sfxB.textContent = soundEnabled ? "" : "";\n',
-                  '        sfxB.classList.toggle("on", soundEnabled);\n',
-              )
-
-              html = replace_once(
-                  html,
-                  "    if (btn) { btn.classList.toggle('on', st.sound); btn.textContent = st.sound ? '' : ''; }\n",
-                  "    if (btn) { btn.classList.toggle('on', st.sound); }\n"
-                  "    if (window.__v864Render) window.__v864Render();\n",
-              )
-
-              html = replace_once(
-                  html,
-                  "        root.className = ((THEMES.at(thIdx) || '') + (isCompact() ? ' v960-compact' : '')).trim();\n"
-                  "      };\n"
-                  "    }\n"
+                  "      hb.appendChild(r);\n"
+                  "    });\n"
                   "  }\n"
-                  "  document.addEventListener('pointerdown', (e) => {\n",
-                  "        root.className = ((THEMES.at(thIdx) || '') + (isCompact() ? ' v960-compact' : '')).trim();\n"
-                  "      };\n"
-                  "    }\n"
-                  "    if (typeof window.__v864Render === 'function') window.__v864Render();\n"
+                  "  function stepMode(won, usedBet) {\n",
+                  "      hb.appendChild(r);\n"
+                  "    });\n"
+                  "    if (window.__v864Render) window.__v864Render();\n"
                   "  }\n"
-                  "  document.addEventListener('pointerdown', (e) => {\n",
-              )
-
-              av_tpl = (
-                  '<div class="card-info">$'
-                  + '{ {snow:"Снежинка",star:"Звезда",bear:"Мишка",gift:"Подарок",rocket:"Ракета",crown:"Корона",fire:"Огонь",gem:"Кристалл",santa:"Санта",tree:"Ёлка"}[a.id]||"Аватарка" }</div>'
-              )
-              html = replace_once(
-                  html,
-                  '<div class="card-info">${a.e} Аватарка</div>',
-                  av_tpl,
-              )
-
-              html = replace_once(
-                  html,
-                  "#mishka-boot{display:none!important}\n",
-                  "#mishka-boot{display:none!important}\n"
-                  "#toast{top:calc(108px + var(--v999-top,env(safe-area-inset-top,0px)))!important}\n"
-                  ".g32-strip{padding-right:16px!important;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%)}\n",
-              )
-
-              html = replace_once(
-                  html,
-                  '    if (/\\d/.test(t)) el.insertAdjacentHTML("beforeend", " " + star());\n',
-                  '    if (/\\d/.test(t)) { el.textContent = t.replace(/\\s+/g, " "); el.insertAdjacentHTML("beforeend", " " + star()); }\n',
+                  "  function stepMode(won, usedBet) {\n",
               )
 
               idx_path.write_text(html, encoding="utf-8")
@@ -150,37 +80,50 @@ jobs:
           if bot_path.is_file():
               bot = bot_path.read_text(encoding="utf-8")
 
-              bot = replace_once(
-                  bot,
-                  'caption = f" <b>{link}</b> выигрывает <b>{feed_money(win)} зв.</b> в режиме «{m_title}» · с наступающим 2027!"',
-                  'caption = f"<b>{link}</b> выигрывает <b>{feed_money(win)} зв.</b> в режиме «{m_title}» · с наступающим 2027!"',
-              )
+              for old_s, new_s in [
+                  ('feed_win(" <b>Арена</b>",', 'feed_win("<b>Арена</b>",'),
+                  ('feed_win(" <b>Башня</b>",', 'feed_win("<b>Башня</b>",'),
+                  ('args=(" <b>Башня</b>",', 'args=("<b>Башня</b>",'),
+                  ('feed_win(" <b>Кейс</b>",', 'feed_win("<b>Кейс</b>",'),
+                  ('args=(" <b>Апгрейд</b>",', 'args=("<b>Апгрейд</b>",'),
+                  ('args=(" <b>Кости ×2</b>",', 'args=("<b>Кости ×2</b>",'),
+                  ('args=(" <b>Краш</b>",', 'args=("<b>Краш</b>",'),
+              ]:
+                  bot = replace_once(bot, old_s, new_s)
 
               bot = replace_once(
                   bot,
-                  'feed_win(" <b>Краш</b>", u, nm, amt, mx2, wn, img="crash",',
-                  'feed_win("<b>Краш</b>", u, nm, amt, mx2, wn, img="crash",',
-              )
-
-              bot = replace_once(
-                  bot,
-                  "                if _live_cands:\n                    _newest = _live_cands[0]\n",
-                  "                if _live_cands:\n                    _newest = max(_live_cands, key=os.path.getmtime)\n",
-              )
-
-              bot = replace_once(
-                  bot,
-                  '                        if int(me.get("stars", 0) or 0) < price:\n'
-                  '                            self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))\n'
-                  '                            return\n'
-                  '                        me["stars"] = int(me.get("stars", 0) or 0) - price\n',
-                  '                        if int(me.get("stars", 0) or 0) < price:\n'
-                  '                            self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))\n'
-                  '                            return\n'
-                  '                        if not _claim_req_once(uid, data, f"buygift_{mg[\'id\']}"):\n'
-                  '                            self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Покупка уже обработана"}, ensure_ascii=False).encode("utf-8"))\n'
-                  '                            return\n'
-                  '                        me["stars"] = int(me.get("stars", 0) or 0) - price\n',
+                  '                g = GIFT_CATALOG.get(gid)\n'
+                  '                if not g:\n'
+                  '                    self._reply(200, json.dumps({"ok": False, "error": "nogift", "message": "Подарок не найден"}, ensure_ascii=False).encode("utf-8"))\n'
+                  '                    return\n'
+                  '                price = int(g["price"])\n'
+                  '                with LOCK:\n'
+                  '                    me = PLAYERS.get(uid)\n'
+                  '                    if not me:\n'
+                  '                        self._reply(200, b\'{"ok": false, "error": "nouser"}\')\n'
+                  '                        return\n'
+                  '                    if int(me.get("stars", 0) or 0) < price:\n'
+                  '                        self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))\n'
+                  '                        return\n'
+                  '                    me["stars"] = int(me.get("stars", 0) or 0) - price\n',
+                  '                g = GIFT_CATALOG.get(gid)\n'
+                  '                if not g:\n'
+                  '                    self._reply(200, json.dumps({"ok": False, "error": "nogift", "message": "Подарок не найден"}, ensure_ascii=False).encode("utf-8"))\n'
+                  '                    return\n'
+                  '                price = int(g["price"])\n'
+                  '                with LOCK:\n'
+                  '                    me = PLAYERS.get(uid)\n'
+                  '                    if not me:\n'
+                  '                        self._reply(200, b\'{"ok": false, "error": "nouser"}\')\n'
+                  '                        return\n'
+                  '                    if int(me.get("stars", 0) or 0) < price:\n'
+                  '                        self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))\n'
+                  '                        return\n'
+                  '                    if not _claim_req_once(uid, data, f"buygift_{gid}"):\n'
+                  '                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Покупка уже обработана"}, ensure_ascii=False).encode("utf-8"))\n'
+                  '                        return\n'
+                  '                    me["stars"] = int(me.get("stars", 0) or 0) - price\n',
               )
 
               bot_path.write_text(bot, encoding="utf-8")
@@ -204,7 +147,7 @@ jobs:
           if idx.is_file():
               src = idx.read_text(encoding="utf-8")
               blocks = re.findall(r"<script(\s[^>]*)?>(.*?)</script>", src, re.S | re.I)
-              for idx_num, (attrs, code) in enumerate(blocks, 1):
+              for attrs, code in blocks:
                   if "src=" in (attrs or "").lower() or not code.strip():
                       continue
                   with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
@@ -221,7 +164,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@https://github.com"
             git add bot.py index.html
-            git commit -m "chore: apply mishka ui and core fixes [skip ci]"
+            git commit -m "chore: apply v865 clean fixes [skip ci]"
             git push
           else
             echo "No changes needed"
