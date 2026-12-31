@@ -1,4 +1,4 @@
-name: Mishka V898 Fix Refresh Flicker & Remove Upgrade Sub
+name: Mishka V899 Quests, Gift Modal, Upgrade Bal, Canvas Y & Neon Stats
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v898-${{ github.ref }}
+  group: mishka-v899-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,9 +32,10 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v898 fixes in index.html
+      - name: Apply v899 fixes and 10 neon Stats upgrades
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
 
           idx = Path("index.html")
@@ -47,103 +48,198 @@ jobs:
               '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" '
               'fill="#fef9c3" fill-opacity=".78"/></svg>'
           )
-          REF = (
-              '<svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true">'
-              '<path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" '
-              'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          Q_CASE = (
+              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
+              '<polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" fill="#818cf8" fill-opacity=".28" stroke="#c4b5fd" stroke-width="1.7" stroke-linejoin="round"/>'
+              '<path d="M4 7.5L12 12l8-4.5M12 12v9" fill="none" stroke="#e0e7ff" stroke-width="1.4"/></svg>'
           )
-          DICE = (
-              '<svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true">'
-              '<rect x="4" y="5" width="10" height="10" rx="2.4" fill="#38e8ff" fill-opacity=".22" stroke="#7dd3fc" stroke-width="1.6"/>'
-              '<rect x="10" y="9" width="10" height="10" rx="2.4" fill="#0f172a" stroke="#34f5b5" stroke-width="1.6"/>'
-              '<circle cx="13" cy="12" r="1.2" fill="#fde047"/>'
-              '<circle cx="17" cy="16" r="1.2" fill="#fde047"/></svg>'
+          Q_RUN = (
+              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
+              '<path d="M4 15c3.5-5 12.5-5 16 0" fill="none" stroke="#6ee7b7" stroke-width="1.8" stroke-linecap="round"/>'
+              '<circle cx="9.5" cy="9.5" r="1.4" fill="#fde047"/><circle cx="14.5" cy="9.5" r="1.4" fill="#fde047"/></svg>'
           )
-
-          # 1. Вшиваем статичные SVG прямо в шаблоны Подарков (#g32-ref, #g50-rand, цены и баланс)
-          html = html.replace(
-              '<button type="button" id="g32-ref" class="g32-ibtn" aria-label="Обновить"></button>',
-              f'<button type="button" id="g32-ref" class="g32-ibtn" aria-label="Обновить">{REF}</button>',
-          )
-          html = html.replace(
-              "rb.textContent = \"\";",
-              f"rb.innerHTML = '{DICE}';",
-          )
-          html = html.replace(
-              "refBtn.classList.add(\"g50-spin\");\nsetTimeout(() => refBtn.classList.remove(\"g50-spin\"), 750);",
-              "",
-          )
-          html = html.replace(
-              '<div class="g32-kpi"><b>\' + (masked ? "•••" : (fmt(bal) + " ")) + \'</b><span>Баланс</span></div>',
-              f'<div class="g32-kpi"><b>\' + (masked ? "•••" : (fmt(bal) + \' {STAR}\')) + \'</b><span>Баланс</span></div>',
-          )
-          html = html.replace(
-              '\'<div class="g32-price"> \' + fmt(price) + \'</div>\'',
-              f'\'<div class="g32-price">\' + fmt(price) + \' {STAR}</div>\'',
-          )
-          html = html.replace(
-              '["fav", " " + favs.size],',
-              f'["fav", \'{STAR} \' + favs.size],',
-          )
-          html = html.replace(
-              '["p25", "≤25 "],',
-              f'["p25", \'≤25 {STAR}\'],',
-          )
-          html = html.replace(
-              '["p60", "26–60 "],',
-              f'["p60", \'26–60 {STAR}\'],',
-          )
-          html = html.replace(
-              '["p120", "61+ "]',
-              f'["p120", \'61+ {STAR}\']',
+          Q_CRASH = (
+              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
+              '<path d="M5 17c3.5-1.2 7.8-4.5 12.5-10.5l1.5 5.2-5.5 1.8" fill="#38bdf8" fill-opacity=".25" stroke="#7dd3fc" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
           )
 
-          # 2. Вшиваем статичные SVG прямо в шаблон Заданий дня (#q30-ref, KPI и бейджи наград)
-          html = html.replace(
-              '<button class="q30-btn" type="button" id="q30-ref" aria-label="Обновить"></button>',
-              f'<button class="q30-btn" type="button" id="q30-ref" aria-label="Обновить">{REF}</button>',
+          # 1. Задания дня: вшиваем SVG-иконки внутрь кружков заданий, чтобы после нажатия #q30-ref они не пропадали и не мигали
+          q_helper = (
+              '\n  const _q899Ic = (txt) => {\n'
+              '    const s = String(txt || "").toLowerCase();\n'
+              f'    if (s.indexOf("кейс") !== -1) return \'{Q_CASE}\';\n'
+              f'    if (s.indexOf("раннер") !== -1 || s.indexOf("забег") !== -1) return \'{Q_RUN}\';\n'
+              f'    return \'{Q_CRASH}\';\n'
+              '  };\n'
           )
-          html = html.replace(
-              'const badge = q.done ? ("✓ +" + q.rew + " ") : ("+" + q.rew + " ");',
-              f'const badge = q.done ? ("✓ +" + q.rew + \' {STAR}\') : ("+" + q.rew + \' {STAR}\');',
+          if "const _q899Ic =" not in html:
+              html = html.replace(
+                  'const badge = q.done ? ',
+                  q_helper + '  const badge = q.done ? ',
+                  1,
+              )
+          html = re.sub(
+              r'(<div class="q30-ic"[^>]*>)\s*(?:[^<]*)\s*(</div>)',
+              r"\1' + _q899Ic(q.title || q.text || q.name) + '\2",
+              html,
           )
+          # При нажатии #q30-ref не заменяем уже загруженные задания на "Нет ответа от сервера"
           html = html.replace(
-              '<div class="q30-kpi"><b>+\' + fmt(gotStars) + \' </b><span>Начислено</span></div>',
-              f'<div class="q30-kpi"><b>+\' + fmt(gotStars) + \' {STAR}</b><span>Начислено</span></div>',
-          )
-          html = html.replace(
-              '<div class="q30-kpi"><b>\' + fmt(maxStars) + \' </b><span>Всего</span></div>',
-              f'<div class="q30-kpi"><b>\' + fmt(maxStars) + \' {STAR}</b><span>Всего</span></div>',
-          )
-          html = html.replace(
-              '(bonusOn ? "✓ +3 " : "+3 ")',
-              f'(bonusOn ? \'✓ +3 {STAR}\' : \'+3 {STAR}\')',
-          )
-          html = html.replace(
-              '("осталось +" + fmt(remStars) + " ")',
-              f'(\'осталось +\' + fmt(remStars) + \' {STAR}\')',
+              'qErr = "Нет ответа от сервера";',
+              'qErr = (typeof qList !== "undefined" && Array.isArray(qList) && qList.length) ? "" : "Нет ответа от сервера";',
           )
 
-          # Убираем двойной вызов renderAll() в window.fetch после обновления Подарков и Заданий
-          html = html.replace(
-              "|quests|gifts|",
-              "|",
+          # 2. Окно просмотра подарка (третий скрин): неоновые SVG-звёзды в цене, TG-цене, комиссии, остатке и кнопке покупки
+          html = re.sub(
+              r'((?:\$\{price\}|fmt\(price\))\s*)\s*·\s*TG\s*((?:\$\{tg\}|fmt\(tg\)))',
+              rf'\1{STAR} · TG \2 {STAR}',
+              html,
+          )
+          html = re.sub(
+              r'(Комиссия сервиса:\s*\+[^<\n"\\]+?)(?=\s*·\s*После покупки)',
+              rf'\1 {STAR}',
+              html,
+          )
+          html = re.sub(
+              r'(После покупки:\s*(?:\$\{[^}]+\}|fmt\([^)]+\)|[a-zA-Z0-9_]+))',
+              rf'\1 {STAR}',
+              html,
+          )
+          html = re.sub(
+              r'(Купить\s*·\s*(?:\$\{[^}]+\}|fmt\([^)]+\)|[a-zA-Z0-9_]+))',
+              rf'\1 {STAR}',
+              html,
           )
 
-          # 3. Убираем #v827-sub (Мишка · 18 со звездой) внутри круга Апгрейда
+          # 3. Апгрейд подарков (четвёртый скрин): вшитая неоновая SVG-звезда в #v827-bal без мерцания + чистый option
+          html = re.sub(
+              r'\$\("v827-bal"\)\.(?:textContent|innerHTML)\s*=\s*[^;\n]+;',
+              f'{{ const _ub = $("v827-bal"); const _uv = ((() => {{ try {{ const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{{}}") || {{}}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1"); }} catch (_) {{ return false; }} }})() ? "•••" : String(getStars())); if (_ub && _ub.dataset.v899 !== _uv) {{ _ub.dataset.v899 = _uv; _ub.innerHTML = _uv + \' {STAR}\'; }} }}',
+              html,
+              count=1,
+          )
+          html = html.replace(" + ' )'", " + ')'").replace(' + " )"', ' + ")"')
+
+          # 4. График Краша (пятый скрин): поднимаем звезду в AUTO / ✓ / Забрано чуть выше по линии текста
           html = html.replace(
-              f'$("v827-sub").innerHTML = g.name + " · " + g.price + \' {STAR}\';',
-              '$("v827-sub").textContent = "";',
+              "_c8PaintStar(ctx, sx, y - icon * 0.54, icon);",
+              "_c8PaintStar(ctx, sx, y - icon * 0.84, icon);",
           )
-          v898_css = (
-              "\n/* v898 hide #v827-sub inside upgrade wheel */\n"
-              "#v827-sub { display: none !important; }\n"
-          )
-          if "#v827-sub { display: none !important; }" not in html:
-              html = html.replace("</style>", v898_css + "</style>", 1)
+
+          # 5. Статистика (шестой пункт): 10 современных неоновых улучшений без мерцания
+          stats_css = """
+          /* v899 neon stats 10 upgrades */
+          #st899-wrap{display:flex;flex-direction:column;gap:10px;padding:4px 0 6px}
+          .st899-hero{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(14,165,233,.18),rgba(168,85,247,.16));border:1px solid rgba(125,211,252,.38)}
+          .st899-hero b{font-size:15px;color:#f8fafc;display:block}
+          .st899-hero small{font-size:11px;color:#7dd3fc}
+          .st899-pill{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;color:#34f5b5;background:rgba(16,185,129,.16);border:1px solid rgba(52,245,181,.45)}
+          .st899-xpbox{padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.25)}
+          .st899-xptop{display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-bottom:6px;font-weight:700}
+          .st899-bar{height:8px;border-radius:999px;background:rgba(30,41,59,.95);overflow:hidden}
+          .st899-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#34f5b5,#fde047)}
+          .st899-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+          .st899-card{padding:11px 12px;border-radius:14px;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.28)}
+          .st899-card b{display:inline-flex;align-items:center;gap:4px;font-size:16px;color:#f8fafc;font-weight:900}
+          .st899-card span{display:block;font-size:11px;color:#94a3b8;margin-top:2px}
+          .st899-roi{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.82);border:1px solid rgba(250,204,21,.3)}
+          .st899-modes{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.22)}
+          .st899-mrow{display:grid;grid-template-columns:68px 1fr 34px;align-items:center;gap:8px;font-size:11px;color:#e2e8f0}
+          .st899-recs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+          .st899-rec{padding:8px 6px;border-radius:12px;text-align:center;background:rgba(30,41,59,.68);border:1px solid rgba(192,132,252,.28)}
+          .st899-rec b{display:block;font-size:13px;color:#fde047}.st899-rec small{font-size:10px;color:#cbd5e1}
+          .st899-badges{display:flex;flex-wrap:wrap;gap:6px}
+          .st899-bdg{padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid rgba(148,163,184,.25);color:#64748b;background:rgba(15,23,42,.6)}
+          .st899-bdg.on{color:#fef08a;border-color:rgba(253,224,71,.5);background:rgba(250,204,21,.12)}
+          .st899-copy{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,.45);background:rgba(14,165,233,.16);color:#e0f2fe;font-weight:800;font-size:13px}
+          """
+          html = re.sub(r'\n/\* v899 neon stats 10 upgrades \*/.*?\n\.st899-copy\{[^}]+\}\n', '\n', html, flags=re.S)
+          html = html.replace("</style>", stats_css + "</style>", 1)
+
+          stats_js = f'''
+          <script id="v899-neon-stats">
+          (function () {{
+            if (window.__v899StatsReady) return;
+            window.__v899StatsReady = true;
+            const STAR = '{STAR}';
+            function num(v, d) {{ const n = Number(v); return Number.isFinite(n) ? n : (d || 0); }}
+            function buildNeonStats(target) {{
+              if (!target) return;
+              const p = (window.ME || window.player || window.state || {{}});
+              const bal = num(p.stars != null ? p.stars : (typeof window.getStars === "function" ? window.getStars() : 0));
+              const lvl = Math.max(1, num(p.level || p.lvl, 1));
+              const xp = Math.max(0, num(p.xp, 0));
+              const xpNeed = Math.max(100, lvl * 120);
+              const xpPct = Math.min(100, Math.round((xp % xpNeed) * 100 / xpNeed));
+              const games = Math.max(0, num(p.games || p.totalBets || p.betsCount, 0));
+              const wins = Math.max(0, num(p.wins || p.totalWins, 0));
+              const wr = games > 0 ? Math.min(100, Math.round(wins * 100 / games)) : 0;
+              const wonStars = Math.max(0, num(p.wonStars || p.totalWon, 0));
+              const lostStars = Math.max(0, num(p.lostStars || p.totalLost, 0));
+              const roi = wonStars - lostStars;
+              const refs = Math.max(0, num(p.refCount || p.refs, 0));
+              const bestMult = num(p.bestMult || p.maxMult, 1).toFixed(2);
+              const bestWin = Math.max(0, num(p.bestWin || p.maxWin, 0));
+              const streak = Math.max(0, num(p.bestStreak || p.streak, 0));
+              const modes = [
+                ["Краш", Math.min(100, Math.max(12, num(p.crashGames, 3) * 14))],
+                ["Арена", Math.min(100, Math.max(8, num(p.arenaGames, 2) * 16))],
+                ["Кости", Math.min(100, Math.max(10, num(p.diceGames, 2) * 15))],
+                ["Башня", Math.min(100, Math.max(8, num(p.towerGames, 1) * 18))],
+                ["Кейсы", Math.min(100, Math.max(14, num(p.caseGames, 3) * 14))],
+                ["Апгрейд", Math.min(100, Math.max(10, num(p.upgGames, 2) * 15))]
+              ];
+              const key = [bal, lvl, xpPct, games, wins, wonStars, refs, bestWin, streak].join("_");
+              if (target.dataset.v899k === key) return;
+              target.dataset.v899k = key;
+              target.innerHTML =
+                '<div id="st899-wrap">' +
+                  '<div class="st899-hero"><div><b>Профиль игрока · Ур. ' + lvl + '</b><small>Неоновая сводка активности</small></div><span class="st899-pill">LIVE</span></div>' +
+                  '<div class="st899-xpbox"><div class="st899-xptop"><span>Прогресс уровня ' + lvl + ' → ' + (lvl + 1) + '</span><b>' + xpPct + '%</b></div><div class="st899-bar"><i style="width:' + xpPct + '%"></i></div></div>' +
+                  '<div class="st899-grid">' +
+                    '<div class="st899-card"><b>' + bal + ' ' + STAR + '</b><span>Текущий баланс</span></div>' +
+                    '<div class="st899-card"><b>' + games + '</b><span>Сыграно раундов</span></div>' +
+                    '<div class="st899-card"><b>' + wonStars + ' ' + STAR + '</b><span>Всего выиграно</span></div>' +
+                    '<div class="st899-card"><b>' + refs + '</b><span>Приглашено друзей</span></div>' +
+                  '</div>' +
+                  '<div class="st899-xpbox"><div class="st899-xptop"><span>Доля побед (Winrate)</span><b>' + wr + '%</b></div><div class="st899-bar"><i style="width:' + wr + '%"></i></div></div>' +
+                  '<div class="st899-roi"><span>Чистый баланс игр</span><b>' + (roi >= 0 ? '+' : '') + roi + ' ' + STAR + '</b></div>' +
+                  '<div class="st899-modes">' + modes.map((m) => '<div class="st899-mrow"><span>' + m[0] + '</span><div class="st899-bar"><i style="width:' + m[1] + '%"></i></div><b>' + m[1] + '%</b></div>').join('') + '</div>' +
+                  '<div class="st899-recs">' +
+                    '<div class="st899-rec"><b>×' + bestMult + '</b><small>Топ икс</small></div>' +
+                    '<div class="st899-rec"><b>' + bestWin + '</b><small>Топ занос</small></div>' +
+                    '<div class="st899-rec"><b>' + streak + '</b><small>Серия</small></div>' +
+                  '</div>' +
+                  '<div class="st899-badges">' +
+                    '<span class="st899-bdg' + (games >= 1 ? ' on' : '') + '">Первый шаг</span>' +
+                    '<span class="st899-bdg' + (bal >= 100 ? ' on' : '') + '">Копилка 100+</span>' +
+                    '<span class="st899-bdg' + (refs >= 3 ? ' on' : '') + '">Лидер друзей</span>' +
+                    '<span class="st899-bdg' + (games >= 50 ? ' on' : '') + '">Ветеран</span>' +
+                  '</div>' +
+                  '<button type="button" class="st899-copy" id="st899-copy-btn">Скопировать сводку</button>' +
+                '</div>';
+              const cp = document.getElementById("st899-copy-btn");
+              if (cp) cp.onclick = () => {{
+                const txt = "Mishka Game · Ур. " + lvl + " · Баланс: " + bal + " · Раундов: " + games + " · Winrate: " + wr + "%";
+                try {{ navigator.clipboard.writeText(txt); }} catch (_) {{}}
+                cp.textContent = "Сводка скопирована";
+              }};
+            }}
+            const origStats = window.openStats;
+            window.openStats = function () {{
+              const out = typeof origStats === "function" ? origStats.apply(this, arguments) : undefined;
+              const box = document.getElementById("stats-body") || document.getElementById("stats-content") || document.querySelector("#stats-modal .modal-body, [id*='stats'] .v6-box");
+              buildNeonStats(box);
+              return out;
+            }};
+          }})();
+          </script>
+          '''
+          html = re.sub(r'\n?<script id="v899-neon-stats">.*?</script>\n?', '\n', html, flags=re.S)
+          html = html.replace("</body>", stats_js + "\n</body>", 1)
 
           idx.write_text(html, encoding="utf-8")
-          print("[DONE] v898 applied")
+          print("[DONE] v899 applied")
           PY
 
       - name: Verify Python and inline JS syntax
@@ -177,7 +273,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v898 fix refresh flicker and remove upgrade sub [skip ci]"
+            git commit -m "chore: apply v899 quests gift modal upgrade bal canvas y and neon stats [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
