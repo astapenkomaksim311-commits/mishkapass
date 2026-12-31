@@ -1,4 +1,4 @@
-name: Mishka V868 Guard & Idempotency Fix
+name: Mishka V869 Pass & Dice Fix
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v868-apply-${{ github.ref }}
+  group: mishka-v869-apply-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v868 fixes with strict logging
+      - name: Apply v869 fixes with strict logging
         run: |
           python3 - <<'PY'
           import sys
@@ -60,17 +60,15 @@ jobs:
 
           html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
           html = patch_one(
-              "index: eye button opacity state",
+              "index: streamer eye button opacity in Crash",
               html,
-              '      const eye = document.getElementById("v960-eye-btn");\n'
-              '      if (eye && !eye.querySelector("svg")) eye.innerHTML = svg("eye");\n',
-              '      const eye = document.getElementById("v960-eye-btn");\n'
-              '      if (eye) {\n'
-              '        if (!eye.querySelector("svg")) eye.innerHTML = svg("eye");\n'
-              '        let hid = false;\n'
-              '        try { hid = localStorage.getItem("m260HideBal") === "1"; } catch (_) {}\n'
-              '        eye.style.opacity = hid ? "0.55" : "1";\n'
-              '      }\n',
+              '    const c8st = document.getElementById("c8-btn-str");\n'
+              '    if (c8st && !c8st.querySelector("svg")) c8st.innerHTML = svg("eye");\n',
+              '    const c8st = document.getElementById("c8-btn-str");\n'
+              '    if (c8st) {\n'
+              '      if (!c8st.querySelector("svg")) c8st.innerHTML = svg("eye");\n'
+              '      c8st.style.opacity = c8st.classList.contains("on") ? "0.55" : "1";\n'
+              '    }\n',
           )
           idx_path.write_text(html, encoding="utf-8")
 
@@ -81,49 +79,63 @@ jobs:
 
           bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
           bot = patch_one(
-              "bot: idempotent reqId for /api/inv/sell_all",
+              "bot: remove duplicate _claim_req_once in /api/pass/claim_all",
               bot,
-              '                    if sold_cnt == 0:\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "nogift", "message": "Подарок не найден"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    me["inv"] = keep\n',
-              '                    if sold_cnt == 0:\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "nogift", "message": "Подарок не найден"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    if not _claim_req_once(uid, data, "inv_sell_all"):\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Продажа уже обработана"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    me["inv"] = keep\n',
-          )
-          bot = patch_one(
-              "bot: idempotent reqId for /api/pass/claim",
-              bot,
-              '                    if lvl in claimed_list:\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "claimed"}\')\n'
-              '                        return\n'
-              '                    claimed_list.append(lvl)\n',
-              '                    if lvl in claimed_list:\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "claimed"}\')\n'
-              '                        return\n'
-              '                    if not _claim_req_once(uid, data, f"pass_claim_{track}_{lvl}"):\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "claimed"}\')\n'
-              '                        return\n'
-              '                    claimed_list.append(lvl)\n',
-          )
-          bot = patch_one(
-              "bot: idempotent reqId for /api/pass/claim_all",
-              bot,
-              '                    if claimed_count == 0:\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
-              '                        return\n'
-              '                    _sync_ledger_balance(uid, me["stars"], reason="pass_claim_all", req_id=data.get("reqId"))\n',
-              '                    if claimed_count == 0:\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
-              '                        return\n'
               '                    if not _claim_req_once(uid, data, "pass_claim_all"):\n'
               '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
               '                        return\n'
-              '                    _sync_ledger_balance(uid, me["stars"], reason="pass_claim_all", req_id=data.get("reqId"))\n',
+              '                    if claimed_count == 0:\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
+              '                        return\n',
+              '                    if claimed_count == 0:\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
+              '                        return\n',
+          )
+          bot = patch_one(
+              "bot: move _claim_req_once after balance check in /api/dice",
+              bot,
+              '                    _req_key = str(data.get("reqId") or "").strip()[:64]\n'
+              '                    if not _claim_req_once(uid, data, "dice"):\n'
+              '                        _cached = (me.get("diceLastByReq") or {}).get(_req_key)\n'
+              '                        if isinstance(_cached, dict):\n'
+              '                            self._reply(200, json.dumps(_cached, ensure_ascii=False).encode("utf-8"))\n'
+              '                            return\n'
+              '                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Бросок уже обработан"}, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n'
+              '                    if not _rate_ok(f"dice:{uid}", min_gap):\n'
+              '                        self._reply(200, json.dumps({"ok": False, "error": "fast", "message": "Слишком частые броски"}, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n'
+              '                    try:\n'
+              '                        bet = int(data.get("bet", 0) or 0)\n'
+              '                    except Exception:\n'
+              '                        bet = 0\n'
+              '                    if bet < DICE_MIN or bet > DICE_MAX:\n'
+              '                        self._reply(200, json.dumps({"ok": False, "error": "bet", "message": f"Ставка от {DICE_MIN} до {DICE_MAX} зв."}, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n'
+              '                    if int(me.get("stars", 0) or 0) < bet:\n'
+              '                        self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n',
+              '                    _req_key = str(data.get("reqId") or "").strip()[:64]\n'
+              '                    _cached = (me.get("diceLastByReq") or {}).get(_req_key) if _req_key else None\n'
+              '                    if isinstance(_cached, dict):\n'
+              '                        self._reply(200, json.dumps(_cached, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n'
+              '                    if not _rate_ok(f"dice:{uid}", min_gap):\n'
+              '                        self._reply(200, json.dumps({"ok": False, "error": "fast", "message": "Слишком частые броски"}, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n'
+              '                    try:\n'
+              '                        bet = int(data.get("bet", 0) or 0)\n'
+              '                    except Exception:\n'
+              '                        bet = 0\n'
+              '                    if bet < DICE_MIN or bet > DICE_MAX:\n'
+              '                        self._reply(200, json.dumps({"ok": False, "error": "bet", "message": f"Ставка от {DICE_MIN} до {DICE_MAX} зв."}, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n'
+              '                    if int(me.get("stars", 0) or 0) < bet:\n'
+              '                        self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n'
+              '                    if not _claim_req_once(uid, data, "dice"):\n'
+              '                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Бросок уже обработан"}, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n',
           )
           bot_path.write_text(bot, encoding="utf-8")
 
@@ -162,7 +174,7 @@ jobs:
           rm -rf __pycache__
           git add index.html bot.py
           if [ -n "$(git status --porcelain)" ]; then
-            git commit -m "chore: apply v868 fixes and remove __pycache__ [skip ci]"
+            git commit -m "chore: apply v869 pass and dice fixes [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "All patches were already present in repository"
