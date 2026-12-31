@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Rewrite v906-clean and restore #v960-theme-btn with strict assertions
+      - name: Rewrite v906-clean and restore #v960-theme-btn
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -41,11 +41,11 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Возвращаем кнопку смены стиля шапки (#v960-theme-btn) независимо от пробелов/переносов
+          # 1. Возвращаем кнопку смены стиля шапки (#v960-theme-btn) по aria-label="Инвентарь"
           if 'id="v960-theme-btn"' not in html:
               html, n_btn = re.subn(
-                  r'(<button class="v960-chip" type="button" onclick="__v960Call\(\'openUpgrade500\',\'inv\',\'inv\'\)"[^>]*>.*?</button>)',
-                  r'\1' + "\n          '<button id=\"v960-theme-btn\" class=\"v960-chip\" type=\"button\" aria-label=\"' + thLabel + '\"></button>' +",
+                  r'(<button[^>]*aria-label="Инвентарь"[^>]*>.*?</button>\')',
+                  r'\1 +\n          \'<button id="v960-theme-btn" class="v960-chip" type="button" aria-label="\' + thLabel + \'"></button>\'',
                   html,
                   count=1,
                   flags=re.S,
