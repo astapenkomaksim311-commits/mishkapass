@@ -1,4 +1,4 @@
-name: Apply Patch v852 (Strip Old Emoji From index.html and bot.py)
+name: Apply Patch v853 (Clean Single File)
 
 on:
   workflow_dispatch:
@@ -24,249 +24,81 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Strip old emoji from index.html and bot.py
+      - name: Restore avatars, vector icons and bot.py star labels
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
 
-          OLD_EMOJI = (
-              "⭐", "★", "◆", "💎", "🏂", "🏔", "🚀", "📈", "🏰", "🏟",
-              "📦", "⬆", "🎲", "👑", "📋", "📜", "🏁", "🎯", "🔥", "🎡",
-              "💸", "💵", "📤", "✨", "✦", "❄", "🏆", "🥇", "🥈", "🥉",
-              "🏅", "📊", "🎟", "🤝", "⚙", "🔔", "🎒", "👁", "🙈", "🎥",
-              "🔊", "🔇", "♪", "🎵", "⏸", "⚡", "💧", "🎄", "🎅", "🎉",
-              "💣", "🚪", "🔒", "🛡", "🔍", "🟢", "✅", "🔄", "↻",
-          )
-          EMOJI_RE = re.compile(
-              "(" + "|".join(re.escape(x) for x in OLD_EMOJI) + r")\uFE0F?"
-          )
-
-          def clean_text(src):
-              out = EMOJI_RE.sub("", src)
-              out = re.sub(r"[ \t]{2,}", " ", out)
-              return out
-
           html_path = Path("index.html")
           html = html_path.read_text(encoding="utf-8")
+          html = re.sub(r"\n?<!-- V853_FILL_START -->.*?<!-- V853_FILL_END -->\n?", "\n", html, flags=re.S)
 
-          keep_blocks = []
-          def stash(m):
-              idx = len(keep_blocks)
-              keep_blocks.append(m.group(0))
-              return f"__V852_KEEP_{idx}__"
-
-          html = re.sub(
-              r"<!-- V851_ALL_START -->.*?<!-- V851_ALL_END -->",
-              stash,
-              html,
-              flags=re.S,
-          )
-          html = re.sub(
-              r"(const\s+(?:GIFTS|BASE_GIFTS)\s*=\s*\[.*?\];)",
-              stash,
-              html,
-              flags=re.S,
-          )
-          html = re.sub(
-              r"(let\s+GNAMES\s*=\s*\{.*?\};)",
-              stash,
-              html,
-              flags=re.S,
+          html = html.replace(
+              "{id:'snow',e:''},{id:'star',e:''},{id:'bear',e:'🐻'},{id:'gift',e:'🎁'},\n"
+              "{id:'rocket',e:''},{id:'crown',e:''},{id:'fire',e:''},{id:'gem',e:''},\n"
+              "{id:'santa',e:''},{id:'tree',e:''}",
+              "{id:'snow',e:'❄'},{id:'star',e:'★'},{id:'bear',e:'🐻'},{id:'gift',e:'🎁'},\n"
+              "{id:'rocket',e:'🚀'},{id:'crown',e:'👑'},{id:'fire',e:'🔥'},{id:'gem',e:'💎'},\n"
+              "{id:'santa',e:'🎅'},{id:'tree',e:'🎄'}",
           )
 
-          cleaned_lines = []
-          for line in html.splitlines(keepends=True):
-              if "__V852_KEEP_" in line:
-                  cleaned_lines.append(line)
-              else:
-                  cleaned_lines.append(EMOJI_RE.sub("", line))
-          html = "".join(cleaned_lines)
-
-          for idx, raw in enumerate(keep_blocks):
-              html = html.replace(f"__V852_KEEP_{idx}__", raw)
-
-          html_path.write_text(html, encoding="utf-8")
-
-          bot_path = Path("bot.py")
-          bot_src = bot_path.read_text(encoding="utf-8")
-          bot_keep = []
-          def stash_bot(m):
-              idx = len(bot_keep)
-              bot_keep.append(m.group(0))
-              return f"__V852_BOT_{idx}__"
-
-          bot_src = re.sub(
-              r"((?:UPGRADE_GIFTS|GIFT_NAME_MAP)\s*=\s*\{.*?\n\})",
-              stash_bot,
-              bot_src,
-              flags=re.S,
-          )
-          bot_src = EMOJI_RE.sub("", bot_src)
-          for idx, raw in enumerate(bot_keep):
-              bot_src = bot_src.replace(f"__V852_BOT_{idx}__", raw)
-
-          bot_path.write_text(bot_src, encoding="utf-8")
-          PY
-
-      - name: Verify bot.py and index.html syntax
-        run: |
-          python3 -m py_compile bot.py
-          node - <<'JS'
-          const fs = require("fs");
-          const vm = require("vm");
-          const html = fs.readFileSync("index.html", "utf8");
-          const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
-          let m, n = 0;
-          while ((m = re.exec(html)) !== null) {
-            new vm.Script(m[1], { filename: `inline_${++n}.js` });
-          }
-          console.log(`Checked ${n} inline scripts OK`);
-          JS
-
-      - name: Commit cleaned files
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add bot.py index.html
-          git diff --cached --quiet || git commit -m "chore: apply v852 strip old emoji from bot.py and index.html"
-          git push
-              bolt: '<polygon points="13,2.5 5.5,13 11.5,13 10.5,21.5 18.5,10.5 12.5,10.5" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>',
-              drop: '<path d="M12 3.2C9.4 7.1 6.5 10.4 6.5 14a5.5 5.5 0 0 0 11 0c0-3.6-2.9-6.9-5.5-10.8z" fill="#38bdf8" fill-opacity=".38" stroke="#7dd3fc" stroke-width="1.7" stroke-linejoin="round"/>',
-              flag: '<path d="M5.5 4v16" stroke="#fde047" stroke-width="1.9" stroke-linecap="round"/><path d="M5.5 5h12l-2.4 4.2L17.5 13.5h-12z" fill="#34f5b5" fill-opacity=".32" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/>',
-              refresh: '<path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+          fill_block = r"""<!-- V853_FILL_START -->
+          <script id="v853-fill-js">
+          (() => {
+            "use strict";
+            if (window.__v853) return;
+            window.__v853 = 1;
+            const ST = '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".34" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>';
+            const mk = (b, cls) => '<svg class="v851-i ' + (cls || "xs") + '" viewBox="0 0 24 24" aria-hidden="true">' + b + "</svg>";
+            const P = {
+              sndOn: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>',
+              sndOff: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#475569" fill-opacity=".45" stroke="#94a3b8" stroke-width="1.6"/><path d="M16 9l5 6M21 9l-5 6" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round"/>',
+              eye: '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z" fill="#38e8ff" fill-opacity=".14" stroke="#7dd3fc" stroke-width="1.6"/><circle cx="12" cy="12" r="2.8" fill="#fde047"/>',
+              spark: '<polygon points="12,2.5 14.4,9.6 21.5,12 14.4,14.4 12,21.5 9.6,14.4 2.5,12 9.6,9.6" fill="#c084fc" fill-opacity=".4" stroke="#e9d5ff" stroke-width="1.5"/>',
+              bag: '<path d="M6.5 9h11l1 11h-13z" fill="#fb7185" fill-opacity=".28" stroke="#fda4af" stroke-width="1.6"/><path d="M9 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="#fde047" stroke-width="1.7"/>',
+              shield: '<path d="M12 3l7.5 3v5.5c0 4.7-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.8-7.5-9.5V6z" fill="#38e8ff" fill-opacity=".2" stroke="#7dd3fc" stroke-width="1.7"/>',
+              pause: '<rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="#38e8ff" fill-opacity=".35" stroke="#7dd3fc" stroke-width="1.5"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="#38e8ff" fill-opacity=".35" stroke="#7dd3fc" stroke-width="1.5"/>',
+              ref: '<path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
             };
-            const mk = (k, cls) =>
-              '<svg class="v851-i' + (cls ? " " + cls : "") + (k === "star" ? " v851-s" : "") +
-              '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || ST) + "</svg>";
-
-            function fillEmptySlots() {
-              const setIfEmpty = (sel, key, cls) => {
+            function fill() {
+              const put = (sel, key, cls) => {
                 const el = document.querySelector(sel);
-                if (el && !el.querySelector("svg") && !String(el.textContent || "").trim()) {
-                  el.innerHTML = mk(key, cls || "sm");
-                }
+                if (el && !el.querySelector("svg") && !String(el.textContent || "").trim()) el.innerHTML = mk(P[key], cls || "sm");
               };
               const mus = document.getElementById("v960-mus-btn");
-              if (mus && !mus.querySelector("svg")) {
-                mus.innerHTML = mk(mus.classList.contains("v980-mus-on") ? "sndOn" : "sndOff", "sm");
-              }
-              setIfEmpty("#v960-eye-btn", "eye", "sm");
-              setIfEmpty("#v960-theme-btn", "avatars", "sm");
-              const invChip = document.querySelector('#v6-menu-root button[onclick*="inv"]');
-              if (invChip && !invChip.querySelector("svg")) {
-                invChip.innerHTML = mk("bag", "sm") + " " + String(invChip.textContent || "0").trim();
-              }
-              const recStat = document.querySelector("#v6-menu-root .v960-stat:not(.on)");
-              if (recStat && !recStat.querySelector("svg")) {
-                recStat.innerHTML = mk("lb", "xs") + " " + String(recStat.textContent || "0").trim();
-              }
-              const balBtn = document.querySelector("#v6-menu-root .v960-bal");
-              if (balBtn && !balBtn.querySelector("svg")) {
-                balBtn.insertAdjacentHTML("afterbegin", mk("star", "xs") + " ");
-              }
-
-              [
-                ["#promo .modal-header", "promo"],
-                ["#withdraw .modal-header", "withdraw"],
-                ["#admin .modal-header", "admin"],
-                ["#topup .modal-header", "star"],
-                ["#stats .modal-header", "stats"],
-                ["#leaderboard .modal-header", "lb"],
-                ["#fair .modal-header", "shield"],
-                ["#avatars .modal-header", "avatars"],
-                ["#v6-quests .modal-header", "quests"],
-                ["#v7-lb .modal-header", "lb"],
-                ["#v7-pass .modal-header", "pass"],
-                ["#v7-ref .modal-header", "avatars"],
-                ["#v7-settings .modal-header", "settings"],
-                ["#v840-wheel .modal-header", "wheel"],
-                ["#v850-top > b", "cases"],
-                ["#v900-top > b", "dice"]
-              ].forEach(([sel, key]) => {
-                const el = document.querySelector(sel);
-                if (el && !el.querySelector("svg")) {
-                  el.insertAdjacentHTML("afterbegin", mk(key, sel.includes("modal-header") ? "lg" : "sm") + " ");
-                }
+              if (mus && !mus.querySelector("svg")) mus.innerHTML = mk(mus.classList.contains("v980-mus-on") ? P.sndOn : P.sndOff, "sm");
+              put("#v960-eye-btn", "eye");
+              put("#v960-theme-btn", "spark");
+              put("#c8-btn-str", "eye");
+              put("#c8-btn-fair", "shield");
+              put("#v824-snd", "sndOn");
+              put("#v824-pause", "pause");
+              put("#g32-ref", "ref");
+              put("#q30-ref", "ref");
+              put("#wd53-href", "ref");
+              const c8s = document.getElementById("c8-btn-sfx");
+              if (c8s && !c8s.querySelector("svg")) c8s.innerHTML = mk(c8s.classList.contains("on") ? P.sndOn : P.sndOff, "sm");
+              const v9s = document.getElementById("v900-snd");
+              if (v9s && !v9s.querySelector("svg")) v9s.innerHTML = mk(v9s.classList.contains("on") ? P.sndOn : P.sndOff, "sm");
+              const inv = document.querySelector('#v6-menu-root button[onclick*="inv"]');
+              if (inv && !inv.querySelector("svg")) inv.innerHTML = mk(P.bag, "sm") + " " + String(inv.textContent || "0").trim();
+              ["#v6-menu-root .v960-bal", "#c8-shell .c8-bal"].forEach((s) => {
+                const b = document.querySelector(s);
+                if (b && !b.querySelector("svg")) b.insertAdjacentHTML("afterbegin", '<svg class="v851-i xs v851-s" viewBox="0 0 24 24">' + ST + "</svg> ");
               });
-
-              const c8Sfx = document.getElementById("c8-btn-sfx");
-              if (c8Sfx && !c8Sfx.querySelector("svg")) {
-                c8Sfx.innerHTML = mk(c8Sfx.classList.contains("on") ? "sndOn" : "sndOff", "sm");
-              }
-              setIfEmpty("#c8-btn-str", "eye", "sm");
-              setIfEmpty("#c8-btn-fair", "shield", "sm");
-              const c8Bal = document.querySelector("#c8-shell .c8-bal");
-              if (c8Bal && !c8Bal.querySelector("svg")) {
-                c8Bal.insertAdjacentHTML("afterbegin", mk("star", "xs") + " ");
-              }
-
-              const v9Snd = document.getElementById("v900-snd");
-              if (v9Snd && !v9Snd.querySelector("svg")) {
-                v9Snd.innerHTML = mk(v9Snd.classList.contains("on") ? "sndOn" : "sndOff", "sm");
-              }
-              setIfEmpty("#v824-snd", "sndOn", "sm");
-              setIfEmpty("#v824-pause", "pause", "sm");
-              setIfEmpty("#g32-ref", "refresh", "sm");
-              setIfEmpty("#q30-ref", "refresh", "sm");
-              setIfEmpty("#wd53-href", "refresh", "sm");
-              setIfEmpty("#g50-rand", "dice", "sm");
-              setIfEmpty("#v850-chest", "cases", "lg");
-
-              document.querySelectorAll(".v850-tier > span:first-child").forEach((sp, i) => {
-                if (!sp.querySelector("svg")) sp.innerHTML = mk(i === 0 ? "avatars" : (i === 1 ? "gem" : "pass"), "sm");
-              });
-              document.querySelectorAll("#v6-quests-body .q30-card").forEach((card) => {
-                const ic = card.querySelector(".q30-ic");
-                if (!ic || ic.querySelector("svg")) return;
-                const t = String(card.textContent || "").toLowerCase();
-                const k = t.includes("раннер") ? "runner" : (t.includes("краш") ? "crash" : (t.includes("башн") ? "tower" : (t.includes("кейс") ? "cases" : (t.includes("арен") ? "arena" : (t.includes("кост") ? "dice" : "upgrade")))));
-                ic.innerHTML = mk(k, "sm");
-              });
-              const finB = document.querySelector("#v6-quests-body .q30-fin b");
-              if (finB && !finB.querySelector("svg")) {
-                finB.insertAdjacentHTML("afterbegin", mk("flag", "sm") + " ");
-              }
-
-              const feedLeft = document.getElementById("v960-feed-left");
-              if (feedLeft && !feedLeft.querySelector("svg")) {
-                const low = String(feedLeft.textContent || "").toLowerCase();
-                const k = low.includes("краш") ? "crash" : (low.includes("башн") ? "tower" : (low.includes("арен") ? "arena" : (low.includes("кейс") ? "cases" : (low.includes("апгрейд") ? "upgrade" : (low.includes("кост") ? "dice" : "gifts")))));
-                feedLeft.insertAdjacentHTML("afterbegin", mk(k, "xs") + " ");
-              }
-
-              const starSel = [
-                "#v827-bal", "#v850-bal", "#v900-bal", "#v960-feed-amt",
-                ".tu52-kpi b", ".tu52-chip", ".wd53-kpi b", ".wd53-chip", ".wd53-item b",
-                ".pr54-kpi b", ".q30-pill", ".q30-kpi b", ".v850-tier small",
-                ".v850-cell", ".v850-hrow b", ".w843-chip", "#w842-k-sum", "#w842-k-best",
-                "#v900-dice [data-set]", "#c8-shell [data-set]"
-              ].join(",");
-              document.querySelectorAll(starSel).forEach((el) => {
+              document.querySelectorAll("#v827-bal,#v850-bal,#v900-bal,#v960-feed-amt,.tu52-chip,.wd53-chip,.wd53-item b,.q30-pill,#w842-k-sum,#w842-k-best,.w843-chip").forEach((el) => {
                 if (el.querySelector("svg")) return;
-                const txt = String(el.textContent || "");
-                if (/^\s*[+−-]?\d[\d\s.,]*\s*$/.test(txt) && /\d/.test(txt) && !txt.includes("%") && !txt.includes("/")) {
-                  el.insertAdjacentHTML("beforeend", " " + mk("star", "xs"));
+                const t = String(el.textContent || "");
+                if (/^\s*[+−-]?\d[\d\s.,]*\s*$/.test(t) && /\d/.test(t) && !t.includes("%") && !t.includes("/")) {
+                  el.insertAdjacentHTML("beforeend", ' <svg class="v851-i xs v851-s" viewBox="0 0 24 24">' + ST + "</svg>");
                 }
               });
-
-              const wSvg = document.getElementById("w842-svg");
-              if (wSvg) {
-                wSvg.querySelectorAll("text").forEach((el) => {
-                  if (!String(el.textContent || "").trim()) el.textContent = "★";
-                });
-              }
             }
-
             const prev = window.__v851Decorate;
-            window.__v851Decorate = function (root) {
-              if (typeof prev === "function") prev(root);
-              fillEmptySlots();
-            };
-            document.addEventListener("click", () => {
-              Promise.resolve().then(fillEmptySlots);
-            });
-            fillEmptySlots();
+            window.__v851Decorate = function (r) { if (typeof prev === "function") prev(r); fill(); };
+            document.addEventListener("click", () => Promise.resolve().then(fill));
+            fill();
           })();
           </script>
           <!-- V853_FILL_END -->"""
@@ -277,8 +109,7 @@ jobs:
 
           bot_path = Path("bot.py")
           bot_src = bot_path.read_text(encoding="utf-8")
-
-          bot_repls = [
+          for old_s, new_s in [
               ('push_live_win("crash", f"+{wn} ", "", u, "Краш")', 'push_live_win("crash", f"+{wn} зв.", "🚀", u, "Краш")'),
               ('push_live_win("arena", f"+{int(win)} ", "", winner["uid"], "Арена")', 'push_live_win("arena", f"+{int(win)} зв.", "🏟", winner["uid"], "Арена")'),
               ('push_live_win("tower", f"+{int(win)} ", "", uid, "Башня")', 'push_live_win("tower", f"+{int(win)} зв.", "🏰", uid, "Башня")'),
@@ -307,14 +138,12 @@ jobs:
               ("({mg['tg']} )", "({mg['tg']} зв.)"),
               ("{feed_money(win)} ", "{feed_money(win)} зв."),
               ("{feed_money(meta.get('bank', win))} ", "{feed_money(meta.get('bank', win))} зв."),
-          ]
-          for old_s, new_s in bot_repls:
+          ]:
               bot_src = bot_src.replace(old_s, new_s)
-
           bot_path.write_text(bot_src, encoding="utf-8")
           PY
 
-      - name: Verify bot.py and index.html syntax
+      - name: Verify syntax
         run: |
           python3 -m py_compile bot.py
           node - <<'JS'
@@ -334,5 +163,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add bot.py index.html
-          git diff --cached --quiet || git commit -m "chore: apply v853 restore vector icons and fix bot texts"
+          git diff --cached --quiet || git commit -m "chore: apply v853 restore vector icons and bot star labels"
           git push
