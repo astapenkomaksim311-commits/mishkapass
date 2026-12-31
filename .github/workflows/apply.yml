@@ -1,4 +1,4 @@
-name: Mishka V913 Restore Bot Reply Emojis & Safe Broadcast Fallback
+name: Mishka V915 Hard Fix Wheel Spin & Pass Reward Row Alignment
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v913-${{ github.ref }}
+  group: mishka-v915-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -27,53 +27,124 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Restore reply emojis and add safe entities fallback in bot.py
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Apply v915 wheel rotation and pass alignment fixes
         run: |
           python3 - <<'PY'
+          import re, subprocess, tempfile
           from pathlib import Path
 
-          bot_path = Path("bot.py")
-          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+          idx = Path("index.html")
+          html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Возвращаем эмодзи в ответ создания промокода
-          old_promo = 'f"Промокод «{code}» создан: {uses} активаций по {reward} зв."'
-          new_promo = 'f"🎟 Промокод «{code}» создан: {uses} активаций по {reward} ⭐"'
-          if old_promo in bot:
-              bot = bot.replace(old_promo, new_promo, 1)
-              print("[APPLIED] /promocode reply emojis")
-          else:
-              bot = bot.replace("Промокод «", "🎟 Промокод «")
-              bot = bot.replace(" зв.\"", " ⭐\"")
-              print("[APPLIED] /promocode reply emojis (broad)")
-
-          # 2. Если Bot API отклоняет custom_emoji entities, повторяем отправку без entities (обычные эмодзи сохраняются)
-          old_send = (
-              "                kw = {'disable_web_page_preview': True, 'reply_markup': markup}\n"
-              "                if text_entities:\n"
-              "                    kw['entities'] = text_entities\n"
-              "                bot.send_message(int(target_id), text_body, **kw)\n"
+          STAR = (
+              "<svg class='v864-i xs cs86-st' viewBox='0 0 24 24' aria-hidden='true'>"
+              "<polygon points='12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4' "
+              "fill='#fde047' fill-opacity='.42' stroke='#fef08a' stroke-width='1.75' stroke-linejoin='round'/>"
+              "<polygon points='12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6' "
+              "fill='#fef9c3' fill-opacity='.78'/></svg>"
           )
-          new_send = (
-              "                kw = {'disable_web_page_preview': True, 'reply_markup': markup}\n"
-              "                if text_entities:\n"
-              "                    kw['entities'] = text_entities\n"
-              "                try:\n"
-              "                    bot.send_message(int(target_id), text_body, **kw)\n"
-              "                except Exception as _ent_err:\n"
-              "                    if text_entities and 'entit' in str(_ent_err).lower():\n"
-              "                        bot.send_message(int(target_id), text_body, disable_web_page_preview=True, reply_markup=markup)\n"
-              "                    else:\n"
-              "                        raise\n"
-          )
-          if old_send in bot:
-              bot = bot.replace(old_send, new_send, 1)
-              print("[APPLIED] safe fallback for entities in _bc_send_one")
 
-          bot_path.write_text(bot, encoding="utf-8")
+          css = (
+              "\n/* v915 wheel origin + exact Pass row inline-flex alignment */\n"
+              "[id^='w842-wheel'],[id^='w843-wheel'],.w842-wheel,.w843-wheel{\n"
+              "  transform-origin: 50% 50% !important;\n"
+              "  transform-box: fill-box !important;\n"
+              "  transition-property: transform !important;\n"
+              "  transition-timing-function: cubic-bezier(0.12, 0.85, 0.18, 1) !important;\n"
+              "  will-change: transform !important;\n"
+              "}\n"
+              ".ps915-row{\n"
+              "  display: inline-flex !important;\n"
+              "  align-items: center !important;\n"
+              "  gap: 4px !important;\n"
+              "  line-height: 1.2 !important;\n"
+              "  font-variant-numeric: tabular-nums !important;\n"
+              "  vertical-align: middle !important;\n"
+              "}\n"
+              ".ps915-row svg.cs86-st{\n"
+              "  width: 13px !important;\n"
+              "  height: 13px !important;\n"
+              "  margin: 0 !important;\n"
+              "  display: block !important;\n"
+              "  flex-shrink: 0 !important;\n"
+              "}\n"
+          )
+          html = re.sub(r"\n/\* v915 wheel origin.*?\n\}\n", "\n", html, flags=re.S)
+          html = html.replace("</style>", css + "</style>", 1)
+
+          rt = "\n".join([
+              '<script id="v915-wheel-and-pass">',
+              "(function(){",
+              "  if(window.__v915Ok)return;window.__v915Ok=true;",
+              f'  const STAR="{STAR}";',
+              "  function alignPass(){",
+              "    const body=document.getElementById('v7-pass-body');",
+              "    if(!body)return;",
+              "    body.querySelectorAll('.v6-box div').forEach(el=>{",
+              "      if(el.querySelector('.ps915-row'))return;",
+              "      const raw=(el.textContent||'').replace(/⭐/g,'').trim();",
+              "      const m=raw.match(/^(\\d{1,5})(?:\\s*зв\\.?)?$/);",
+              "      if(!m)return;",
+              "      if(!el.querySelector('svg')&&!el.textContent.includes('⭐')&&!raw.includes('зв'))return;",
+              "      el.innerHTML='<span class=\"ps915-row\"><span>'+m[1]+'</span>'+STAR+'</span>';",
+              "    });",
+              "  }",
+              "  let spinning=false;",
+              "  function spinFallback(){",
+              "    const w=document.querySelector('#w843-wheel, #w842-wheel, .w843-wheel, .w842-wheel');",
+              "    if(!w||spinning)return;",
+              "    const before=getComputedStyle(w).transform;",
+              "    setTimeout(()=>{",
+              "      const after=getComputedStyle(w).transform;",
+              "      if(before!==after)return;",
+              "      spinning=true;",
+              "      const cur=Number(w.dataset.v915Deg||0);",
+              "      const target=cur+1440+Math.floor(Math.random()*360);",
+              "      w.dataset.v915Deg=String(target);",
+              "      const t0=performance.now(),dur=3600;",
+              "      function step(now){",
+              "        const p=Math.min(1,(now-t0)/dur);",
+              "        const ease=1-Math.pow(1-p,3);",
+              "        w.style.transform='rotate('+(cur+(target-cur)*ease).toFixed(2)+'deg)';",
+              "        if(p<1)requestAnimationFrame(step);else spinning=false;",
+              "      }",
+              "      requestAnimationFrame(step);",
+              "    },120);",
+              "  }",
+              "  document.addEventListener('click',e=>{",
+              "    const btn=e.target&&e.target.closest&&e.target.closest('button');",
+              "    if(btn&&/Крутить|SPIN/i.test(btn.textContent||''))spinFallback();",
+              "    setTimeout(alignPass,30);",
+              "  },true);",
+              "  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',alignPass,{once:true});else alignPass();",
+              "})();",
+              "</script>\n",
+          ])
+          html = re.sub(r'\n?<script id="v915-wheel-and-pass">.*?</script>\n?', "\n", html, flags=re.S)
+          html = html.replace("</body>", rt + "</body>", 1)
+
+          for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
+              if "src=" in (attrs or "").lower() or not code.strip():
+                  continue
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(code)
+                  tmp = tf.name
+              try:
+                  res = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+                  if res.returncode != 0:
+                      print("NODE ERR:", res.stderr)
+                      raise SystemExit(1)
+              finally:
+                  Path(tmp).unlink(missing_ok=True)
+
+          idx.write_text(html, encoding="utf-8")
+          print("[OK] v915 applied cleanly")
           PY
-
-      - name: Verify Python syntax
-        run: python3 -B -m py_compile bot.py
 
       - name: Push changes
         run: |
@@ -81,9 +152,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git rm -r --cached --ignore-unmatch __pycache__
           rm -rf __pycache__
-          git add bot.py
+          git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v913 restore bot reply emojis and broadcast fallback [skip ci]"
+            git commit -m "chore: apply v915 fix wheel spin and pass row star alignment [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
