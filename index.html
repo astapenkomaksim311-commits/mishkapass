@@ -10756,9 +10756,6 @@ body.v980-reduce .g32-hero,body.v980-reduce .g32-card,body.v980-reduce .g32-medi
   };
   const savePrefs = () => st.set(PREF_KEY, JSON.stringify(prefs));
   const buzz = (k) => { try { if (typeof window.haptic === "function") window.haptic(k || "light"); } catch (_) {} };
-  const WD_STAR = '<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
-  const WD_REF = '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const wdHtmlOnce = (el, key, htmlStr) => { if (el && el.dataset.v880 !== key) { el.dataset.v880 = key; el.innerHTML = htmlStr; } };
   const tapOk = () => { const n = performance.now(); if (n - lastTap < 140) return false; lastTap = n; return true; };
   const titleOf = (g) => {
     const id = String(g.id || "");
@@ -13363,6 +13360,9 @@ return;
   const MAX_W = 1000;
   const MAX_PROMO = 20;
   const PR_HIST_KEY = "pr54Hist";
+  const WD_STAR = '<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
+  const WD_REF = '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const wdHtmlOnce = (el, key, htmlStr) => { if (el && el.dataset.v880 !== key) { el.dataset.v880 = key; el.innerHTML = htmlStr; } };
 
   const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   const balNow = () => (typeof state !== "undefined" && state ? Math.max(0, Math.floor(Number(state.stars) || 0)) : 0);
