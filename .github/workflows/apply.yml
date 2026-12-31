@@ -1,4 +1,4 @@
-name: Mishka V878 Amvera & Final Polish
+name: Mishka Syntax Check & Manual Patch
 
 on:
   push:
@@ -14,11 +14,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v878-apply-${{ github.ref }}
+  group: mishka-verify-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  patch-and-verify:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -36,7 +36,8 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v878 fixes across amvera.yml, requirements.txt, bot.py and index.html
+      - name: Apply manual patch (workflow_dispatch only)
+        if: github.event_name == 'workflow_dispatch'
         run: |
           python3 - <<'PY'
           import sys
@@ -45,7 +46,10 @@ jobs:
           missing = []
 
           def patch_one(label: str, text: str, old: str, new: str) -> str:
-              if new in text:
+              if new and new in text:
+                  print(f"[ALREADY] {label}")
+                  return text
+              if not new and old not in text:
                   print(f"[ALREADY] {label}")
                   return text
               if old in text:
@@ -55,90 +59,8 @@ jobs:
               missing.append(label)
               return text
 
-          amv_path = Path("amvera.yml")
-          if amv_path.is_file():
-              amv = amv_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-              amv = patch_one(
-                  "amvera.yml: set schema version to 2",
-                  amv,
-                  "version: null\n",
-                  "version: 2\n",
-              )
-              amv_path.write_text(amv, encoding="utf-8")
-
-          req_path = Path("requirements.txt")
-          if req_path.is_file():
-              req = req_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-              req = patch_one(
-                  "requirements.txt: cap major versions for pyTelegramBotAPI and Pillow",
-                  req,
-                  "pyTelegramBotAPI>=4.23.0\nPillow>=10.0.0",
-                  "pyTelegramBotAPI>=4.23.0,<5.0.0\nPillow>=10.0.0,<12.0.0",
-              )
-              req_path.write_text(req, encoding="utf-8")
-
-          bot_path = Path("bot.py")
-          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-
-          bot = patch_one(
-              "bot: move gzip and fcntl imports to top header",
-              bot,
-              "import telebot\nimport json\n",
-              "import telebot\nimport json\nimport gzip\nimport fcntl as _bc_fcntl\n",
-          )
-          bot = patch_one(
-              "bot: remove inline gzip import in ApiHandler._reply",
-              bot,
-              "        if use_gzip:\n            import gzip\n            body = gzip.compress(body, compresslevel=5)\n",
-              "        if use_gzip:\n            body = gzip.compress(body, compresslevel=5)\n",
-          )
-          bot = patch_one(
-              "bot: remove inline fcntl import in cmd_sendall",
-              bot,
-              "    import fcntl as _bc_fcntl\n    os.makedirs('/data', exist_ok=True)\n",
-              "    os.makedirs('/data', exist_ok=True)\n",
-          )
-          bot = patch_one(
-              "bot: prune stale entries in _ACTIVITY_CACHE instead of clear()",
-              bot,
-              "        if len(_ACTIVITY_CACHE) > 10000:\n            _ACTIVITY_CACHE.clear()\n",
-              "        if len(_ACTIVITY_CACHE) > 10000:\n"
-              "            for _ak in [k for k, v in _ACTIVITY_CACHE.items() if now - v > 3600]:\n"
-              "                _ACTIVITY_CACHE.pop(_ak, None)\n"
-              "            if len(_ACTIVITY_CACHE) > 10000:\n"
-              "                for _ak in list(_ACTIVITY_CACHE.keys())[:5000]:\n"
-              "                    _ACTIVITY_CACHE.pop(_ak, None)\n",
-          )
-          bot = patch_one(
-              "bot: include queued flag in async /api/buygift response",
-              bot,
-              '                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": True}).encode("utf-8"))\n',
-              '                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": True, "queued": True}).encode("utf-8"))\n',
-          )
-
-          bot_path.write_text(bot, encoding="utf-8")
-
-          idx_path = Path("index.html")
-          html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-
-          html = patch_one(
-              "index: restore stars in V1052 topup KPI cards",
-              html,
-              '    if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ");\n'
-              '    if (kAdd) kAdd.textContent = "+" + fmt(amount) + " ";\n'
-              '    if (kAft) kAft.textContent = mask ? "•••" : (fmt(bal + amount) + " ");\n',
-              '    if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ⭐");\n'
-              '    if (kAdd) kAdd.textContent = "+" + fmt(amount) + " ⭐";\n'
-              '    if (kAft) kAft.textContent = mask ? "•••" : (fmt(bal + amount) + " ⭐");\n',
-          )
-          html = patch_one(
-              "index: restore stars in V1052 topup preset buttons",
-              html,
-              'PRESETS.map((n) => \'<button type="button" class="tu52-chip" data-val="\' + n + \'">\' + n + \' </button>\').join("") +',
-              'PRESETS.map((n) => \'<button type="button" class="tu52-chip" data-val="\' + n + \'">\' + n + \' ⭐</button>\').join("") +',
-          )
-
-          idx_path.write_text(html, encoding="utf-8")
+          # Сюда добавляются новые вызовы patch_one(...) перед ручным запуском
+          print("Manual patch step ready")
 
           if missing:
               print("FAILED patches:", missing)
@@ -156,9 +78,11 @@ jobs:
 
           src = Path("index.html").read_text(encoding="utf-8")
           blocks = re.findall(r"<script(\s[^>]*)?>(.*?)</script>", src, re.S | re.I)
+          checked = 0
           for attrs, code in blocks:
               if "src=" in (attrs or "").lower() or not code.strip():
                   continue
+              checked += 1
               with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
                   tf.write(code)
                   tmp_name = tf.name
@@ -166,10 +90,11 @@ jobs:
                   subprocess.run(["node", "--check", tmp_name], check=True)
               finally:
                   Path(tmp_name).unlink(missing_ok=True)
-          print(f"JS OK ({len(blocks)} script tags)")
+          print(f"JS OK ({checked} inline script tags)")
           PY
 
-      - name: Clean __pycache__ and push changes
+      - name: Push manual patch changes
+        if: github.event_name == 'workflow_dispatch'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
@@ -177,8 +102,8 @@ jobs:
           rm -rf __pycache__
           git add index.html bot.py amvera.yml requirements.txt
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v878 amvera and final polish [skip ci]"
+            git commit -m "chore: apply manual patch [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
-            echo "All patches were already present in repository"
+            echo "No repository changes to commit"
           fi
