@@ -1,4 +1,4 @@
-name: Mishka V881 Fix WD_STAR Scope
+name: Mishka V882 Crash Baked Neon Stars
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v881-${{ github.ref }}
+  group: mishka-v882-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Define WD_STAR, WD_REF and wdHtmlOnce inside V834 scope
+      - name: Bake neon SVG stars into Crash (V800) without flicker
         run: |
           python3 - <<'PY'
           import sys
@@ -54,23 +54,166 @@ jobs:
           idx_path = Path("index.html")
           html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          decl = (
-              '  const WD_STAR = \'<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>\';\n'
-              '  const WD_REF = \'<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>\';\n'
-              '  const wdHtmlOnce = (el, key, htmlStr) => { if (el && el.dataset.v880 !== key) { el.dataset.v880 = key; el.innerHTML = htmlStr; } };\n'
+          # 1. Локальные константы SVG-звёзд прямо внутри IIFE V800 (Краш)
+          html = patch_one(
+              "index: add C8_STAR helpers inside V800 crash scope",
+              html,
+              '  const MY_HIST_KEY = "mishkaCrashMyBetsV8";\n',
+              '  const MY_HIST_KEY = "mishkaCrashMyBetsV8";\n'
+              '  const C8_STAR = \'<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>\';\n'
+              '  const C8_STAR_DARK = \'<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>\';\n'
+              '  const c8HtmlOnce = (el, key, markup) => { if (el && el.dataset.v882 !== key) { el.dataset.v882 = key; el.innerHTML = markup; } };\n',
           )
 
-          # Убираем копию, попавшую в V1032
-          if html.count(decl) >= 1:
-              html = html.replace(decl, "", 1)
-              print("[APPLIED] removed misplaced WD_STAR from V1032")
-
-          # Вставляем внутрь V834 сразу после PR_HIST_KEY
+          # 2. Верхний баланс и 4 кнопки пресетов (10, 50, 100, 250) в mountShell
           html = patch_one(
-              "index: place WD_STAR, WD_REF and wdHtmlOnce inside V834",
+              "index: bake neon star into Crash top balance pill",
               html,
-              '  const PR_HIST_KEY = "pr54Hist";\n',
-              '  const PR_HIST_KEY = "pr54Hist";\n' + decl,
+              '        \'<div class="c8-bal"> <span id="c8-bal-val">0</span></div>\' +\n',
+              '        \'<div class="c8-bal">\' + C8_STAR + \' <span id="c8-bal-val">0</span></div>\' +\n',
+          )
+
+          html = patch_one(
+              "index: bake neon star into Crash preset buttons",
+              html,
+              '        \'<div class="c8-presets">\' +\n'
+              '          \'<button class="c8-mini" data-set="10">10 </button>\' +\n'
+              '          \'<button class="c8-mini" data-set="50">50 </button>\' +\n'
+              '          \'<button class="c8-mini" data-set="100">100 </button>\' +\n'
+              '          \'<button class="c8-mini" data-set="250">250 </button>\' +\n'
+              '        \'</div>\' +\n',
+              '        \'<div class="c8-presets">\' +\n'
+              '          \'<button class="c8-mini" data-set="10">10 \' + C8_STAR + \'</button>\' +\n'
+              '          \'<button class="c8-mini" data-set="50">50 \' + C8_STAR + \'</button>\' +\n'
+              '          \'<button class="c8-mini" data-set="100">100 \' + C8_STAR + \'</button>\' +\n'
+              '          \'<button class="c8-mini" data-set="250">250 \' + C8_STAR + \'</button>\' +\n'
+              '        \'</div>\' +\n',
+          )
+
+          # 3. Главная кнопка #c8-cta без мерцания (ключ по состоянию и суммам)
+          html = patch_one(
+              "index: bake SVG stars into Crash main CTA button",
+              html,
+              '    if (fsm === "BETTING") {\n'
+              '      const autoSuffix = autoOn ? (" · авто " + autoTarget.toFixed(2) + "× → +" + Math.floor((isPlaced ? activeBet : stake) * autoTarget) + " ") : "";\n'
+              '      if (isPlaced) {\n'
+              '        btn.className = "wait";\n'
+              '        btn.textContent = "Ставка " + activeBet + "  принята" + autoSuffix;\n'
+              '      } else {\n'
+              '        btn.className = "";\n'
+              '        btn.textContent = "Поставить " + stake + " " + autoSuffix;\n'
+              '      }\n'
+              '    } else if (fsm === "FLYING") {\n'
+              '      if (isPlaced && !isCashed) {\n'
+              '        btn.className = "cash";\n'
+              '        if (cashoutBusy) {\n'
+              '          btn.textContent = "Забираю " + Math.floor(activeBet * pendingMult) + " …";\n'
+              '        } else {\n'
+              '          btn.textContent = "Забрать " + Math.floor(activeBet * liveMult) + "  (" + liveMult.toFixed(2) + "×)";\n'
+              '        }\n'
+              '      } else if (queuedBet) {\n'
+              '        btn.className = "queued";\n'
+              '        btn.textContent = "Отменить очередь (" + queuedBet.amt + " )";\n'
+              '      } else {\n'
+              '        btn.className = "";\n'
+              '        btn.textContent = "В очередь на след. раунд (" + stake + " )";\n'
+              '      }\n'
+              '    } else {\n'
+              '      if (queuedBet) {\n'
+              '        btn.className = "queued";\n'
+              '        btn.textContent = "Отменить очередь (" + queuedBet.amt + " )";\n'
+              '      } else {\n'
+              '        btn.className = "wait";\n'
+              '        btn.textContent = "Новый раунд…";\n'
+              '      }\n'
+              '    }\n',
+              '    if (fsm === "BETTING") {\n'
+              '      const _useBet = isPlaced ? activeBet : stake;\n'
+              '      const _aWin = Math.floor(_useBet * autoTarget);\n'
+              '      const _ic = isPlaced ? C8_STAR : C8_STAR_DARK;\n'
+              '      const autoSuffix = autoOn ? (" · авто " + autoTarget.toFixed(2) + "× → +" + _aWin + " " + _ic) : "";\n'
+              '      if (isPlaced) {\n'
+              '        btn.className = "wait";\n'
+              '        c8HtmlOnce(btn, "bp_" + activeBet + "_" + (autoOn ? autoTarget.toFixed(2) : "0"), "Ставка " + activeBet + " " + C8_STAR + " принята" + autoSuffix);\n'
+              '      } else {\n'
+              '        btn.className = "";\n'
+              '        c8HtmlOnce(btn, "b_" + stake + "_" + (autoOn ? autoTarget.toFixed(2) : "0"), "Поставить " + stake + " " + C8_STAR_DARK + autoSuffix);\n'
+              '      }\n'
+              '    } else if (fsm === "FLYING") {\n'
+              '      if (isPlaced && !isCashed) {\n'
+              '        btn.className = "cash";\n'
+              '        if (cashoutBusy) {\n'
+              '          const _pw = Math.floor(activeBet * pendingMult);\n'
+              '          c8HtmlOnce(btn, "cb_" + _pw, "Забираю " + _pw + " " + C8_STAR_DARK + "…");\n'
+              '        } else {\n'
+              '          const _lw = Math.floor(activeBet * liveMult);\n'
+              '          c8HtmlOnce(btn, "c_" + _lw + "_" + liveMult.toFixed(2), "Забрать " + _lw + " " + C8_STAR_DARK + " (" + liveMult.toFixed(2) + "×)");\n'
+              '        }\n'
+              '      } else if (queuedBet) {\n'
+              '        btn.className = "queued";\n'
+              '        c8HtmlOnce(btn, "q_" + queuedBet.amt, "Отменить очередь (" + queuedBet.amt + " " + C8_STAR + ")");\n'
+              '      } else {\n'
+              '        btn.className = "";\n'
+              '        c8HtmlOnce(btn, "qn_" + stake, "В очередь на след. раунд (" + stake + " " + C8_STAR_DARK + ")");\n'
+              '      }\n'
+              '    } else {\n'
+              '      if (queuedBet) {\n'
+              '        btn.className = "queued";\n'
+              '        c8HtmlOnce(btn, "q_" + queuedBet.amt, "Отменить очередь (" + queuedBet.amt + " " + C8_STAR + ")");\n'
+              '      } else {\n'
+              '        btn.className = "wait";\n'
+              '        c8HtmlOnce(btn, "nr", "Новый раунд…");\n'
+              '      }\n'
+              '    }\n',
+          )
+
+          # 4. Строка потенциального выигрыша авто-вывода (→ +30 ⭐)
+          html = patch_one(
+              "index: bake neon star into auto-cashout payout label",
+              html,
+              '      if (pay) pay.textContent = autoOn ? ("→ +" + Math.floor(st * autoTarget) + " ") : "";\n',
+              '      if (pay) {\n'
+              '        const _ap = Math.floor(st * autoTarget);\n'
+              '        c8HtmlOnce(pay, autoOn ? ("p_" + _ap) : "off", autoOn ? ("→ +" + _ap + " " + C8_STAR) : "");\n'
+              '      }\n',
+          )
+
+          # 5. Строка Игроков / Банк (звезда сразу после числа банка, не в правом углу)
+          html = patch_one(
+              "index: bake neon star right next to bank number in Crash feed header",
+              html,
+              '        bk.textContent = "Игроков: " + liveRows.length + " (забрали " + wonCnt + ") · Банк: " + tot + " ";\n',
+              '        c8HtmlOnce(bk, "bk_" + liveRows.length + "_" + wonCnt + "_" + tot, "<span>Игроков: " + liveRows.length + " (забрали " + wonCnt + ") · Банк: " + tot + " " + C8_STAR + "</span>");\n',
+          )
+
+          # 6. Карточки ставок игроков и живое обновление множителя в полёте
+          html = patch_one(
+              "index: bake neon star into Crash bet rows",
+              html,
+              '      const val = won\n'
+              '        ? Number(x.mult).toFixed(2) + \'× · +\' + Math.floor(x.amt * x.mult) + \' \'\n'
+              '        : (fsm === "FLYING" ? (liveMult.toFixed(2) + \'× → \' + Math.floor(x.amt * liveMult) + \' \') : (x.amt + \' \'));\n'
+              '      return (\n'
+              '        \'<div class="c8-row v1023-betcard\' + (won ? \' won\' : \'\') + (isMine ? \' mine\' : \'\') + \'">\' +\n'
+              '          \'<div class="v1023-bleft">\' + ava +\n'
+              '            \'<div class="v1023-bmeta"><b>\' + escH(x.name) + (isMine ? \' · ты\' : \'\') + \'</b>\' +\n'
+              '            \'<small>Ур. \' + (x.lvl || 1) + \' · \' + x.amt + \'  \' + autoChip + \'</small></div></div>\' +\n',
+              '        ? Number(x.mult).toFixed(2) + \'× · +\' + Math.floor(x.amt * x.mult) + \' \' + C8_STAR\n'
+              '        : (fsm === "FLYING" ? (liveMult.toFixed(2) + \'× → \' + Math.floor(x.amt * liveMult) + \' \' + C8_STAR) : (x.amt + \' \' + C8_STAR));\n'
+              '      return (\n'
+              '        \'<div class="c8-row v1023-betcard\' + (won ? \' won\' : \'\') + (isMine ? \' mine\' : \'\') + \'">\' +\n'
+              '          \'<div class="v1023-bleft">\' + ava +\n'
+              '            \'<div class="v1023-bmeta"><b>\' + escH(x.name) + (isMine ? \' · ты\' : \'\') + \'</b>\' +\n'
+              '            \'<small>Ур. \' + (x.lvl || 1) + \' · \' + x.amt + \' \' + C8_STAR + \' \' + autoChip + \'</small></div></div>\' +\n',
+          )
+
+          html = patch_one(
+              "index: keep neon star during live feed multiplier updates",
+              html,
+              '      const want = mTxt + " → " + Math.floor(Number(row.amt || 0) * liveMult) + " ";\n'
+              '      if (span && span.textContent !== want) span.textContent = want;\n',
+              '      const _fw = Math.floor(Number(row.amt || 0) * liveMult);\n'
+              '      if (span) c8HtmlOnce(span, mTxt + "_" + _fw, mTxt + " → " + _fw + " " + C8_STAR);\n',
           )
 
           idx_path.write_text(html, encoding="utf-8")
@@ -114,7 +257,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: fix WD_STAR scope inside V834 [skip ci]"
+            git commit -m "chore: apply v882 crash baked neon stars [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
