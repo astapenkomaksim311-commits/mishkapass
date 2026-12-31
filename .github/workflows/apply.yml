@@ -1,10 +1,12 @@
-name: Mishka V877 Restore Star Symbols
+name: Mishka V878 Amvera & Final Polish
 
 on:
   push:
     paths:
       - "bot.py"
       - "index.html"
+      - "amvera.yml"
+      - "requirements.txt"
       - ".github/workflows/apply.yml"
   workflow_dispatch:
 
@@ -12,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v877-apply-${{ github.ref }}
+  group: mishka-v878-apply-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +36,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v877 star symbol fixes in index.html
+      - name: Apply v878 fixes across amvera.yml, requirements.txt, bot.py and index.html
         run: |
           python3 - <<'PY'
           import sys
@@ -53,63 +55,87 @@ jobs:
               missing.append(label)
               return text
 
-          idx_path = Path("index.html")
-          if not idx_path.is_file():
-              print("ERROR: index.html not found")
-              sys.exit(1)
+          amv_path = Path("amvera.yml")
+          if amv_path.is_file():
+              amv = amv_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+              amv = patch_one(
+                  "amvera.yml: set schema version to 2",
+                  amv,
+                  "version: null\n",
+                  "version: 2\n",
+              )
+              amv_path.write_text(amv, encoding="utf-8")
 
+          req_path = Path("requirements.txt")
+          if req_path.is_file():
+              req = req_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+              req = patch_one(
+                  "requirements.txt: cap major versions for pyTelegramBotAPI and Pillow",
+                  req,
+                  "pyTelegramBotAPI>=4.23.0\nPillow>=10.0.0",
+                  "pyTelegramBotAPI>=4.23.0,<5.0.0\nPillow>=10.0.0,<12.0.0",
+              )
+              req_path.write_text(req, encoding="utf-8")
+
+          bot_path = Path("bot.py")
+          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+
+          bot = patch_one(
+              "bot: move gzip and fcntl imports to top header",
+              bot,
+              "import telebot\nimport json\n",
+              "import telebot\nimport json\nimport gzip\nimport fcntl as _bc_fcntl\n",
+          )
+          bot = patch_one(
+              "bot: remove inline gzip import in ApiHandler._reply",
+              bot,
+              "        if use_gzip:\n            import gzip\n            body = gzip.compress(body, compresslevel=5)\n",
+              "        if use_gzip:\n            body = gzip.compress(body, compresslevel=5)\n",
+          )
+          bot = patch_one(
+              "bot: remove inline fcntl import in cmd_sendall",
+              bot,
+              "    import fcntl as _bc_fcntl\n    os.makedirs('/data', exist_ok=True)\n",
+              "    os.makedirs('/data', exist_ok=True)\n",
+          )
+          bot = patch_one(
+              "bot: prune stale entries in _ACTIVITY_CACHE instead of clear()",
+              bot,
+              "        if len(_ACTIVITY_CACHE) > 10000:\n            _ACTIVITY_CACHE.clear()\n",
+              "        if len(_ACTIVITY_CACHE) > 10000:\n"
+              "            for _ak in [k for k, v in _ACTIVITY_CACHE.items() if now - v > 3600]:\n"
+              "                _ACTIVITY_CACHE.pop(_ak, None)\n"
+              "            if len(_ACTIVITY_CACHE) > 10000:\n"
+              "                for _ak in list(_ACTIVITY_CACHE.keys())[:5000]:\n"
+              "                    _ACTIVITY_CACHE.pop(_ak, None)\n",
+          )
+          bot = patch_one(
+              "bot: include queued flag in async /api/buygift response",
+              bot,
+              '                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": True}).encode("utf-8"))\n',
+              '                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": True, "queued": True}).encode("utf-8"))\n',
+          )
+
+          bot_path.write_text(bot, encoding="utf-8")
+
+          idx_path = Path("index.html")
           html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Окно пополнения (базовый шаблон)
           html = patch_one(
-              "index: restore star in topUpStars card label",
+              "index: restore stars in V1052 topup KPI cards",
               html,
-              '<div class="card-info">Пополнить на ${n} </div>',
-              '<div class="card-info">Пополнить на ${n} ⭐</div>',
+              '    if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ");\n'
+              '    if (kAdd) kAdd.textContent = "+" + fmt(amount) + " ";\n'
+              '    if (kAft) kAft.textContent = mask ? "•••" : (fmt(bal + amount) + " ");\n',
+              '    if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ⭐");\n'
+              '    if (kAdd) kAdd.textContent = "+" + fmt(amount) + " ⭐";\n'
+              '    if (kAft) kAft.textContent = mask ? "•••" : (fmt(bal + amount) + " ⭐");\n',
           )
-
-          # 2. Тосты активации промокода
           html = patch_one(
-              "index: restore star in promo activation status and toast",
+              "index: restore stars in V1052 topup preset buttons",
               html,
-              "if(st)st.innerText=' Активировано: +'+r.reward+' ';\n"
-              "toast(' Промокод активирован! +'+r.reward+' ');sfx('gift');haptic('success');",
-              "if(st)st.innerText='✅ Активировано: +'+r.reward+' ⭐';\n"
-              "toast('✅ Промокод активирован! +'+r.reward+' ⭐');sfx('gift');haptic('success');",
-          )
-
-          # 3. Проверка диапазона вывода звёзд
-          html = patch_one(
-              "index: restore star in withdraw range toast",
-              html,
-              "if(isNaN(n)||n<WD_MIN||n>WD_MAX){toast(`Вывод от ${WD_MIN} до ${WD_MAX} `,true);haptic('heavy');return}",
-              "if(isNaN(n)||n<WD_MIN||n>WD_MAX){toast(`Вывод от ${WD_MIN} до ${WD_MAX} ⭐`,true);haptic('heavy');return}",
-          )
-
-          # 4. Тост успешного кэшаута в Краше
-          html = patch_one(
-              "index: restore star in crash cashout toast",
-              html,
-              "toast(` Забрал x${r.mult.toFixed(2)} → +${r.win} `);sfx('cash');haptic('success');updateHUD()",
-              "toast(`✅ Забрал x${r.mult.toFixed(2)} → +${r.win} ⭐`);sfx('cash');haptic('success');updateHUD()",
-          )
-
-          # 5. Заголовок и кнопка пополнения в V1052
-          html = patch_one(
-              "index: restore star in V1052 topup pay button",
-              html,
-              'payBtn.textContent = busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " ");',
-              'payBtn.textContent = busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " ⭐");',
-          )
-
-          # 6. Кнопка вывода в V834
-          html = patch_one(
-              "index: restore star in V834 withdraw confirm button",
-              html,
-              '  ? "Точно вывести " + fmt(num) + " ?"\n'
-              '  : "Отправить заявку · " + fmt(num) + " ";',
-              '  ? "Точно вывести " + fmt(num) + " ⭐?"\n'
-              '  : "Отправить заявку · " + fmt(num) + " ⭐";',
+              'PRESETS.map((n) => \'<button type="button" class="tu52-chip" data-val="\' + n + \'">\' + n + \' </button>\').join("") +',
+              'PRESETS.map((n) => \'<button type="button" class="tu52-chip" data-val="\' + n + \'">\' + n + \' ⭐</button>\').join("") +',
           )
 
           idx_path.write_text(html, encoding="utf-8")
@@ -149,9 +175,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git rm -r --cached --ignore-unmatch __pycache__
           rm -rf __pycache__
-          git add index.html bot.py
+          git add index.html bot.py amvera.yml requirements.txt
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v877 restore star symbols [skip ci]"
+            git commit -m "chore: apply v878 amvera and final polish [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "All patches were already present in repository"
