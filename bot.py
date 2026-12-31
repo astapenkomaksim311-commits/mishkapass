@@ -5353,7 +5353,7 @@ def _v907_fetch_photo_bytes(uid_str):
             return Path(cache_file).read_bytes()
         except Exception:
             pass
-    if os.path.isfile(miss_file) and (now - os.path.getmtime(miss_file) < 1800):
+    if os.path.isfile(miss_file) and (now - os.path.getmtime(miss_file) < 120):
         return b''
     try:
         photos = bot.get_user_profile_photos(int(suid), limit=1)
