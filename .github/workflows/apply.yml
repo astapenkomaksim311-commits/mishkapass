@@ -1,4 +1,4 @@
-name: Mishka V882 Crash Baked Neon Stars
+name: Mishka V883 Crash Canvas Neon Stars
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v882-${{ github.ref }}
+  group: mishka-v883-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,11 +32,10 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Bake neon SVG stars into Crash (V800)
+      - name: Bake neon SVG star into Crash canvas labels (V800)
         run: |
           python3 - <<'PY'
           import re
-          import sys
           from pathlib import Path
 
           idx = Path("index.html")
@@ -47,106 +46,40 @@ jobs:
               html, n = re.subn(pattern, repl, html, count=1, flags=re.S)
               print(f"[{'APPLIED' if n else 'CHECK'}]   {label}")
 
-          if "const C8_STAR =" not in html:
+          if "c8DrawStarText" not in html:
               sub_once(
-                  "C8_STAR helpers",
-                  r'(const MY_HIST_KEY = "mishkaCrashMyBetsV8";\n)',
+                  "canvas star sprite helper",
+                  r'(const c8HtmlOnce = [^\n]+\n)',
                   r'\1'
-                  '  const C8_STAR = \'<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>\';\n'
-                  '  const C8_STAR_DARK = \'<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>\';\n'
-                  '  const c8HtmlOnce = (el, key, markup) => { if (el && el.dataset.v882 !== key) { el.dataset.v882 = key; el.innerHTML = markup; } };\n',
+                  '  const _c8StarImg = new Image();\n'
+                  '  _c8StarImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(\'<svg xmlns="http://w3.org" viewBox="0 0 24 24"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".48" stroke="#fef08a" stroke-width="1.9" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".85"/></svg>\');\n'
+                  '  function c8DrawStarText(ctx, label, x, y, sz) {\n'
+                  '    const icon = sz || 12;\n'
+                  '    const tw = ctx.measureText(label).width;\n'
+                  '    let sx = x + 3;\n'
+                  '    if (ctx.textAlign === "right") { ctx.fillText(label, x - icon - 3, y); sx = x - icon; }\n'
+                  '    else if (ctx.textAlign === "center") { const tot = tw + 3 + icon; ctx.fillText(label, x - (icon + 3) / 2, y); sx = x + tot / 2 - icon; }\n'
+                  '    else { ctx.fillText(label, x, y); sx = x + tw + 3; }\n'
+                  '    if (_c8StarImg.complete && _c8StarImg.naturalWidth > 0) ctx.drawImage(_c8StarImg, sx, y - icon * 0.56, icon, icon);\n'
+                  '  }\n',
               )
 
           sub_once(
-              "top balance pill",
-              r'\'<div class="c8-bal"> <span id="c8-bal-val">0</span></div>\'',
-              '\'<div class="c8-bal">\' + C8_STAR + \' <span id="c8-bal-val">0</span></div>\'',
-          )
-
-          for n in ("10", "50", "100", "250"):
-              sub_once(
-                  f"preset {n}",
-                  rf'data-set="{n}">{n} </button>',
-                  f'data-set="{n}">{n} \' + C8_STAR + \'</button>',
-              )
-
-          sub_once(
-              "auto-cashout payout",
-              r'if \(pay\) pay\.textContent = autoOn \? \("→ \+" \+ Math\.floor\(st \* autoTarget\) \+ " "\) : "";',
-              'if (pay) { const _ap = Math.floor(st * autoTarget); c8HtmlOnce(pay, autoOn ? ("p_" + _ap) : "off", autoOn ? ("→ +" + _ap + " " + C8_STAR) : ""); }',
+              "AUTO target line label",
+              r'c\.fillText\("AUTO " \+ autoTarget\.toFixed\(2\) \+ "× · \+" \+ _payA \+ " ", w - 16, Math\.max\(12, ay - 5\)\);',
+              'c8DrawStarText(c, "AUTO " + autoTarget.toFixed(2) + "× · +" + _payA, w - 16, Math.max(12, ay - 5), 11.5);',
           )
 
           sub_once(
-              "bank header",
-              r'bk\.textContent = "Игроков: " \+ liveRows\.length \+ " \(забрали " \+ wonCnt \+ "\) · Банк: " \+ tot \+ " ";',
-              'c8HtmlOnce(bk, "bk_" + liveRows.length + "_" + wonCnt + "_" + tot, "<span>Игроков: " + liveRows.length + " (забрали " + wonCnt + ") · Банк: " + tot + " " + C8_STAR + "</span>");',
+              "cashed point label on curve",
+              r'c\.fillText\("✓ " \+ cashedMult\.toFixed\(2\) \+ "× · \+" \+ cashedWin \+ " ", Math\.min\(w - 118, cxp \+ 8\), Math\.max\(18, cyp - 6\)\);',
+              'c8DrawStarText(c, "✓ " + cashedMult.toFixed(2) + "× · +" + cashedWin, Math.min(w - 134, cxp + 8), Math.max(18, cyp - 6), 11.5);',
           )
 
           sub_once(
-              "main CTA function",
-              r'function updateCta\(\) \{.*?\n  \}\n\n  async function placeBetNow',
-              '''function updateCta() {
-              const btn = document.getElementById("c8-cta");
-              const stakeEl = document.getElementById("c8-stake");
-              if (!btn || !stakeEl) return;
-              const stake = Math.max(MIN_BET, Math.min(MAX_BET, parseInt(stakeEl.value, 10) || MIN_BET));
-              if (fsm === "BETTING") {
-                const _useBet = isPlaced ? activeBet : stake;
-                const _aWin = Math.floor(_useBet * autoTarget);
-                const _ic = isPlaced ? C8_STAR : C8_STAR_DARK;
-                const autoSuffix = autoOn ? (" · авто " + autoTarget.toFixed(2) + "× → +" + _aWin + " " + _ic) : "";
-                if (isPlaced) {
-                  btn.className = "wait";
-                  c8HtmlOnce(btn, "bp_" + activeBet + "_" + (autoOn ? autoTarget.toFixed(2) : "0"), "Ставка " + activeBet + " " + C8_STAR + " принята" + autoSuffix);
-                } else {
-                  btn.className = "";
-                  c8HtmlOnce(btn, "b_" + stake + "_" + (autoOn ? autoTarget.toFixed(2) : "0"), "Поставить " + stake + " " + C8_STAR_DARK + autoSuffix);
-                }
-              } else if (fsm === "FLYING") {
-                if (isPlaced && !isCashed) {
-                  btn.className = "cash";
-                  if (cashoutBusy) {
-                    const _pw = Math.floor(activeBet * pendingMult);
-                    c8HtmlOnce(btn, "cb_" + _pw, "Забираю " + _pw + " " + C8_STAR_DARK + "…");
-                  } else {
-                    const _lw = Math.floor(activeBet * liveMult);
-                    c8HtmlOnce(btn, "c_" + _lw + "_" + liveMult.toFixed(2), "Забрать " + _lw + " " + C8_STAR_DARK + " (" + liveMult.toFixed(2) + "×)");
-                  }
-                } else if (queuedBet) {
-                  btn.className = "queued";
-                  c8HtmlOnce(btn, "q_" + queuedBet.amt, "Отменить очередь (" + queuedBet.amt + " " + C8_STAR + ")");
-                } else {
-                  btn.className = "";
-                  c8HtmlOnce(btn, "qn_" + stake, "В очередь на след. раунд (" + stake + " " + C8_STAR_DARK + ")");
-                }
-              } else if (queuedBet) {
-                btn.className = "queued";
-                c8HtmlOnce(btn, "q_" + queuedBet.amt, "Отменить очередь (" + queuedBet.amt + " " + C8_STAR + ")");
-              } else {
-                btn.className = "wait";
-                c8HtmlOnce(btn, "nr", "Новый раунд…");
-              }
-            }
-
-            async function placeBetNow''',
-          )
-
-          sub_once(
-              "bet rows val",
-              r"const val = won\s*\? Number\(x\.mult\)\.toFixed\(2\) \+ '× · \+' \+ Math\.floor\(x\.amt \* x\.mult\) \+ ' '\s*: \(fsm === \"FLYING\" \? \(liveMult\.toFixed\(2\) \+ '× → ' \+ Math\.floor\(x\.amt \* liveMult\) \+ ' '\) : \(x\.amt \+ ' '\)\);",
-              "const val = won ? Number(x.mult).toFixed(2) + '× · +' + Math.floor(x.amt * x.mult) + ' ' + C8_STAR : (fsm === \"FLYING\" ? (liveMult.toFixed(2) + '× → ' + Math.floor(x.amt * liveMult) + ' ' + C8_STAR) : (x.amt + ' ' + C8_STAR));",
-          )
-
-          sub_once(
-              "bet rows subtitle",
-              r"\+ x\.amt \+ '  ' \+ autoChip",
-              "+ x.amt + ' ' + C8_STAR + ' ' + autoChip",
-          )
-
-          sub_once(
-              "live feed mult update",
-              r'const want = mTxt \+ " → " \+ Math\.floor\(Number\(row\.amt \|\| 0\) \* liveMult\) \+ " ";\s*if \(span && span\.textContent !== want\) span\.textContent = want;',
-              'const _fw = Math.floor(Number(row.amt || 0) * liveMult); if (span) c8HtmlOnce(span, mTxt + "_" + _fw, mTxt + " → " + _fw + " " + C8_STAR);',
+              "cashed banner under multiplier",
+              r'c\.fillText\("Забрано " \+ cashedMult\.toFixed\(2\) \+ "× · \+" \+ cashedWin \+ " ", w \* 0\.5, h \* 0\.36\);',
+              'c8DrawStarText(c, "Забрано " + cashedMult.toFixed(2) + "× · +" + cashedWin, w * 0.5, h * 0.36, 13.5);',
           )
 
           idx.write_text(html, encoding="utf-8")
@@ -183,7 +116,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v882 crash baked neon stars [skip ci]"
+            git commit -m "chore: apply v883 crash canvas neon stars [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
