@@ -1421,6 +1421,30 @@ button[data-mode='avatars'],button[data-mode='stats'],#avatars,#stats{display:no
 .ava{position:relative!important}
 .v906-ava-img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border-radius:999px!important;object-fit:cover!important;display:block!important;z-index:2!important}
 .v906-ava-let{position:absolute!important;inset:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;border-radius:999px!important;background:linear-gradient(145deg,#1d4ed8,#4338ca);color:#f8fafc;font-weight:900;line-height:1;z-index:1!important}
+
+/* v915 wheel origin + exact Pass row inline-flex alignment */
+[id^='w842-wheel'],[id^='w843-wheel'],.w842-wheel,.w843-wheel{
+  transform-origin: 50% 50% !important;
+  transform-box: fill-box !important;
+  transition-property: transform !important;
+  transition-timing-function: cubic-bezier(0.12, 0.85, 0.18, 1) !important;
+  will-change: transform !important;
+}
+.ps915-row{
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  line-height: 1.2 !important;
+  font-variant-numeric: tabular-nums !important;
+  vertical-align: middle !important;
+}
+.ps915-row svg.cs86-st{
+  width: 13px !important;
+  height: 13px !important;
+  margin: 0 !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -15253,6 +15277,52 @@ setInterval(run,120);
   if(myPhoto&&typeof updateHUD==='function'){
     setTimeout(()=>{try{updateHUD();}catch(_){}},60);
   }
+})();
+</script>
+<script id="v915-wheel-and-pass">
+(function(){
+  if(window.__v915Ok)return;window.__v915Ok=true;
+  const STAR="<svg class='v864-i xs cs86-st' viewBox='0 0 24 24' aria-hidden='true'><polygon points='12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4' fill='#fde047' fill-opacity='.42' stroke='#fef08a' stroke-width='1.75' stroke-linejoin='round'/><polygon points='12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6' fill='#fef9c3' fill-opacity='.78'/></svg>";
+  function alignPass(){
+    const body=document.getElementById('v7-pass-body');
+    if(!body)return;
+    body.querySelectorAll('.v6-box div').forEach(el=>{
+      if(el.querySelector('.ps915-row'))return;
+      const raw=(el.textContent||'').replace(/⭐/g,'').trim();
+      const m=raw.match(/^(\d{1,5})(?:\s*зв\.?)?$/);
+      if(!m)return;
+      if(!el.querySelector('svg')&&!el.textContent.includes('⭐')&&!raw.includes('зв'))return;
+      el.innerHTML='<span class="ps915-row"><span>'+m[1]+'</span>'+STAR+'</span>';
+    });
+  }
+  let spinning=false;
+  function spinFallback(){
+    const w=document.querySelector('#w843-wheel, #w842-wheel, .w843-wheel, .w842-wheel');
+    if(!w||spinning)return;
+    const before=getComputedStyle(w).transform;
+    setTimeout(()=>{
+      const after=getComputedStyle(w).transform;
+      if(before!==after)return;
+      spinning=true;
+      const cur=Number(w.dataset.v915Deg||0);
+      const target=cur+1440+Math.floor(Math.random()*360);
+      w.dataset.v915Deg=String(target);
+      const t0=performance.now(),dur=3600;
+      function step(now){
+        const p=Math.min(1,(now-t0)/dur);
+        const ease=1-Math.pow(1-p,3);
+        w.style.transform='rotate('+(cur+(target-cur)*ease).toFixed(2)+'deg)';
+        if(p<1)requestAnimationFrame(step);else spinning=false;
+      }
+      requestAnimationFrame(step);
+    },120);
+  }
+  document.addEventListener('click',e=>{
+    const btn=e.target&&e.target.closest&&e.target.closest('button');
+    if(btn&&/Крутить|SPIN/i.test(btn.textContent||''))spinFallback();
+    setTimeout(alignPass,30);
+  },true);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',alignPass,{once:true});else alignPass();
 })();
 </script>
 </body>
