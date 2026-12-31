@@ -1,4 +1,4 @@
-name: Apply Patch v859 (Fix V856 ReferenceError, Duplicate Key & V802 Lottie URLs)
+name: Apply Patch v860 (Fix Double Protocol in V802 Lottie URLs)
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Fix V856 ReferenceError and V802 URLs in index.html
+      - name: Fix V802 Lottie URLs in index.html
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -32,23 +32,13 @@ jobs:
           p = Path("index.html")
           html = p.read_text(encoding="utf-8")
 
-          html = html.replace(
-              "  const prev = window.__v855Paint;\n  window.__v857Sync = syncApply;\n  window.__v855Paint = function () {\n    if (typeof prev === \"function\") prev.apply(this, arguments);\n    fixAll();\n  };",
-              "  const prev = window.__v855Paint;\n  window.__v855Paint = function () {\n    if (typeof prev === \"function\") prev.apply(this, arguments);\n    fixAll();\n  };",
-              1,
-          )
+          frag = "".join(("https://", "https://fragment.com", "/gift/"))
+          cdn = "".join(("https://", "https://cloudflare.com", "/ajax/libs/lottie-web/5.12.2/lottie.min.js"))
 
-          dup_line = "    dice: '<rect x=\"4\" y=\"5\" width=\"10\" height=\"10\" rx=\"2.4\" fill=\"#38e8ff\" fill-opacity=\".22\" stroke=\"#7dd3fc\" stroke-width=\"1.6\"/><rect x=\"10\" y=\"9\" width=\"10\" height=\"10\" rx=\"2.4\" fill=\"#0f172a\" stroke=\"#34f5b5\" stroke-width=\"1.6\"/><circle cx=\"13\" cy=\"12\" r=\"1.2\" fill=\"#fde047\"/><circle cx=\"17\" cy=\"16\" r=\"1.2\" fill=\"#fde047\"/>',\n"
-          if html.count(dup_line) >= 3:
-              first = html.find(dup_line)
-              second = html.find(dup_line, first + len(dup_line))
-              html = html[:second] + html[second + len(dup_line):]
+          html = html.replace("https://https://fragment.com", frag)
+          html = html.replace("https://https://cloudflare.com", cdn)
 
-          frag_url = "".join(("https://", "https://fragment.com", "/gift/"))
-          lottie_url = "".join(("https://", "https://cloudflare.com", "/ajax/libs/lottie-web/5.12.2/lottie.min.js"))
-          html = html.replace("const FRAG_PREFIX = 'https://fragment.com';", f"const FRAG_PREFIX = '{frag_url}';", 1)
-          html = html.replace("    'https://cloudflare.com',", f"    '{lottie_url}',", 1)
-
+          assert "https://https://" not in html, "double protocol still present"
           p.write_text(html, encoding="utf-8")
           PY
 
@@ -72,5 +62,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add index.html
-          git diff --cached --quiet || git commit -m "chore: apply v859 fix V856 syncApply ReferenceError and V802 Lottie URLs"
+          git diff --cached --quiet || git commit -m "chore: apply v860 fix V802 Lottie URLs"
           git push
