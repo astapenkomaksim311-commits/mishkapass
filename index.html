@@ -1999,9 +1999,9 @@ catch(e){toast('Ссылка: '+link)}}
 // ===== АВАТАРКИ =====
 if(!state.avatar)state.avatar='snow';
 const AVATARS=[
-{id:'snow',e:''},{id:'star',e:''},{id:'bear',e:'🐻'},{id:'gift',e:'🎁'},
-{id:'rocket',e:''},{id:'crown',e:''},{id:'fire',e:''},{id:'gem',e:''},
-{id:'santa',e:''},{id:'tree',e:''}];
+{id:'snow',e:'❄'},{id:'star',e:'★'},{id:'bear',e:'🐻'},{id:'gift',e:'🎁'},
+{id:'rocket',e:'🚀'},{id:'crown',e:'👑'},{id:'fire',e:'🔥'},{id:'gem',e:'💎'},
+{id:'santa',e:'🎅'},{id:'tree',e:'🎄'}];
 function avaHTML(aid,size){const a=AVATARS.find(x=>x.id===aid)||AVATARS[0];
 const d=(String(aid).charCodeAt(0)%9)/10;
 return`<span class="ava av-${a.id}" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.55)}px"><span class="em" style="animation-delay:-${d}s">${a.e}</span></span>`}
@@ -14718,5 +14718,64 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 })();
 </script>
 <!-- V851_ALL_END -->
+<!-- V853_FILL_START -->
+<script id="v853-fill-js">
+(() => {
+  "use strict";
+  if (window.__v853) return;
+  window.__v853 = 1;
+  const ST = '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".34" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>';
+  const mk = (b, cls) => '<svg class="v851-i ' + (cls || "xs") + '" viewBox="0 0 24 24" aria-hidden="true">' + b + "</svg>";
+  const P = {
+    sndOn: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>',
+    sndOff: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#475569" fill-opacity=".45" stroke="#94a3b8" stroke-width="1.6"/><path d="M16 9l5 6M21 9l-5 6" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round"/>',
+    eye: '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z" fill="#38e8ff" fill-opacity=".14" stroke="#7dd3fc" stroke-width="1.6"/><circle cx="12" cy="12" r="2.8" fill="#fde047"/>',
+    spark: '<polygon points="12,2.5 14.4,9.6 21.5,12 14.4,14.4 12,21.5 9.6,14.4 2.5,12 9.6,9.6" fill="#c084fc" fill-opacity=".4" stroke="#e9d5ff" stroke-width="1.5"/>',
+    bag: '<path d="M6.5 9h11l1 11h-13z" fill="#fb7185" fill-opacity=".28" stroke="#fda4af" stroke-width="1.6"/><path d="M9 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="#fde047" stroke-width="1.7"/>',
+    shield: '<path d="M12 3l7.5 3v5.5c0 4.7-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.8-7.5-9.5V6z" fill="#38e8ff" fill-opacity=".2" stroke="#7dd3fc" stroke-width="1.7"/>',
+    pause: '<rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="#38e8ff" fill-opacity=".35" stroke="#7dd3fc" stroke-width="1.5"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="#38e8ff" fill-opacity=".35" stroke="#7dd3fc" stroke-width="1.5"/>',
+    ref: '<path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+  };
+  function fill() {
+    const put = (sel, key, cls) => {
+      const el = document.querySelector(sel);
+      if (el && !el.querySelector("svg") && !String(el.textContent || "").trim()) el.innerHTML = mk(P[key], cls || "sm");
+    };
+    const mus = document.getElementById("v960-mus-btn");
+    if (mus && !mus.querySelector("svg")) mus.innerHTML = mk(mus.classList.contains("v980-mus-on") ? P.sndOn : P.sndOff, "sm");
+    put("#v960-eye-btn", "eye");
+    put("#v960-theme-btn", "spark");
+    put("#c8-btn-str", "eye");
+    put("#c8-btn-fair", "shield");
+    put("#v824-snd", "sndOn");
+    put("#v824-pause", "pause");
+    put("#g32-ref", "ref");
+    put("#q30-ref", "ref");
+    put("#wd53-href", "ref");
+    const c8s = document.getElementById("c8-btn-sfx");
+    if (c8s && !c8s.querySelector("svg")) c8s.innerHTML = mk(c8s.classList.contains("on") ? P.sndOn : P.sndOff, "sm");
+    const v9s = document.getElementById("v900-snd");
+    if (v9s && !v9s.querySelector("svg")) v9s.innerHTML = mk(v9s.classList.contains("on") ? P.sndOn : P.sndOff, "sm");
+    const inv = document.querySelector('#v6-menu-root button[onclick*="inv"]');
+    if (inv && !inv.querySelector("svg")) inv.innerHTML = mk(P.bag, "sm") + " " + String(inv.textContent || "0").trim();
+    ["#v6-menu-root .v960-bal", "#c8-shell .c8-bal"].forEach((s) => {
+      const b = document.querySelector(s);
+      if (b && !b.querySelector("svg")) b.insertAdjacentHTML("afterbegin", '<svg class="v851-i xs v851-s" viewBox="0 0 24 24">' + ST + "</svg> ");
+    });
+    document.querySelectorAll("#v827-bal,#v850-bal,#v900-bal,#v960-feed-amt,.tu52-chip,.wd53-chip,.wd53-item b,.q30-pill,#w842-k-sum,#w842-k-best,.w843-chip").forEach((el) => {
+      if (el.querySelector("svg")) return;
+      const t = String(el.textContent || "");
+      if (/^\s*[+−-]?\d[\d\s.,]*\s*$/.test(t) && /\d/.test(t) && !t.includes("%") && !t.includes("/")) {
+        el.insertAdjacentHTML("beforeend", ' <svg class="v851-i xs v851-s" viewBox="0 0 24 24">' + ST + "</svg>");
+      }
+    });
+  }
+  const prev = window.__v851Decorate;
+  window.__v851Decorate = function (r) { if (typeof prev === "function") prev(r); fill(); };
+  document.addEventListener("click", () => Promise.resolve().then(fill));
+  fill();
+})();
+</script>
+<!-- V853_FILL_END -->
 </body>
 </html>

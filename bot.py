@@ -788,14 +788,14 @@ def feed_win(mode, uid, name, bet, mult, win, extra="", img="", meta=None):
         mode_map = {
             "crash": ("Краш", "Автовывод" if meta.get("auto") else "Ручной вывод", "Краш раунда", meta.get("crash_at", f"×{float(mult):.2f}")),
             "tower": ("Башня", meta.get("floor_txt", "Проход этажа"), "Макс. этаж", "9 этажей"),
-            "arena": ("Арена", f"Шанс {meta.get('chance', '—')}%", "Банк раунда", f"{feed_money(meta.get('bank', win))} "),
+            "arena": ("Арена", f"Шанс {meta.get('chance', '—')}%", "Банк раунда", f"{feed_money(meta.get('bank', win))} зв."),
             "case": ("Кейсы", "Звёзды", "Кейс", meta.get("tier_name", "Mishka")),
             "upgrade": ("Апгрейд", "Реальный подарок", "Шанс", f"{meta.get('chance', '—')}%"),
             "dice": ("Кости", "Победа в дуэли", "Выплата", "×2,00"),
         }
         m_title, sub_st, s3_lbl, s3_val = mode_map.get(img, ("Игра", "Победа", "Множитель", f"×{float(mult):.2f}"))
         link = f'<a href="tg://user?id={int(uid)}">{esc(shown_name)}</a>' if uid else esc(shown_name)
-        caption = f" <b>{link}</b> выигрывает <b>{feed_money(win)} </b> в режиме «{m_title}» · с наступающим 2027!"
+        caption = f" <b>{link}</b> выигрывает <b>{feed_money(win)} зв.</b> в режиме «{m_title}» · с наступающим 2027!"
         if extra:
             caption += f"\n{extra}"
         try:
@@ -1354,7 +1354,7 @@ def cr_settle_auto(idx, ms):
         cap_x = f"×{cr_mult_of(idx):.2f}".replace(".", ",")
         feed_win(" <b>Краш</b>", u, nm, amt, mx2, wn, img="crash",
                  meta={"auto": True, "crash_at": cap_x})
-        push_live_win("crash", f"+{wn} ", "", u, "Краш")
+        push_live_win("crash", f"+{wn} зв.", "🚀", u, "Краш")
 
 
 def crash_auto_loop():
@@ -1741,8 +1741,8 @@ def notify_admin_request(req):
                 InlineKeyboardButton(" Отправил", callback_data=f"wd_ok_{uid}_{n}"),
                 InlineKeyboardButton("❌ Отклонить", callback_data=f"wd_no_{uid}_{n}"))
             bot.send_message(ADMIN_ID,
-                             f" ВЫВОД ЗВЁЗД!\n\nИгрок: {name}\nID: <code>{uid}</code>\nСумма: {n} \n\n"
-                             f"👉 Переведи игроку {n} звёзд и нажми «Отправил».",
+                             f" ВЫВОД ЗВЁЗД!\n\nИгрок: {name}\nID: <code>{uid}</code>\nСумма: {n} зв.зв.\n\n"
+                             f"👉 Переведи игроку {n} зв.звёзд и нажми «Отправил».",
                              parse_mode="HTML", reply_markup=markup)
         elif req.get("type") == "buy":
             gift = esc(req.get("gift", "?"))
@@ -1750,7 +1750,7 @@ def notify_admin_request(req):
             markup.add(InlineKeyboardButton(" Уведомление получено", callback_data=f"buy_ok_{uid}"))
             bot.send_message(ADMIN_ID,
                              f"🛒🛒🛒 ПОКУПКА ПОДАРКА!\n\nИгрок: {name}\nID: <code>{uid}</code>\n"
-                             f"Подарок: {gift}\nСписано: {stars} \n\n"
+                             f"Подарок: {gift}\nСписано: {stars} зв.\n\n"
                              f"👉 Отправь подарок игроку в Telegram и нажми «Уведомление получено».",
                              parse_mode="HTML", reply_markup=markup)
         else:
@@ -1763,7 +1763,7 @@ def notify_admin_request(req):
                 InlineKeyboardButton(" Отправил", callback_data=f"gft_ok_{_sfx_cb}"),
                 InlineKeyboardButton("❌ Отклонить", callback_data=f"gft_no_{_sfx_cb}"))
             bot.send_message(ADMIN_ID,
-                             f" ЗАЯВКА НА ВЫВОД ПОДАРКА!\n\nИгрок: {name}\nID: <code>{uid}</code>\nПодарок: {gift} ({stars} )\n\n"
+                             f" ЗАЯВКА НА ВЫВОД ПОДАРКА!\n\nИгрок: {name}\nID: <code>{uid}</code>\nПодарок: {gift} ({stars} зв.)\n\n"
                              f"👉 Жми «Подарить автоматически», чтобы бот сам выдал подарок.",
                              parse_mode="HTML", reply_markup=markup)
     except Exception as e:
@@ -1863,7 +1863,7 @@ def cmd_promocode(message):
     with LOCK:
         PROMOS[code] = {"uses": uses, "used": [], "reward": reward}
         save_json(PROMOS_FILE, PROMOS)
-    bot.send_message(message.chat.id, f" Промокод «{code}» создан: {uses} активаций по {reward} ")
+    bot.send_message(message.chat.id, f" Промокод «{code}» создан: {uses} активаций по {reward} зв.")
 
 
 REF_JOIN_BONUS = 10
@@ -1938,7 +1938,7 @@ def got_payment(message):
         web_app=telebot.types.WebAppInfo(url=PUBLIC_URL)
     ))
     bot.send_message(message.chat.id,
-                     f" Оплата прошла! {amount}  уже зачислены.\n"
+                     f" Оплата прошла! {amount} зв. уже зачислены.\n"
                      "Открой игру — звёзды будут на месте (перезайди, если она уже открыта):",
                      reply_markup=markup)
 
@@ -2019,7 +2019,7 @@ def cb_requests(c):
                         log_withdraw(uid, _wreq.get("name") or "", int(_wreq.get("n", 0) or 0))
                     remove_request(rid)
                 try:
-                    bot.send_message(int(uid), f" Админ перевёл тебе {n} ! Проверь баланс Telegram.")
+                    bot.send_message(int(uid), f" Админ перевёл тебе {n} зв.зв.! Проверь баланс Telegram.")
                 except Exception:
                     pass
                 try:
@@ -2144,7 +2144,7 @@ def arena_draw(r):
     feed_win(" <b>Арена</b>", winner["uid"], winner["name"], int(winner["stake"]), float(mx), int(win),
              extra=f"🏦 Банк: {feed_money(total)}  · Игроков: {len(r['players'])}", img="arena",
              meta={"chance": round(100.0 * winner["stake"] / total, 1), "bank": total})
-    push_live_win("arena", f"+{int(win)} ", "", winner["uid"], "Арена")
+    push_live_win("arena", f"+{int(win)} зв.", "🏟", winner["uid"], "Арена")
 
 
 def arena_loop():
@@ -2583,10 +2583,10 @@ class ApiHandler(BaseHTTPRequestHandler):
                     if _pp:
                         _sync_ledger_balance(uid, stars_now, reason=f"promo_{code}", req_id=data.get("reqId"))
                 try:
-                    bot.send_message(int(uid), f" Промокод {code} активирован! +{reward}  уже в игре.")
+                    bot.send_message(int(uid), f" Промокод {code} активирован! +{reward} зв.зв. уже в игре.")
                 except Exception:
                     pass
-                notify_admin(f" Промокод {code}: {esc(display_name(user))} (@{(user.get('username') or '').lstrip('@')}, ID {uid}) → +{reward} ")
+                notify_admin(f" Промокод {code}: {esc(display_name(user))} (@{(user.get('username') or '').lstrip('@')}, ID {uid}) → +{reward} зв.зв.")
                 self._reply(200, json.dumps({"ok": True, "reward": reward, "stars": stars_now}).encode("utf-8"))
 
             elif self.path.startswith("/api/buygift"):
@@ -2625,10 +2625,10 @@ class ApiHandler(BaseHTTPRequestHandler):
                             bot.send_message(int(uid), "🎁 Настоящий подарок Telegram отправлен тебе!\nПроверь чат с ботом ❤️")
                         except Exception:
                             pass
-                        notify_admin(f"🎁 Реальный подарок отправлен: {esc(user.get('username') or uid)} — {_gift_display_name(mg['id'])} ({mg['tg']}  в TG, продан за {price} )")
+                        notify_admin(f"🎁 Реальный подарок отправлен: {esc(user.get('username') or uid)} — {_gift_display_name(mg['id'])} ({mg['tg']} зв. в TG, продан за {price} зв.)")
                     else:
                         req = {"uid": uid, "type": "buy",
-                               "gift": f"{_gift_display_name(mg['id'])} ({mg['tg']} )",
+                               "gift": f"{_gift_display_name(mg['id'])} ({mg['tg']} зв.)",
                                "n": price, "name": display_name(user),
                                "username": (user.get("username") or "").lstrip("@")}
                         add_request(req)
@@ -2845,7 +2845,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                         feed_win(" <b>Башня</b>", uid, (me.get("name") if me else None) or "Игрок",
                                  int(tbet), float(mult), int(win),
                                  extra=" <b>ДЖЕКПОТ!</b> Все 9 этажей пройдены", img="tower")
-                        push_live_win("tower", f"+{int(win)} ", "", uid, "Башня")
+                        push_live_win("tower", f"+{int(win)} зв.", "🏰", uid, "Башня")
                         self._reply(200, json.dumps({"ok": True, "top": True, "mult": mult, "win": win,
                                                      "stars": stars, "seed": seed, "hash": ghash}).encode("utf-8"))
                         return
@@ -2896,7 +2896,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                         kwargs={"extra": f"📍 Этаж {tfloor}/9", "img": "tower", "meta": {"floor_txt": f"Этаж {tfloor} из 9"}},
                         daemon=True
                     ).start()
-                    push_live_win("tower", f"+{int(win)} ", "", uid, "Башня")
+                    push_live_win("tower", f"+{int(win)} зв.", "🏰", uid, "Башня")
                 self._reply(200, json.dumps({"ok": True, "win": win, "mult": mult,
                                              "stars": stars, "seed": seed, "hash": ghash}).encode("utf-8"))
 
@@ -3156,7 +3156,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                              extra=" <b>ДЖЕКПОТ!</b>" if best_d >= 500 else "", img="case",
                              meta={"tier_name": t_names.get(tier, tier)})
                 if total_win > 0:
-                    push_live_win("case", f"+{total_win} ", "", uid, "Кейсы")
+                    push_live_win("case", f"+{total_win} зв.", "📦", uid, "Кейсы")
                 table = CASE_PRIZE_TABLE[tier]
                 _c_resp = {
                     "ok": True, "tier": tier, "count": cnt, "cost": total_cost,
@@ -3291,12 +3291,12 @@ class ApiHandler(BaseHTTPRequestHandler):
                             return
                         src_val = int(_upg_item_meta(src_item["gid"])["price"] or src_item.get("price") or 0)
                         if src_val <= 0 or src_val >= int(g["price"]):
-                            self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка вне лимита 1–90  (до 75% цены цели)"}, ensure_ascii=False).encode("utf-8"))
+                            self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка вне лимита 1–90 зв. (до 75% цены цели)"}, ensure_ascii=False).encode("utf-8"))
                             return
                     extra_stars = max(0, stake)
                     total_stake = src_val + extra_stars
                     if total_stake < UPG_MIN or total_stake > cap_price:
-                        self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка вне лимита 1–90  (до 75% цены цели)"}, ensure_ascii=False).encode("utf-8"))
+                        self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка вне лимита 1–90 зв. (до 75% цены цели)"}, ensure_ascii=False).encode("utf-8"))
                         return
                     if int(me.get("stars", 0) or 0) < extra_stars:
                         self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))
@@ -3569,7 +3569,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     except Exception:
                         bet = 0
                     if bet < DICE_MIN or bet > DICE_MAX:
-                        self._reply(200, json.dumps({"ok": False, "error": "bet", "message": f"Ставка от {DICE_MIN} до {DICE_MAX} "}, ensure_ascii=False).encode("utf-8"))
+                        self._reply(200, json.dumps({"ok": False, "error": "bet", "message": f"Ставка от {DICE_MIN} до {DICE_MAX} зв."}, ensure_ascii=False).encode("utf-8"))
                         return
                     if int(me.get("stars", 0) or 0) < bet:
                         self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))
@@ -3643,7 +3643,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 _pass_add_xp(uid, bet * 0.2)
                 if win_roll:
                     qprog(uid, "dice", 1)
-                    push_live_win("dice", f"+{win} ", "", uid, "Кости ×2")
+                    push_live_win("dice", f"+{win} зв.", "🎲", uid, "Кости ×2")
                 if win >= FEED_MIN_WIN:
                     threading.Thread(
                         target=feed_win,
@@ -3978,16 +3978,16 @@ class ApiHandler(BaseHTTPRequestHandler):
                 except Exception:
                     n = 0
                 if n < TOPUP_MIN or n > TOPUP_MAX:
-                    self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Пополнение от 1 до 500 "}, ensure_ascii=False).encode("utf-8"))
+                    self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Пополнение от 1 до 500 зв."}, ensure_ascii=False).encode("utf-8"))
                     return
                 try:
                     link = bot.create_invoice_link(
                         provider_token="",
-                        title=f"Пополнение {n} ",
-                        description=f"{n} звёзд для Mishka App",
+                        title=f"Пополнение {n} зв.зв.",
+                        description=f"{n} зв.звёзд для Mishka App",
                         payload=f"topup_{n}",
                         currency="XTR",
-                        prices=[LabeledPrice(label=f"{n} ", amount=n)],
+                        prices=[LabeledPrice(label=f"{n} зв.", amount=n)],
                     )
                     self._reply(200, json.dumps({"ok": True, "invoice": link}).encode("utf-8"))
                 except Exception as e:
@@ -4043,7 +4043,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 except Exception:
                     amt = 0
                 if amt < CRASH_MIN_AMT or amt > CRASH_MAX_AMT:
-                    self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка в Краше от 1 до 500 "}, ensure_ascii=False).encode("utf-8"))
+                    self._reply(200, json.dumps({"ok": False, "error": "range", "message": "Ставка в Краше от 1 до 500 зв."}, ensure_ascii=False).encode("utf-8"))
                     return
                 auto = data.get("auto")
                 if auto is not None:
@@ -4145,7 +4145,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                         kwargs={"img": "crash", "meta": {"auto": False, "crash_at": cap_f}},
                         daemon=True
                     ).start()
-                    push_live_win("crash", f"+{win_f} ", "", u_f, "Краш")
+                    push_live_win("crash", f"+{win_f} зв.", "🚀", u_f, "Краш")
                 _c_resp = {"ok": True, "win": win, "mult": mx, "stars": stars, "wallet": stars}
                 _rq_s = str(data.get("reqId") or "").strip()[:64]
                 if _rq_s:
@@ -4195,7 +4195,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     me["ts"] = time.time()
                     save_players(immediate=True)
                     stars = me["stars"]
-                push_live_win("ach", f"+{rew} ", "", uid, "Достижение")
+                push_live_win("ach", f"+{rew} зв.", "🏆", uid, "Достижение")
                 self._reply(200, json.dumps({"ok": True, "reward": rew, "stars": stars}).encode("utf-8"))
             else:
                 self._reply(404, b'{"ok": false}')
@@ -4318,7 +4318,7 @@ def cmd_start(message):
             bot.send_message(
                 int(ref),
                 f" Новый друг <b>{esc(display_name(message.from_user))}</b> зарегистрировался по твоей ссылке!\n"
-                f"Начислено <b>+{REF_JOIN_BONUS} </b> + 5% со всех его пополнений.",
+                f"Начислено <b>+{REF_JOIN_BONUS} зв.</b> + 5% со всех его пополнений.",
                 parse_mode="HTML"
             )
         except Exception:
@@ -4326,7 +4326,7 @@ def cmd_start(message):
         try:
             bot.send_message(
                 int(uid),
-                f"🎁 Ты перешёл по приглашению друга и получил приветственный бонус <b>+{REF_NEWBIE_BONUS} </b>!",
+                f"🎁 Ты перешёл по приглашению друга и получил приветственный бонус <b>+{REF_NEWBIE_BONUS} зв.</b>!",
                 parse_mode="HTML"
             )
         except Exception:
