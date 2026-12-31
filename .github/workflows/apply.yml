@@ -1,4 +1,4 @@
-name: Apply Patch v862 (Stop Pin Spam & Fix Remaining Inline UI Details)
+name: Apply Patch v863 (Unblock Startup & Remove Hanging V861 Observer)
 
 on:
   workflow_dispatch:
@@ -24,70 +24,37 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Patch bot.py pin spam and index.html direct hooks
+      - name: Remove V861_SYNC and unblock boot screen in index.html
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
 
-          bot_path = Path("bot.py")
-          bot_src = bot_path.read_text(encoding="utf-8")
-          old_pin = (
-              "            try:\n"
-              "                bot.pin_chat_message(ADMIN_ID, msg.message_id, disable_notification=True)\n"
-              "            except Exception as pe:\n"
-              "                print(\"pin backup error:\", pe)"
-          )
-          new_pin = (
-              "            if not _prev_backup_id:\n"
-              "                try:\n"
-              "                    bot.pin_chat_message(ADMIN_ID, msg.message_id, disable_notification=True)\n"
-              "                except Exception as pe:\n"
-              "                    print(\"pin backup error:\", pe)"
-          )
-          if old_pin in bot_src:
-              bot_src = bot_src.replace(old_pin, new_pin, 1)
-          bot_path.write_text(bot_src, encoding="utf-8")
-
-          html_path = Path("index.html")
-          html = html_path.read_text(encoding="utf-8")
-
-          html = html.replace(
-              "$('v900-snd').textContent = st.sound ? '' : '';",
-              "if (typeof window.__v862DiceSnd === 'function') window.__v862DiceSnd(st.sound);",
-          )
-          html = html.replace(
-              "left.textContent = item.icon + ' ' + item.name + ' · ' + item.mode;",
-              "const _cleanNm = String(item.name || '').replace(/^[.·•\\s]+/, '').trim() || 'Игрок';\n"
-              "    left.textContent = (item.icon ? item.icon + ' ' : '') + _cleanNm + ' · ' + item.mode;",
-          )
+          p = Path("index.html")
+          html = p.read_text(encoding="utf-8")
 
           html = re.sub(
-              r"\n?<!-- V862_DIRECT_START -->.*?<!-- V862_DIRECT_END -->\n?",
+              r"\n?<!-- V861_SYNC_START -->.*?<!-- V861_SYNC_END -->\n?",
               "\n",
               html,
               flags=re.S,
           )
-          block = r"""<!-- V862_DIRECT_START -->
-          <script id="v862-js">
-          (() => {
-            "use strict";
-            if (window.__v862) return;
-            window.__v862 = 1;
-            const SND_ON = '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>';
-            const SND_OFF = '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#475569" fill-opacity=".45" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9l5 6M21 9l-5 6" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round"/>';
-            window.__v862DiceSnd = function (on) {
-              const el = document.getElementById("v900-snd");
-              if (!el) return;
-              el.classList.toggle("on", Boolean(on));
-              el.innerHTML = '<svg class="v857-i" viewBox="0 0 24 24" aria-hidden="true">' + (on ? SND_ON : SND_OFF) + "</svg>";
-            };
-          })();
-          </script>
-          <!-- V862_DIRECT_END -->"""
-          assert "</body>" in html, "</body> not found"
-          html = html.replace("</body>", block + "\n</body>", 1)
-          html_path.write_text(html, encoding="utf-8")
+          html = re.sub(
+              r"\n?<!-- V863_UNBLOCK_START -->.*?<!-- V863_UNBLOCK_END -->\n?",
+              "\n",
+              html,
+              flags=re.S,
+          )
+
+          head_fix = (
+              "<!-- V863_UNBLOCK_START -->\n"
+              "<style id=\"v863-boot-css\">#mishka-boot{display:none!important}</style>\n"
+              "<!-- V863_UNBLOCK_END -->\n"
+          )
+          assert "</head>" in html, "</head> not found"
+          html = html.replace("</head>", head_fix + "</head>", 1)
+
+          p.write_text(html, encoding="utf-8")
           PY
 
       - name: Verify bot.py and index.html syntax
@@ -105,10 +72,10 @@ jobs:
           console.log(`Checked ${n} inline scripts OK`);
           JS
 
-      - name: Commit patched files
+      - name: Commit patched index.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add bot.py index.html
-          git diff --cached --quiet || git commit -m "chore: apply v862 stop backup pin spam and direct dice/feed fixes"
+          git add index.html
+          git diff --cached --quiet || git commit -m "chore: apply v863 remove V861_SYNC and unblock startup"
           git push
