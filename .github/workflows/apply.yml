@@ -41,11 +41,12 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Вставляем кнопку #v960-theme-btn внутрь существующей JS-строки до закрывающей '
+          # 1. Вставляем #v960-theme-btn через lambda (без искажения обратных слешей в re.subn)
           if 'id="v960-theme-btn"' not in html:
+              th_markup = '<button id="v960-theme-btn" class="v960-chip" type="button" aria-label="Стиль меню"></button>'
               html, n_btn = re.subn(
-                  r'(<button[^>]*aria-label="Инвентарь"[^>]*>.*?</button>)\'',
-                  r'\1<button id="v960-theme-btn" class="v960-chip" type="button" aria-label="\' + thLabel + \'"></button>\'',
+                  r'(<button[^>]*aria-label="Инвентарь"[^>]*>.*?</button>)',
+                  lambda m: m.group(1) + th_markup,
                   html,
                   count=1,
                   flags=re.S,
@@ -56,45 +57,48 @@ jobs:
           else:
               print("[ALREADY] #v960-theme-btn present")
 
-          # 5 колонок в шапке (баланс, музыка, глаз, инвентарь, стиль)
           html = re.sub(
               r"\.v960-actions\{grid-template-columns:[^}]+\}",
               ".v960-actions{grid-template-columns:minmax(0,1.7fr) repeat(4,minmax(0,1fr))!important}",
               html,
           )
 
-          # 2. Полностью заменяем <script id="v906-clean">, чтобы /api/tg_photo?uid=... и myPhoto рендерились везде
-          new_clean = (
-              '<script id="v906-clean">\n'
-              "(function(){\n"
-              "  const tgU=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;\n"
-              "  const myPhoto=(tgU&&tgU.photo_url)||'';\n"
-              "  const myId=tgU&&tgU.id?String(tgU.id):'';\n"
-              "  const myName=(tgU&&(tgU.first_name||tgU.username))||'M';\n"
-              "  window.avaHTML=function(aid,size,photoUrl,label){\n"
-              "    const sz=Math.max(20,Math.min(64,Number(size)||32));\n"
-              "    let url=String(photoUrl||'').trim();\n"
-              "    if(myPhoto&&myId&&url.indexOf('uid='+myId)!==-1)url=myPhoto;\n"
-              "    const raw=String(label||myName||'M').replace(/^@+/,'').trim();\n"
-              "    const m=raw.match(/[A-Za-zА-Яа-яЁё0-9]/);\n"
-              "    const ch=(m?m[0]:'M').toUpperCase();\n"
-              "    const isOk=/^https?:\\/\\//.test(url)||url.indexOf('/api/tg_photo')===0;\n"
-              "    const safeUrl=isOk?url.replace(/\"/g,'&quot;'):'';\n"
-              "    const fs=Math.round(sz*0.44);\n"
-              "    const inner=safeUrl\n"
-              "      ? '<img class=\"v906-ava-img\" src=\"'+safeUrl+'\" alt=\"\" referrerpolicy=\"no-referrer\" onerror=\"this.style.display=\\'none\\';this.nextElementSibling.style.display=\\'inline-flex\\'\"><span class=\"v906-ava-let\" style=\"display:none;font-size:'+fs+'px\">'+ch+'</span>'\n"
-              "      : '<span class=\"v906-ava-let\" style=\"font-size:'+fs+'px\">'+ch+'</span>';\n"
-              "    return '<span class=\"ava\" style=\"width:'+sz+'px;height:'+sz+'px;overflow:hidden;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0\">'+inner+'</span>';\n"
-              "  };\n"
-              "  if(myPhoto&&typeof updateHUD==='function'){\n"
-              "    setTimeout(()=>{try{updateHUD();}catch(_){}},60);\n"
-              "  }\n"
-              "})();\n"
-              "</script>\n"
-          )
+          # 2. Заменяем <script id="v906-clean"> через DOM-сборку (без вложенных кавычек в onerror)
+          new_clean = "\n".join([
+              '<script id="v906-clean">',
+              "(function(){",
+              "  const tgU=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;",
+              "  const myPhoto=(tgU&&tgU.photo_url)||'';",
+              "  const myId=tgU&&tgU.id?String(tgU.id):'';",
+              "  const myName=(tgU&&(tgU.first_name||tgU.username))||'M';",
+              "  window.__v906AvaErr=function(img){",
+              "    if(!img)return;",
+              "    img.style.display='none';",
+              "    if(img.nextElementSibling)img.nextElementSibling.style.display='inline-flex';",
+              "  };",
+              "  window.avaHTML=function(aid,size,photoUrl,label){",
+              "    const sz=Math.max(20,Math.min(64,Number(size)||32));",
+              "    let url=String(photoUrl||'').trim();",
+              "    if(myPhoto&&myId&&url.indexOf('uid='+myId)!==-1)url=myPhoto;",
+              "    const raw=String(label||myName||'M').replace(/^@+/,'').trim();",
+              "    const m=raw.match(/[A-Za-zА-Яа-яЁё0-9]/);",
+              "    const ch=(m?m[0]:'M').toUpperCase();",
+              "    const isOk=/^https?:\\/\\//.test(url)||url.indexOf('/api/tg_photo')===0;",
+              "    const safeUrl=isOk?url.replace(/\"/g,'&quot;'):'';",
+              "    const fs=Math.round(sz*0.44);",
+              "    const letSpan='<span class=\"v906-ava-let\" style=\"display:'+(safeUrl?'none':'inline-flex')+';font-size:'+fs+'px\">'+ch+'</span>';",
+              "    const imgTag=safeUrl?'<img class=\"v906-ava-img\" src=\"'+safeUrl+'\" alt=\"\" referrerpolicy=\"no-referrer\" onerror=\"window.__v906AvaErr(this)\">':'';",
+              "    return '<span class=\"ava\" style=\"width:'+sz+'px;height:'+sz+'px;overflow:hidden;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0\">'+imgTag+letSpan+'</span>';",
+              "  };",
+              "  if(myPhoto&&typeof updateHUD==='function'){",
+              "    setTimeout(()=>{try{updateHUD();}catch(_){}},60);",
+              "  }",
+              "})();",
+              "</script>\n",
+          ])
           html, n_js = re.subn(
               r'<script id="v906-clean">.*?</script>\n?',
-              new_clean,
+              lambda _m: new_clean,
               html,
               count=1,
               flags=re.S,
@@ -110,10 +114,14 @@ jobs:
                   tf.write(code)
                   tmp = tf.name
               try:
-                  subprocess.run(["node", "--check", tmp], check=True)
+                  res = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+                  if res.returncode != 0:
+                      print("NODE ERR:", res.stderr)
+                      raise SystemExit(1)
               finally:
                   Path(tmp).unlink(missing_ok=True)
           idx.write_text(html, encoding="utf-8")
+          print("[OK] all inline scripts passed node --check")
           PY
 
       - name: Push changes
