@@ -2142,7 +2142,7 @@ def arena_draw(r):
                                 "stake": pl["stake"],
                                 "chance": round(100.0 * pl["stake"] / total, 2)}
                                for pl in r["players"]]}
-    feed_win(" <b>Арена</b>", winner["uid"], winner["name"], int(winner["stake"]), float(mx), int(win),
+    feed_win("<b>Арена</b>", winner["uid"], winner["name"], int(winner["stake"]), float(mx), int(win),
              extra=f"🏦 Банк: {feed_money(total)} зв. · Игроков: {len(r['players'])}", img="arena",
              meta={"chance": round(100.0 * winner["stake"] / total, 1), "bank": total})
     push_live_win("arena", f"+{int(win)} зв.", "🏟", winner["uid"], "Арена")
@@ -2652,6 +2652,9 @@ class ApiHandler(BaseHTTPRequestHandler):
                     if int(me.get("stars", 0) or 0) < price:
                         self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))
                         return
+                    if not _claim_req_once(uid, data, f"buygift_{gid}"):
+                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Покупка уже обработана"}, ensure_ascii=False).encode("utf-8"))
+                        return
                     me["stars"] = int(me.get("stars", 0) or 0) - price
                     _inv_add_item(me, gid)
                     _sync_ledger_balance(uid, me["stars"], reason="buygift_cat", req_id=data.get("reqId"))
@@ -2846,7 +2849,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                         TOWER_GAMES.pop(uid, None)
                         tw_save_state()
                         tw_log("top", uid, bet=tbet, mult=mult, win=win, seed=seed)
-                        feed_win(" <b>Башня</b>", uid, (me.get("name") if me else None) or "Игрок",
+                        feed_win("<b>Башня</b>", uid, (me.get("name") if me else None) or "Игрок",
                                  int(tbet), float(mult), int(win),
                                  extra=" <b>ДЖЕКПОТ!</b> Все 9 этажей пройдены", img="tower")
                         push_live_win("tower", f"+{int(win)} зв.", "🏰", uid, "Башня")
@@ -2896,7 +2899,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 if win >= FEED_MIN_WIN:
                     threading.Thread(
                         target=feed_win,
-                        args=(" <b>Башня</b>", uid, pname, int(tbet), float(mult), int(win)),
+                        args=("<b>Башня</b>", uid, pname, int(tbet), float(mult), int(win)),
                         kwargs={"extra": f"📍 Этаж {tfloor}/9", "img": "tower", "meta": {"floor_txt": f"Этаж {tfloor} из 9"}},
                         daemon=True
                     ).start()
@@ -3155,7 +3158,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 best_d = max(drops) if drops else 0
                 if total_win >= FEED_MIN_WIN:
                     t_names = {"basic": "Снежный", "rare": "Неоновый", "legend": "Легендарный"}
-                    feed_win(" <b>Кейс</b>", uid, display_name(user), int(total_cost),
+                    feed_win("<b>Кейс</b>", uid, display_name(user), int(total_cost),
                              round(total_win / max(1, total_cost), 2), int(total_win),
                              extra=" <b>ДЖЕКПОТ!</b>" if best_d >= 500 else "", img="case",
                              meta={"tier_name": t_names.get(tier, tier)})
@@ -3370,7 +3373,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     threading.Timer(
                         1.15 if data.get("turbo") else 3.9,
                         feed_win,
-                        args=(" <b>Апгрейд</b>", uid, display_name(user), int(stake),
+                        args=("<b>Апгрейд</b>", uid, display_name(user), int(stake),
                               round(g["price"] / stake, 2), int(g["price"])),
                         kwargs={"extra": f"🎁 Подарок: <b>{esc(g['name'])}</b>", "img": "upgrade",
                                 "meta": {"chance": round(chance * 100, 1)}}
@@ -3651,7 +3654,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 if win >= FEED_MIN_WIN:
                     threading.Thread(
                         target=feed_win,
-                        args=(" <b>Кости ×2</b>", uid, display_name(user), int(bet), float(DICE_PAYOUT), int(win)),
+                        args=("<b>Кости ×2</b>", uid, display_name(user), int(bet), float(DICE_PAYOUT), int(win)),
                         kwargs={"extra": f" {mine} против {bots}", "img": "dice"},
                         daemon=True,
                     ).start()
@@ -4145,7 +4148,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     u_f, nm_f, amt_f, mx_f, win_f, cap_f = fed_crash
                     threading.Thread(
                         target=feed_win,
-                        args=(" <b>Краш</b>", u_f, nm_f, amt_f, mx_f, win_f),
+                        args=("<b>Краш</b>", u_f, nm_f, amt_f, mx_f, win_f),
                         kwargs={"img": "crash", "meta": {"auto": False, "crash_at": cap_f}},
                         daemon=True
                     ).start()

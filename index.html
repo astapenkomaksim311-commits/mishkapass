@@ -8964,6 +8964,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
       };
       hb.appendChild(r);
     });
+    if (window.__v864Render) window.__v864Render();
   }
   function stepMode(won, usedBet) {
     const bal = Math.max(MIN_B, Math.min(MAX_B, typeof state !== 'undefined' ? Number(state.stars || 10) : 10));
@@ -14718,7 +14719,10 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     }
 
     const v824s = document.getElementById("v824-snd");
-    if (v824s) v824s.innerHTML = svg("sndOn");
+    if (v824s) {
+      const sfxOk = window.__v1004SfxScale ? window.__v1004SfxScale() > 0 : true;
+      v824s.innerHTML = svg(sfxOk ? "sndOn" : "sndOff");
+    }
     const v824p = document.getElementById("v824-pause");
     if (v824p && !v824p.querySelector("svg")) v824p.innerHTML = svg("pause");
 
