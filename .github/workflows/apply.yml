@@ -1,4 +1,4 @@
-name: Mishka V911 Show All Leaders & Telegram Accent Colors
+name: Mishka V912 Leaderboard Profile Names & Full Broadcast Emojis
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v911-${{ github.ref }}
+  group: mishka-v912-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -27,165 +27,113 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Remove 50-player cap and sync Telegram profile accent colors
+      - name: Patch leaderboard names and broadcast emoji entities in bot.py
         run: |
           python3 - <<'PY'
-          import re, subprocess, tempfile
+          import re
           from pathlib import Path
 
-          # === 1. bot.py: отдаём всех игроков в /api/leaderboard + сохраняем accent_color_id из Telegram ===
           bot_path = Path("bot.py")
           bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # Убираем срез [:50] в /api/leaderboard и [:60] в прогреве
-          bot = bot.replace("for p in players[:50]", "for p in players")
-          bot = bot.replace(")[:60]", ")")
+          # 1. В /api/leaderboard показываем имя из профиля Telegram вместо @username
+          old_lb_name = '"name": "Стример" if p.get("hideNick") else (("@" + p["username"]) if p.get("username") else (p.get("name") or "Игрок")),'
+          new_lb_name = '"name": "Стример" if p.get("hideNick") else ((p.get("name") or "").strip() or (("@" + p["username"]) if p.get("username") else "Игрок")),'
+          if old_lb_name in bot:
+              bot = bot.replace(old_lb_name, new_lb_name, 1)
+              print("[APPLIED] leaderboard uses Telegram profile name")
+          else:
+              print("[CHECK]   leaderboard name line not matched")
 
-          # Добавляем helper чтения accent_color_id из bot.get_chat(uid)
-          if "def _v911_sync_tg_color(" not in bot:
-              color_fn = (
-                  "def _v911_sync_tg_color(uid_str):\n"
-                  "    suid = ''.join(ch for ch in str(uid_str or '') if ch.isdigit())\n"
-                  "    if not suid:\n"
-                  "        return None\n"
-                  "    with LOCK:\n"
-                  "        rec = PLAYERS.get(suid)\n"
-                  "        if isinstance(rec, dict) and rec.get('tgColor') is not None:\n"
-                  "            return int(rec['tgColor'])\n"
-                  "    try:\n"
-                  "        ch = bot.get_chat(int(suid))\n"
-                  "        cid = getattr(ch, 'accent_color_id', None)\n"
-                  "        if cid is None:\n"
-                  "            cid = int(suid) % 7\n"
-                  "        cid = int(cid) % 7\n"
-                  "        with LOCK:\n"
-                  "            rec = PLAYERS.get(suid)\n"
-                  "            if isinstance(rec, dict):\n"
-                  "                rec['tgColor'] = cid\n"
-                  "                save_players()\n"
-                  "        return cid\n"
-                  "    except Exception:\n"
-                  "        return int(suid) % 7\n\n\n"
+          # 2. Сохраняем полное имя (first_name + last_name) в merge_user и при обходе get_chat
+          old_merge_name = '"name": user.get("first_name") or "Игрок",'
+          new_merge_name = '"name": " ".join(x for x in ((user.get("first_name") or "").strip(), (user.get("last_name") or "").strip()) if x) or "Игрок",'
+          if old_merge_name in bot:
+              bot = bot.replace(old_merge_name, new_merge_name, 1)
+              print("[APPLIED] merge_user saves full Telegram name")
+
+          old_color_save = (
+              "                rec['tgColor'] = cid\n"
+              "                save_players()\n"
+          )
+          new_color_save = (
+              "                rec['tgColor'] = cid\n"
+              "                _fn = (getattr(ch, 'first_name', None) or '').strip()\n"
+              "                _ln = (getattr(ch, 'last_name', None) or '').strip()\n"
+              "                _full_nm = ' '.join(x for x in (_fn, _ln) if x)\n"
+              "                if _full_nm:\n"
+              "                    rec['name'] = _full_nm\n"
+              "                save_players()\n"
+          )
+          if old_color_save in bot:
+              bot = bot.replace(old_color_save, new_color_save, 1)
+              print("[APPLIED] get_chat refreshes full profile name")
+
+          # 3. Передаём UTF-16 entities (включая custom_emoji) в текстовых рассылках /sendall
+          old_send_one = (
+              "def _bc_send_one(target_id, src_chat_id, src_msg_id, text_body, markup):\n"
+              "    for _attempt in range(3):\n"
+              "        try:\n"
+              "            if src_msg_id:\n"
+              "                bot.copy_message(int(target_id), int(src_chat_id), int(src_msg_id), reply_markup=markup)\n"
+              "            else:\n"
+              "                bot.send_message(int(target_id), text_body, disable_web_page_preview=True, reply_markup=markup)\n"
+              "            return \"ok\""
+          )
+          new_send_one = (
+              "def _v912_slice_entities(raw_text, body_text, raw_entities):\n"
+              "    if not raw_text or not body_text or not raw_entities:\n"
+              "        return None\n"
+              "    pos = raw_text.find(body_text)\n"
+              "    if pos < 0:\n"
+              "        return None\n"
+              "    shift = len(raw_text[:pos].encode('utf-16-le')) // 2\n"
+              "    body_u16 = len(body_text.encode('utf-16-le')) // 2\n"
+              "    out = []\n"
+              "    for ent in raw_entities:\n"
+              "        try:\n"
+              "            off = int(getattr(ent, 'offset', 0)) - shift\n"
+              "            ln = int(getattr(ent, 'length', 0))\n"
+              "            if off < 0 or off + ln > body_u16 or ln <= 0:\n"
+              "                continue\n"
+              "            d = ent.to_dict() if hasattr(ent, 'to_dict') else dict(ent)\n"
+              "            d['offset'] = off\n"
+              "            d['length'] = ln\n"
+              "            out.append(telebot.types.MessageEntity.de_json(d))\n"
+              "        except Exception:\n"
+              "            continue\n"
+              "    return out or None\n\n\n"
+              "def _bc_send_one(target_id, src_chat_id, src_msg_id, text_body, markup, text_entities=None):\n"
+              "    for _attempt in range(3):\n"
+              "        try:\n"
+              "            if src_msg_id:\n"
+              "                bot.copy_message(int(target_id), int(src_chat_id), int(src_msg_id), reply_markup=markup)\n"
+              "            else:\n"
+              "                kw = {'disable_web_page_preview': True, 'reply_markup': markup}\n"
+              "                if text_entities:\n"
+              "                    kw['entities'] = text_entities\n"
+              "                bot.send_message(int(target_id), text_body, **kw)\n"
+              "            return \"ok\""
+          )
+          if old_send_one in bot:
+              bot = bot.replace(old_send_one, new_send_one, 1)
+              print("[APPLIED] _bc_send_one supports UTF-16 emoji & custom_emoji entities")
+          else:
+              print("[CHECK]   _bc_send_one block not matched")
+
+          old_call = "return _bc_send_one(uid_str, src_chat_id, src_msg_id, text_body, markup)"
+          new_call = "return _bc_send_one(uid_str, src_chat_id, src_msg_id, text_body, markup, text_entities)"
+          if old_call in bot:
+              bot = bot.replace(
+                  "    markup = _bc_markup()\n",
+                  "    markup = _bc_markup()\n"
+                  "    text_entities = _v912_slice_entities(message.text or '', text_body, getattr(message, 'entities', None))\n",
+                  1,
               )
-              bot = bot.replace("def _v910_warm_photos():", color_fn + "def _v910_warm_photos():", 1)
-
-          bot = bot.replace(
-              "                _v907_fetch_photo_bytes(suid)\n",
-              "                _v907_fetch_photo_bytes(suid)\n                _v911_sync_tg_color(suid)\n",
-              1,
-          )
-
-          # Отдаём tgColor в /api/leaderboard, Краше и Арене
-          bot = bot.replace(
-              '"photo": ("/api/tg_photo?uid=" + str(p.get("id") or "")) if str(p.get("id") or "").isdigit() else "",',
-              '"photo": ("/api/tg_photo?uid=" + str(p.get("id") or "")) if str(p.get("id") or "").isdigit() else "",\n'
-              '                        "tgColor": int(p["tgColor"]) if p.get("tgColor") is not None else (int(p["id"]) % 7 if str(p.get("id") or "").isdigit() else 5),',
-          )
-          bot = bot.replace(
-              '"photo": ("/api/tg_photo?uid=" + str(pl.get("uid") or "")) if str(pl.get("uid") or "").isdigit() else "",',
-              '"photo": ("/api/tg_photo?uid=" + str(pl.get("uid") or "")) if str(pl.get("uid") or "").isdigit() else "",\n'
-              '                    "tgColor": int((PLAYERS.get(pl["uid"]) or {}).get("tgColor")) if (PLAYERS.get(pl["uid"]) or {}).get("tgColor") is not None else (int(pl["uid"]) % 7 if str(pl.get("uid") or "").isdigit() else 5),',
-          )
+              bot = bot.replace(old_call, new_call, 1)
+              print("[APPLIED] cmd_sendall forwards sliced entities")
 
           bot_path.write_text(bot, encoding="utf-8")
-          print("[APPLIED] bot.py full leaderboard list + tgColor")
-
-          # === 2. index.html: красим букву в фирменный цвет профиля Telegram ===
-          idx = Path("index.html")
-          html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
-
-          html = html.replace(
-              "avaHTML(p.avatar || \"snow\", place === 1 ? 46 : 38, p.photo, p.name)",
-              "avaHTML(p.avatar || \"snow\", place === 1 ? 46 : 38, p.photo, p.name, p.tgColor)",
-          )
-          html = html.replace(
-              "avaHTML(p.avatar || \"snow\", 30, p.photo, p.name)",
-              "avaHTML(p.avatar || \"snow\", 30, p.photo, p.name, p.tgColor)",
-          )
-          html = html.replace(
-              "avaHTML(x.avatar || \"snow\", 26, x.photo, x.name)",
-              "avaHTML(x.avatar || \"snow\", 26, x.photo, x.name, x.tgColor)",
-          )
-          html = html.replace(
-              "avaHTML(p.avatar||'snow',52,p.photo,p.name)",
-              "avaHTML(p.avatar||'snow',52,p.photo,p.name,p.tgColor)",
-          )
-
-          new_clean = "\n".join([
-              '<script id="v906-clean">',
-              "(function(){",
-              "  const TG_BG=[",
-              "    'linear-gradient(145deg,#ff885e,#e15052)',",
-              "    'linear-gradient(145deg,#ffcd6a,#f68136)',",
-              "    'linear-gradient(145deg,#b694f9,#6c61df)',",
-              "    'linear-gradient(145deg,#a0de7e,#54cb68)',",
-              "    'linear-gradient(145deg,#53edd6,#28c9b7)',",
-              "    'linear-gradient(145deg,#72d5fd,#2a9ef1)',",
-              "    'linear-gradient(145deg,#ff8aac,#d669ed)'",
-              "  ];",
-              "  const tgU=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;",
-              "  const myPhoto=(tgU&&tgU.photo_url)||'';",
-              "  const myId=tgU&&tgU.id?String(tgU.id):'';",
-              "  const myName=(tgU&&(tgU.first_name||tgU.username))||'M';",
-              "  window.__v906AvaErr=function(img){",
-              "    if(img&&img.parentNode)img.parentNode.removeChild(img);",
-              "  };",
-              "  window.avaHTML=function(aid,size,photoUrl,label,tgColor){",
-              "    const sz=Math.max(20,Math.min(64,Number(size)||32));",
-              "    let url=String(photoUrl||'').trim();",
-              "    if(myPhoto&&myId&&url.indexOf('uid='+myId)!==-1)url=myPhoto;",
-              "    const raw=String(label||myName||'M').replace(/^@+/,'').trim();",
-              "    const m=raw.match(/[A-Za-zА-Яа-яЁё0-9]/);",
-              "    const ch=(m?m[0]:'M').toUpperCase();",
-              "    let cIdx=Number(tgColor);",
-              "    if(!Number.isInteger(cIdx)||cIdx<0){",
-              "      const um=url.match(/uid=(\\d+)/);",
-              "      const seed=um?Number(um[1].slice(-4)):(raw.charCodeAt(0)||0);",
-              "      cIdx=Math.abs(seed)%7;",
-              "    }else{cIdx=cIdx%7;}",
-              "    const bg=TG_BG[cIdx]||TG_BG[5];",
-              "    const isOk=/^https?:\\/\\//.test(url)||url.indexOf('/api/tg_photo')===0;",
-              "    const safeUrl=isOk?url.replace(/\"/g,'&quot;'):'';",
-              "    const fs=Math.round(sz*0.44);",
-              "    const letSpan='<span class=\"v906-ava-let\" style=\"background:'+bg+';font-size:'+fs+'px\">'+ch+'</span>';",
-              "    const imgTag=safeUrl?'<img class=\"v906-ava-img\" src=\"'+safeUrl+'\" alt=\"\" referrerpolicy=\"no-referrer\" onerror=\"window.__v906AvaErr(this)\">':'';",
-              "    return '<span class=\"ava\" style=\"width:'+sz+'px;height:'+sz+'px;overflow:hidden;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0\">'+letSpan+imgTag+'</span>';",
-              "  };",
-              "  if(myPhoto&&typeof updateHUD==='function'){",
-              "    setTimeout(()=>{try{updateHUD();}catch(_){}},60);",
-              "  }",
-              "})();",
-              "</script>\n",
-          ])
-          html, n_js = re.subn(
-              r'<script id="v906-clean">.*?</script>\n?',
-              lambda _m: new_clean,
-              html,
-              count=1,
-              flags=re.S,
-          )
-          print(f"[APPLIED] updated v906-clean with TG_BG: {n_js}")
-
-          for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
-              if "src=" in (attrs or "").lower() or not code.strip():
-                  continue
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                  tf.write(code)
-                  tmp = tf.name
-              try:
-                  res = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
-                  if res.returncode != 0:
-                      print("NODE ERR:", res.stderr)
-                      raise SystemExit(1)
-              finally:
-                  Path(tmp).unlink(missing_ok=True)
-          idx.write_text(html, encoding="utf-8")
-          print("[OK] v911 applied cleanly")
           PY
 
       - name: Verify Python syntax
@@ -197,9 +145,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git rm -r --cached --ignore-unmatch __pycache__
           rm -rf __pycache__
-          git add index.html bot.py
+          git add bot.py
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v911 show all leaders and telegram accent colors [skip ci]"
+            git commit -m "chore: apply v912 leaderboard profile names and broadcast emoji entities [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
