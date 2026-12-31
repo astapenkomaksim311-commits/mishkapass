@@ -7,6 +7,12 @@ except Exception:
 
 import telebot
 import json
+import io
+import re as _re_bc
+import sqlite3 as _sqlite3_v837
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import os
 import math
 from decimal import Decimal, ROUND_FLOOR, ROUND_HALF_UP
@@ -409,8 +415,6 @@ def save_json(path, obj):
         
 
 # ===== ПРЯМОЙ ЭФИР · ГЕНЕРАТОР КАРТОЧЕК ВЫИГРЫШЕЙ (MISHKA LIVE ULTRA HD) =====
-import io
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 WIN_FEED_FILE = "/data/feed.json"
 WIN_FEED = {"id": 0, "title": ""}
@@ -1108,8 +1112,6 @@ def _get_crash_secret():
 CRASH_SECRET = _get_crash_secret()
 
 # @FIX500:LEDGER:START
-from pathlib import Path
-
 LEDGER_500 = (
     _runtime_500.SafeLedger(Path("/data/ledger_500.db"))
     if _runtime_500 is not None
@@ -2264,7 +2266,7 @@ class ApiHandler(BaseHTTPRequestHandler):
             self.send_header("Vary", "Accept-Encoding")
         if "text/html" in ctype:
             self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", PUBLIC_URL)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Init-Data")
         self.send_header("Content-Length", str(len(body)))
@@ -4703,8 +4705,6 @@ def admin_upload_html(message):
     except Exception as e:
         bot.send_message(message.chat.id, f"❌ Ошибка: {e}")
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
-import re as _re_bc
 
 ALL_USERS_FILE = "/data/all_users.json"
 ALL_USERS = set()
@@ -5048,7 +5048,6 @@ def _v836_sync_menu_button():
 # === V836_MENU_BTN_END ===
 
 # === V837_ACTIVITY_START ===
-import sqlite3 as _sqlite3_v837
 ACTIVITY_DB = '/data/activity.db'
 _ACTIVITY_LOCK = threading.Lock()
 _ACTIVITY_CACHE = {}
