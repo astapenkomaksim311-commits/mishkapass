@@ -1330,6 +1330,21 @@
 
 /* v889 lock cases CTA button star geometry */
 .cs86-st { display: inline-block !important; width: 13px !important; height: 13px !important; margin-left: 4px !important; vertical-align: -2px !important; flex-shrink: 0 !important; }
+
+/* v892 zero-flicker static SVG icons on iOS WebKit */
+.v864-s, .cs86-ic, .cs86-st, .v864-i {
+  filter: none !important;
+  -webkit-filter: none !important;
+  transition: none !important;
+  animation: none !important;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+#v850-chest { transition: none !important; }
+#v850-chest .cs86-ic { width: 34px !important; height: 34px !important; }
+.v850-hrow > span { display: inline-flex; align-items: center; gap: 5px; }
+.v850-hrow > b { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -8567,7 +8582,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
     const m = META[st.tier];
     const bal = typeof state !== "undefined" ? Math.floor(Number(state.stars || 0)) : 0;
     $("v850-bal").innerHTML = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? "•••" : bal) + ' <svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
-    $("v850-chest").textContent = m.icon;
+    const _ch = $("v850-chest"); if (_ch && _ch.dataset.v892t !== st.tier) { _ch.dataset.v892t = st.tier; _ch.innerHTML = m.icon; }
     const needCost = m.price * st.cnt;
     const openBtn = $("v850-open");
     if (bal < needCost) { openBtn.classList.add("low"); openBtn.innerHTML = "Не хватает " + (needCost - bal) + ' <svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>'; }
@@ -8602,7 +8617,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
         const row = document.createElement("button");
         row.type = "button";
         row.className = "v850-hrow" + (Number(it.win) >= Number(it.price) ? " win" : "");
-        row.innerHTML = "<span>#" + (it.nonce || 0) + " · " + (META[it.tier] ? META[it.tier].icon : "") + (it.pity ? " " : "") + "</span><b>+" + (it.win || 0) + " </b>";
+        row.innerHTML = "<span>#" + (it.nonce || 0) + " · " + (META[it.tier] ? META[it.tier].icon : "") + (it.pity ? " " : "") + "</span><b class=\"cs86-val\">+" + (it.win || 0) + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg></b>';
         row.onclick = async () => {
           const fe = $("v850-fair");
           if (!fe) return;
@@ -14795,22 +14810,6 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
       arAct.insertAdjacentHTML("beforeend", " " + svg("starDark", "xs"));
     }
 
-    oneStarEnd(document.getElementById("v850-bal"));
-    oneStarEnd(document.getElementById("v850-open"));
-
-    document.querySelectorAll("#v7-pass .v6-act.gold").forEach(oneStarEnd);
-    document.querySelectorAll("#v7-pass .v6-tab").forEach((b) => {
-      if ((b.textContent || "").includes("Бесплатно") && !b.querySelector("svg")) {
-        b.innerHTML = svg("gift") + " Бесплатно";
-      }
-    });
-    document.querySelectorAll("#v7-pass-body .v6-box div").forEach((d) => {
-      if (!d.children.length && /^\d+\s+зв\.$/.test(String(d.textContent || "").trim())) {
-        const n = String(d.textContent).trim().split(/\s+/)[0];
-        d.innerHTML = n + " " + star();
-      }
-    });
-
     const wTone = document.getElementById("w843-tone");
     if (wTone && !wTone.querySelector("svg")) {
       const off = (wTone.textContent || "").includes("Тихо");
@@ -14893,10 +14892,10 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     };
   }
 
-  document.addEventListener("click", () => {
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#v850-cases, #v7-pass")) return;
     Promise.resolve().then(renderAll);
-    setTimeout(renderAll, 30);
-  });
+  }, { passive: true });
   setInterval(() => {
     if (!document.hidden) renderAll();
   }, 2500);
