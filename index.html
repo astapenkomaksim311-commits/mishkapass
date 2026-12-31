@@ -14552,8 +14552,8 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 </script>
 <!-- V840_WHEEL_END -->
 
-<!-- V847_UNIFIED_START -->
-<style id="v847-css">
+<!-- V848_FINAL_START -->
+<style id="v848-css">
 #v6-menu-root [data-group="grid"] {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 8px !important;
@@ -14576,15 +14576,14 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 #v6-menu-root .v960-bal,
 #v6-menu-root .v960-chip {
   animation: none !important;
-  transition: opacity 90ms ease !important;
+  transition: none !important;
   transform: none !important;
   -webkit-tap-highlight-color: transparent !important;
 }
 #v6-menu-root .v960-pressed,
 #v6-menu-root button:active {
   transform: none !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
-  opacity: 0.88 !important;
+  opacity: 0.9 !important;
 }
 #v6-menu-root .v960-game::after,
 #v6-menu-root .v960-tile::after,
@@ -14593,7 +14592,7 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 #v6-menu-root .v960-adm::after {
   display: none !important;
 }
-.v847-ico {
+.v848-ico {
   width: 24px;
   height: 24px;
   display: inline-block;
@@ -14601,30 +14600,35 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
   flex-shrink: 0;
   overflow: visible;
 }
-.v847-ico.xs {
-  width: 15px;
-  height: 15px;
+.v848-ico.xs {
+  width: 14px;
+  height: 14px;
   vertical-align: -2.5px;
 }
-.v847-ico.sm {
-  width: 18px;
-  height: 18px;
+.v848-ico.sm {
+  width: 17px;
+  height: 17px;
   vertical-align: -3.5px;
 }
-.v847-ico.lg {
+.v848-ico.lg {
   width: 28px;
   height: 28px;
   vertical-align: -6px;
 }
-.v847-star {
+.v848-ico.xl {
+  width: 42px;
+  height: 42px;
+  vertical-align: middle;
+}
+.v848-star {
   filter: drop-shadow(0 0 5px rgba(253, 224, 71, 0.78));
 }
 </style>
-<script id="v847-js">
+<script id="v848-js">
 (() => {
   "use strict";
-  if (window.__v847Ready) return;
-  window.__v847Ready = 1;
+  if (window.__v848Ready) return;
+  window.__v848Ready = 1;
 
   const STAR =
     '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" ' +
@@ -14660,9 +14664,7 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     cases:
       '<polygon points="12,3 20,7.5 12,12 4,7.5" fill="#c084fc" fill-opacity=".42" stroke="#e9d5ff" stroke-width="1.6" stroke-linejoin="round"/>' +
       '<path d="M4 7.5v9L12 21l8-4.5v-9M12 12v9" fill="#6d28d9" fill-opacity=".28" stroke="#c4b5fd" stroke-width="1.6" stroke-linejoin="round"/>',
-    upgrade:
-      '<circle cx="12" cy="12" r="9" fill="#10b981" fill-opacity=".14" stroke="#34f5b5" stroke-width="1.6"/>' +
-      '<path d="M8.5 13.5L12 10l3.5 3.5M8.5 17L12 13.5 15.5 17" fill="none" stroke="#a7f3d0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    upgrade: GIFT,
     dice:
       '<rect x="4" y="5" width="10" height="10" rx="2.4" fill="#38e8ff" fill-opacity=".22" stroke="#7dd3fc" stroke-width="1.6"/>' +
       '<rect x="10" y="9" width="10" height="10" rx="2.4" fill="#0f172a" stroke="#34f5b5" stroke-width="1.6"/>' +
@@ -14722,13 +14724,14 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
       '<path d="M9 12l2.1 2.1L15.2 10" fill="none" stroke="#34f5b5" stroke-width="1.8" stroke-linecap="round"/>',
     bolt:
       '<polygon points="13,2.5 5.5,13 11.5,13 10.5,21.5 18.5,10.5 12.5,10.5" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>',
-    bear:
-      '<circle cx="7" cy="7" r="2.5" fill="#d97706" stroke="#fde68a" stroke-width="1.3"/>' +
-      '<circle cx="17" cy="7" r="2.5" fill="#d97706" stroke="#fde68a" stroke-width="1.3"/>' +
-      '<circle cx="12" cy="13" r="6.2" fill="#b45309" stroke="#fde68a" stroke-width="1.5"/>' +
-      '<circle cx="9.8" cy="12" r=".9" fill="#0f172a"/>' +
-      '<circle cx="14.2" cy="12" r=".9" fill="#0f172a"/>' +
-      '<ellipse cx="12" cy="14.5" rx="2.3" ry="1.6" fill="#fde68a"/>'
+    dotOk:
+      '<circle cx="12" cy="12" r="6" fill="#34f5b5"/>',
+    check:
+      '<circle cx="12" cy="12" r="9" fill="#10b981" fill-opacity=".22" stroke="#34f5b5" stroke-width="1.7"/>' +
+      '<path d="M8.5 12.3l2.3 2.3 4.8-5" fill="none" stroke="#a7f3d0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    lock:
+      '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2" fill="#38e8ff" fill-opacity=".16" stroke="#7dd3fc" stroke-width="1.7"/>' +
+      '<path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fde047" stroke-width="1.7"/>'
   };
 
   const GLYPH_MAP = {
@@ -14736,25 +14739,45 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     "★": STAR,
     "◆": STAR,
     "🎁": GIFT,
+    "🧸": GIFT,
+    "💝": GIFT,
+    "🌹": GIFT,
+    "🎂": GIFT,
+    "💐": GIFT,
+    "🍾": GIFT,
+    "💍": GIFT,
+    "💎": GIFT,
     "🏂": ICONS.runner,
+    "🏔": ICONS.runner,
     "🚀": ICONS.crash,
     "🏰": ICONS.tower,
     "🏟": ICONS.arena,
+    "💣": ICONS.arena,
     "📦": ICONS.cases,
     "⬆": ICONS.upgrade,
     "🎲": ICONS.dice,
     "👑": ICONS.pass,
     "📋": ICONS.quests,
     "📜": ICONS.quests,
+    "🏁": ICONS.quests,
+    "🎯": ICONS.quests,
     "🔥": ICONS.daily,
     "🎡": ICONS.wheel,
     "💸": ICONS.withdraw,
+    "💵": ICONS.withdraw,
+    "📤": ICONS.withdraw,
+    "🛒": GIFT,
     "✨": ICONS.avatars,
     "✦": ICONS.avatars,
+    "❄": ICONS.avatars,
+    "🎄": ICONS.avatars,
+    "🎅": ICONS.avatars,
+    "🎉": ICONS.avatars,
     "🏆": ICONS.lb,
     "🥇": ICONS.lb,
     "🥈": ICONS.lb,
     "🥉": ICONS.lb,
+    "🏅": ICONS.lb,
     "📊": ICONS.stats,
     "📈": ICONS.stats,
     "🎟": ICONS.promo,
@@ -14764,6 +14787,7 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     "🎒": ICONS.bag,
     "👁": ICONS.eye,
     "🙈": ICONS.eye,
+    "🎥": ICONS.eye,
     "🔊": ICONS.sound,
     "🔇": ICONS.sound,
     "♪": ICONS.sound,
@@ -14771,15 +14795,27 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     "🛡": ICONS.shield,
     "🔍": ICONS.shield,
     "⚡": ICONS.bolt,
-    "🧸": ICONS.bear
+    "🟢": ICONS.dotOk,
+    "✅": ICONS.check,
+    "🔒": ICONS.lock,
+    "🚪": ICONS.lock
   };
   const GLYPH_KEYS = Object.keys(GLYPH_MAP);
+  const STRIP_RE = new RegExp("(" + GLYPH_KEYS.join("|") + ")\\uFE0F?", "g");
 
   function svgMarkup(body, cls, isStar) {
     return (
-      '<svg class="v847-ico' + (cls ? " " + cls : "") + (isStar ? " v847-star" : "") +
+      '<svg class="v848-ico' + (cls ? " " + cls : "") + (isStar ? " v848-star" : "") +
       '" viewBox="0 0 24 24" aria-hidden="true">' + body + '</svg>'
     );
+  }
+
+  function cleanSelectOptions(root) {
+    (root || document).querySelectorAll("option").forEach((opt) => {
+      const raw = String(opt.textContent || "");
+      const cleaned = raw.replace(STRIP_RE, "").replace(/\s{2,}/g, " ").trim();
+      if (cleaned && cleaned !== raw) opt.textContent = cleaned;
+    });
   }
 
   function replaceGlyphs(container) {
@@ -14796,7 +14832,7 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
       if (GLYPH_KEYS.some((k) => val.includes(k))) hit.push(cur);
     }
     hit.forEach((tn) => {
-      const clean = (tn.nodeValue || "").replace(/️/g, "");
+      const clean = (tn.nodeValue || "").replace(/\uFE0F/g, "");
       const frag = document.createDocumentFragment();
       let buf = "";
       for (const ch of Array.from(clean)) {
@@ -14808,7 +14844,8 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
           const holder = document.createElement("span");
           const isStar = ch === "⭐" || ch === "★" || ch === "◆";
           const big = tn.parentElement && tn.parentElement.closest(".modal-header");
-          holder.innerHTML = svgMarkup(GLYPH_MAP[ch], big ? "lg" : "xs", isStar);
+          const xl = tn.parentElement && tn.parentElement.id === "v827-emoji";
+          holder.innerHTML = svgMarkup(GLYPH_MAP[ch], xl ? "xl" : (big ? "lg" : "xs"), isStar);
           frag.appendChild(holder.firstChild);
         } else {
           buf += ch;
@@ -14826,24 +14863,38 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
         const mode = btn.getAttribute("data-mode");
         if (!ICONS[mode]) return;
         const slot = btn.querySelector(".v960-ic, .ti");
-        if (slot && !slot.dataset.v847) {
-          slot.dataset.v847 = "1";
+        if (slot && !slot.dataset.v848) {
+          slot.dataset.v848 = "1";
           slot.innerHTML = svgMarkup(ICONS[mode], btn.classList.contains("v960-game") ? "lg" : "", mode === "topup");
-        } else if (mode === "pass" && !btn.dataset.v847Pass) {
-          btn.dataset.v847Pass = "1";
+        } else if (mode === "pass" && !btn.dataset.v848Pass) {
+          btn.dataset.v848Pass = "1";
           const t = btn.querySelector("div > div");
           if (t) t.innerHTML = svgMarkup(ICONS.pass, "sm", false) + " Mishka Pass";
-        } else if ((mode === "ref" || mode === "settings") && !btn.dataset.v847Foot) {
-          btn.dataset.v847Foot = "1";
-          const txt = String(btn.textContent || "").replace(/^[^\p{L}\d+]+/u, "").trim();
+        } else if ((mode === "ref" || mode === "settings") && !btn.dataset.v848Foot) {
+          btn.dataset.v848Foot = "1";
+          const txt = String(btn.textContent || "").replace(STRIP_RE, "").trim();
           btn.innerHTML = svgMarkup(ICONS[mode], "sm", false) + " " + txt;
         }
       });
       const adm = root.querySelector(".v960-adm");
-      if (adm && !adm.dataset.v847) {
-        adm.dataset.v847 = "1";
+      if (adm && !adm.dataset.v848) {
+        adm.dataset.v848 = "1";
         adm.innerHTML = svgMarkup(ICONS.admin, "sm", false) + " Заявки игроков (админ)";
       }
+      const balBtn = root.querySelector(".v960-bal");
+      if (balBtn && typeof state !== "undefined" && state) {
+        const hidden = localStorage.getItem("m260HideBal") === "1";
+        const numTxt = hidden ? "•••" : String(Math.max(0, Math.floor(Number(state.stars) || 0)));
+        balBtn.innerHTML =
+          svgMarkup(STAR, "xs", true) +
+          " " +
+          numTxt +
+          ' <b style="margin-left:3px;padding:0 5px;border-radius:999px;background:rgba(250,204,21,.32);color:#fff;font-size:12px;line-height:1.35">+</b>';
+      }
+    }
+    const upgEmoji = document.getElementById("v827-emoji");
+    if (upgEmoji) {
+      upgEmoji.innerHTML = svgMarkup(GIFT, "xl", false);
     }
     const wSvg = document.getElementById("w842-svg");
     if (wSvg) {
@@ -14852,10 +14903,18 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
         if (s === "◆" || s === "⭐") el.textContent = "★";
       });
     }
+    cleanSelectOptions(scope || document);
     replaceGlyphs(scope || document.body);
   }
 
-  window.__v847Decorate = decorateAll;
+  window.__v848Decorate = decorateAll;
+
+  const feedNext = document.getElementById("v960-feed-next");
+  if (feedNext && typeof MutationObserver !== "undefined") {
+    new MutationObserver(() => {
+      replaceGlyphs(feedNext);
+    }).observe(feedNext, { childList: true });
+  }
 
   const HOOK_FNS = Array.of(
     "updateHUD",
@@ -14883,7 +14942,7 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
   );
   HOOK_FNS.forEach((name) => {
     const orig = window[name];
-    if (typeof orig !== "function" || orig.__v847Wrapped) return;
+    if (typeof orig !== "function" || orig.__v848Wrapped) return;
     const wrapped = function () {
       const res = orig.apply(this, arguments);
       if (res && typeof res.then === "function") {
@@ -14893,13 +14952,13 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
       }
       return res;
     };
-    wrapped.__v847Wrapped = 1;
+    wrapped.__v848Wrapped = 1;
     window[name] = wrapped;
   });
 
   decorateAll(document.body);
 })();
 </script>
-<!-- V847_UNIFIED_END -->
+<!-- V848_FINAL_END -->
 </body>
 </html>
