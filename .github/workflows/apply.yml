@@ -5,7 +5,8 @@ on:
     paths:
       - "bot.py"
       - "index.html"
-      - ".github/workflows/mishka_v866_guard.yml"
+      - ".github/workflows/*.yml"
+      - ".github/workflows/*.yaml"
   workflow_dispatch:
 
 permissions:
