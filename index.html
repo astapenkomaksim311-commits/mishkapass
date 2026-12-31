@@ -21207,5 +21207,149 @@ setInterval(run,120);
 })();
 </script>
 
+<script id="v933-global-theme-sync">
+(() => {
+  "use strict";
+  if (window.__v933ThemeSync) return;
+  window.__v933ThemeSync = 1;
+
+  const GLOBAL_PAL = "g33Pal";
+  const GLOBAL_SOFT = "g33Soft";
+  const PALS = Array.of("auto", "cyber", "sunset");
+  const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
+
+  const PAL_KEYS = Array.of(
+    "u19Pal", "ar22Pal", "c23Pal", "t24Pal",
+    "w25Pal", "p26Pal", "d27Pal", "m28Pal",
+    "f29Pal", "s30Pal", "g31Pal", "q32Pal"
+  );
+  const SOFT_KEYS = Array.of(
+    "ar22Soft", "c23Soft", "t24Soft", "w25Soft",
+    "p26Soft", "d27Soft", "m28Soft", "f29Soft",
+    "s30Soft", "g31Soft", "q32Soft"
+  );
+
+  const TARGETS = Array.of(
+    { id: "v827-upg", attr: "data-u19-pal", softCls: "" },
+    { id: "arena-screen", attr: "data-ar22-pal", softCls: "ar22-soft" },
+    { id: "v850-cases", attr: "data-c23-pal", softCls: "c23-soft" },
+    { id: "tower-screen", attr: "data-t24-pal", softCls: "t24-soft" },
+    { id: "v840-wheel", attr: "data-w25-pal", softCls: "w25-soft" },
+    { id: "v7-pass", attr: "data-p26-pal", softCls: "p26-soft" },
+    { id: "v900-dice", attr: "data-d27-pal", softCls: "d27-soft" },
+    { id: "menu", attr: "data-m28-pal", softCls: "m28-soft" },
+    { id: "topup", attr: "data-f29-pal", softCls: "f29-soft" },
+    { id: "withdraw", attr: "data-f29-pal", softCls: "f29-soft" },
+    { id: "promo", attr: "data-f29-pal", softCls: "f29-soft" },
+    { id: "v7-lb", attr: "data-s30-pal", softCls: "s30-soft" },
+    { id: "v7-ref", attr: "data-s30-pal", softCls: "s30-soft" },
+    { id: "v7-settings", attr: "data-s30-pal", softCls: "s30-soft" },
+    { id: "gifts-shop", attr: "data-g31-pal", softCls: "g31-soft" },
+    { id: "v6-quests", attr: "data-q32-pal", softCls: "q32-soft" }
+  );
+
+  const PAL_BTN_SEL =
+    "#u19-pal-btn, #ar22-pal, #c23-pal, #t24-pal, #w25-pal, #p26-pal, #d27-pal, #m28-pal, #g31-pal, #q32-pal, [data-f29-pal-btn], [data-s30-pal-btn]";
+  const SOFT_BTN_SEL =
+    "#ar22-glow, #c23-glow, #t24-glow, #w25-glow, #p26-glow, #d27-glow, #m28-glow, #g31-glow, #q32-glow, [data-f29-glow-btn], [data-s30-glow-btn]";
+
+  const origSetItem = Storage.prototype.setItem;
+  let broadcasting = false;
+
+  function readGlobalPal() {
+    try {
+      const v = localStorage.getItem(GLOBAL_PAL) || "auto";
+      return PALS.includes(v) ? v : "auto";
+    } catch (_) {
+      return "auto";
+    }
+  }
+
+  function readGlobalSoft() {
+    try {
+      return localStorage.getItem(GLOBAL_SOFT) === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function applyDom(pal, soft) {
+    TARGETS.forEach((t) => {
+      const el = document.getElementById(t.id);
+      if (!el) return;
+      el.setAttribute(t.attr, pal);
+      if (t.softCls) el.classList.toggle(t.softCls, soft);
+    });
+    const pLbl = PAL_LBL[pal] || "АВТО";
+    document.querySelectorAll(PAL_BTN_SEL).forEach((btn) => {
+      btn.textContent = pLbl;
+    });
+    const gLbl = soft ? "МЯГК" : "ЯРК";
+    document.querySelectorAll(SOFT_BTN_SEL).forEach((btn) => {
+      btn.textContent = gLbl;
+    });
+  }
+
+  function broadcastPal(nextPal) {
+    const clean = PALS.includes(nextPal) ? nextPal : "auto";
+    broadcasting = true;
+    try {
+      origSetItem.call(localStorage, GLOBAL_PAL, clean);
+      PAL_KEYS.forEach((k) => origSetItem.call(localStorage, k, clean));
+    } catch (_) {
+    } finally {
+      broadcasting = false;
+    }
+    applyDom(clean, readGlobalSoft());
+  }
+
+  function broadcastSoft(nextSoft) {
+    const flag = nextSoft ? "1" : "0";
+    broadcasting = true;
+    try {
+      origSetItem.call(localStorage, GLOBAL_SOFT, flag);
+      SOFT_KEYS.forEach((k) => origSetItem.call(localStorage, k, flag));
+    } catch (_) {
+    } finally {
+      broadcasting = false;
+    }
+    applyDom(readGlobalPal(), Boolean(nextSoft));
+  }
+
+  Storage.prototype.setItem = function (key, value) {
+    origSetItem.call(this, key, value);
+    if (this !== localStorage || broadcasting) return;
+    const k = String(key || "");
+    if (PAL_KEYS.includes(k)) {
+      broadcastPal(String(value || "auto"));
+    } else if (SOFT_KEYS.includes(k)) {
+      broadcastSoft(String(value || "0") === "1");
+    }
+  };
+
+  const initPal = readGlobalPal();
+  const initSoft = readGlobalSoft();
+  broadcastPal(initPal);
+  broadcastSoft(initSoft);
+
+  document.addEventListener("click", (e) => {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest(PAL_BTN_SEL) || e.target.closest(SOFT_BTN_SEL)) {
+      setTimeout(() => applyDom(readGlobalPal(), readGlobalSoft()), 25);
+    }
+  });
+  window.addEventListener("storage", (e) => {
+    if (e.key === GLOBAL_PAL || e.key === GLOBAL_SOFT) {
+      applyDom(readGlobalPal(), readGlobalSoft());
+    }
+  });
+  window.__v933ThemeCtl = {
+    setPalette: broadcastPal,
+    setSoft: broadcastSoft,
+    sync: () => applyDom(readGlobalPal(), readGlobalSoft())
+  };
+})();
+</script>
+
 </body>
 </html>
