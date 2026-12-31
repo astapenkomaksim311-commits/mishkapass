@@ -1,4 +1,4 @@
-name: Mishka V888 Pass Royal Star & Claim All Fix
+name: Mishka V889 Stop Cases Button Star Flicker
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v888-${{ github.ref }}
+  group: mishka-v889-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,133 +32,58 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Fix Royal button star flicker and Pass claim_all logic
+      - name: Eliminate star flicker on Cases action button
         run: |
           python3 - <<'PY'
           import re
           from pathlib import Path
 
-          star_dark = '<svg class="v864-i xs ps88-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>'
-
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          helper = f'''
-          <script id="v888-pass-fix">
-          (function () {{
-            if (window.__v888Installed) return;
-            window.__v888Installed = true;
-            const STAR_DARK = '{star_dark}';
-
-            function stabiliseRoyalBtn() {{
-              document.querySelectorAll("button").forEach((btn) => {{
-                const raw = (btn.textContent || "").replace(/⭐/g, "").replace(/\\s+/g, " ").trim();
-                const m = raw.match(/^Купить платный Royal за (\\d+)$/);
-                if (!m) return;
-                const key = "royal_" + m[1];
-                if (btn.dataset.v888 === key && btn.querySelector("svg.ps88-st")) return;
-                btn.dataset.v888 = key;
-                btn.dataset.v864Skip = "1";
-                btn.innerHTML = "Купить платный Royal за " + m[1] + " " + STAR_DARK;
-              }});
-            }}
-
-            function syncClaimAllBtn() {{
-              document.querySelectorAll("button").forEach((btn) => {{
-                const id = btn.id || "";
-                const txt = (btn.textContent || "").replace(/\\s+/g, " ").trim();
-                const isClaimAll = /claim[-_]?all/i.test(id) || txt === "Все награды забраны" || /^Забрать все/i.test(txt);
-                if (!isClaimAll) return;
-
-                const scope = btn.closest("[id*='pass'], .modal, .sheet, body") || document;
-                let readyCount = 0;
-                scope.querySelectorAll("button").forEach((b) => {{
-                  if (b === btn) return;
-                  const bt = (b.textContent || "").replace(/\\s+/g, " ").trim();
-                  if (!b.disabled && /^(Забрать|Получить)$/i.test(bt)) readyCount++;
-                }});
-
-                if (readyCount > 0) {{
-                  const want = "Забрать все награды (" + readyCount + ")";
-                  btn.disabled = false;
-                  btn.removeAttribute("disabled");
-                  if (btn.dataset.v888ca !== want) {{
-                    btn.dataset.v888ca = want;
-                    btn.textContent = want;
-                  }}
-                }}
-
-                if (!btn.dataset.v888Bound) {{
-                  btn.dataset.v888Bound = "1";
-                  btn.addEventListener("click", function (ev) {{
-                    const curScope = btn.closest("[id*='pass'], .modal, .sheet, body") || document;
-                    const singles = [];
-                    curScope.querySelectorAll("button").forEach((b) => {{
-                      if (b === btn || b.disabled) return;
-                      const bt = (b.textContent || "").replace(/\\s+/g, " ").trim();
-                      if (/^(Забрать|Получить)$/i.test(bt)) singles.push(b);
-                    }});
-                    if (singles.length === 1) {{
-                      ev.preventDefault();
-                      ev.stopPropagation();
-                      singles[0].click();
-                    }}
-                  }}, true);
-                }}
-              }});
-            }}
-
-            let queued = false;
-            function run() {{
-              queued = false;
-              stabiliseRoyalBtn();
-              syncClaimAllBtn();
-            }}
-            function schedule() {{
-              if (queued) return;
-              queued = true;
-              requestAnimationFrame(run);
-            }}
-
-            if (document.readyState === "loading") {{
-              document.addEventListener("DOMContentLoaded", run, {{ once: true }});
-            }} else {{
-              run();
-            }}
-            document.addEventListener("click", schedule, true);
-            if (typeof MutationObserver !== "undefined" && document.documentElement) {{
-              new MutationObserver(schedule).observe(document.documentElement, {{ childList: true, subtree: true }});
-            }}
-          }})();
-          </script>
-          '''
-
-          html = re.sub(r'\n?<script id="v888-pass-fix">.*?</script>\n?', '\n', html, flags=re.S)
-          html = html.replace("</body>", helper + "\n</body>", 1)
-          idx.write_text(html, encoding="utf-8")
-          print("[APPLIED] v888 pass royal star & claim_all client fix")
-
-          bot_path = Path("bot.py")
-          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-          old_guard = (
-              '                    if claimed_count == 0:\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
-              '                        return\n'
-              '                    if not _claim_req_once(uid, data, "pass_claim_all"):\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
-              '                        return\n'
+          star = (
+              '<svg class="v864-i xs v864-s cs86-st" data-v889="1" viewBox="0 0 24 24" aria-hidden="true">'
+              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" '
+              'fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>'
+              '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" '
+              'fill="#fef9c3" fill-opacity=".72"/></svg>'
           )
-          new_guard = (
-              '                    if claimed_count == 0:\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
-              '                        return\n'
+
+          # 1. Вшиваем SVG-звезду напрямую в строки кнопки в V850 (убирая промежуточный рендер голой ⭐)
+          html, n1 = re.subn(
+              r'((?:Не хватает|Открыть)[^"\'\n]{0,40}?)⭐',
+              lambda m: m.group(1) + star,
+              html,
           )
-          if old_guard in bot:
-              bot = bot.replace(old_guard, new_guard, 1)
-              print("[APPLIED] bot: allow single remaining reward in /api/pass/claim_all without stale reqId block")
+          print(f"[APPLIED] direct SVG star in button literals: {n1}")
+
+          # 2. Запрещаем V887 переписывать кнопку, если нужная SVG-звезда и текст уже на месте
+          old_v887_cond = 'if (btn.dataset.v887b !== clean || !btn.querySelector("svg.cs86-st")) {'
+          new_v887_cond = (
+              'const hasStar = !!btn.querySelector("svg.cs86-st");\n'
+              '        if (btn.dataset.v887b !== clean || !hasStar) {\n'
+              '          if (hasStar && (btn.textContent || "").replace(/\\s+/g, " ").trim() === clean) {\n'
+              '            btn.dataset.v887b = clean;\n'
+              '            return;\n'
+              '          }'
+          )
+          if old_v887_cond in html:
+              html = html.replace(old_v887_cond, new_v887_cond, 1)
+              print("[APPLIED] v887 button guard against re-writing identical SVG")
           else:
-              print("[CHECK]   bot: /api/pass/claim_all guard already updated")
-          bot_path.write_text(bot, encoding="utf-8")
+              print("[CHECK]   v887 button guard already updated")
+
+          # 3. Защита от перетирания звёзд кейсов глобальным обходом V864
+          css_fix = (
+              "\n/* v889 lock cases CTA button star geometry */\n"
+              ".cs86-st { display: inline-block !important; width: 13px !important; height: 13px !important; "
+              "margin-left: 4px !important; vertical-align: -2px !important; flex-shrink: 0 !important; }\n"
+          )
+          if "/* v889 lock cases CTA button" not in html:
+              html = html.replace("</style>", css_fix + "</style>", 1)
+              print("[APPLIED] v889 CSS lock for .cs86-st")
+
+          idx.write_text(html, encoding="utf-8")
           PY
 
       - name: Verify Python and inline JS syntax
@@ -190,9 +115,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git rm -r --cached --ignore-unmatch __pycache__
           rm -rf __pycache__
-          git add index.html bot.py
+          git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v888 pass royal star and claim_all fix [skip ci]"
+            git commit -m "chore: apply v889 stop cases button star flicker [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
