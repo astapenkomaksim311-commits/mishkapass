@@ -1140,7 +1140,7 @@ def _sync_ledger_balance(uid, target_stars, reason="sync", req_id=None):
         return True
     except Exception as e:
         print("ledger sync error:", e)
-        return True
+        return False
 
 
 def cr_proof_of(idx):
@@ -3828,22 +3828,24 @@ class ApiHandler(BaseHTTPRequestHandler):
 
                 if gift_to_send:
                     gid, glabel = gift_to_send
-                    sent = send_real_gift(uid, gid)
-                    if sent:
-                        try:
-                            bot.send_message(int(uid), f" Награда Mishka Pass: подарок {glabel} отправлен тебе!")
-                        except Exception:
-                            pass
-                        notify_admin(f" Mishka Pass подарок выдан авто: {esc(display_name(user))} — {glabel}")
-                    else:
-                        req = {
-                            "uid": uid, "type": "gift", "id": gid, "id_gift": gid,
-                            "gift": f"Pass: {glabel}", "stars": 0,
-                            "name": display_name(user),
-                            "username": (user.get("username") or "").lstrip("@"),
-                        }
-                        add_request(req)
-                        notify_admin_request(req)
+                    def _deliver_single_pass_gift(_uid, _user, _gid, _glabel):
+                        sent = send_real_gift(_uid, _gid)
+                        if sent:
+                            try:
+                                bot.send_message(int(_uid), f" Награда Mishka Pass: подарок {_glabel} отправлен тебе!")
+                            except Exception:
+                                pass
+                            notify_admin(f" Mishka Pass подарок выдан авто: {esc(display_name(_user))} — {_glabel}")
+                        else:
+                            req = {
+                                "uid": _uid, "type": "gift", "id": _gid, "id_gift": _gid,
+                                "gift": f"Pass: {_glabel}", "stars": 0,
+                                "name": display_name(_user),
+                                "username": (_user.get("username") or "").lstrip("@"),
+                            }
+                            add_request(req)
+                            notify_admin_request(req)
+                    threading.Thread(target=_deliver_single_pass_gift, args=(uid, dict(user), gid, glabel), daemon=True).start()
 
                 self._reply(200, json.dumps({"ok": True, "stars": stars, "gift": bool(gift_to_send)}).encode("utf-8"))
 
