@@ -1741,8 +1741,8 @@ def notify_admin_request(req):
                 InlineKeyboardButton(" Отправил", callback_data=f"wd_ok_{uid}_{n}"),
                 InlineKeyboardButton("❌ Отклонить", callback_data=f"wd_no_{uid}_{n}"))
             bot.send_message(ADMIN_ID,
-                             f" ВЫВОД ЗВЁЗД!\n\nИгрок: {name}\nID: <code>{uid}</code>\nСумма: {n} зв.зв.\n\n"
-                             f"👉 Переведи игроку {n} зв.звёзд и нажми «Отправил».",
+                             f" ВЫВОД ЗВЁЗД!\n\nИгрок: {name}\nID: <code>{uid}</code>\nСумма: {n} зв.\n\n"
+                             f"👉 Переведи игроку {n} звёзд и нажми «Отправил».",
                              parse_mode="HTML", reply_markup=markup)
         elif req.get("type") == "buy":
             gift = esc(req.get("gift", "?"))
@@ -1845,7 +1845,7 @@ def cmd_promocode(message):
         lines = []
         for c, p in PROMOS.items():
             left = max(0, int(p.get("uses", 0)) - len(p.get("used", []) or []))
-            lines.append(f"«{c}» — {p.get('reward', 0)} , осталось {left}/{p.get('uses', 0)}")
+            lines.append(f"«{c}» — {p.get('reward', 0)} зв., осталось {left}/{p.get('uses', 0)}")
         txt = " Промокоды:\n" + ("\n".join(lines) if lines else "пока нет")
         bot.send_message(message.chat.id, txt)
         return
@@ -2019,7 +2019,7 @@ def cb_requests(c):
                         log_withdraw(uid, _wreq.get("name") or "", int(_wreq.get("n", 0) or 0))
                     remove_request(rid)
                 try:
-                    bot.send_message(int(uid), f" Админ перевёл тебе {n} зв.зв.! Проверь баланс Telegram.")
+                    bot.send_message(int(uid), f" Админ перевёл тебе {n} зв.! Проверь баланс Telegram.")
                 except Exception:
                     pass
                 try:
@@ -2348,7 +2348,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 _base_dir = os.path.dirname(os.path.abspath(__file__))
                 _live_cands = [p for p in (os.path.join(_base_dir, 'index.html'), '/data/index.html') if os.path.isfile(p)]
                 if _live_cands:
-                    _newest = max(_live_cands, key=os.path.getmtime)
+                    _newest = _live_cands[0]
                     _mt = os.path.getmtime(_newest)
                     if _newest != getattr(ApiHandler, '_cached_html_path', '') or _mt != getattr(ApiHandler, '_cached_html_mtime', 0):
                         with open(_newest, 'rb') as f:
@@ -2458,7 +2458,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                             if _bp:
                                 _sync_ledger_balance(uid, _bp["stars"], reason="wd_reject_buy")
                         try:
-                            bot.send_message(int(uid), f"❌ Заявка отклонена — {req.get('n', 0)}  возвращены. Открой игру заново.")
+                            bot.send_message(int(uid), f"❌ Заявка отклонена — {req.get('n', 0)} зв. возвращены. Открой игру заново.")
                         except Exception:
                             pass
                     notify_admin(f"❌ Заявка отклонена в приложении (игрок {esc(req.get('name'))})")
@@ -2583,10 +2583,10 @@ class ApiHandler(BaseHTTPRequestHandler):
                     if _pp:
                         _sync_ledger_balance(uid, stars_now, reason=f"promo_{code}", req_id=data.get("reqId"))
                 try:
-                    bot.send_message(int(uid), f" Промокод {code} активирован! +{reward} зв.зв. уже в игре.")
+                    bot.send_message(int(uid), f" Промокод {code} активирован! +{reward} зв. уже в игре.")
                 except Exception:
                     pass
-                notify_admin(f" Промокод {code}: {esc(display_name(user))} (@{(user.get('username') or '').lstrip('@')}, ID {uid}) → +{reward} зв.зв.")
+                notify_admin(f" Промокод {code}: {esc(display_name(user))} (@{(user.get('username') or '').lstrip('@')}, ID {uid}) → +{reward} зв.")
                 self._reply(200, json.dumps({"ok": True, "reward": reward, "stars": stars_now}).encode("utf-8"))
 
             elif self.path.startswith("/api/buygift"):
@@ -3983,8 +3983,8 @@ class ApiHandler(BaseHTTPRequestHandler):
                 try:
                     link = bot.create_invoice_link(
                         provider_token="",
-                        title=f"Пополнение {n} зв.зв.",
-                        description=f"{n} зв.звёзд для Mishka App",
+                        title=f"Пополнение {n} зв.",
+                        description=f"{n} звёзд для Mishka App",
                         payload=f"topup_{n}",
                         currency="XTR",
                         prices=[LabeledPrice(label=f"{n} зв.", amount=n)],
@@ -4549,21 +4549,21 @@ DICE_WIN_CHANCE = 0.50
 # ===== MISHKA PASS (ПАСС РОЯЛЬ) =====
 PASS_PRICE = 150
 PASS_LEVELS = [
-    {"lvl": 1,  "free": {"type": "stars", "val": 2,  "label": "2 "},  "royal": {"type": "stars", "val": 10, "label": "10 "}},
-    {"lvl": 2,  "free": {"type": "stars", "val": 2,  "label": "2 "},  "royal": {"type": "stars", "val": 12, "label": "12 "}},
-    {"lvl": 3,  "free": {"type": "stars", "val": 3,  "label": "3 "},  "royal": {"type": "stars", "val": 15, "label": "15 "}},
-    {"lvl": 4,  "free": {"type": "stars", "val": 3,  "label": "3 "},  "royal": {"type": "stars", "val": 18, "label": "18 "}},
-    {"lvl": 5,  "free": {"type": "stars", "val": 5,  "label": "5 "},  "royal": {"type": "gift",  "gid": "5170145012310081615", "label": "Сердечко 💝"}},
-    {"lvl": 6,  "free": {"type": "stars", "val": 3,  "label": "3 "},  "royal": {"type": "stars", "val": 15, "label": "15 "}},
-    {"lvl": 7,  "free": {"type": "stars", "val": 4,  "label": "4 "},  "royal": {"type": "stars", "val": 20, "label": "20 "}},
-    {"lvl": 8,  "free": {"type": "stars", "val": 4,  "label": "4 "},  "royal": {"type": "stars", "val": 22, "label": "22 "}},
-    {"lvl": 9,  "free": {"type": "stars", "val": 5,  "label": "5 "},  "royal": {"type": "stars", "val": 25, "label": "25 "}},
-    {"lvl": 10, "free": {"type": "stars", "val": 8,  "label": "8 "},  "royal": {"type": "gift",  "gid": "5170144170496491616", "label": "Торт 🎂"}},
-    {"lvl": 11, "free": {"type": "stars", "val": 4,  "label": "4 "},  "royal": {"type": "stars", "val": 25, "label": "25 "}},
-    {"lvl": 12, "free": {"type": "stars", "val": 5,  "label": "5 "},  "royal": {"type": "stars", "val": 30, "label": "30 "}},
-    {"lvl": 13, "free": {"type": "stars", "val": 5,  "label": "5 "},  "royal": {"type": "stars", "val": 35, "label": "35 "}},
-    {"lvl": 14, "free": {"type": "stars", "val": 7,  "label": "7 "},  "royal": {"type": "stars", "val": 40, "label": "40 "}},
-    {"lvl": 15, "free": {"type": "stars", "val": 25, "label": "25 "}, "royal": {"type": "gift",  "gid": "5170690322832818290", "label": "Кольцо 💍"}},
+    {"lvl": 1,  "free": {"type": "stars", "val": 2,  "label": "2 зв."},  "royal": {"type": "stars", "val": 10, "label": "10 зв."}},
+    {"lvl": 2,  "free": {"type": "stars", "val": 2,  "label": "2 зв."},  "royal": {"type": "stars", "val": 12, "label": "12 зв."}},
+    {"lvl": 3,  "free": {"type": "stars", "val": 3,  "label": "3 зв."},  "royal": {"type": "stars", "val": 15, "label": "15 зв."}},
+    {"lvl": 4,  "free": {"type": "stars", "val": 3,  "label": "3 зв."},  "royal": {"type": "stars", "val": 18, "label": "18 зв."}},
+    {"lvl": 5,  "free": {"type": "stars", "val": 5,  "label": "5 зв."},  "royal": {"type": "gift",  "gid": "5170145012310081615", "label": "Сердечко 💝"}},
+    {"lvl": 6,  "free": {"type": "stars", "val": 3,  "label": "3 зв."},  "royal": {"type": "stars", "val": 15, "label": "15 зв."}},
+    {"lvl": 7,  "free": {"type": "stars", "val": 4,  "label": "4 зв."},  "royal": {"type": "stars", "val": 20, "label": "20 зв."}},
+    {"lvl": 8,  "free": {"type": "stars", "val": 4,  "label": "4 зв."},  "royal": {"type": "stars", "val": 22, "label": "22 зв."}},
+    {"lvl": 9,  "free": {"type": "stars", "val": 5,  "label": "5 зв."},  "royal": {"type": "stars", "val": 25, "label": "25 зв."}},
+    {"lvl": 10, "free": {"type": "stars", "val": 8,  "label": "8 зв."},  "royal": {"type": "gift",  "gid": "5170144170496491616", "label": "Торт 🎂"}},
+    {"lvl": 11, "free": {"type": "stars", "val": 4,  "label": "4 зв."},  "royal": {"type": "stars", "val": 25, "label": "25 зв."}},
+    {"lvl": 12, "free": {"type": "stars", "val": 5,  "label": "5 зв."},  "royal": {"type": "stars", "val": 30, "label": "30 зв."}},
+    {"lvl": 13, "free": {"type": "stars", "val": 5,  "label": "5 зв."},  "royal": {"type": "stars", "val": 35, "label": "35 зв."}},
+    {"lvl": 14, "free": {"type": "stars", "val": 7,  "label": "7 зв."},  "royal": {"type": "stars", "val": 40, "label": "40 зв."}},
+    {"lvl": 15, "free": {"type": "stars", "val": 25, "label": "25 зв."}, "royal": {"type": "gift",  "gid": "5170690322832818290", "label": "Кольцо 💍"}},
 ]
 
 def _pass_req_xp(lvl):
