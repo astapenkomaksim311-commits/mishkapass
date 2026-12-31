@@ -1,4 +1,4 @@
-name: Mishka V875 Dead Code Cleanup
+name: Mishka V876 Wheel CSS Cleanup
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v875-apply-${{ github.ref }}
+  group: mishka-v876-apply-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v875 dead code cleanup in index.html
+      - name: Apply v876 wheel CSS cleanup in index.html
         run: |
           python3 - <<'PY'
           import sys
@@ -63,56 +63,47 @@ jobs:
 
           html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Убрать CSS-селектор скрытия несуществующих старых дочерних узлов #crash-screen
+          # 1. Убрать промежуточные 248px и inset: 34px из V1038
           html = patch_one(
-              "index: remove obsolete legacy #crash-screen child hide selector",
+              "index: remove overridden 248px wheel size in v1038",
               html,
-              '#crash-screen > .close-modal,\n'
-              '#crash-screen > #cr-top,\n'
-              '#crash-screen > #cr-cvwrap,\n'
-              '#crash-screen > #cr-chips,\n'
-              '#crash-screen > #cr-timerline,\n'
-              '#crash-screen > #cr-bets,\n'
-              '#crash-screen > #cr-action {\n'
-              '  display: none !important;\n'
+              '#v827-wheel{width:248px!important;height:248px!important;margin:6px auto 12px!important;border-radius:50%;background:radial-gradient(circle at 50% 42%,rgba(30,46,92,.48),rgba(7,11,26,.94) 72%);box-shadow:inset 0 0 26px rgba(0,0,0,.62),0 10px 28px rgba(0,0,0,.42)}\n'
+              '#v827-wheel svg{width:248px!important;height:248px!important;overflow:visible}\n',
+              '#v827-wheel{border-radius:50%;background:radial-gradient(circle at 50% 42%,rgba(30,46,92,.48),rgba(7,11,26,.94) 72%);box-shadow:inset 0 0 26px rgba(0,0,0,.62),0 10px 28px rgba(0,0,0,.42)}\n',
+          )
+
+          html = patch_one(
+              "index: remove overridden inset:34px on #v827-center in v1038",
+              html,
+              '#v827-center{inset:34px!important;background:radial-gradient(circle at 50% 28%,#17254d,#080d20 76%)!important;',
+              '#v827-center{background:radial-gradient(circle at 50% 28%,#17254d,#080d20 76%)!important;',
+          )
+
+          # 2. Убрать промежуточные 214px и inset: 30px из V1044
+          html = patch_one(
+              "index: remove overridden 214px wheel rules in v1044",
+              html,
+              '#v827-wheel {\n'
+              '  width: 214px !important;\n'
+              '  height: 214px !important;\n'
+              '  margin: 2px auto 6px !important;\n'
+              '}\n'
+              '#v827-wheel svg {\n'
+              '  width: 214px !important;\n'
+              '  height: 214px !important;\n'
+              '}\n'
+              '#v827-center {\n'
+              '  inset: 30px !important;\n'
               '}\n',
               '',
           )
 
-          # 2. Убрать пустые функции-заглушки crashTick / updateCrashFx / drawCrash
+          # 3. Зафиксировать единый финальный размер и нижний отступ в V1046
           html = patch_one(
-              "index: remove empty legacy crash stub functions",
+              "index: unify final 244px wheel size and bottom margin in v1046",
               html,
-              'function crashTick(){}\n'
-              'function updateCrashFx(){}\n'
-              'function drawCrash(){}\n',
-              '',
-          )
-
-          # 3. Убрать пустые функции-заглушки runnerTick / drawRunner
-          html = patch_one(
-              "index: remove empty legacy runner stub functions",
-              html,
-              'function runnerTick(){}\n'
-              'function drawRunner(){}\n',
-              '',
-          )
-
-          # 4. Упростить ветки isRunner / isCrash в mainLoop без вызовов удалённых заглушек
-          html = patch_one(
-              "index: remove deleted stub calls from mainLoop",
-              html,
-              'if(isRunner){\n'
-              'if(!paused){runnerAcc+=dt;\n'
-              'while(runnerAcc>=STEP){if(!rOver)runnerTick();updateFx();runnerAcc-=STEP}}\n'
-              'drawRunner()}\n'
-              'else if(isCrash){crashTick();crashAcc+=dt;\n'
-              'while(crashAcc>=STEP){updateCrashFx();crashAcc-=STEP}\n'
-              'drawCrash()}\n',
-              'if(isRunner){\n'
-              'if(!paused){runnerAcc+=dt;\n'
-              'while(runnerAcc>=STEP){updateFx();runnerAcc-=STEP}}}\n'
-              'else if(isCrash){crashAcc=0}\n',
+              '#v827-wheel { width: 244px !important; height: 244px !important; margin: 4px auto 8px !important; }\n',
+              '#v827-wheel { width: 244px !important; height: 244px !important; margin: 4px auto 28px !important; }\n',
           )
 
           idx_path.write_text(html, encoding="utf-8")
@@ -154,7 +145,7 @@ jobs:
           rm -rf __pycache__
           git add index.html bot.py
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v875 dead code cleanup [skip ci]"
+            git commit -m "chore: apply v876 wheel css cleanup [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "All patches were already present in repository"
