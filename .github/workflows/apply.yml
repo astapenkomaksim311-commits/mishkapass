@@ -1,4 +1,4 @@
-name: Mishka V896 Promo Stars & Tower Doors and Stars
+name: Mishka V897 All 8 Screens Static Icons & Fixes
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v896-${{ github.ref }}
+  group: mishka-v897-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,9 +32,10 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Bake neon SVG stars in Promo and doors + neon SVG stars in Tower
+      - name: Apply v897 fixes across all 8 screens in index.html
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
 
           idx = Path("index.html")
@@ -47,158 +48,175 @@ jobs:
               '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" '
               'fill="#fef9c3" fill-opacity=".78"/></svg>'
           )
-          SHIELD = (
+          GIFT = (
               '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
-              '<path d="M12 3l7.5 3v5.5c0 4.7-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.8-7.5-9.5V6z" '
-              'fill="#38e8ff" fill-opacity=".2" stroke="#7dd3fc" stroke-width="1.7"/>'
-              '<path d="M9 12l2.1 2.1L15.2 10" fill="none" stroke="#34f5b5" stroke-width="1.8" stroke-linecap="round"/></svg>'
-          )
-          DOOR = (
-              '<svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true">'
-              '<rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#6d28d9" fill-opacity=".35" stroke="#c4b5fd" stroke-width="1.7"/>'
-              '<path d="M9 6.2h6v4.6H9z" fill="#38e8ff" fill-opacity=".18" stroke="#93c5fd" stroke-width="1.2"/>'
-              '<circle cx="15.4" cy="13.2" r="1.35" fill="#fde047"/></svg>'
-          )
-          DOOR_OK = (
-              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
-              '<rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#10b981" fill-opacity=".36" stroke="#6ee7b7" stroke-width="1.7"/>'
-              '<path d="M8.8 12.2l2.2 2.2 4.3-4.6" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-          )
-          BOMB = (
-              '<svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true">'
-              '<circle cx="11" cy="14" r="6.5" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.7"/>'
-              '<path d="M15.4 9.2l2.2-2.4M18.2 4.4l.8 1.6M20.4 6.6l-1.6.6" fill="none" stroke="#fde047" stroke-width="1.7" stroke-linecap="round"/></svg>'
+              '<rect x="4" y="10.5" width="16" height="9.8" rx="2.2" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="1.7"/>'
+              '<rect x="3" y="7" width="18" height="3.6" rx="1.2" fill="#38e8ff" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.6"/>'
+              '<line x1="12" y1="7" x2="12" y2="20.3" stroke="#fde047" stroke-width="1.9"/>'
+              '<path d="M12 7C9.4 7 7.6 5.5 8.1 3.9C8.6 2.5 10.8 3.2 12 7ZM12 7C14.6 7 16.4 5.5 15.9 3.9C15.4 2.5 13.2 3.2 12 7Z" '
+              'fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/></svg>'
           )
 
-          def fill(s):
-              return (
-                  s.replace("__STAR__", STAR)
-                  .replace("__SHIELD__", SHIELD)
-                  .replace("__DOOR_OK__", DOOR_OK)
-                  .replace("__DOOR__", DOOR)
-                  .replace("__BOMB__", BOMB)
-              )
+          def put(s):
+              return s.replace("__STAR__", STAR).replace("__GIFT__", GIFT)
 
-          def rep(label, old, new):
-              global html
-              new_s = fill(new)
-              if new_s in html:
-                  print("[ALREADY]", label)
-                  return
-              if old in html:
-                  html = html.replace(old, new_s, 1)
-                  print("[APPLIED]", label)
-              else:
-                  print("[CHECK]  ", label)
+          # 1. ПРОМОКОД: звёзды в KPI, надёжный запрос с повтором и сохранение статуса после renderPromo()
+          html = re.sub(
+              r'<div class="pr54-kpi"><b>.*?</b><span>Баланс</span></div>',
+              put('<div class="pr54-kpi"><b>\' + (isMasked() ? "•••" : (fmt(balNow()) + \' __STAR__\')) + \'</b><span>Баланс</span></div>'),
+              html,
+              count=1,
+              flags=re.S,
+          )
+          html = re.sub(
+              r'<div class="pr54-kpi"><b class="mint">\+.*?</b><span>Получено</span></div>',
+              put('<div class="pr54-kpi"><b class="mint">+\' + fmt(gotSum) + \' __STAR__</b><span>Получено</span></div>'),
+              html,
+              count=1,
+              flags=re.S,
+          )
+          html = html.replace(
+              '      const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/promo", {\n'
+              '        method: "POST",\n'
+              '        headers: { "Content-Type": "application/json", "X-Init-Data": idata() },\n'
+              '        body: JSON.stringify({\n'
+              'initData: idata(),\n'
+              'code,\n'
+              'reqId: "pr834_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)\n'
+              '        })\n'
+              '      });\n'
+              '      const r = await res.json().catch(() => null);',
+              '      const _prReq = "pr834_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);\n'
+              '      const _prUrl = (typeof API !== "undefined" ? API : (location.protocol.startsWith("http") ? location.origin : "")) + "/api/promo";\n'
+              '      let r = null;\n'
+              '      for (let _try = 0; _try < 2 && !r; _try++) {\n'
+              '        try {\n'
+              '          const res = await fetch(_prUrl, {\n'
+              '            method: "POST",\n'
+              '            headers: { "Content-Type": "application/json", "X-Init-Data": idata() },\n'
+              '            body: JSON.stringify({ initData: idata(), code, reqId: _prReq })\n'
+              '          });\n'
+              '          r = await res.json().catch(() => null);\n'
+              '        } catch (_) {}\n'
+              '      }',
+          )
+          html = html.replace(
+              '    const st = document.getElementById("promo-status");\n'
+              '    if (st) {\n'
+              '      st.className = prErr ? "err" : "";\n'
+              '      st.textContent = prMsg;\n'
+              '    }',
+              '    const st = document.getElementById("promo-status");\n'
+              '    if (st) {\n'
+              '      st.className = prErr ? "err" : "";\n'
+              '      if (prMsg && prMsg.indexOf("<svg") !== -1) st.innerHTML = prMsg;\n'
+              '      else st.textContent = prMsg;\n'
+              '    }',
+          )
+          html = html.replace(
+              '        window.renderPromo();\n'
+              '        prMsg = "+" + fmt(rew) + "  начислено";',
+              put('        window.renderPromo();\n        prMsg = "+" + fmt(rew) + \' __STAR__ начислено\';'),
+          )
 
-          rep(
-              "promo KPI balance & earned",
-              '<div class="pr54-kpi"><b>\' + (isMasked() ? "•••" : fmt(balNow()) + " ") + \'</b><span>Баланс</span></div>\'\n'
-              '\'<div class="pr54-kpi"><b class="pink">\' + okList.length + \'</b><span>Активаций</span></div>\'\n'
-              '\'<div class="pr54-kpi"><b class="mint">+\' + fmt(gotSum) + \' </b><span>Получено</span></div>\'',
-              '<div class="pr54-kpi"><b>\' + (isMasked() ? "•••" : (fmt(balNow()) + \' __STAR__\')) + \'</b><span>Баланс</span></div>\'\n'
-              '\'<div class="pr54-kpi"><b class="pink">\' + okList.length + \'</b><span>Активаций</span></div>\'\n'
-              '\'<div class="pr54-kpi"><b class="mint">+\' + fmt(gotSum) + \' __STAR__</b><span>Получено</span></div>\'',
+          # 2, 3, 5, 7. Единый статичный CSS: скрыть LIVE-ленту, убрать анимации/мерцание в Подарках, Заданиях и Апгрейде
+          v897_css = (
+              "\n/* v897 remove LIVE strip and eliminate flicker in Gifts, Quests & Upgrade */\n"
+              "#v6-menu-root .v960-feed { display: none !important; }\n"
+              "#gifts-shop *, #gifts-shop *::before, #gifts-shop *::after,\n"
+              "#v6-quests *, #v6-quests *::before, #v6-quests *::after,\n"
+              "#v827-emoji, #w45-orbit, #w45-glint, #v827-wheel.w38-hi svg {\n"
+              "  animation: none !important;\n"
+              "  transition: none !important;\n"
+              "}\n"
+              ".v829-fbtn, .v827-ib, #v827-bal, #v827-roll {\n"
+              "  display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap;\n"
+              "}\n"
+              "#v827-roll { display: flex !important; }\n"
           )
-          rep(
-              "promo history reward label",
-              'pushPrHist({ code, ok: true, reward: rew, label: "+" + rew + " " });',
-              'pushPrHist({ code, ok: true, reward: rew, label: "+" + rew + \' __STAR__\' });',
+          html = re.sub(r'\n/\* v897 remove LIVE strip.*?\n#v827-roll \{ display: flex !important; \}\n', '\n', html, flags=re.S)
+          html = html.replace("</style>", v897_css + "</style>", 1)
+
+          # Отключаем повторную перерисовку V864 по #gifts-shop и #v6-quests
+          html = html.replace(
+              'closest("#v850-cases, #v7-pass")',
+              'closest("#v850-cases, #v7-pass, #gifts-shop, #v6-quests, #v827-upg")',
           )
-          rep(
-              "promo activation status",
-              'prMsg = "+" + fmt(rew) + "  начислено";',
-              'if (st) { prMsg = ""; st.className = ""; st.innerHTML = "+" + fmt(rew) + \' __STAR__ начислено\'; }',
+
+          # 4. Убираем ночной фон с луной, звёздами и горами в menuTick()
+          html = re.sub(
+              r'function menuTick\(\)\{.*?\nctx\.fillStyle=\'#16213a\';ctx\.fillRect\(0,H-26,W,26\)\}',
+              "function menuTick(){ctx.fillStyle='#070d1f';ctx.fillRect(0,0,W,H)}",
+              html,
+              count=1,
+              flags=re.S,
           )
-          rep(
-              "tower top bar shield & balance star",
-              '    <button id="tw-fair" onclick="openFair()"> Проверка честности</button>\n'
-              '    <div id="tw-bal"> <span id="tw-stars">0</span></div>',
-              '    <button id="tw-fair" onclick="openFair()">__SHIELD__ Проверка честности</button>\n'
-              '    <div id="tw-bal">__STAR__ <span id="tw-stars">0</span></div>',
+
+          # 5 & 8. Апгрейд и Инвентарь: вшитые неоновые SVG-звёзды везде
+          html = html.replace(
+              '''$("v827-bal").textContent = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? "•••" : getStars()) + " ";''',
+              put('''$("v827-bal").innerHTML = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? "•••" : getStars()) + ' __STAR__';'''),
           )
-          rep(
-              "tower bet chips & play button",
-              '    <button class="tw-chip" onclick="twSetBet(10)">10</button>\n'
-              '    <button class="tw-chip" onclick="twAddBet(100)">+100</button>\n'
-              '    <button class="tw-chip" onclick="twAddBet(500)">+500</button>\n'
-              '    <button id="tw-start" onclick="twStart()">Играть </button>',
-              '    <button class="tw-chip" onclick="twSetBet(10)">10 __STAR__</button>\n'
-              '    <button class="tw-chip" onclick="twAddBet(100)">+100 __STAR__</button>\n'
-              '    <button class="tw-chip" onclick="twAddBet(500)">+500 __STAR__</button>\n'
-              '    <button id="tw-start" onclick="twStart()">Играть __STAR__</button>',
+          html = html.replace(
+              '$("v827-sub").textContent = g.name + " · " + g.price + " ";',
+              put('$("v827-sub").innerHTML = g.name + " · " + g.price + \' __STAR__\';'),
           )
-          rep(
-              "tower idle doors",
-              "h+='<button class=\"tw-door tw-demo\" onclick=\"toast(\\'Сначала сделай ставку \\',true)\"></button>';",
-              "h+='<button class=\"tw-door tw-demo\" onclick=\"toast(\\'Сначала сделай ставку\\',true)\">__DOOR__</button>';",
+          html = html.replace(
+              '"Множитель ×" + mult + " · Лимит 75%: до " + cap + "  (ставка " + stake + " )";',
+              put('"Множитель ×" + mult + " · Лимит 75%: до " + cap + \' __STAR__ (ставка \' + stake + \' __STAR__)\';'),
           )
-          rep(
-              "tower idle locked floors",
-              '<div class="tw-door tw-locked"></div><div class="tw-door tw-locked"></div><div class="tw-door tw-locked"></div>',
-              '<div class="tw-door tw-locked">__DOOR__</div><div class="tw-door tw-locked">__DOOR__</div><div class="tw-door tw-locked">__DOOR__</div>',
+          html = html.replace(
+              '$("v827-meta").textContent =',
+              '$("v827-meta").innerHTML =',
           )
-          rep(
-              "tower ladder jackpot star",
-              '<b>джекпот x16730.55 (макс. 250 000 )</b>',
-              '<b>джекпот x16730.55 (макс. 250 000 __STAR__)</b>',
+          html = html.replace(
+              '$("v827-roll").textContent = src\n'
+              '      ? ("Апгрейд " + src.emoji + (extra > 0 ? " + " + extra + " " : ""))\n'
+              '      : ("Крутить за " + extra + " ");',
+              put(
+                  '$("v827-roll").innerHTML = src\n'
+                  '      ? ("Апгрейд " + src.emoji + (extra > 0 ? (" + " + extra + \' __STAR__\') : ""))\n'
+                  '      : ("Крутить за " + extra + \' __STAR__\');'
+              ),
           )
-          rep(
-              "tower idle start btn",
-              "const st=$('tw-start');if(st){st.disabled=false;st.innerText='Играть '}",
-              "const st=$('tw-start');if(st){st.disabled=false;st.innerHTML='Играть __STAR__'}",
+          html = html.replace(
+              "fb.textContent = pr === 0 ? ('Все (' + totalVal + ' )') : (pr + ' ');",
+              put("fb.innerHTML = pr === 0 ? ('Все (' + totalVal + ' __STAR__)') : (pr + ' __STAR__');"),
           )
-          rep(
-              "tower active passed/dim/cur doors",
-              "for(let d=0;d<3;d++)h+=(d===pk)?`<div class=\"tw-door tw-pass\"><span>x$" + "{TOWER_MULTS[i-1].toFixed(2)}</span></div>`:'<div class=\"tw-door tw-dim\"></div>'}\n"
-              "  else if(cur){for(let d=0;d<3;d++)h+=`<button class=\"tw-door\" onclick=\"twPick($" + "{d})\"></button>`}",
-              "for(let d=0;d<3;d++)h+=(d===pk)?`<div class=\"tw-door tw-pass\">__DOOR_OK__<span>x$" + "{TOWER_MULTS[i-1].toFixed(2)}</span></div>`:'<div class=\"tw-door tw-dim\">__DOOR__</div>'}\n"
-              "  else if(cur){for(let d=0;d<3;d++)h+=`<button class=\"tw-door\" onclick=\"twPick($" + "{d})\">__DOOR__</button>`}",
+          html = html.replace(
+              "sa.textContent = armed ? ('Точно? +' + totalVal + ' ') : 'Продать всё';",
+              put("sa.innerHTML = armed ? ('Точно? +' + totalVal + ' __STAR__') : 'Продать всё';"),
           )
-          rep(
-              "tower cashout button star",
-              "cw.innerText=`Забрать $" + "{twMoney(Math.floor(twGame.bet*mult))} `",
-              "cw.innerHTML=`Забрать $" + "{twMoney(Math.floor(twGame.bet*mult))} __STAR__`",
+          html = html.replace(
+              "left.textContent = item.emoji + ' ' + item.name + ' · ' + item.price + ' ';",
+              put("left.innerHTML = item.emoji + ' ' + item.name + ' · ' + item.price + ' __STAR__';"),
           )
-          rep(
-              "tower history chips star",
-              "arr.slice(0,12).map(x=>x.ok?`<div class=\"tw-hchip\"> x$" + "{Number(x.mult).toFixed(2)} · +$" + "{x.win}</div>`:`<div class=\"tw-hchip lost\"> −$" + "{x.bet}</div>`).join('')",
-              "arr.slice(0,12).map(x=>x.ok?`<div class=\"tw-hchip\">x$" + "{Number(x.mult).toFixed(2)} · +$" + "{x.win} __STAR__</div>`:`<div class=\"tw-hchip lost\">−$" + "{x.bet} __STAR__</div>`).join('')",
+          html = html.replace(
+              "sell.textContent = '+' + item.price + ' ';",
+              put("sell.innerHTML = '+' + item.price + ' __STAR__';"),
           )
-          rep(
-              "tower error reset start btn",
-              "if(st){st.disabled=false;st.innerText='Играть '}if(bi)bi.disabled=false;return}\n}catch",
-              "if(st){st.disabled=false;st.innerHTML='Играть __STAR__'}if(bi)bi.disabled=false;return}\n}catch",
+          html = html.replace(
+              "fb.textContent = pr + '  (' + cnt + ')';",
+              put("fb.innerHTML = pr + ' __STAR__ (' + cnt + ')';"),
           )
-          rep(
-              "tower catch reset start btn",
-              "if(st){st.disabled=false;st.innerText='Играть '}if(bi)bi.disabled=false;return}\ntwLock=false;",
-              "if(st){st.disabled=false;st.innerHTML='Играть __STAR__'}if(bi)bi.disabled=false;return}\ntwLock=false;",
+          html = html.replace(
+              "tb.textContent = 'Продать тир +' + tSum + ' ';",
+              put("tb.innerHTML = 'Продать тир +' + tSum + ' __STAR__';"),
           )
-          rep(
-              "tower boom & safe reveal icons",
-              "   if(idx===door){el.classList.add('tw-boom');el.innerHTML=''}\n"
-              "   else if(idx===r.safe){el.classList.add('tw-safeok');el.innerHTML=''}",
-              "   if(idx===door){el.classList.add('tw-boom');el.innerHTML='__BOMB__'}\n"
-              "   else if(idx===r.safe){el.classList.add('tw-safeok');el.innerHTML='__DOOR_OK__'}",
-          )
-          rep(
-              "tower top jackpot status star",
-              "if(info)info.innerText=` Забрал джекпот x$" + "{Number(mult).toFixed(2)} · +$" + "{win} `;",
-              "if(info)info.innerHTML=`Забрал джекпот x$" + "{Number(mult).toFixed(2)} · +$" + "{win} __STAR__`;",
-          )
-          rep(
-              "tower cashout status star",
-              "if(info)info.innerText=` Забрал x$" + "{Number(r.mult).toFixed(2)} · +$" + "{r.win} `;",
-              "if(info)info.innerHTML=`Забрал x$" + "{Number(r.mult).toFixed(2)} · +$" + "{r.win} __STAR__`;",
-          )
-          rep(
-              "tower fair stake star",
-              "<b>Ставка:</b> $" + "{g.bet} <br>",
-              "<b>Ставка:</b> $" + "{g.bet} __STAR__<br>",
+
+          # 6. Тост "Бонус дня": неоновый SVG-подарок вместо эмодзи 🎁
+          html = html.replace(
+              "function toast(t,e){const el=$('toast');if(!el)return;el.innerText=t;el.className=e?'err':'';el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',e?3500:2400)}",
+              put(
+                  "function toast(t,e){const el=$('toast');if(!el)return;"
+                  "const s=String(t||'');"
+                  "if(s.indexOf('🎁')!==-1){el.innerHTML=s.replace(/🎁/g,'__GIFT__');}else{el.innerText=s;}"
+                  "el.className=e?'err':'';el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',e?3500:2400)}"
+              ),
           )
 
           idx.write_text(html, encoding="utf-8")
+          print("[DONE] v897 applied")
           PY
 
       - name: Verify Python and inline JS syntax
@@ -232,7 +250,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v896 promo stars and tower doors [skip ci]"
+            git commit -m "chore: apply v897 all 8 screens static icons and fixes [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
