@@ -6851,7 +6851,7 @@ maskAllBalancesNow();
     document.getElementById("v824-score").textContent = "0";
     document.getElementById("v824-best").textContent = String(bestScore());
     const _sb = document.getElementById("v824-snd");
-    if (_sb) { const _sc = window.__v1004SfxScale ? window.__v1004SfxScale() : 1; _sb.textContent = _sc > 0 ? "" : ""; }
+    if (_sb && window.__v864Render) window.__v864Render();
     whistle();
   }
 
@@ -7054,8 +7054,8 @@ maskAllBalancesNow();
         raw.sfxOn = nextOn;
         if (nextOn && curVol <= 0) raw.sfxVol = 80;
         localStorage.setItem("mishkaPrefsV7", JSON.stringify(raw));
-        btn.textContent = nextOn ? "" : "";
         if (typeof sound !== "undefined" && sound) sound.on = nextOn;
+        if (window.__v864Render) window.__v864Render();
       } catch (_) {}
       return;
     }
