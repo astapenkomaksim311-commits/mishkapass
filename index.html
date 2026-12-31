@@ -8923,7 +8923,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
     $('v900-bet').value = String(st.bet);
     $('v900-go').textContent = 'Бросить за ' + st.bet + '  → ' + (st.bet * 2) + ' ';
     $('v900-snd').classList.toggle('on', st.sound);
-    $('v900-snd').textContent = st.sound ? '' : '';
+    if (typeof window.__v862DiceSnd === 'function') window.__v862DiceSnd(st.sound);
     document.querySelectorAll('#v900-dice button').forEach((b) => { if (b.dataset.set) b.classList.toggle('on', Number(b.dataset.set) === st.bet); });
     const s = st.stats || {};
     $('v900-stats').innerHTML = '<div class="v900-st"><b>' + (s.rolls || 0) + '</b><span>Бросков</span></div><div class="v900-st"><b>' + Number(s.winRate || 0).toFixed(1) + '%</b><span>Побед</span></div><div class="v900-st"><b>' + (s.streak || 0) + '</b><span>Серия</span></div><div class="v900-st"><b>' + ((s.netProfit || 0) >= 0 ? '+' : '') + (s.netProfit || 0) + '</b><span>Итог</span></div>';
@@ -9242,7 +9242,8 @@ body.v960-menu-on #hud{opacity:0!important;pointer-events:none!important;visibil
     const pos = winIdx % pool.length;
     const item = pool.at(pos);
     if (cnt) cnt.textContent = (pos + 1) + '/' + pool.length;
-    left.textContent = item.icon + ' ' + item.name + ' · ' + item.mode;
+    const _cleanNm = String(item.name || '').replace(/^[.·•\s]+/, '').trim() || 'Игрок';
+    left.textContent = (item.icon ? item.icon + ' ' : '') + _cleanNm + ' · ' + item.mode;
     amt.className = 'v960-feed-amt' + (item.val >= 250 ? ' mega' : '');
     amt.textContent = item.val > 0 ? ('+' + fmtNum(item.val) + ' ') : 'WIN';
   }
@@ -15186,5 +15187,22 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 })();
 </script>
 <!-- V861_SYNC_END -->
+<!-- V862_DIRECT_START -->
+<script id="v862-js">
+(() => {
+  "use strict";
+  if (window.__v862) return;
+  window.__v862 = 1;
+  const SND_ON = '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>';
+  const SND_OFF = '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#475569" fill-opacity=".45" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9l5 6M21 9l-5 6" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round"/>';
+  window.__v862DiceSnd = function (on) {
+    const el = document.getElementById("v900-snd");
+    if (!el) return;
+    el.classList.toggle("on", Boolean(on));
+    el.innerHTML = '<svg class="v857-i" viewBox="0 0 24 24" aria-hidden="true">' + (on ? SND_ON : SND_OFF) + "</svg>";
+  };
+})();
+</script>
+<!-- V862_DIRECT_END -->
 </body>
 </html>

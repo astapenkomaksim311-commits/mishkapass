@@ -1002,10 +1002,11 @@ def tg_push_backup(force=False):
                     bot.delete_message(ADMIN_ID, _prev_backup_id)
                 except Exception:
                     pass
-            try:
-                bot.pin_chat_message(ADMIN_ID, msg.message_id, disable_notification=True)
-            except Exception as pe:
-                print("pin backup error:", pe)
+            if not _prev_backup_id:
+                try:
+                    bot.pin_chat_message(ADMIN_ID, msg.message_id, disable_notification=True)
+                except Exception as pe:
+                    print("pin backup error:", pe)
         _BACKUP_DIRTY = False
         _LAST_BACKUP_TS = now
         return True
