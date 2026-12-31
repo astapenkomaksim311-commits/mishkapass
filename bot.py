@@ -1429,7 +1429,8 @@ def cr_state_response(user, ms):
         p = PLAYERS.get(uid) or {}
         shown_nm = "Стример" if p.get("hideNick") else (b.get("name") or "Игрок")
         bets.append({"uid": uid, "name": shown_nm,
-                     "avatar": p.get("avatar") or "snow", "photo": ("/api/tg_photo?uid=" + str(p.get("id") or "")) if str(p.get("id") or "").isdigit() else "", "lvl": player_level(p),
+                     "avatar": p.get("avatar") or "snow", "photo": ("/api/tg_photo?uid=" + str(p.get("id") or "")) if str(p.get("id") or "").isdigit() else "",
+                        "tgColor": int(p["tgColor"]) if p.get("tgColor") is not None else (int(p["id"]) % 7 if str(p.get("id") or "").isdigit() else 5), "lvl": player_level(p),
                      "amt": b["amt"],
                      "auto": bool(b.get("auto")),
                      "autoTarget": float(b["auto"]) if b.get("auto") else None,
@@ -2232,6 +2233,7 @@ def arena_state(user):
                     "name": "Стример" if (PLAYERS.get(pl["uid"]) or {}).get("hideNick") else pl["name"],
                     "avatar": pl["avatar"],
                     "photo": ("/api/tg_photo?uid=" + str(pl.get("uid") or "")) if str(pl.get("uid") or "").isdigit() else "",
+                    "tgColor": int((PLAYERS.get(pl["uid"]) or {}).get("tgColor")) if (PLAYERS.get(pl["uid"]) or {}).get("tgColor") is not None else (int(pl["uid"]) % 7 if str(pl.get("uid") or "").isdigit() else 5),
                     "stake": pl["stake"],
                     "chance": round(100.0 * pl["stake"] / total, 2) if total else 0,
                 }
@@ -2301,10 +2303,11 @@ class ApiHandler(BaseHTTPRequestHandler):
                         "hideBal": bool(p.get("hideBal", False)),
                         "avatar": p.get("avatar") or "snow",
                         "photo": ("/api/tg_photo?uid=" + str(p.get("id") or "")) if str(p.get("id") or "").isdigit() else "",
+                        "tgColor": int(p["tgColor"]) if p.get("tgColor") is not None else (int(p["id"]) % 7 if str(p.get("id") or "").isdigit() else 5),
                         "lvl": player_level(p),
                         "online": (now - float(p.get("ts", 0) or 0)) < ONLINE_SEC,
                     }
-                    for p in players[:50]
+                    for p in players
                 ]
                 self._reply(
                     200,
@@ -5378,6 +5381,30 @@ def _v907_fetch_photo_bytes(uid_str):
     return b""
 
 
+def _v911_sync_tg_color(uid_str):
+    suid = ''.join(ch for ch in str(uid_str or '') if ch.isdigit())
+    if not suid:
+        return None
+    with LOCK:
+        rec = PLAYERS.get(suid)
+        if isinstance(rec, dict) and rec.get('tgColor') is not None:
+            return int(rec['tgColor'])
+    try:
+        ch = bot.get_chat(int(suid))
+        cid = getattr(ch, 'accent_color_id', None)
+        if cid is None:
+            cid = int(suid) % 7
+        cid = int(cid) % 7
+        with LOCK:
+            rec = PLAYERS.get(suid)
+            if isinstance(rec, dict):
+                rec['tgColor'] = cid
+                save_players()
+        return cid
+    except Exception:
+        return int(suid) % 7
+
+
 def _v910_warm_photos():
     time.sleep(4)
     with LOCK:
@@ -5385,7 +5412,7 @@ def _v910_warm_photos():
             PLAYERS.values(),
             key=lambda p: (int(p.get("best", 0) or 0), int(p.get("stars", 0) or 0)),
             reverse=True,
-        )[:60]
+        )
         ids = [str(p.get("id") or "") for p in ranked if str(p.get("id") or "").isdigit()]
     for suid in ids:
         try:

@@ -2175,7 +2175,7 @@ const seg=document.createElement('div');
 seg.className='ar-seg';
 seg.style.background=['#3b7ddd','#2e8b57','#e05656','#8e44ad'][i%4];
 seg.style.width=(total>0?(p.stake/total*100):100/Math.max(1,players.length))+'%';
-seg.innerHTML=`<div class="ar-ava">${avaHTML(p.avatar||'snow',52,p.photo,p.name)}</div><div class="ar-amt">${AR_STAR} ${p.stake} · ${p.chance}%</div>`;
+seg.innerHTML=`<div class="ar-ava">${avaHTML(p.avatar||'snow',52,p.photo,p.name,p.tgColor)}</div><div class="ar-amt">${AR_STAR} ${p.stake} · ${p.chance}%</div>`;
 panel.appendChild(seg)})}}
 const l=$('ap-list');
 const apSig=players.map(p=>p.uid+':'+p.stake+':'+p.chance).join('|');
@@ -4307,7 +4307,7 @@ maskAllBalancesNow();
       return (
         '<div class="v7-pod-card' + (place === 1 ? " p1" : "") + '">' +
           '<div style="font-size:20px">' + medal + '</div>' +
-          avaHTML(p.avatar || "snow", place === 1 ? 46 : 38, p.photo, p.name) +
+          avaHTML(p.avatar || "snow", place === 1 ? 46 : 38, p.photo, p.name, p.tgColor) +
           '<div style="font-size:12px;font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escH(p.name) + '</div>' +
           '<div style="font-size:10px;color:#93a8cf">Рекорд: ' + (p.best || 0) + '</div>' +
           '<div style="font-size:11px;font-weight:800;color:#ffd45e"> ' + (p.wallet == null ? "•••" : p.wallet) + '</div>' +
@@ -4329,7 +4329,7 @@ maskAllBalancesNow();
             '<div class="v6-between">' +
               '<div style="display:flex;align-items:center;gap:9px;min-width:0">' +
                 '<span style="font-size:13px;font-weight:900;color:#93a8cf;width:22px">' + (idx + 4) + '</span>' +
-                avaHTML(p.avatar || "snow", 30, p.photo, p.name) +
+                avaHTML(p.avatar || "snow", 30, p.photo, p.name, p.tgColor) +
                 '<div style="min-width:0">' +
                   '<div style="font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (p.online ? " " : "") + escH(p.name) + (isMe ? " (ты)" : "") + '</div>' +
                   '<div style="font-size:10px;color:#93a8cf">Рекорд: ' + (p.best || 0) + '</div>' +
@@ -5121,7 +5121,7 @@ maskAllBalancesNow();
     box.innerHTML = liveRows.map((x) => {
       const won = Boolean(x.cash);
       const isMine = meId && String(x.uid || '') === String(meId);
-      const ava = typeof avaHTML === "function" ? avaHTML(x.avatar || "snow", 26, x.photo, x.name) : "🐻";
+      const ava = typeof avaHTML === "function" ? avaHTML(x.avatar || "snow", 26, x.photo, x.name, x.tgColor) : "🐻";
       const autoChip = x.autoTarget ? ('<em class="v1023-auto">AUTO ' + Number(x.autoTarget).toFixed(2) + '×</em>') : (x.auto ? '<em class="v1023-auto">AUTO</em>' : '');
       const val = won ? Number(x.mult).toFixed(2) + '× · +' + Math.floor(x.amt * x.mult) + ' ' + C8_STAR : (fsm === "FLYING" ? (liveMult.toFixed(2) + '× → ' + Math.floor(x.amt * liveMult) + ' ' + C8_STAR) : (x.amt + ' ' + C8_STAR));
       return (
@@ -15213,28 +15213,42 @@ setInterval(run,120);
 </script>
 <script id="v906-clean">
 (function(){
+  const TG_BG=[
+    'linear-gradient(145deg,#ff885e,#e15052)',
+    'linear-gradient(145deg,#ffcd6a,#f68136)',
+    'linear-gradient(145deg,#b694f9,#6c61df)',
+    'linear-gradient(145deg,#a0de7e,#54cb68)',
+    'linear-gradient(145deg,#53edd6,#28c9b7)',
+    'linear-gradient(145deg,#72d5fd,#2a9ef1)',
+    'linear-gradient(145deg,#ff8aac,#d669ed)'
+  ];
   const tgU=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;
   const myPhoto=(tgU&&tgU.photo_url)||'';
   const myId=tgU&&tgU.id?String(tgU.id):'';
   const myName=(tgU&&(tgU.first_name||tgU.username))||'M';
   window.__v906AvaErr=function(img){
-    if(!img)return;
-    if(img.parentNode)img.parentNode.removeChild(img);
-    if(img.nextElementSibling)img.nextElementSibling.style.display='inline-flex';
+    if(img&&img.parentNode)img.parentNode.removeChild(img);
   };
-  window.avaHTML=function(aid,size,photoUrl,label){
+  window.avaHTML=function(aid,size,photoUrl,label,tgColor){
     const sz=Math.max(20,Math.min(64,Number(size)||32));
     let url=String(photoUrl||'').trim();
     if(myPhoto&&myId&&url.indexOf('uid='+myId)!==-1)url=myPhoto;
     const raw=String(label||myName||'M').replace(/^@+/,'').trim();
     const m=raw.match(/[A-Za-zА-Яа-яЁё0-9]/);
     const ch=(m?m[0]:'M').toUpperCase();
+    let cIdx=Number(tgColor);
+    if(!Number.isInteger(cIdx)||cIdx<0){
+      const um=url.match(/uid=(\d+)/);
+      const seed=um?Number(um[1].slice(-4)):(raw.charCodeAt(0)||0);
+      cIdx=Math.abs(seed)%7;
+    }else{cIdx=cIdx%7;}
+    const bg=TG_BG[cIdx]||TG_BG[5];
     const isOk=/^https?:\/\//.test(url)||url.indexOf('/api/tg_photo')===0;
     const safeUrl=isOk?url.replace(/"/g,'&quot;'):'';
     const fs=Math.round(sz*0.44);
-    const letSpan='<span class="v906-ava-let" style="display:'+(safeUrl?'none':'inline-flex')+';font-size:'+fs+'px">'+ch+'</span>';
+    const letSpan='<span class="v906-ava-let" style="background:'+bg+';font-size:'+fs+'px">'+ch+'</span>';
     const imgTag=safeUrl?'<img class="v906-ava-img" src="'+safeUrl+'" alt="" referrerpolicy="no-referrer" onerror="window.__v906AvaErr(this)">':'';
-    return '<span class="ava" style="width:'+sz+'px;height:'+sz+'px;overflow:hidden;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">'+imgTag+letSpan+'</span>';
+    return '<span class="ava" style="width:'+sz+'px;height:'+sz+'px;overflow:hidden;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">'+letSpan+imgTag+'</span>';
   };
   if(myPhoto&&typeof updateHUD==='function'){
     setTimeout(()=>{try{updateHUD();}catch(_){}},60);
