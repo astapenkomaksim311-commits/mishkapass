@@ -2206,6 +2206,212 @@ body.v980-reduce #w45-mult-pill.u19-pop {
   animation: none !important;
 }
 </style>
+<style id="v921-inv-neon-css">
+@keyframes u21In {
+  from { opacity: 0; transform: translateY(5px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes u21Border {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+#v827-upg[data-u19-pal="cyber"] {
+  --u19-c: #00f5d4 !important;
+  --u19-c2: #b5179e !important;
+}
+#v827-upg[data-u19-pal="sunset"] {
+  --u19-c: #ff4d6d !important;
+  --u19-c2: #ffb703 !important;
+}
+#u19-inv-sum {
+  position: relative;
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(155deg, rgba(11, 20, 44, 0.96), rgba(6, 10, 24, 0.98)) padding-box,
+    linear-gradient(90deg, var(--u19-c, #00f5d4), var(--u19-c2, #b5179e), var(--u19-c, #00f5d4)) border-box !important;
+  background-size: 100% 100%, 200% 100% !important;
+  animation: u21Border 4.5s linear infinite;
+}
+#u21-sharebar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+#u21-sharebar > i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--u19-c, #00f5d4), var(--u19-c2, #b5179e));
+}
+#u21-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(9, 16, 36, 0.9);
+  border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 32%, transparent);
+}
+#u21-search-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#u21-find {
+  flex: 1;
+  min-width: 0;
+  height: 31px;
+  padding: 0 26px 0 9px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 34%, transparent);
+  background: #060b1a;
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 700;
+  outline: none;
+}
+#u21-fclr {
+  position: absolute;
+  right: 42px;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.24);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 0;
+  display: none;
+}
+#u21-view {
+  flex: 0 0 34px;
+  height: 31px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 38%, transparent);
+  background: #0f1b3b;
+  color: var(--u19-c, #00f5d4);
+  font-size: 13px;
+  font-weight: 900;
+}
+#u21-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.u21-btn {
+  height: 28px;
+  padding: 0 5px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 34%, transparent);
+  background: #101d3f;
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  touch-action: manipulation;
+}
+.u21-btn:active {
+  transform: scale(0.95);
+  border-color: var(--u19-c2, #b5179e);
+}
+#u21-tiers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+#v827-inv .v827-inv-item {
+  position: relative;
+  border-left: 3px solid var(--u18-item, var(--u19-c, #00f5d4)) !important;
+  animation: u21In 0.18s ease both;
+}
+#v827-inv .v827-inv-item.u21-active-src {
+  box-shadow: 0 0 0 1.5px var(--u19-c, #00f5d4), 0 0 16px color-mix(in srgb, var(--u19-c, #00f5d4) 36%, transparent) !important;
+}
+.u21-rar {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  color: var(--u19-c, #00f5d4);
+  background: rgba(5, 10, 26, 0.85);
+  border: 1px solid color-mix(in srgb, var(--u19-c, #00f5d4) 45%, transparent);
+  vertical-align: 1px;
+}
+#v827-inv .v827-ib.u21-use {
+  border-color: var(--u19-c, #00f5d4) !important;
+  color: var(--u19-c, #00f5d4) !important;
+}
+#v827-inv .v827-ib.u21-sell {
+  border-color: rgba(253, 224, 71, 0.55) !important;
+  color: #fef08a !important;
+}
+#v827-inv .v827-ib.u21-wd {
+  border-color: color-mix(in srgb, var(--u19-c2, #b5179e) 65%, transparent) !important;
+}
+#v827-inv.u21-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+#v827-inv.u21-grid > .v829-inv-bar,
+#v827-inv.u21-grid > #u19-inv-sum,
+#v827-inv.u21-grid > #u21-panel,
+#v827-inv.u21-grid > #u21-empty {
+  grid-column: 1 / -1;
+}
+#v827-inv.u21-grid .v827-inv-item {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  padding: 8px !important;
+}
+#v827-inv.u21-grid .v827-inv-btns {
+  width: 100%;
+  flex-wrap: wrap;
+}
+#v827-inv.u21-grid .v827-ib {
+  flex: 1 1 44%;
+  height: 27px !important;
+  padding: 0 5px !important;
+  font-size: 10.5px !important;
+}
+#u21-empty {
+  display: none;
+  padding: 16px 10px;
+  border-radius: 11px;
+  border: 1px dashed color-mix(in srgb, var(--u19-c, #00f5d4) 38%, transparent);
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+@media (prefers-reduced-motion: reduce) {
+  #u19-inv-sum, #v827-inv .v827-inv-item {
+    animation: none !important;
+  }
+}
+body.v980-reduce #u19-inv-sum,
+body.v980-reduce #v827-inv .v827-inv-item {
+  animation: none !important;
+}
+</style>
+
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -16401,5 +16607,212 @@ setInterval(run,120);
   });
 })();
 </script>
+<script id="v921-inv-neon-js">
+(() => {
+  "use strict";
+  if (window.__v921InvNeon) return;
+  window.__v921InvNeon = 25;
+
+  const GRID_KEY = "u21Grid";
+  let isGrid = false;
+  try { isGrid = localStorage.getItem(GRID_KEY) === "1"; } catch (_) {}
+  let searchText = "";
+  let syncing = false;
+
+  const buzz = () => {
+    try {
+      if (typeof window.haptic === "function") window.haptic("light");
+    } catch (_) {}
+  };
+
+  function rarityLabel(price) {
+    if (price >= 120) return "TOP";
+    if (price >= 60) return "EPIC";
+    if (price >= 30) return "RARE";
+    return "BASE";
+  }
+
+  function pickStakeByMode(preferMax) {
+    const rows = Array.from(document.querySelectorAll("#v827-inv .v827-inv-item"));
+    const cands = [];
+    rows.forEach((row) => {
+      const useBtn = Array.from(row.querySelectorAll(".v827-ib")).find((b) => b.textContent === "В ставку");
+      const pm = String(row.textContent || "").match(/·\s*(\d+)/);
+      if (useBtn && !useBtn.disabled && pm) {
+        cands.push({ price: Number(pm[1]), btn: useBtn });
+      }
+    });
+    if (!cands.length) return;
+    cands.sort((a, b) => (preferMax ? b.price - a.price : a.price - b.price));
+    buzz();
+    cands[0].btn.click();
+  }
+
+  function enhanceInv() {
+    if (syncing) return;
+    const box = document.getElementById("v827-inv");
+    if (!box) return;
+    syncing = true;
+    try {
+      box.classList.toggle("u21-grid", isGrid);
+
+      let panel = document.getElementById("u21-panel");
+      if (!panel) {
+        panel = document.createElement("div");
+        panel.id = "u21-panel";
+        panel.innerHTML =
+          '<div id="u21-search-row">' +
+            '<input id="u21-find" type="search" autocomplete="off" placeholder="Поиск по названию или цене...">' +
+            '<button id="u21-fclr" type="button" aria-label="Очистить">×</button>' +
+            '<button id="u21-view" type="button" aria-label="Сетка или список">⊞</button>' +
+          "</div>" +
+          '<div id="u21-bar">' +
+            '<button id="u21-best" class="u21-btn" type="button">Лучший в ставку</button>' +
+            '<button id="u21-low" class="u21-btn" type="button">Мин. в ставку</button>' +
+            '<button id="u21-copy" class="u21-btn" type="button">Копировать</button>' +
+          "</div>" +
+          '<div id="u21-tiers"><span>Тиры: —</span><span id="u21-shown">Показано: 0</span></div>';
+
+        panel.querySelector("#u21-find").oninput = (e) => {
+          searchText = String(e.target.value || "").trim().toLowerCase();
+          enhanceInv();
+        };
+        panel.querySelector("#u21-fclr").onclick = () => {
+          searchText = "";
+          const inp = document.getElementById("u21-find");
+          if (inp) inp.value = "";
+          buzz();
+          enhanceInv();
+        };
+        panel.querySelector("#u21-view").onclick = () => {
+          isGrid = !isGrid;
+          try { localStorage.setItem(GRID_KEY, isGrid ? "1" : "0"); } catch (_) {}
+          buzz();
+          enhanceInv();
+        };
+        panel.querySelector("#u21-best").onclick = () => pickStakeByMode(true);
+        panel.querySelector("#u21-low").onclick = () => pickStakeByMode(false);
+        panel.querySelector("#u21-copy").onclick = () => {
+          const list = Array.from(box.querySelectorAll(".v827-inv-item"))
+            .filter((r) => r.style.display !== "none")
+            .map((r) => String(r.firstChild ? r.firstChild.textContent : "").trim());
+          const btn = document.getElementById("u21-copy");
+          try {
+            navigator.clipboard.writeText(list.join("\n") || "Инвентарь пуст");
+            if (btn) {
+              btn.textContent = "Скопировано";
+              setTimeout(() => { btn.textContent = "Копировать"; }, 1200);
+            }
+          } catch (_) {}
+          buzz();
+        };
+      }
+
+      const filterBar = box.querySelector(".v829-inv-bar");
+      if (filterBar && panel.previousElementSibling !== filterBar) {
+        filterBar.insertAdjacentElement("afterend", panel);
+      } else if (!filterBar && box.firstChild !== panel) {
+        box.insertBefore(panel, box.firstChild);
+      }
+
+      const clrBtn = document.getElementById("u21-fclr");
+      if (clrBtn) clrBtn.style.display = searchText ? "block" : "none";
+      const viewBtn = document.getElementById("u21-view");
+      if (viewBtn) viewBtn.textContent = isGrid ? "☰" : "⊞";
+
+      const useSel = document.getElementById("v827-use-item");
+      const activeLabel =
+        useSel && useSel.value && useSel.options[useSel.selectedIndex]
+          ? String(useSel.options[useSel.selectedIndex].textContent || "").split("(")[0].trim()
+          : "";
+
+      const counts = { 18: 0, 30: 0, 60: 0, 120: 0 };
+      let topValue = 0;
+      let totalValue = 0;
+      let shown = 0;
+
+      const rows = Array.from(box.querySelectorAll(".v827-inv-item"));
+      rows.forEach((row, idx) => {
+        row.style.animationDelay = Math.min(240, idx * 24) + "ms";
+        const left = row.firstElementChild;
+        const rawTxt = left ? String(left.textContent || "") : "";
+        const pm = rawTxt.match(/·\s*(\d+)/);
+        const price = pm ? Number(pm[1]) : 0;
+        if (Object.prototype.hasOwnProperty.call(counts, price)) counts[price] += 1;
+        totalValue += price;
+        if (price >= 120) topValue += price;
+
+        if (left && !left.querySelector(".u21-rar")) {
+          const tag = document.createElement("span");
+          tag.className = "u21-rar";
+          tag.textContent = rarityLabel(price);
+          left.insertBefore(tag, left.firstChild);
+        }
+
+        row.querySelectorAll(".v827-ib").forEach((b) => {
+          const bt = String(b.textContent || "").trim();
+          if (bt === "В ставку") b.classList.add("u21-use");
+          else if (bt.startsWith("+")) b.classList.add("u21-sell");
+          else if (bt === "Вывести") b.classList.add("u21-wd");
+        });
+
+        const matchQ = !searchText || rawTxt.toLowerCase().includes(searchText);
+        row.style.display = matchQ ? "" : "none";
+        if (matchQ) shown += 1;
+        row.classList.toggle("u21-active-src", Boolean(activeLabel && rawTxt.includes(activeLabel)));
+      });
+
+      const tiersEl = document.querySelector("#u21-tiers > span:first-child");
+      if (tiersEl) {
+        tiersEl.textContent =
+          "18:" + counts[18] + " · 30:" + counts[30] + " · 60:" + counts[60] + " · 120:" + counts[120];
+      }
+      const shownEl = document.getElementById("u21-shown");
+      if (shownEl) shownEl.textContent = "Показано: " + shown;
+
+      const sumBanner = document.getElementById("u19-inv-sum");
+      if (sumBanner) {
+        let sb = document.getElementById("u21-sharebar");
+        if (!sb) {
+          sb = document.createElement("span");
+          sb.id = "u21-sharebar";
+          sb.innerHTML = "<i></i>";
+          sumBanner.appendChild(sb);
+        }
+        const fill = sb.firstElementChild;
+        if (fill) {
+          const pct = totalValue > 0 ? Math.round((topValue / totalValue) * 100) : 0;
+          fill.style.width = pct + "%";
+        }
+      }
+
+      let emptyEl = document.getElementById("u21-empty");
+      if (!emptyEl) {
+        emptyEl = document.createElement("div");
+        emptyEl.id = "u21-empty";
+        emptyEl.textContent = "По фильтру подарков не найдено";
+        box.appendChild(emptyEl);
+      }
+      emptyEl.style.display = rows.length > 0 && shown === 0 ? "block" : "none";
+    } finally {
+      syncing = false;
+    }
+  }
+
+  const invEl = document.getElementById("v827-inv");
+  if (invEl && typeof MutationObserver !== "undefined") {
+    new MutationObserver(() => {
+      if (!syncing) enhanceInv();
+    }).observe(invEl, { childList: true });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#v827-t-inv, #v827-inv button")) {
+      setTimeout(enhanceInv, 30);
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
