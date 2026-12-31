@@ -15255,112 +15255,87 @@ document.addEventListener('click',()=>setTimeout(run,20),true);
 </script>
 <script id="v904-tg-avatars">
 (function(){
-if(window.__v904Ok)return;window.__v904Ok=true;
-const tgUser=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;
-const myPhoto=(tgUser&&tgUser.photo_url)||'';
-const myId=tgUser&&tgUser.id?String(tgUser.id):'';
-const photoMap=new Map();
-try{const saved=JSON.parse(localStorage.getItem('mishkaTgPhotosV904')||'{}');Object.entries(saved).forEach(([k,v])=>{if(v)photoMap.set(String(k),String(v));});}catch(_){}
-if(myId&&myPhoto){photoMap.set(myId,myPhoto);try{localStorage.setItem('mishkaTgPhotosV904',JSON.stringify(Object.fromEntries(photoMap)));}catch(_){}}
-function harvestPhotos(obj){
-  if(!obj||typeof obj!=='object')return;
-  if(Array.isArray(obj)){obj.forEach(harvestPhotos);return;}
-  const uid=obj.uid||obj.user_id||obj.userId||obj.tg_id||obj.id;
-  const url=obj.photo_url||obj.photoUrl||obj.tg_photo||obj.tgPhoto||obj.avatar_url||obj.avatarUrl;
-  if(uid&&typeof url==='string'&&/^https?:\/\//.test(url)){photoMap.set(String(uid),url);}
-  Object.values(obj).forEach(v=>{if(v&&typeof v==='object')harvestPhotos(v);});
+if(window.__v905Ok)return;window.__v905Ok=true;
+const tgU=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;
+const myPhoto=(tgU&&tgU.photo_url)||'';
+const myId=tgU&&tgU.id?String(tgU.id):'';
+const pMap=new Map();
+try{Object.entries(JSON.parse(localStorage.getItem('mishkaTgPhotosV904')||'{}')).forEach(([k,v])=>{if(v)pMap.set(String(k),String(v));});}catch(_){}
+if(myId&&myPhoto)pMap.set(myId,myPhoto);
+function pickLetter(row){
+  if(!row)return '';
+  const txt=(row.textContent||'').replace(/\s+/g,' ').trim();
+  const at=txt.match(/@([A-Za-z0-9_]+)/);
+  if(at&&at[1])return at[1][0].toUpperCase();
+  const nm=txt.replace(/^\d+\s*/,'').replace(/Рекорд:.*$/i,'').trim();
+  const ch=nm.match(/[A-Za-zА-Яа-яЁё0-9]/);
+  return ch?ch[0].toUpperCase():'?';
 }
-if(typeof window.fetch==='function'&&!window.__v904Fetch){
-  window.__v904Fetch=true;
-  const origFetch=window.fetch.bind(window);
-  window.fetch=function(input,init){
-    try{
-      if(myPhoto&&init&&typeof init.body==='string'&&init.body.trim().startsWith('{')){
-        const b=JSON.parse(init.body);
-        if(!b.photo_url)b.photo_url=myPhoto;
-        init=Object.assign({},init,{body:JSON.stringify(b)});
-      }
-    }catch(_){}
-    return origFetch(input,init).then(res=>{
-      try{res.clone().json().then(d=>{harvestPhotos(d);paintPhotos();}).catch(()=>{});}catch(_){}
-      return res;
-    });
-  };
-}
-function makeImg(url){
+function setImg(el,url){
+  const cur=el.querySelector('img.v904-tg-ava');
+  if(cur&&cur.src===url)return;
+  el.textContent='';
   const im=document.createElement('img');
-  im.className='v904-tg-ava';
-  im.src=url;
-  im.alt='';
-  im.referrerPolicy='no-referrer';
-  return im;
+  im.className='v904-tg-ava';im.src=url;im.alt='';im.referrerPolicy='no-referrer';
+  el.appendChild(im);
 }
-function cleanMenuAndGhostCorner(){
-  document.querySelectorAll('button,div,a,section').forEach(el=>{
-    if(el.classList.contains('v904-gone'))return;
-    const t=(el.textContent||'').replace(/\s+/g,' ').trim();
-    if((t==='Аватары'||t==='Стата')&&el.children.length<=4&&(el.tagName==='BUTTON'||el.getAttribute('role')==='button'||el.onclick)){
-      el.classList.add('v904-gone');
-      return;
-    }
-    if(t.includes('Аватары')&&t.length<20&&el.children.length<=3&&el.tagName==='DIV'&&el.parentElement&&el.parentElement.children.length>=2){
-      el.classList.add('v904-gone');
-    }
+function cleanUi(){
+  // Убираем раздутые картинки, если они попали в элемент > 84px
+  document.querySelectorAll('img.v904-tg-ava').forEach(im=>{
+    const p=im.parentElement;if(!p)return;
+    const r=p.getBoundingClientRect();
+    if(r.width>84||r.height>84)im.remove();
   });
-  // Убираем маленькую иконку открытия магазина аватаров в шапке меню (справа от иконки сумки)
+  // Прячем плитки Аватары и Стата и маленькую кнопку аватарок справа от иконки сумки
   document.querySelectorAll('button').forEach(b=>{
+    const t=(b.textContent||'').replace(/\s+/g,' ').trim();
     const oc=String(b.getAttribute('onclick')||'');
-    if(/avatar|openAva|shopAva|openStats/i.test(oc))b.classList.add('v904-gone');
-  });
-  // Прячем любой круглый элемент прямо под кнопкой Telegram 'Закрыть' в левом верхнем углу Арены, Башни и Краша
-  document.querySelectorAll('button,a,div,span').forEach(el=>{
-    if(el.classList.contains('v904-gone')||el.id==='v6-menu-root')return;
-    const r=el.getBoundingClientRect();
-    if(r.width>=16&&r.width<=92&&r.height>=16&&r.height<=92&&r.left>=-6&&r.left<132&&r.top>=-4&&r.top<114){
-      const tag=el.tagName;
-      if(tag==='BUTTON'||tag==='A'||el.onclick||getComputedStyle(el).borderRadius.includes('999')||getComputedStyle(el).borderRadius.includes('50%')){
-        if(!el.closest('#v6-menu-root'))el.classList.add('v904-gone');
-      }
+    if(t==='Аватары'||t==='Стата'||/avatar|openAva|shopAva|openStats/i.test(oc)){
+      b.classList.add('v904-gone');
     }
   });
-}
-function paintPhotos(){
-  // Шапка при входе в бота: автоматически подставляем фото профиля Telegram
-  if(myPhoto){
-    const menu=document.getElementById('v6-menu-root')||document.body;
-    const cand=menu.querySelectorAll('[class*="ava"],[id*="ava"]');
-    cand.forEach(slot=>{
-      if(slot.tagName==='IMG'){if(slot.src!==myPhoto)slot.src=myPhoto;return;}
-      const r=slot.getBoundingClientRect();
-      if(r.width>=28&&r.width<=76&&r.height>=28&&r.height<=76&&!slot.querySelector('img.v904-tg-ava')){
-        slot.innerHTML='';
-        slot.appendChild(makeImg(myPhoto));
+  // Прячем круглую кнопку под системным 'Закрыть' в Арене, Башне и Краше
+  ['arena-screen','tower-screen','crash-screen','c8-root'].forEach(id=>{
+    const root=document.getElementById(id);if(!root)return;
+    root.querySelectorAll('button,a').forEach(el=>{
+      const r=el.getBoundingClientRect();
+      if(r.width>=16&&r.width<=80&&r.height>=16&&r.height<=80&&r.left<128&&r.top<110){
+        el.classList.add('v904-gone');
       }
     });
+  });
+}
+function paintAvatars(){
+  // Только маленькая круглая аватарка (32..68px) в шапке меню
+  if(myPhoto){
+    const menu=document.getElementById('v6-menu-root');
+    if(menu){
+      menu.querySelectorAll('[class*="ava"],[id*="ava"]').forEach(el=>{
+        const r=el.getBoundingClientRect();
+        if(r.width>=30&&r.width<=68&&r.height>=30&&r.height<=68&&Math.abs(r.width-r.height)<=8){
+          setImg(el,myPhoto);
+        }
+      });
+    }
   }
-  // Лидеры и все игровые режимы: заменяем старые эмодзи-аватарки на реальные фото профиля (или первую букву ника)
-  document.querySelectorAll('[class*="ava"],[data-uid]').forEach(el=>{
-    if(el.classList.contains('v904-gone'))return;
+  // Лидеры и игровые карточки: фото из Telegram либо первая буква реального ника (не заглушка M)
+  document.querySelectorAll('[class*="ava"]').forEach(el=>{
+    if(el.closest('#v6-menu-root'))return;
     const r=el.getBoundingClientRect();
-    if(r.width<20||r.width>72||r.height<20||r.height>72)return;
-    const row=el.closest('[data-uid],li,[class*="row"],[class*="item"],[class*="card"]');
+    if(r.width<24||r.width>68||r.height<24||r.height>68||Math.abs(r.width-r.height)>10)return;
+    const row=el.closest('[data-uid],li,[class*="row"],[class*="card"],[class*="pod"]')||el.parentElement;
     const uid=el.getAttribute('data-uid')||(row&&row.getAttribute('data-uid'))||'';
-    const url=(uid&&photoMap.get(String(uid)))||(uid&&uid===myId?myPhoto:'');
-    if(url){
-      if(!el.querySelector('img.v904-tg-ava')||el.querySelector('img.v904-tg-ava').src!==url){
-        el.innerHTML='';
-        el.appendChild(makeImg(url));
-      }
-    }else if(!el.querySelector('img')&&/[^\w\sА-Яа-яЁё]/.test((el.textContent||'').trim())){
-      const nm=((row&&row.querySelector('b,strong,[class*="name"]'))||{}).textContent||'M';
-      el.textContent=(nm.trim()[0]||'M').toUpperCase();
+    const url=(uid&&pMap.get(String(uid)))||(uid&&uid===myId?myPhoto:'');
+    if(url){setImg(el,url);return;}
+    if(!el.querySelector('img')){
+      const ch=pickLetter(row);
+      if(ch&&el.textContent!==ch)el.textContent=ch;
     }
   });
 }
-function tick(){cleanMenuAndGhostCorner();paintPhotos();}
+function tick(){cleanUi();paintAvatars();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick,{once:true});else tick();
-document.addEventListener('click',()=>setTimeout(tick,35),true);
-setInterval(tick,500);
+document.addEventListener('click',()=>setTimeout(tick,40),true);
 })();
 </script>
 </body>
