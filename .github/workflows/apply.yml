@@ -1,8 +1,268 @@
+name: Mishka V926 Pass 30 Neon Enhancements
+
+on:
+  push:
+    paths:
+      - ".github/workflows/apply.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mishka-v926-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  patch-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Apply v926 30 neon pass enhancements
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, tempfile
+          from pathlib import Path
+
+          idx = Path("index.html")
+          html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
+
+          for pat in (
+              r'\n?<style id="v926-pass-neon-css">.*?</style>\n?',
+              r'\n?<script id="v926-pass-neon-js">.*?</script>\n?',
+          ):
+              html = re.sub(pat, "\n", html, flags=re.S)
+
+          css_v926 = r"""<style id="v926-pass-neon-css">
+          @keyframes p26Flow {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+          }
+          @keyframes p26Sheen {
+            0% { transform: translateX(-130%) skewX(-20deg); }
+            100% { transform: translateX(240%) skewX(-20deg); }
+          }
+          @keyframes p26In {
+            from { opacity: 0; transform: translateY(5px) scale(0.988); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+          }
+          @keyframes p26Ready {
+            0%, 100% { box-shadow: 0 0 calc(10px * var(--p26-glow, 1)) color-mix(in srgb, var(--p26) 36%, transparent); }
+            50% { box-shadow: 0 0 calc(20px * var(--p26-glow, 1)) color-mix(in srgb, var(--p26b) 56%, transparent); }
+          }
+          #v7-pass {
+            --p26: #38e8ff;
+            --p26b: #34f5b5;
+            --p26-glow: 1;
+            background:
+              radial-gradient(circle at 50% 8%, color-mix(in srgb, var(--p26) 22%, transparent), transparent 46%),
+              linear-gradient(rgba(56, 232, 255, 0.035) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(253, 224, 71, 0.03) 1px, transparent 1px),
+              #050814 !important;
+            background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
+            font-variant-numeric: tabular-nums;
+          }
+          #v7-pass[data-p26-track="royal"] {
+            --p26: #fde047;
+            --p26b: #fb7185;
+          }
+          #v7-pass[data-p26-pal="cyber"] {
+            --p26: #00f5d4;
+            --p26b: #b5179e;
+          }
+          #v7-pass[data-p26-pal="sunset"] {
+            --p26: #ff4d6d;
+            --p26b: #ffb703;
+          }
+          #v7-pass.p26-soft {
+            --p26-glow: 0.45;
+          }
+          #v7-pass::-webkit-scrollbar {
+            width: 4px;
+          }
+          #v7-pass::-webkit-scrollbar-thumb {
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--p26) 55%, transparent);
+          }
+          #v7-pass .modal-header {
+            background: linear-gradient(90deg, #f8fafc, var(--p26), var(--p26b), #f8fafc);
+            background-size: 200% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent !important;
+            animation: p26Flow 6s linear infinite;
+          }
+          #v7-pass .close-modal {
+            border: 1px solid color-mix(in srgb, var(--p26) 46%, transparent) !important;
+            color: var(--p26) !important;
+            background: rgba(11, 18, 40, 0.92) !important;
+          }
+          #v7-pass-body > .v6-box:first-child {
+            border: 1.5px solid transparent !important;
+            background:
+              linear-gradient(155deg, rgba(16, 26, 56, 0.95), rgba(7, 11, 26, 0.98)) padding-box,
+              linear-gradient(120deg, var(--p26), var(--p26b), #fde047, var(--p26)) border-box !important;
+            background-size: 100% 100%, 240% 240% !important;
+            animation: p26Flow 5.6s linear infinite;
+          }
+          #v7-pass-body > .v6-box:first-child .v6-badge {
+            border-color: color-mix(in srgb, var(--p26) 48%, transparent) !important;
+            color: var(--p26) !important;
+            box-shadow: 0 0 calc(10px * var(--p26-glow)) color-mix(in srgb, var(--p26) 24%, transparent);
+          }
+          #v7-pass-body .v6-progress > i {
+            background: linear-gradient(90deg, var(--p26), var(--p26b), #fde047) !important;
+            box-shadow: 0 0 12px var(--p26);
+          }
+          #p26-hud {
+            width: 100%;
+            max-width: 380px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 8px;
+          }
+          .p26-kpi {
+            padding: 6px 5px;
+            border-radius: 11px;
+            background: rgba(11, 18, 40, 0.9);
+            border: 1px solid color-mix(in srgb, var(--p26) 32%, transparent);
+            text-align: center;
+          }
+          .p26-kpi b {
+            display: block;
+            font-size: 12px;
+            color: #f8fafc;
+          }
+          .p26-kpi span {
+            display: block;
+            font-size: 9.5px;
+            color: #93a8cf;
+          }
+          #p26-tools {
+            width: 100%;
+            max-width: 380px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            margin-bottom: 9px;
+          }
+          .p26-tbtn {
+            height: 29px;
+            padding: 0 3px;
+            border-radius: 9px;
+            border: 1px solid color-mix(in srgb, var(--p26) 34%, transparent);
+            background: rgba(11, 19, 42, 0.92);
+            color: #e2e8f0;
+            font-size: 9px;
+            font-weight: 900;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            touch-action: manipulation;
+          }
+          .p26-tbtn:active {
+            transform: scale(0.95);
+            border-color: var(--p26b);
+          }
+          #v7-pass-body .v6-tabs .v6-tab {
+            background: rgba(12, 20, 44, 0.9) !important;
+            border: 1px solid rgba(142, 182, 255, 0.22) !important;
+          }
+          #v7-pass-body .v6-tabs .v6-tab.on {
+            border-color: var(--p26) !important;
+            background: color-mix(in srgb, var(--p26) 22%, #0a142c) !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 calc(14px * var(--p26-glow)) color-mix(in srgb, var(--p26) 30%, transparent);
+          }
+          #v7-pass-body .v6-act {
+            position: relative;
+            overflow: hidden;
+          }
+          #v7-pass-body .v6-act::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 40%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: p26Sheen 3.2s ease-in-out infinite;
+            pointer-events: none;
+          }
+          #v7-pass-body .p26-lvl {
+            border-left: 3px solid color-mix(in srgb, var(--p26) 55%, transparent) !important;
+            animation: p26In 0.18s ease both;
+          }
+          #v7-pass-body .p26-lvl.p26-done {
+            border-left-color: #34f5b5 !important;
+            border-color: rgba(52, 245, 181, 0.34) !important;
+          }
+          #v7-pass-body .p26-lvl.p26-ready {
+            border-left-color: var(--p26b) !important;
+            border-color: var(--p26) !important;
+            animation: p26In 0.18s ease both, p26Ready 2s ease-in-out infinite;
+          }
+          #v7-pass-body .p26-lvl.p26-milestone {
+            border-color: rgba(253, 224, 71, 0.56) !important;
+            background: linear-gradient(155deg, rgba(64, 44, 16, 0.56), rgba(10, 15, 32, 0.96)) !important;
+          }
+          .p26-gift-tag {
+            display: inline-block;
+            margin-left: 5px;
+            padding: 1px 5px;
+            border-radius: 999px;
+            font-size: 8.5px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            color: #1c1002;
+            background: linear-gradient(90deg, #fde047, #fb923c);
+            vertical-align: 1px;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            #v7-pass .modal-header,
+            #v7-pass-body > .v6-box:first-child,
+            #v7-pass-body .v6-act::after,
+            #v7-pass-body .p26-lvl {
+              animation: none !important;
+            }
+          }
+          body.v980-reduce #v7-pass .modal-header,
+          body.v980-reduce #v7-pass-body > .v6-box:first-child,
+          body.v980-reduce #v7-pass-body .v6-act::after,
+          body.v980-reduce #v7-pass-body .p26-lvl {
+            animation: none !important;
+          }
+          </style>
+          """
+          html = html.replace("</head>", css_v926 + "\n</head>", 1)
+
+          js_v926 = r"""<script id="v926-pass-neon-js">
+          (() => {
+            "use strict";
+            if (window.__v926PassNeon) return;
+            window.__v926PassNeon = 30;
+
+            const PAL_KEY = "p26Pal";
+            const GLOW_KEY = "p26Soft";
             const PALS = Array.of("auto", "cyber", "sunset");
             const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
 
             let pal = "auto";
             let soft = false;
+            let painting = false;
             try {
               const saved = localStorage.getItem(PAL_KEY) || "auto";
               if (PALS.includes(saved)) pal = saved;
@@ -15,93 +275,134 @@
               } catch (_) {}
             };
 
-            function syncWheel25() {
-              const modal = document.getElementById("v840-wheel");
-              if (!modal) return;
-              modal.setAttribute("data-w25-pal", pal);
-              modal.classList.toggle("w25-soft", soft);
+            function decoratePass26() {
+              if (painting) return;
+              const modal = document.getElementById("v7-pass");
+              const body = document.getElementById("v7-pass-body");
+              if (!modal || !body) return;
+              painting = true;
+              try {
+                const onTab = body.querySelector(".v6-tabs .v6-tab.on");
+                const isRoyal = Boolean(onTab && /Royal|Платно/i.test(onTab.textContent || ""));
+                modal.setAttribute("data-p26-track", isRoyal ? "royal" : "free");
+                modal.setAttribute("data-p26-pal", pal);
+                modal.classList.toggle("p26-soft", soft);
 
-              const pBtn = document.getElementById("w25-pal");
-              if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
-              const gBtn = document.getElementById("w25-glow");
-              if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
+                const tabs = body.querySelector(".v6-tabs");
+                if (tabs && !document.getElementById("p26-hud")) {
+                  const hud = document.createElement("div");
+                  hud.id = "p26-hud";
+                  hud.innerHTML =
+                    '<div class="p26-kpi"><b id="p26-claimed">0 / 15</b><span>Забрано</span></div>' +
+                    '<div class="p26-kpi"><b id="p26-avail">0</b><span>Доступно</span></div>' +
+                    '<div class="p26-kpi"><b id="p26-pct">0%</b><span>Сезон</span></div>';
+                  tabs.insertAdjacentElement("beforebegin", hud);
 
-              document.querySelectorAll("#w842-odds .w842-odd").forEach((el) => {
-                if (String(el.textContent || "").includes("ДЖЕКПОТ")) {
-                  el.classList.add("w25-jackpot");
+                  const tools = document.createElement("div");
+                  tools.id = "p26-tools";
+                  tools.innerHTML =
+                    '<button id="p26-track" class="p26-tbtn" type="button">ВЕТКА ↻</button>' +
+                    '<button id="p26-next" class="p26-tbtn" type="button">К ПРИЗУ</button>' +
+                    '<button id="p26-pal" class="p26-tbtn" type="button">АВТО</button>' +
+                    '<button id="p26-glow" class="p26-tbtn" type="button">ЯРК</button>' +
+                    '<button id="p26-top" class="p26-tbtn" type="button">СВЕРХУ</button>';
+                  hud.insertAdjacentElement("afterend", tools);
+
+                  document.getElementById("p26-track").onclick = () => {
+                    if (typeof window.switchPassTrackV7 === "function") {
+                      window.switchPassTrackV7(isRoyal ? "free" : "royal");
+                    }
+                    buzz();
+                  };
+                  document.getElementById("p26-next").onclick = () => {
+                    const ready = body.querySelector(".p26-lvl.p26-ready");
+                    if (ready) ready.scrollIntoView({ behavior: "smooth", block: "center" });
+                    buzz();
+                  };
+                  document.getElementById("p26-pal").onclick = () => {
+                    pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
+                    try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
+                    buzz();
+                    decoratePass26();
+                  };
+                  document.getElementById("p26-glow").onclick = () => {
+                    soft = !soft;
+                    try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
+                    buzz();
+                    decoratePass26();
+                  };
+                  document.getElementById("p26-top").onclick = () => {
+                    modal.scrollTo({ top: 0, behavior: "smooth" });
+                    buzz();
+                  };
                 }
-              });
-            }
 
-            function mountWheel25() {
-              const stage = document.querySelector("#v840-wheel .w842-stage");
-              const bar = document.querySelector("#v840-wheel .w842-bar");
-              if (!stage || !bar) return;
+                const pBtn = document.getElementById("p26-pal");
+                if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
+                const gBtn = document.getElementById("p26-glow");
+                if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
 
-              if (!document.getElementById("w25-halo")) {
-                const halo = document.createElement("div");
-                halo.id = "w25-halo";
-                stage.appendChild(halo);
-              }
+                const boxes = Array.from(body.querySelectorAll(".v6-box")).slice(1);
+                let claimed = 0;
+                let avail = 0;
+                boxes.forEach((box, idx) => {
+                  box.classList.add("p26-lvl");
+                  box.style.animationDelay = Math.min(260, idx * 18) + "ms";
+                  const txt = String(box.textContent || "");
+                  const isDone = txt.includes("Забрано");
+                  const isReady = Boolean(box.querySelector("button.v6-act"));
+                  if (isDone) claimed += 1;
+                  if (isReady) avail += 1;
+                  box.classList.toggle("p26-done", isDone);
+                  box.classList.toggle("p26-ready", isReady);
 
-              if (!document.getElementById("w25-tools")) {
-                const tools = document.createElement("div");
-                tools.id = "w25-tools";
-                tools.innerHTML =
-                  '<button id="w25-pal" class="w25-tbtn" type="button">АВТО</button>' +
-                  '<button id="w25-glow" class="w25-tbtn" type="button">ЯРК</button>' +
-                  '<button id="w25-tone" class="w25-tbtn" type="button">ТОН ↻</button>' +
-                  '<button id="w25-turbo" class="w25-tbtn" type="button">ТУРБО</button>' +
-                  '<button id="w25-odds" class="w25-tbtn" type="button">ШАНСЫ</button>';
-                bar.insertAdjacentElement("afterend", tools);
-
-                document.getElementById("w25-pal").onclick = () => {
-                  pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
-                  try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
-                  buzz();
-                  syncWheel25();
-                };
-                document.getElementById("w25-glow").onclick = () => {
-                  soft = !soft;
-                  try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
-                  buzz();
-                  syncWheel25();
-                };
-                document.getElementById("w25-tone").onclick = () => {
-                  const orig = document.getElementById("w843-tone");
-                  if (orig) orig.click();
-                  buzz();
-                };
-                document.getElementById("w25-turbo").onclick = () => {
-                  const orig = document.getElementById("w842-turbo");
-                  if (orig) orig.click();
-                  buzz();
-                };
-                document.getElementById("w25-odds").onclick = () => {
-                  const det = document.getElementById("w842-more");
-                  if (det) {
-                    det.open = !det.open;
-                    if (det.open) det.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                  const bTitle = box.querySelector(".v6-between > div > b");
+                  const lm = bTitle ? String(bTitle.textContent || "").match(/Уровень\s*(\d+)/) : null;
+                  const lvlNum = lm ? Number(lm[1]) : 0;
+                  const isMilestone = lvlNum === 5 || lvlNum === 10 || lvlNum === 15;
+                  box.classList.toggle("p26-milestone", isMilestone);
+                  if (isMilestone && bTitle && !bTitle.querySelector(".p26-gift-tag")) {
+                    const tag = document.createElement("span");
+                    tag.className = "p26-gift-tag";
+                    tag.textContent = "GIFT";
+                    bTitle.appendChild(tag);
                   }
-                  buzz();
+                });
+
+                const clEl = document.getElementById("p26-claimed");
+                if (clEl) clEl.textContent = claimed + " / " + (boxes.length || 15);
+                const avEl = document.getElementById("p26-avail");
+                if (avEl) avEl.textContent = String(avail);
+                const pctEl = document.getElementById("p26-pct");
+                if (pctEl) {
+                  const total = Math.max(1, boxes.length || 15);
+                  pctEl.textContent = Math.round((claimed / total) * 100) + "%";
+                }
+              } finally {
+                painting = false;
+              }
+            }
+
+            ["openPass500", "switchPassTrackV7"].forEach((fnName) => {
+              const orig = window[fnName];
+              if (typeof orig === "function") {
+                window[fnName] = function () {
+                  const out = orig.apply(this, arguments);
+                  setTimeout(decoratePass26, 35);
+                  setTimeout(decoratePass26, 260);
+                  return out;
                 };
               }
-
-              syncWheel25();
-            }
-
-            const prevOpen = window.openWheelV840;
-            if (typeof prevOpen === "function") {
-              window.openWheelV840 = function () {
-                const out = prevOpen.apply(this, arguments);
-                setTimeout(mountWheel25, 25);
-                return out;
-              };
-            }
+            });
+            document.addEventListener("click", (e) => {
+              if (e.target && e.target.closest && e.target.closest("#v7-pass button")) {
+                setTimeout(decoratePass26, 40);
+              }
+            });
           })();
           </script>
           """
-          html = html.replace("</body>", js_v925 + "\n</body>", 1)
+          html = html.replace("</body>", js_v926 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -118,7 +419,7 @@
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v925 applied 30 neon wheel enhancements")
+          print("[OK] v926 applied 30 neon pass enhancements")
           PY
 
       - name: Push changes
@@ -129,7 +430,7 @@
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v925 30 neon wheel enhancements [skip ci]"
+            git commit -m "chore: apply v926 30 neon pass enhancements [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
