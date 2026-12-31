@@ -1,4 +1,4 @@
-name: Mishka V872 Referral & BuyGift Fixes
+name: Mishka V873 Pass Claim & Ledger Fixes
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v872-apply-${{ github.ref }}
+  group: mishka-v873-apply-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v872 bot fixes
+      - name: Apply v873 bot fixes
         run: |
           python3 - <<'PY'
           import sys
@@ -60,65 +60,60 @@ jobs:
 
           bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Запретить реферальный бонус уже существующим аккаунтам в /start
+          # 1. Возвращать False при ошибке синхронизации баланса с SQLite LEDGER_500
           bot = patch_one(
-              "bot: mark existing user refChecked without granting newbie/join bonus",
+              "bot: return False on SQLite error in _sync_ledger_balance",
               bot,
-              '        if not is_brand_new and ref and ref.isdigit() and ref != uid and ref in PLAYERS:\n'
-              '            _cur_p = PLAYERS[uid]\n'
-              '            if not _cur_p.get("refBy") and not _cur_p.get("refChecked"):\n'
-              '                _cur_p["refBy"] = ref\n'
-              '                _cur_p["refChecked"] = True\n'
-              '                _cur_p["stars"] = int(_cur_p.get("stars", 0) or 0) + REF_NEWBIE_BONUS\n'
-              '                _inv_p = PLAYERS[ref]\n'
-              '                _inv_p["stars"] = int(_inv_p.get("stars", 0) or 0) + REF_JOIN_BONUS\n'
-              '                _inv_p["refCount"] = int(_inv_p.get("refCount", 0) or 0) + 1\n'
-              '                _inv_p["refEarned"] = round(float(_inv_p.get("refEarned", 0) or 0) + REF_JOIN_BONUS, 2)\n'
-              '                reward_to_inviter = True\n'
-              '                save_players(immediate=True)\n',
-              '        if not is_brand_new:\n'
-              '            _cur_p = PLAYERS[uid]\n'
-              '            if not _cur_p.get("refChecked"):\n'
-              '                _cur_p["refChecked"] = True\n'
-              '                save_players()\n',
+              '    except Exception as e:\n'
+              '        print("ledger sync error:", e)\n'
+              '        return True\n',
+              '    except Exception as e:\n'
+              '        print("ledger sync error:", e)\n'
+              '        return False\n',
           )
 
-          # 2. Вынести send_real_gift в фоновый поток в /api/buygift
+          # 2. Вынести send_real_gift в фоновый поток в /api/pass/claim
           bot = patch_one(
-              "bot: send real gift in background thread in /api/buygift",
+              "bot: send pass reward gift in background thread in /api/pass/claim",
               bot,
-              '                    sent = send_real_gift(uid, mg["id"])\n'
+              '                if gift_to_send:\n'
+              '                    gid, glabel = gift_to_send\n'
+              '                    sent = send_real_gift(uid, gid)\n'
               '                    if sent:\n'
               '                        try:\n'
-              '                            bot.send_message(int(uid), "🎁 Настоящий подарок Telegram отправлен тебе!\\nПроверь чат с ботом ❤️")\n'
+              '                            bot.send_message(int(uid), f" Награда Mishka Pass: подарок {glabel} отправлен тебе!")\n'
               '                        except Exception:\n'
               '                            pass\n'
-              '                        notify_admin(f"🎁 Реальный подарок отправлен: {esc(user.get(\'username\') or uid)} — {_gift_display_name(mg[\'id\'])} ({mg[\'tg\']} зв. в TG, продан за {price} зв.)")\n'
+              '                        notify_admin(f" Mishka Pass подарок выдан авто: {esc(display_name(user))} — {glabel}")\n'
               '                    else:\n'
-              '                        req = {"uid": uid, "type": "buy",\n'
-              '                               "gift": f"{_gift_display_name(mg[\'id\'])} ({mg[\'tg\']} зв.)",\n'
-              '                               "n": price, "name": display_name(user),\n'
-              '                               "username": (user.get("username") or "").lstrip("@")}\n'
+              '                        req = {\n'
+              '                            "uid": uid, "type": "gift", "id": gid, "id_gift": gid,\n'
+              '                            "gift": f"Pass: {glabel}", "stars": 0,\n'
+              '                            "name": display_name(user),\n'
+              '                            "username": (user.get("username") or "").lstrip("@"),\n'
+              '                        }\n'
               '                        add_request(req)\n'
-              '                        notify_admin_request(req)\n'
-              '                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": sent}).encode("utf-8"))\n',
-              '                    def _deliver_bought_gift(_uid, _user, _mg, _price):\n'
-              '                        sent = send_real_gift(_uid, _mg["id"])\n'
+              '                        notify_admin_request(req)\n',
+              '                if gift_to_send:\n'
+              '                    gid, glabel = gift_to_send\n'
+              '                    def _deliver_single_pass_gift(_uid, _user, _gid, _glabel):\n'
+              '                        sent = send_real_gift(_uid, _gid)\n'
               '                        if sent:\n'
               '                            try:\n'
-              '                                bot.send_message(int(_uid), "🎁 Настоящий подарок Telegram отправлен тебе!\\nПроверь чат с ботом ❤️")\n'
+              '                                bot.send_message(int(_uid), f" Награда Mishka Pass: подарок {_glabel} отправлен тебе!")\n'
               '                            except Exception:\n'
               '                                pass\n'
-              '                            notify_admin(f"🎁 Реальный подарок отправлен: {esc(_user.get(\'username\') or _uid)} — {_gift_display_name(_mg[\'id\'])} ({_mg[\'tg\']} зв. в TG, продан за {_price} зв.)")\n'
+              '                            notify_admin(f" Mishka Pass подарок выдан авто: {esc(display_name(_user))} — {_glabel}")\n'
               '                        else:\n'
-              '                            req = {"uid": _uid, "type": "buy",\n'
-              '                                   "gift": f"{_gift_display_name(_mg[\'id\'])} ({_mg[\'tg\']} зв.)",\n'
-              '                                   "n": _price, "name": display_name(_user),\n'
-              '                                   "username": (_user.get("username") or "").lstrip("@")}\n'
+              '                            req = {\n'
+              '                                "uid": _uid, "type": "gift", "id": _gid, "id_gift": _gid,\n'
+              '                                "gift": f"Pass: {_glabel}", "stars": 0,\n'
+              '                                "name": display_name(_user),\n'
+              '                                "username": (_user.get("username") or "").lstrip("@"),\n'
+              '                            }\n'
               '                            add_request(req)\n'
               '                            notify_admin_request(req)\n'
-              '                    threading.Thread(target=_deliver_bought_gift, args=(uid, dict(user), dict(mg), price), daemon=True).start()\n'
-              '                    self._reply(200, json.dumps({"ok": True, "stars": stars, "sent": True}).encode("utf-8"))\n',
+              '                    threading.Thread(target=_deliver_single_pass_gift, args=(uid, dict(user), gid, glabel), daemon=True).start()\n',
           )
 
           bot_path.write_text(bot, encoding="utf-8")
@@ -160,7 +155,7 @@ jobs:
           rm -rf __pycache__
           git add index.html bot.py
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v872 referral and buygift fixes [skip ci]"
+            git commit -m "chore: apply v873 pass claim and ledger fixes [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "All patches were already present in repository"
