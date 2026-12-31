@@ -1,19 +1,18 @@
-name: Mishka V866 Guard Patch
+name: Mishka V867 Runner Sound Fix
 
 on:
   push:
     paths:
-      - "**/bot.py"
-      - "**/index.html"
-      - ".github/workflows/*.yml"
-      - ".github/workflows/*.yaml"
+      - "bot.py"
+      - "index.html"
+      - ".github/workflows/apply.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: mishka-v866-guard-${{ github.ref }}
+  group: mishka-v867-apply-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -35,19 +34,15 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v866 fixes with strict logging
+      - name: Apply v867 runner sound fixes
         run: |
           python3 - <<'PY'
           import sys
           from pathlib import Path
 
-          idx_files = [p for p in Path(".").rglob("index.html") if ".git" not in p.parts]
-          bot_files = [p for p in Path(".").rglob("bot.py") if ".git" not in p.parts]
-          print("Found index.html:", [str(p) for p in idx_files])
-          print("Found bot.py:", [str(p) for p in bot_files])
-
-          if not idx_files or not bot_files:
-              print("ERROR: index.html or bot.py not found in repo")
+          idx_path = Path("index.html")
+          if not idx_path.is_file():
+              print("ERROR: index.html not found")
               sys.exit(1)
 
           missing = []
@@ -63,105 +58,24 @@ jobs:
               missing.append(label)
               return text
 
-          idx_path = idx_files[0]
           html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
           html = patch_one(
-              "index: drop duplicate smoothMultDisplay",
+              "index: keep svg on #v824-snd reset",
               html,
-              "  let liveMult = 1.0;\n      smoothMultDisplay = 1.0;\n",
-              "  let liveMult = 1.0;\n",
+              '    if (_sb) { const _sc = window.__v1004SfxScale ? window.__v1004SfxScale() : 1; _sb.textContent = _sc > 0 ? "" : ""; }\n',
+              '    if (_sb && window.__v864Render) window.__v864Render();\n',
           )
           html = patch_one(
-              "index: keep svg on #c8-btn-sfx click",
+              "index: keep svg on #v824-snd click",
               html,
-              '      e.currentTarget.classList.toggle("on", soundEnabled);\n'
-              '      e.currentTarget.textContent = soundEnabled ? "" : "";\n',
-              '      e.currentTarget.classList.toggle("on", soundEnabled);\n',
+              '        btn.textContent = nextOn ? "" : "";\n'
+              '        if (typeof sound !== "undefined" && sound) sound.on = nextOn;\n',
+              '        if (typeof sound !== "undefined" && sound) sound.on = nextOn;\n'
+              '        if (window.__v864Render) window.__v864Render();\n',
           )
-          html = patch_one(
-              "index: keep svg on c843 sfxB init",
-              html,
-              '        sfxB.classList.toggle("on", soundEnabled);\n'
-              '        sfxB.textContent = soundEnabled ? "" : "";\n',
-              '        sfxB.classList.toggle("on", soundEnabled);\n',
-          )
-          html = patch_one(
-              "index: dynamic sndOn/sndOff for #v824-snd",
-              html,
-              '    const v824s = document.getElementById("v824-snd");\n'
-              '    if (v824s) v824s.innerHTML = svg("sndOn");\n',
-              '    const v824s = document.getElementById("v824-snd");\n'
-              '    if (v824s) {\n'
-              '      const sfxOk = window.__v1004SfxScale ? window.__v1004SfxScale() > 0 : true;\n'
-              '      v824s.innerHTML = svg(sfxOk ? "sndOn" : "sndOff");\n'
-              '    }\n',
-          )
-          html = patch_one(
-              "index: call __v864Render after dice paint()",
-              html,
-              "      hb.appendChild(r);\n"
-              "    });\n"
-              "  }\n"
-              "  function stepMode(won, usedBet) {\n",
-              "      hb.appendChild(r);\n"
-              "    });\n"
-              "    if (window.__v864Render) window.__v864Render();\n"
-              "  }\n"
-              "  function stepMode(won, usedBet) {\n",
-          )
+
           idx_path.write_text(html, encoding="utf-8")
-
-          bot_path = bot_files[0]
-          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-
-          for old_s, new_s in [
-              ('feed_win(" <b>Арена</b>",', 'feed_win("<b>Арена</b>",'),
-              ('feed_win(" <b>Башня</b>",', 'feed_win("<b>Башня</b>",'),
-              ('args=(" <b>Башня</b>",', 'args=("<b>Башня</b>",'),
-              ('feed_win(" <b>Кейс</b>",', 'feed_win("<b>Кейс</b>",'),
-              ('args=(" <b>Апгрейд</b>",', 'args=("<b>Апгрейд</b>",'),
-              ('args=(" <b>Кости ×2</b>",', 'args=("<b>Кости ×2</b>",'),
-              ('args=(" <b>Краш</b>",', 'args=("<b>Краш</b>",'),
-          ]:
-              bot = patch_one(f"bot: trim {new_s}", bot, old_s, new_s)
-
-          bot = patch_one(
-              "bot: idempotent reqId for GIFT_CATALOG buygift",
-              bot,
-              '                g = GIFT_CATALOG.get(gid)\n'
-              '                if not g:\n'
-              '                    self._reply(200, json.dumps({"ok": False, "error": "nogift", "message": "Подарок не найден"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                    return\n'
-              '                price = int(g["price"])\n'
-              '                with LOCK:\n'
-              '                    me = PLAYERS.get(uid)\n'
-              '                    if not me:\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "nouser"}\')\n'
-              '                        return\n'
-              '                    if int(me.get("stars", 0) or 0) < price:\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    me["stars"] = int(me.get("stars", 0) or 0) - price\n',
-              '                g = GIFT_CATALOG.get(gid)\n'
-              '                if not g:\n'
-              '                    self._reply(200, json.dumps({"ok": False, "error": "nogift", "message": "Подарок не найден"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                    return\n'
-              '                price = int(g["price"])\n'
-              '                with LOCK:\n'
-              '                    me = PLAYERS.get(uid)\n'
-              '                    if not me:\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "nouser"}\')\n'
-              '                        return\n'
-              '                    if int(me.get("stars", 0) or 0) < price:\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    if not _claim_req_once(uid, data, f"buygift_{gid}"):\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Покупка уже обработана"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    me["stars"] = int(me.get("stars", 0) or 0) - price\n',
-          )
-          bot_path.write_text(bot, encoding="utf-8")
 
           if missing:
               print("FAILED patches:", missing)
@@ -170,41 +84,35 @@ jobs:
 
       - name: Verify Python and inline JS syntax
         run: |
-          python3 - <<'PY'
+          python3 -B -m py_compile bot.py
+          python3 -B - <<'PY'
           import re
           import subprocess
           import tempfile
           from pathlib import Path
 
-          for bp in Path(".").rglob("bot.py"):
-              if ".git" not in bp.parts:
-                  subprocess.run(["python3", "-m", "py_compile", str(bp)], check=True)
-                  print("Python OK:", bp)
-
-          for ip in Path(".").rglob("index.html"):
-              if ".git" in ip.parts:
+          src = Path("index.html").read_text(encoding="utf-8")
+          blocks = re.findall(r"<script(\s[^>]*)?>(.*?)</script>", src, re.S | re.I)
+          for attrs, code in blocks:
+              if "src=" in (attrs or "").lower() or not code.strip():
                   continue
-              src = ip.read_text(encoding="utf-8")
-              blocks = re.findall(r"<script(\s[^>]*)?>(.*?)</script>", src, re.S | re.I)
-              for attrs, code in blocks:
-                  if "src=" in (attrs or "").lower() or not code.strip():
-                      continue
-                  with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                      tf.write(code)
-                      tmp_name = tf.name
-                  subprocess.run(["node", "--check", tmp_name], check=True)
-                  Path(tmp_name).unlink(missing_ok=True)
-              print(f"JS OK ({len(blocks)} script tags):", ip)
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(code)
+                  tmp_name = tf.name
+              subprocess.run(["node", "--check", tmp_name], check=True)
+              Path(tmp_name).unlink(missing_ok=True)
+          print(f"JS OK ({len(blocks)} script tags)")
           PY
 
-      - name: Commit and push fixed files
+      - name: Clean __pycache__ and push changes
         run: |
-          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git rm -r --cached --ignore-unmatch __pycache__
+          rm -rf __pycache__
+          git add index.html bot.py
           if [ -n "$(git status --porcelain)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@https://github.com"
-            git add -A
-            git commit -m "chore: apply v866 guard fixes [skip ci]"
+            git commit -m "chore: apply v867 fixes and remove __pycache__ [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "All patches were already present in repository"
