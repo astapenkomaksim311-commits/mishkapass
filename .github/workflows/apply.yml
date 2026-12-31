@@ -1,4 +1,4 @@
-name: Mishka V867 Runner Sound Fix
+name: Mishka V868 Guard & Idempotency Fix
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v867-apply-${{ github.ref }}
+  group: mishka-v868-apply-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,16 +34,11 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v867 runner sound fixes
+      - name: Apply v868 fixes with strict logging
         run: |
           python3 - <<'PY'
           import sys
           from pathlib import Path
-
-          idx_path = Path("index.html")
-          if not idx_path.is_file():
-              print("ERROR: index.html not found")
-              sys.exit(1)
 
           missing = []
 
@@ -58,24 +53,79 @@ jobs:
               missing.append(label)
               return text
 
+          idx_path = Path("index.html")
+          if not idx_path.is_file():
+              print("ERROR: index.html not found")
+              sys.exit(1)
+
           html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-
           html = patch_one(
-              "index: keep svg on #v824-snd reset",
+              "index: eye button opacity state",
               html,
-              '    if (_sb) { const _sc = window.__v1004SfxScale ? window.__v1004SfxScale() : 1; _sb.textContent = _sc > 0 ? "" : ""; }\n',
-              '    if (_sb && window.__v864Render) window.__v864Render();\n',
+              '      const eye = document.getElementById("v960-eye-btn");\n'
+              '      if (eye && !eye.querySelector("svg")) eye.innerHTML = svg("eye");\n',
+              '      const eye = document.getElementById("v960-eye-btn");\n'
+              '      if (eye) {\n'
+              '        if (!eye.querySelector("svg")) eye.innerHTML = svg("eye");\n'
+              '        let hid = false;\n'
+              '        try { hid = localStorage.getItem("m260HideBal") === "1"; } catch (_) {}\n'
+              '        eye.style.opacity = hid ? "0.55" : "1";\n'
+              '      }\n',
           )
-          html = patch_one(
-              "index: keep svg on #v824-snd click",
-              html,
-              '        btn.textContent = nextOn ? "" : "";\n'
-              '        if (typeof sound !== "undefined" && sound) sound.on = nextOn;\n',
-              '        if (typeof sound !== "undefined" && sound) sound.on = nextOn;\n'
-              '        if (window.__v864Render) window.__v864Render();\n',
-          )
-
           idx_path.write_text(html, encoding="utf-8")
+
+          bot_path = Path("bot.py")
+          if not bot_path.is_file():
+              print("ERROR: bot.py not found")
+              sys.exit(1)
+
+          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+          bot = patch_one(
+              "bot: idempotent reqId for /api/inv/sell_all",
+              bot,
+              '                    if sold_cnt == 0:\n'
+              '                        self._reply(200, json.dumps({"ok": False, "error": "nogift", "message": "Подарок не найден"}, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n'
+              '                    me["inv"] = keep\n',
+              '                    if sold_cnt == 0:\n'
+              '                        self._reply(200, json.dumps({"ok": False, "error": "nogift", "message": "Подарок не найден"}, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n'
+              '                    if not _claim_req_once(uid, data, "inv_sell_all"):\n'
+              '                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Продажа уже обработана"}, ensure_ascii=False).encode("utf-8"))\n'
+              '                        return\n'
+              '                    me["inv"] = keep\n',
+          )
+          bot = patch_one(
+              "bot: idempotent reqId for /api/pass/claim",
+              bot,
+              '                    if lvl in claimed_list:\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "claimed"}\')\n'
+              '                        return\n'
+              '                    claimed_list.append(lvl)\n',
+              '                    if lvl in claimed_list:\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "claimed"}\')\n'
+              '                        return\n'
+              '                    if not _claim_req_once(uid, data, f"pass_claim_{track}_{lvl}"):\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "claimed"}\')\n'
+              '                        return\n'
+              '                    claimed_list.append(lvl)\n',
+          )
+          bot = patch_one(
+              "bot: idempotent reqId for /api/pass/claim_all",
+              bot,
+              '                    if claimed_count == 0:\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
+              '                        return\n'
+              '                    _sync_ledger_balance(uid, me["stars"], reason="pass_claim_all", req_id=data.get("reqId"))\n',
+              '                    if not _claim_req_once(uid, data, "pass_claim_all"):\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
+              '                        return\n'
+              '                    if claimed_count == 0:\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
+              '                        return\n'
+              '                    _sync_ledger_balance(uid, me["stars"], reason="pass_claim_all", req_id=data.get("reqId"))\n',
+          )
+          bot_path.write_text(bot, encoding="utf-8")
 
           if missing:
               print("FAILED patches:", missing)
@@ -112,7 +162,7 @@ jobs:
           rm -rf __pycache__
           git add index.html bot.py
           if [ -n "$(git status --porcelain)" ]; then
-            git commit -m "chore: apply v867 fixes and remove __pycache__ [skip ci]"
+            git commit -m "chore: apply v868 fixes and remove __pycache__ [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "All patches were already present in repository"
