@@ -1,4 +1,4 @@
-name: Mishka V931 Gifts Shop 30 Neon Enhancements
+name: Mishka V932 Daily Quests 30 Neon Enhancements
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v931-${{ github.ref }}
+  group: mishka-v932-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v931 30 neon enhancements to gifts shop
+      - name: Apply v932 30 neon enhancements to daily quests
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -42,68 +42,72 @@ jobs:
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
           for pat in (
-              r'\n?<style id="v931-gifts-neon-css">.*?</style>\n?',
-              r'\n?<script id="v931-gifts-neon-js">.*?</script>\n?',
+              r'\n?<style id="v932-quests-neon-css">.*?</style>\n?',
+              r'\n?<script id="v932-quests-neon-js">.*?</script>\n?',
           ):
               html = re.sub(pat, "\n", html, flags=re.S)
 
-          css_v931 = r"""<style id="v931-gifts-neon-css">
-          @keyframes g31Flow {
+          css_v932 = r"""<style id="v932-quests-neon-css">
+          @keyframes q32Flow {
             0% { background-position: 0% 50%; }
             100% { background-position: 200% 50%; }
           }
-          @keyframes g31Sheen {
+          @keyframes q32Sheen {
             0% { transform: translateX(-130%) skewX(-20deg); }
             100% { transform: translateX(240%) skewX(-20deg); }
           }
-          @keyframes g31In {
+          @keyframes q32In {
             from { opacity: 0; transform: translateY(5px) scale(0.986); }
             to { opacity: 1; transform: translateY(0) scale(1); }
           }
-          #gifts-shop {
-            --g31: #f472b6;
-            --g31b: #38e8ff;
-            --g31-glow: 1;
+          @keyframes q32Ready {
+            0%, 100% { box-shadow: 0 0 calc(10px * var(--q32-glow, 1)) color-mix(in srgb, var(--q32) 36%, transparent); }
+            50% { box-shadow: 0 0 calc(20px * var(--q32-glow, 1)) color-mix(in srgb, var(--q32b) 56%, transparent); }
+          }
+          #v6-quests {
+            --q32: #34f5b5;
+            --q32b: #38e8ff;
+            --q32-glow: 1;
             background:
-              radial-gradient(circle at 50% 6%, color-mix(in srgb, var(--g31) 22%, transparent), transparent 46%),
-              linear-gradient(rgba(244, 114, 182, 0.032) 1px, transparent 1px),
+              radial-gradient(circle at 50% 6%, color-mix(in srgb, var(--q32) 22%, transparent), transparent 46%),
+              linear-gradient(rgba(52, 245, 181, 0.032) 1px, transparent 1px),
               linear-gradient(90deg, rgba(56, 232, 255, 0.032) 1px, transparent 1px),
               #050814 !important;
             background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100% !important;
             font-variant-numeric: tabular-nums;
           }
-          #gifts-shop[data-g31-pal="cyber"] {
-            --g31: #00f5d4;
-            --g31b: #b5179e;
+          #v6-quests[data-q32-pal="cyber"] {
+            --q32: #00f5d4;
+            --q32b: #b5179e;
           }
-          #gifts-shop[data-g31-pal="sunset"] {
-            --g31: #ff4d6d;
-            --g31b: #ffb703;
+          #v6-quests[data-q32-pal="sunset"] {
+            --q32: #ff4d6d;
+            --q32b: #ffb703;
           }
-          #gifts-shop.g31-soft {
-            --g31-glow: 0.45;
+          #v6-quests.q32-soft {
+            --q32-glow: 0.45;
           }
-          #gifts-shop::-webkit-scrollbar {
+          #v6-quests::-webkit-scrollbar {
             width: 4px;
           }
-          #gifts-shop::-webkit-scrollbar-thumb {
+          #v6-quests::-webkit-scrollbar-thumb {
             border-radius: 999px;
-            background: color-mix(in srgb, var(--g31) 55%, transparent);
+            background: color-mix(in srgb, var(--q32) 55%, transparent);
           }
-          #gifts-shop .modal-header {
-            background: linear-gradient(90deg, #f8fafc, var(--g31), var(--g31b), #f8fafc);
+          #v6-quests .modal-header {
+            background: linear-gradient(90deg, #f8fafc, var(--q32), var(--q32b), #f8fafc);
             background-size: 200% 100%;
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent !important;
-            animation: g31Flow 6s linear infinite;
+            animation: q32Flow 6s linear infinite;
           }
-          #gifts-shop .close-modal {
-            border: 1px solid color-mix(in srgb, var(--g31) 46%, transparent) !important;
-            color: var(--g31) !important;
+          #v6-quests .close-modal {
+            border: 1px solid color-mix(in srgb, var(--q32) 46%, transparent) !important;
+            color: var(--q32) !important;
             background: rgba(11, 18, 40, 0.92) !important;
           }
-          #g31-wrap {
+          #q32-wrap {
             width: 100%;
             max-width: 400px;
             display: flex;
@@ -115,77 +119,58 @@ jobs:
             border: 1.5px solid transparent;
             background:
               linear-gradient(155deg, rgba(14, 22, 48, 0.95), rgba(7, 11, 26, 0.98)) padding-box,
-              linear-gradient(120deg, var(--g31), var(--g31b), #fde047, var(--g31)) border-box;
+              linear-gradient(120deg, var(--q32), var(--q32b), #fde047, var(--q32)) border-box;
             background-size: 100% 100%, 240% 240%;
-            animation: g31Flow 5.6s linear infinite;
+            animation: q32Flow 5.6s linear infinite;
           }
-          #g31-hud {
+          #q32-hud {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 5px;
           }
-          .g31-kpi {
+          .q32-kpi {
             padding: 5px 4px;
             border-radius: 9px;
             background: rgba(9, 15, 34, 0.9);
-            border: 1px solid color-mix(in srgb, var(--g31) 28%, transparent);
+            border: 1px solid color-mix(in srgb, var(--q32) 28%, transparent);
             text-align: center;
           }
-          .g31-kpi b {
+          .q32-kpi b {
             display: block;
             font-size: 11.5px;
             color: #f8fafc;
           }
-          .g31-kpi span {
+          .q32-kpi span {
             display: block;
             font-size: 9px;
             color: #93a8cf;
           }
-          #g31-srow {
-            position: relative;
-            display: flex;
-            align-items: center;
-          }
-          #g31-find {
+          #q32-bar {
             width: 100%;
-            height: 30px;
-            padding: 0 28px 0 9px;
-            border-radius: 8px;
-            border: 1px solid color-mix(in srgb, var(--g31) 34%, transparent);
-            background: #060b1a;
-            color: #f8fafc;
-            font-size: 11px;
-            font-weight: 700;
-            outline: none;
-          }
-          #g31-find:focus {
-            border-color: var(--g31);
-            box-shadow: 0 0 calc(12px * var(--g31-glow)) color-mix(in srgb, var(--g31) 36%, transparent);
-          }
-          #g31-fclr {
-            position: absolute;
-            right: 6px;
-            width: 19px;
-            height: 19px;
-            border: 0;
+            height: 5px;
             border-radius: 999px;
-            background: rgba(148, 163, 184, 0.24);
-            color: #f8fafc;
-            font-size: 12px;
-            font-weight: 900;
-            padding: 0;
-            display: none;
+            background: rgba(255, 255, 255, 0.09);
+            overflow: hidden;
           }
-          #g31-tools {
+          #q32-bar > i {
+            display: block;
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--q32), var(--q32b), #fde047);
+            box-shadow: 0 0 10px var(--q32);
+            transition: width 0.22s ease;
+          }
+          #q32-tools {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
             gap: 4px;
           }
-          .g31-tbtn {
+          .q32-tbtn {
             height: 28px;
             padding: 0 3px;
             border-radius: 8px;
-            border: 1px solid color-mix(in srgb, var(--g31) 34%, transparent);
+            border: 1px solid color-mix(in srgb, var(--q32) 34%, transparent);
             background: rgba(11, 19, 42, 0.92);
             color: #e2e8f0;
             font-size: 9px;
@@ -196,39 +181,43 @@ jobs:
             pointer-events: auto;
             touch-action: manipulation;
           }
-          .g31-tbtn.on {
-            border-color: var(--g31);
-            background: color-mix(in srgb, var(--g31) 24%, #0a142c);
+          .q32-tbtn.on {
+            border-color: var(--q32);
+            background: color-mix(in srgb, var(--q32) 24%, #0a142c);
             color: #ffffff;
           }
-          .g31-tbtn:active {
+          .q32-tbtn:active {
             transform: scale(0.95);
           }
-          #gifts-shop .g31-card {
-            position: relative;
-            border: 1px solid var(--g31-tc, color-mix(in srgb, var(--g31) 32%, transparent)) !important;
-            border-left: 3px solid var(--g31-tc, var(--g31)) !important;
+          #q32-jump {
+            height: 28px;
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid color-mix(in srgb, var(--q32b) 42%, transparent);
+            background: rgba(10, 18, 40, 0.92);
+            color: var(--q32);
+            font-size: 10.5px;
+            font-weight: 900;
+            pointer-events: auto;
+            touch-action: manipulation;
+          }
+          #v6-quests .v6-box.q32-card {
+            border: 1px solid color-mix(in srgb, var(--q32) 28%, transparent) !important;
+            border-left: 3px solid color-mix(in srgb, var(--q32b) 62%, transparent) !important;
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
-            animation: g31In 0.18s ease both;
+            animation: q32In 0.18s ease both;
           }
-          #gifts-shop .g31-card.g31-t-base {
-            --g31-tc: #34f5b5;
+          #v6-quests .v6-box.q32-done {
+            border-left-color: #34f5b5 !important;
+            border-color: rgba(52, 245, 181, 0.34) !important;
           }
-          #gifts-shop .g31-card.g31-t-rare {
-            --g31-tc: #38e8ff;
+          #v6-quests .v6-box.q32-ready {
+            border-left-color: #fde047 !important;
+            border-color: var(--q32) !important;
+            animation: q32In 0.18s ease both, q32Ready 2s ease-in-out infinite;
           }
-          #gifts-shop .g31-card.g31-t-epic {
-            --g31-tc: #c084fc;
-          }
-          #gifts-shop .g31-card.g31-t-top {
-            --g31-tc: #fde047;
-            box-shadow: 0 0 calc(16px * var(--g31-glow)) rgba(253, 224, 71, 0.22);
-          }
-          #gifts-shop .g31-card.g31-afford {
-            box-shadow: 0 0 calc(12px * var(--g31-glow)) color-mix(in srgb, var(--g31-tc, var(--g31)) 24%, transparent);
-          }
-          .g31-rar {
+          .q32-st {
             display: inline-block;
             margin-right: 5px;
             padding: 1px 5px;
@@ -236,73 +225,80 @@ jobs:
             font-size: 8.5px;
             font-weight: 900;
             letter-spacing: 0.4px;
-            color: var(--g31-tc, var(--g31));
+            color: var(--q32);
             background: rgba(5, 10, 26, 0.88);
-            border: 1px solid color-mix(in srgb, var(--g31-tc, var(--g31)) 48%, transparent);
+            border: 1px solid color-mix(in srgb, var(--q32) 45%, transparent);
             vertical-align: 1px;
           }
-          #gifts-shop .g31-card button:not(:disabled) {
+          #v6-quests .v6-badge {
+            border-color: color-mix(in srgb, var(--q32) 44%, transparent) !important;
+            color: var(--q32) !important;
+          }
+          #v6-quests .v6-progress > i {
+            background: linear-gradient(90deg, var(--q32), var(--q32b), #fde047) !important;
+            box-shadow: 0 0 10px var(--q32);
+          }
+          #v6-quests button.v6-act:not(:disabled) {
             position: relative;
             overflow: hidden;
           }
-          #gifts-shop .g31-card button:not(:disabled)::after {
+          #v6-quests button.v6-act:not(:disabled)::after {
             content: "";
             position: absolute;
             inset: 0;
             width: 38%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
-            animation: g31Sheen 3.4s ease-in-out infinite;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+            animation: q32Sheen 3.2s ease-in-out infinite;
             pointer-events: none;
           }
-          #gifts-shop .g31-card button:disabled {
+          #v6-quests button:disabled {
             opacity: 0.56 !important;
             filter: saturate(0.5);
           }
-          #g31-empty {
+          #q32-empty {
             display: none;
             width: 100%;
             max-width: 400px;
             padding: 14px 10px;
             border-radius: 11px;
-            border: 1px dashed color-mix(in srgb, var(--g31) 40%, transparent);
+            border: 1px dashed color-mix(in srgb, var(--q32) 40%, transparent);
             text-align: center;
             font-size: 11.5px;
             font-weight: 700;
             color: #93a8cf;
           }
           @media (prefers-reduced-motion: reduce) {
-            #gifts-shop .modal-header,
-            #g31-wrap,
-            #gifts-shop .g31-card,
-            #gifts-shop .g31-card button:not(:disabled)::after {
+            #v6-quests .modal-header,
+            #q32-wrap,
+            #v6-quests .v6-box.q32-card,
+            #v6-quests button.v6-act:not(:disabled)::after {
               animation: none !important;
             }
           }
-          body.v980-reduce #gifts-shop .modal-header,
-          body.v980-reduce #g31-wrap,
-          body.v980-reduce #gifts-shop .g31-card,
-          body.v980-reduce #gifts-shop .g31-card button:not(:disabled)::after {
+          body.v980-reduce #v6-quests .modal-header,
+          body.v980-reduce #q32-wrap,
+          body.v980-reduce #v6-quests .v6-box.q32-card,
+          body.v980-reduce #v6-quests button.v6-act:not(:disabled)::after {
             animation: none !important;
           }
           </style>
           """
-          html = html.replace("</head>", css_v931 + "\n</head>", 1)
+          html = html.replace("</head>", css_v932 + "\n</head>", 1)
 
-          js_v931 = r"""<script id="v931-gifts-neon-js">
+          js_v932 = r"""<script id="v932-quests-neon-js">
           (() => {
             "use strict";
-            if (window.__v931GiftsNeon) return;
-            window.__v931GiftsNeon = 30;
+            if (window.__v932QuestsNeon) return;
+            window.__v932QuestsNeon = 30;
 
-            const PAL_KEY = "g31Pal";
-            const GLOW_KEY = "g31Soft";
+            const PAL_KEY = "q32Pal";
+            const GLOW_KEY = "q32Soft";
             const PALS = Array.of("auto", "cyber", "sunset");
             const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
 
             let pal = "auto";
             let soft = false;
-            let priceMode = "all";
-            let query = "";
+            let filterMode = "all";
             let syncing = false;
 
             try {
@@ -317,114 +313,91 @@ jobs:
               } catch (_) {}
             };
 
-            function tierMeta(price) {
-              if (price >= 120) return { cls: "g31-t-top", tag: "TOP" };
-              if (price >= 60) return { cls: "g31-t-epic", tag: "EPIC" };
-              if (price >= 30) return { cls: "g31-t-rare", tag: "RARE" };
-              return { cls: "g31-t-base", tag: "BASE" };
-            }
-
-            function collectCards(modal) {
-              const found = Array.of();
-              const seen = new Set();
-              modal.querySelectorAll("button").forEach((btn) => {
-                if (btn.closest("#g31-wrap") || btn.classList.contains("close-modal")) return;
-                const card = btn.parentElement;
-                if (!card || card === modal || card.id === "g31-wrap" || seen.has(card)) return;
-                const txt = String(card.textContent || "");
-                if (/\d+/.test(txt)) {
-                  seen.add(card);
-                  found.push(card);
-                }
-              });
-              return found;
-            }
-
-            function syncGifts31() {
+            function syncQuests32() {
               if (syncing) return;
-              const modal = document.getElementById("gifts-shop");
+              const modal = document.getElementById("v6-quests");
               if (!modal) return;
               syncing = true;
               try {
-                modal.setAttribute("data-g31-pal", pal);
-                modal.classList.toggle("g31-soft", soft);
+                modal.setAttribute("data-q32-pal", pal);
+                modal.classList.toggle("q32-soft", soft);
 
-                const pBtn = document.getElementById("g31-pal");
+                const pBtn = document.getElementById("q32-pal");
                 if (pBtn) pBtn.textContent = PAL_LBL[pal] || "АВТО";
-                const gBtn = document.getElementById("g31-glow");
+                const gBtn = document.getElementById("q32-glow");
                 if (gBtn) gBtn.textContent = soft ? "МЯГК" : "ЯРК";
-                const clr = document.getElementById("g31-fclr");
-                if (clr) clr.style.display = query ? "block" : "none";
 
-                modal.querySelectorAll("[data-g31-f]").forEach((b) => {
-                  b.classList.toggle("on", b.getAttribute("data-g31-f") === priceMode);
+                modal.querySelectorAll("[data-q32-f]").forEach((b) => {
+                  b.classList.toggle("on", b.getAttribute("data-q32-f") === filterMode);
                 });
 
-                const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 0;
-                const cards = collectCards(modal);
-                let shown = 0;
-                let afford = 0;
-                let minPrice = Infinity;
+                const cards = Array.from(modal.querySelectorAll(".v6-box"));
+                let doneCount = 0;
+                let readyCount = 0;
+                let shownCount = 0;
 
                 cards.forEach((card, idx) => {
                   const txt = String(card.textContent || "");
-                  const nums = txt.match(/\d+/g);
-                  const price = nums ? Number(nums[nums.length - 1]) : 0;
-                  const meta = tierMeta(price);
+                  const isDone = /Забрано|Выполнено/i.test(txt);
+                  const actBtn = card.querySelector("button.v6-act:not(:disabled)");
+                  const isReady = Boolean(actBtn) && !isDone;
+                  if (isDone) doneCount += 1;
+                  if (isReady) readyCount += 1;
 
-                  card.classList.add("g31-card");
-                  card.classList.remove("g31-t-base", "g31-t-rare", "g31-t-epic", "g31-t-top");
-                  card.classList.add(meta.cls);
-                  card.classList.toggle("g31-afford", price > 0 && bal >= price);
+                  card.classList.add("q32-card");
+                  card.classList.toggle("q32-done", isDone);
+                  card.classList.toggle("q32-ready", isReady);
+                  card.classList.toggle("q32-active", !isDone && !isReady);
                   card.style.animationDelay = Math.min(240, idx * 20) + "ms";
 
-                  if (price > 0 && price < minPrice) minPrice = price;
-                  if (price > 0 && bal >= price) afford += 1;
-
-                  if (!card.querySelector(".g31-rar")) {
-                    const badge = document.createElement("span");
-                    badge.className = "g31-rar";
-                    badge.textContent = meta.tag;
+                  let badge = card.querySelector(".q32-st");
+                  if (!badge) {
+                    badge = document.createElement("span");
+                    badge.className = "q32-st";
                     card.insertBefore(badge, card.firstChild);
                   }
+                  badge.textContent = isReady ? "READY" : isDone ? "DONE" : "LIVE";
 
-                  const okPrice =
-                    priceMode === "all" ||
-                    (priceMode === "low" && price < 50) ||
-                    (priceMode === "hi" && price >= 50);
-                  const okQuery = !query || txt.toLowerCase().includes(query);
-                  const vis = okPrice && okQuery;
+                  const vis =
+                    filterMode === "all" ||
+                    (filterMode === "done" && (isDone || isReady)) ||
+                    (filterMode === "live" && !isDone);
                   card.style.display = vis ? "" : "none";
-                  if (vis) shown += 1;
+                  if (vis) shownCount += 1;
                 });
 
-                const shEl = document.getElementById("g31-shown");
-                if (shEl) shEl.textContent = String(shown);
-                const afEl = document.getElementById("g31-afford");
-                if (afEl) afEl.textContent = String(afford);
-                const mnEl = document.getElementById("g31-minp");
-                if (mnEl) mnEl.textContent = Number.isFinite(minPrice) ? minPrice + " зв." : "—";
+                const total = cards.length;
+                const pct = total > 0 ? Math.round(((doneCount + readyCount) / total) * 100) : 0;
 
-                let empty = document.getElementById("g31-empty");
+                const dEl = document.getElementById("q32-done");
+                if (dEl) dEl.textContent = doneCount + " / " + total;
+                const rEl = document.getElementById("q32-ready");
+                if (rEl) rEl.textContent = String(readyCount);
+                const pEl = document.getElementById("q32-pct");
+                if (pEl) pEl.textContent = pct + "%";
+                const fill = document.querySelector("#q32-bar > i");
+                if (fill) fill.style.width = pct + "%";
+
+                let empty = document.getElementById("q32-empty");
                 if (!empty) {
                   empty = document.createElement("div");
-                  empty.id = "g31-empty";
-                  empty.textContent = "По выбранному фильтру подарков нет";
+                  empty.id = "q32-empty";
+                  empty.textContent = "По выбранному фильтру заданий нет";
                   modal.appendChild(empty);
                 }
-                empty.style.display = cards.length > 0 && shown === 0 ? "block" : "none";
+                empty.style.display = total > 0 && shownCount === 0 ? "block" : "none";
               } finally {
                 syncing = false;
               }
             }
 
-            function mountGifts31() {
-              const modal = document.getElementById("gifts-shop");
+            function mountQuests32() {
+              const modal = document.getElementById("v6-quests");
               const header = modal && modal.querySelector(".modal-header");
               if (!modal || !header) return;
 
-              if (header.dataset.g31Dbl !== "1") {
-                header.dataset.g31Dbl = "1";
+              if (header.dataset.q32Dbl !== "1") {
+                header.dataset.q32Dbl = "1";
                 let lastTap = 0;
                 header.addEventListener("click", () => {
                   const now = performance.now();
@@ -436,75 +409,72 @@ jobs:
                 });
               }
 
-              if (!document.getElementById("g31-wrap")) {
+              if (!document.getElementById("q32-wrap")) {
                 const wrap = document.createElement("div");
-                wrap.id = "g31-wrap";
+                wrap.id = "q32-wrap";
                 wrap.innerHTML =
-                  '<div id="g31-hud">' +
-                    '<div class="g31-kpi"><b id="g31-shown">0</b><span>Показано</span></div>' +
-                    '<div class="g31-kpi"><b id="g31-afford">0</b><span>По балансу</span></div>' +
-                    '<div class="g31-kpi"><b id="g31-minp">—</b><span>Мин. цена</span></div>' +
+                  '<div id="q32-hud">' +
+                    '<div class="q32-kpi"><b id="q32-done">0 / 0</b><span>Закрыто</span></div>' +
+                    '<div class="q32-kpi"><b id="q32-ready">0</b><span>К призу</span></div>' +
+                    '<div class="q32-kpi"><b id="q32-pct">0%</b><span>Прогресс</span></div>' +
                   "</div>" +
-                  '<div id="g31-srow">' +
-                    '<input id="g31-find" type="search" autocomplete="off" placeholder="Поиск по названию или цене...">' +
-                    '<button id="g31-fclr" type="button" aria-label="Очистить">×</button>' +
+                  '<div id="q32-bar"><i></i></div>' +
+                  '<div id="q32-tools">' +
+                    '<button class="q32-tbtn on" type="button" data-q32-f="all">ВСЕ</button>' +
+                    '<button class="q32-tbtn" type="button" data-q32-f="done">ГОТОВО</button>' +
+                    '<button class="q32-tbtn" type="button" data-q32-f="live">АКТИВ</button>' +
+                    '<button id="q32-pal" class="q32-tbtn" type="button">АВТО</button>' +
+                    '<button id="q32-glow" class="q32-tbtn" type="button">ЯРК</button>' +
                   "</div>" +
-                  '<div id="g31-tools">' +
-                    '<button class="g31-tbtn on" type="button" data-g31-f="all">ВСЕ</button>' +
-                    '<button class="g31-tbtn" type="button" data-g31-f="low">ДО 50</button>' +
-                    '<button class="g31-tbtn" type="button" data-g31-f="hi">50+</button>' +
-                    '<button id="g31-pal" class="g31-tbtn" type="button">АВТО</button>' +
-                    '<button id="g31-glow" class="g31-tbtn" type="button">ЯРК</button>' +
-                  "</div>";
+                  '<button id="q32-jump" type="button">Перейти к готовой награде</button>';
                 header.insertAdjacentElement("afterend", wrap);
 
-                wrap.querySelector("#g31-find").oninput = (e) => {
-                  query = String(e.target.value || "").trim().toLowerCase();
-                  syncGifts31();
-                };
-                wrap.querySelector("#g31-fclr").onclick = () => {
-                  query = "";
-                  const inp = document.getElementById("g31-find");
-                  if (inp) inp.value = "";
-                  buzz();
-                  syncGifts31();
-                };
-                wrap.querySelectorAll("[data-g31-f]").forEach((btn) => {
+                wrap.querySelectorAll("[data-q32-f]").forEach((btn) => {
                   btn.onclick = () => {
-                    priceMode = btn.getAttribute("data-g31-f") || "all";
+                    filterMode = btn.getAttribute("data-q32-f") || "all";
                     buzz();
-                    syncGifts31();
+                    syncQuests32();
                   };
                 });
-                wrap.querySelector("#g31-pal").onclick = () => {
+                wrap.querySelector("#q32-pal").onclick = () => {
                   pal = PALS[(PALS.indexOf(pal) + 1) % PALS.length];
                   try { localStorage.setItem(PAL_KEY, pal); } catch (_) {}
                   buzz();
-                  syncGifts31();
+                  syncQuests32();
                 };
-                wrap.querySelector("#g31-glow").onclick = () => {
+                wrap.querySelector("#q32-glow").onclick = () => {
                   soft = !soft;
                   try { localStorage.setItem(GLOW_KEY, soft ? "1" : "0"); } catch (_) {}
                   buzz();
-                  syncGifts31();
+                  syncQuests32();
+                };
+                wrap.querySelector("#q32-jump").onclick = () => {
+                  const target = modal.querySelector(".v6-box.q32-ready");
+                  if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+                  buzz();
                 };
               }
 
-              syncGifts31();
+              syncQuests32();
             }
 
-            const shopEl = document.getElementById("gifts-shop");
-            if (shopEl && typeof MutationObserver !== "undefined") {
+            const qEl = document.getElementById("v6-quests");
+            if (qEl && typeof MutationObserver !== "undefined") {
               new MutationObserver(() => {
-                if (shopEl.style.display && shopEl.style.display !== "none") {
-                  setTimeout(mountGifts31, 25);
+                if (qEl.style.display && qEl.style.display !== "none") {
+                  setTimeout(mountQuests32, 25);
                 }
-              }).observe(shopEl, { attributes: true, attributeFilter: ["style"] });
+              }).observe(qEl, { attributes: true, attributeFilter: ["style"] });
             }
+            document.addEventListener("click", (e) => {
+              if (e.target && e.target.closest && e.target.closest("#v6-quests button")) {
+                setTimeout(syncQuests32, 40);
+              }
+            });
           })();
           </script>
           """
-          html = html.replace("</body>", js_v931 + "\n</body>", 1)
+          html = html.replace("</body>", js_v932 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -521,7 +491,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v931 applied 30 neon enhancements to gifts shop")
+          print("[OK] v932 applied 30 neon enhancements to daily quests")
           PY
 
       - name: Push changes
@@ -532,7 +502,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v931 30 neon enhancements for gifts shop [skip ci]"
+            git commit -m "chore: apply v932 30 neon enhancements for daily quests [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
