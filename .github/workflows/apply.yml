@@ -1,4 +1,4 @@
-name: Mishka V887 Fix Cases SVG Text, Stars & Balance Flicker
+name: Mishka V888 Pass Royal Star & Claim All Fix
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v887-${{ github.ref }}
+  group: mishka-v888-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,115 +32,98 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Fix Cases raw SVG text, add neon stars everywhere and stop balance flicker
+      - name: Fix Royal button star flicker and Pass claim_all logic
         run: |
           python3 - <<'PY'
           import re
           from pathlib import Path
 
+          star_dark = '<svg class="v864-i xs ps88-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          star = '<svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>'
-
-          # 1. Любой узел внутри #v850-*, куда кладут .icon через textContent, переводим на innerHTML
-          html, n1 = re.subn(
-              r'(\.[a-zA-Z0-9_-]*icon[a-zA-Z0-9_-]*\s*\)\s*;\s*if\s*\([^)]+\)\s*[a-zA-Z0-9_]+\.)textContent(\s*=\s*[a-zA-Z0-9_.]+\.icon)',
-              r'\1innerHTML\2',
-              html,
-          )
-          html, n2 = re.subn(
-              r'([a-zA-Z0-9_$]+)\.textContent\s*=\s*([a-zA-Z0-9_$]+\.icon)\b',
-              r'\1.innerHTML = \2',
-              html,
-          )
-          print(f"[APPLIED] icon textContent->innerHTML: {n1 + n2}")
-
-          # 2. Единый рантайм-слой V887 без мерцания:
-          #    - чинит любой сырой текст "<svg" в узлах кейсов (если ещё остался)
-          #    - вшивает неоновую SVG-звезду во все ячейки рулетки x1/x3/x5, кнопку открытия/нехватки и "Подробнее"
-          #    - фиксирует баланс наверху, чтобы SVG не пересоздавался при неизменном числе
           helper = f'''
-          <script id="v887-cases-and-bal-fix">
+          <script id="v888-pass-fix">
           (function () {{
-            if (window.__v887Installed) return;
-            window.__v887Installed = true;
-            const STAR = '{star}';
+            if (window.__v888Installed) return;
+            window.__v888Installed = true;
+            const STAR_DARK = '{star_dark}';
 
-            function fixRawSvgText(root) {{
-              const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-              const hit = [];
-              let node;
-              while ((node = walker.nextNode())) {{
-                const v = node.nodeValue || "";
-                if (v.indexOf('<svg class="cs86-ic"') !== -1 && node.parentElement && node.parentElement.tagName !== "SCRIPT" && node.parentElement.tagName !== "STYLE") {{
-                  hit.push(node.parentElement);
-                }}
-              }}
-              for (const el of hit) {{
-                const raw = (el.textContent || "").trim();
-                if (raw.startsWith("<svg") && raw.endsWith("</svg>")) {{
-                  el.innerHTML = raw;
-                }}
-              }}
+            function stabiliseRoyalBtn() {{
+              document.querySelectorAll("button").forEach((btn) => {{
+                const raw = (btn.textContent || "").replace(/⭐/g, "").replace(/\\s+/g, " ").trim();
+                const m = raw.match(/^Купить платный Royal за (\\d+)$/);
+                if (!m) return;
+                const key = "royal_" + m[1];
+                if (btn.dataset.v888 === key && btn.querySelector("svg.ps88-st")) return;
+                btn.dataset.v888 = key;
+                btn.dataset.v864Skip = "1";
+                btn.innerHTML = "Купить платный Royal за " + m[1] + " " + STAR_DARK;
+              }});
             }}
 
-            function patchCasesDom() {{
-              const box = document.getElementById("v850-cases") || document.querySelector("[id^='v850']");
-              if (!box) return;
-              fixRawSvgText(box);
+            function syncClaimAllBtn() {{
+              document.querySelectorAll("button").forEach((btn) => {{
+                const id = btn.id || "";
+                const txt = (btn.textContent || "").replace(/\\s+/g, " ").trim();
+                const isClaimAll = /claim[-_]?all/i.test(id) || txt === "Все награды забраны" || /^Забрать все/i.test(txt);
+                if (!isClaimAll) return;
 
-              // Ячейки рулетки (работает сразу для x1, x3 и x5 лент одновременно)
-              box.querySelectorAll("div, span, b").forEach((el) => {{
-                if (el.children.length > 0 || el.dataset.v887s) return;
-                const t = (el.textContent || "").trim();
-                if (/^(5|10|20|25|40|50|100|200|250|300|400|500|1000|2000|2500|5000|15000)$/.test(t)) {{
-                  el.dataset.v887s = t;
-                  el.innerHTML = '<span class="cs86-val">' + t + ' ' + STAR + '</span>';
-                }}
-              }});
+                const scope = btn.closest("[id*='pass'], .modal, .sheet, body") || document;
+                let readyCount = 0;
+                scope.querySelectorAll("button").forEach((b) => {{
+                  if (b === btn) return;
+                  const bt = (b.textContent || "").replace(/\\s+/g, " ").trim();
+                  if (!b.disabled && /^(Забрать|Получить)$/i.test(bt)) readyCount++;
+                }});
 
-              // Кнопки "Не хватает ..." / "Открыть ..." внутри кейсов
-              box.querySelectorAll("button").forEach((btn) => {{
-                if (btn.classList.contains("v850-tier")) return;
-                const txt = (btn.textContent || "").replace(/⭐/g, "").trim();
-                if (/^(Не хватает|Открыть)\\b/.test(txt) && /\\d/.test(txt)) {{
-                  const clean = txt.replace(/\\s+/g, " ");
-                  if (btn.dataset.v887b !== clean || !btn.querySelector("svg.cs86-st")) {{
-                    btn.dataset.v887b = clean;
-                    btn.innerHTML = clean + " " + STAR;
+                if (readyCount > 0) {{
+                  const want = "Забрать все награды (" + readyCount + ")";
+                  btn.disabled = false;
+                  btn.removeAttribute("disabled");
+                  if (btn.dataset.v888ca !== want) {{
+                    btn.dataset.v888ca = want;
+                    btn.textContent = want;
                   }}
                 }}
+
+                if (!btn.dataset.v888Bound) {{
+                  btn.dataset.v888Bound = "1";
+                  btn.addEventListener("click", function (ev) {{
+                    const curScope = btn.closest("[id*='pass'], .modal, .sheet, body") || document;
+                    const singles = [];
+                    curScope.querySelectorAll("button").forEach((b) => {{
+                      if (b === btn || b.disabled) return;
+                      const bt = (b.textContent || "").replace(/\\s+/g, " ").trim();
+                      if (/^(Забрать|Получить)$/i.test(bt)) singles.push(b);
+                    }});
+                    if (singles.length === 1) {{
+                      ev.preventDefault();
+                      ev.stopPropagation();
+                      singles[0].click();
+                    }}
+                  }}, true);
+                }}
               }});
             }}
 
-            function stabiliseBalancePills() {{
-              document.querySelectorAll("#v850-bal, #c8-bal-val, #ar-stars, #tw-stars").forEach((el) => {{
-                const p = el.parentElement;
-                if (!p) return;
-                const digits = (el.textContent || "").replace(/\\s+/g, "");
-                if (p.dataset.v887bal === digits && p.querySelector("svg")) return;
-                p.dataset.v887bal = digits;
-              }});
-            }}
-
-            // Защита от лишнего мигания: не дёргаем перерисовку, если ничего не поменялось
             let queued = false;
-            function runOnce() {{
+            function run() {{
               queued = false;
-              patchCasesDom();
-              stabiliseBalancePills();
+              stabiliseRoyalBtn();
+              syncClaimAllBtn();
             }}
             function schedule() {{
               if (queued) return;
               queued = true;
-              requestAnimationFrame(runOnce);
+              requestAnimationFrame(run);
             }}
 
             if (document.readyState === "loading") {{
-              document.addEventListener("DOMContentLoaded", runOnce, {{ once: true }});
+              document.addEventListener("DOMContentLoaded", run, {{ once: true }});
             }} else {{
-              runOnce();
+              run();
             }}
             document.addEventListener("click", schedule, true);
             if (typeof MutationObserver !== "undefined" && document.documentElement) {{
@@ -150,10 +133,32 @@ jobs:
           </script>
           '''
 
-          html = re.sub(r'\n?<script id="v887-cases-and-bal-fix">.*?</script>\n?', '\n', html, flags=re.S)
+          html = re.sub(r'\n?<script id="v888-pass-fix">.*?</script>\n?', '\n', html, flags=re.S)
           html = html.replace("</body>", helper + "\n</body>", 1)
-
           idx.write_text(html, encoding="utf-8")
+          print("[APPLIED] v888 pass royal star & claim_all client fix")
+
+          bot_path = Path("bot.py")
+          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+          old_guard = (
+              '                    if claimed_count == 0:\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
+              '                        return\n'
+              '                    if not _claim_req_once(uid, data, "pass_claim_all"):\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
+              '                        return\n'
+          )
+          new_guard = (
+              '                    if claimed_count == 0:\n'
+              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
+              '                        return\n'
+          )
+          if old_guard in bot:
+              bot = bot.replace(old_guard, new_guard, 1)
+              print("[APPLIED] bot: allow single remaining reward in /api/pass/claim_all without stale reqId block")
+          else:
+              print("[CHECK]   bot: /api/pass/claim_all guard already updated")
+          bot_path.write_text(bot, encoding="utf-8")
           PY
 
       - name: Verify Python and inline JS syntax
@@ -185,9 +190,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git rm -r --cached --ignore-unmatch __pycache__
           rm -rf __pycache__
-          git add index.html
+          git add index.html bot.py
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v887 fix cases svg text, stars and balance flicker [skip ci]"
+            git commit -m "chore: apply v888 pass royal star and claim_all fix [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
