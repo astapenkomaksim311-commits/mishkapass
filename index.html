@@ -9463,7 +9463,7 @@ body.v960-menu-on #hud{opacity:0!important;pointer-events:none!important;visibil
           '<button class="v960-bal" type="button" aria-label="Пополнить звёзды" onclick="__v960Call(\'topUpStars\',undefined,\'topup\')"> ' + readBalText() + ' <b style="margin-left:3px;padding:0 5px;border-radius:999px;background:rgba(250,204,21,.32);color:#fff;font-size:12px;line-height:1.35">+</b></button>' +
           '<button id="v960-mus-btn" class="v960-chip ' + (window.__v980IsMusOn && window.__v980IsMusOn() ? 'v980-mus-on' : 'v980-mus-off') + '" type="button" aria-pressed="' + (window.__v980IsMusOn && window.__v980IsMusOn() ? 'true' : 'false') + '" aria-label="Фоновая музыка">' + (window.__v980IsMusOn && window.__v980IsMusOn() ? '' : '') + '</button>' +
           '<button id="v960-eye-btn" class="v960-chip" type="button" aria-label="Скрыть баланс">' + (isBalHidden() ? '' : '') + '</button>' +
-          '<button class="v960-chip" type="button" onclick="__v960Call(\'openUpgrade500\',\'inv\',\'inv\')" aria-label="Инвентарь"> ' + invLen + '</button>' +
+          '<button class="v960-chip" type="button" onclick="__v960Call(\'openUpgrade500\',\'inv\',\'inv\')" aria-label="Инвентарь"> ' + invLen + '</button><button id="v960-theme-btn" class="v960-chip" type="button" aria-label="Стиль меню"></button>' +
           '' +
         '</div>' +
       '</div>';
@@ -15214,19 +15214,26 @@ setInterval(run,120);
 (function(){
   const tgU=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;
   const myPhoto=(tgU&&tgU.photo_url)||'';
+  const myId=tgU&&tgU.id?String(tgU.id):'';
   const myName=(tgU&&(tgU.first_name||tgU.username))||'M';
+  window.__v906AvaErr=function(img){
+    if(!img)return;
+    img.style.display='none';
+    if(img.nextElementSibling)img.nextElementSibling.style.display='inline-flex';
+  };
   window.avaHTML=function(aid,size,photoUrl,label){
     const sz=Math.max(20,Math.min(64,Number(size)||32));
-    const url=String(photoUrl||'').trim();
+    let url=String(photoUrl||'').trim();
+    if(myPhoto&&myId&&url.indexOf('uid='+myId)!==-1)url=myPhoto;
     const raw=String(label||myName||'M').replace(/^@+/,'').trim();
     const m=raw.match(/[A-Za-zА-Яа-яЁё0-9]/);
     const ch=(m?m[0]:'M').toUpperCase();
-    const safeUrl=/^https?:\/\//.test(url)?url.replace(/"/g,'&quot;'):'';
+    const isOk=/^https?:\/\//.test(url)||url.indexOf('/api/tg_photo')===0;
+    const safeUrl=isOk?url.replace(/"/g,'&quot;'):'';
     const fs=Math.round(sz*0.44);
-    const inner=safeUrl
-      ? '<img class="v906-ava-img" src="'+safeUrl+'" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\'"><span class="v906-ava-let" style="display:none;font-size:'+fs+'px">'+ch+'</span>'
-      : '<span class="v906-ava-let" style="font-size:'+fs+'px">'+ch+'</span>';
-    return '<span class="ava" style="width:'+sz+'px;height:'+sz+'px;overflow:hidden;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">'+inner+'</span>';
+    const letSpan='<span class="v906-ava-let" style="display:'+(safeUrl?'none':'inline-flex')+';font-size:'+fs+'px">'+ch+'</span>';
+    const imgTag=safeUrl?'<img class="v906-ava-img" src="'+safeUrl+'" alt="" referrerpolicy="no-referrer" onerror="window.__v906AvaErr(this)">':'';
+    return '<span class="ava" style="width:'+sz+'px;height:'+sz+'px;overflow:hidden;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">'+imgTag+letSpan+'</span>';
   };
   if(myPhoto&&typeof updateHUD==='function'){
     setTimeout(()=>{try{updateHUD();}catch(_){}},60);
