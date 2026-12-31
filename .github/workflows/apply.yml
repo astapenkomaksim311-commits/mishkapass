@@ -1,18 +1,18 @@
-name: Mishka V865 Clean Patch
+name: Mishka V866 Guard Patch
 
 on:
   push:
     paths:
       - "bot.py"
       - "index.html"
-      - ".github/workflows/mishka_v865_clean.yml"
+      - ".github/workflows/mishka_v866_guard.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: mishka-v865-clean-${{ github.ref }}
+  group: mishka-v866-guard-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v865 fixes to index.html and bot.py
+      - name: Apply v866 fixes to index.html and bot.py
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -49,6 +49,26 @@ jobs:
           idx_path = Path("index.html")
           if idx_path.is_file():
               html = idx_path.read_text(encoding="utf-8")
+
+              html = replace_once(
+                  html,
+                  "  let liveMult = 1.0;\n      smoothMultDisplay = 1.0;\n",
+                  "  let liveMult = 1.0;\n",
+              )
+
+              html = replace_once(
+                  html,
+                  '      e.currentTarget.classList.toggle("on", soundEnabled);\n'
+                  '      e.currentTarget.textContent = soundEnabled ? "" : "";\n',
+                  '      e.currentTarget.classList.toggle("on", soundEnabled);\n',
+              )
+
+              html = replace_once(
+                  html,
+                  '        sfxB.classList.toggle("on", soundEnabled);\n'
+                  '        sfxB.textContent = soundEnabled ? "" : "";\n',
+                  '        sfxB.classList.toggle("on", soundEnabled);\n',
+              )
 
               html = replace_once(
                   html,
@@ -164,7 +184,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@https://github.com"
             git add bot.py index.html
-            git commit -m "chore: apply v865 clean fixes [skip ci]"
+            git commit -m "chore: apply v866 guard fixes [skip ci]"
             git push
           else
             echo "No changes needed"
