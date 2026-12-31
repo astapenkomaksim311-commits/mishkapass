@@ -3259,6 +3259,9 @@ class ApiHandler(BaseHTTPRequestHandler):
                     if sold_cnt == 0:
                         self._reply(200, json.dumps({"ok": False, "error": "nogift", "message": "Подарок не найден"}, ensure_ascii=False).encode("utf-8"))
                         return
+                    if not _claim_req_once(uid, data, "inv_sell_all"):
+                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Продажа уже обработана"}, ensure_ascii=False).encode("utf-8"))
+                        return
                     me["inv"] = keep
                     me["stars"] = int(me.get("stars", 0) or 0) + sold_sum
                     _sync_ledger_balance(uid, me["stars"], reason="inv_sell_all", req_id=data.get("reqId"))
@@ -3777,6 +3780,9 @@ class ApiHandler(BaseHTTPRequestHandler):
                     if lvl in claimed_list:
                         self._reply(200, b'{"ok": false, "error": "claimed"}')
                         return
+                    if not _claim_req_once(uid, data, f"pass_claim_{track}_{lvl}"):
+                        self._reply(200, b'{"ok": false, "error": "claimed"}')
+                        return
                     claimed_list.append(lvl)
                     rew = item[track]
                     if rew["type"] == "stars":
@@ -3845,6 +3851,9 @@ class ApiHandler(BaseHTTPRequestHandler):
                             else:
                                 gifts_to_send.append((rew["gid"], rew["label"]))
                             claimed_count += 1
+                    if not _claim_req_once(uid, data, "pass_claim_all"):
+                        self._reply(200, b'{"ok": false, "error": "nothing"}')
+                        return
                     if claimed_count == 0:
                         self._reply(200, b'{"ok": false, "error": "nothing"}')
                         return

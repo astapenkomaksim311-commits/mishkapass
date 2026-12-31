@@ -14657,7 +14657,12 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
       const mus = document.getElementById("v960-mus-btn");
       if (mus) mus.innerHTML = svg(mus.classList.contains("v980-mus-on") ? "sndOn" : "sndOff");
       const eye = document.getElementById("v960-eye-btn");
-      if (eye && !eye.querySelector("svg")) eye.innerHTML = svg("eye");
+      if (eye) {
+        if (!eye.querySelector("svg")) eye.innerHTML = svg("eye");
+        let hid = false;
+        try { hid = localStorage.getItem("m260HideBal") === "1"; } catch (_) {}
+        eye.style.opacity = hid ? "0.55" : "1";
+      }
       const th = document.getElementById("v960-theme-btn");
       if (th && !th.querySelector("svg")) th.innerHTML = svg("avatars");
       const inv = menu.querySelector('button[onclick*="inv"]');
