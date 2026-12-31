@@ -1429,7 +1429,7 @@ def cr_state_response(user, ms):
         p = PLAYERS.get(uid) or {}
         shown_nm = "Стример" if p.get("hideNick") else (b.get("name") or "Игрок")
         bets.append({"uid": uid, "name": shown_nm,
-                     "avatar": p.get("avatar") or "snow", "photo": p.get("photo") or "", "lvl": player_level(p),
+                     "avatar": p.get("avatar") or "snow", "photo": ("/api/tg_photo?uid=" + str(p.get("id") or "")) if str(p.get("id") or "").isdigit() else "", "lvl": player_level(p),
                      "amt": b["amt"],
                      "auto": bool(b.get("auto")),
                      "autoTarget": float(b["auto"]) if b.get("auto") else None,
@@ -2231,7 +2231,7 @@ def arena_state(user):
                     "uid": pl["uid"],
                     "name": "Стример" if (PLAYERS.get(pl["uid"]) or {}).get("hideNick") else pl["name"],
                     "avatar": pl["avatar"],
-                    "photo": (PLAYERS.get(pl["uid"]) or {}).get("photo") or "",
+                    "photo": ("/api/tg_photo?uid=" + str(pl.get("uid") or "")) if str(pl.get("uid") or "").isdigit() else "",
                     "stake": pl["stake"],
                     "chance": round(100.0 * pl["stake"] / total, 2) if total else 0,
                 }
@@ -2300,7 +2300,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                         "hideNick": bool(p.get("hideNick", False)),
                         "hideBal": bool(p.get("hideBal", False)),
                         "avatar": p.get("avatar") or "snow",
-                        "photo": p.get("photo") or "",
+                        "photo": ("/api/tg_photo?uid=" + str(p.get("id") or "")) if str(p.get("id") or "").isdigit() else "",
                         "lvl": player_level(p),
                         "online": (now - float(p.get("ts", 0) or 0)) < ONLINE_SEC,
                     }
@@ -2350,6 +2350,23 @@ class ApiHandler(BaseHTTPRequestHandler):
                     self._reply(200, raw_json, "application/json; charset=utf-8")
                 else:
                     self._reply(502, b'{"ok": false}')
+            elif self.path.startswith("/api/tg_photo"):
+                try:
+                    q_uid = dict(parse_qsl(self.path.split("?", 1)[1])).get("uid", "") if "?" in self.path else ""
+                except Exception:
+                    q_uid = ""
+                raw_img = _v907_fetch_photo_bytes(q_uid)
+                if raw_img:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/jpeg")
+                    self.send_header("Content-Length", str(len(raw_img)))
+                    self.send_header("Cache-Control", "public, max-age=3600")
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.wfile.write(raw_img)
+                else:
+                    self._reply(404, b"")
+                return
             elif self.path.startswith("/api/giftimg"):
                 try:
                     u = dict(parse_qsl(self.path.split("?", 1)[1])).get("u", "")
@@ -5316,3 +5333,55 @@ def _v904_sync_tg_photo(uid, payload=None):
         return url
     except Exception:
         return ''
+
+# v907_tg_photo_proxy
+TG_PHOTO_DIR = '/data/tg_photos'
+try:
+    os.makedirs(TG_PHOTO_DIR, exist_ok=True)
+except Exception:
+    pass
+
+def _v907_fetch_photo_bytes(uid_str):
+    suid = ''.join(ch for ch in str(uid_str or '') if ch.isdigit())
+    if not suid:
+        return b''
+    cache_file = os.path.join(TG_PHOTO_DIR, suid + '.jpg')
+    miss_file = os.path.join(TG_PHOTO_DIR, suid + '.none')
+    now = time.time()
+    if os.path.isfile(cache_file) and (now - os.path.getmtime(cache_file) < 21600):
+        try:
+            return Path(cache_file).read_bytes()
+        except Exception:
+            pass
+    if os.path.isfile(miss_file) and (now - os.path.getmtime(miss_file) < 1800):
+        return b''
+    try:
+        photos = bot.get_user_profile_photos(int(suid), limit=1)
+        if photos and photos.total_count > 0 and photos.photos and photos.photos[0]:
+            fid = photos.photos[0][-1].file_id
+            info = bot.get_file(fid)
+            raw = bot.download_file(info.file_path)
+            if raw:
+                Path(cache_file).write_bytes(raw)
+                if os.path.isfile(miss_file):
+                    os.remove(miss_file)
+                return raw
+    except Exception:
+        pass
+    try:
+        with LOCK:
+            ext = str((PLAYERS.get(suid) or {}).get('photo') or '')
+        if ext.startswith('https://') and 'api.telegram.org/file/bot' not in ext:
+            req = urllib.request.Request(ext, headers={'User-Agent': 'Mozilla/5.0'})
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                raw = resp.read()
+            if raw:
+                Path(cache_file).write_bytes(raw)
+                return raw
+    except Exception:
+        pass
+    try:
+        Path(miss_file).write_bytes(b'')
+    except Exception:
+        pass
+    return b''
