@@ -1,4 +1,4 @@
-name: Mishka V895 Dice Preset Stars & Remove Details
+name: Mishka V896 Promo Stars & Tower Doors and Stars
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v895-${{ github.ref }}
+  group: mishka-v896-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,14 +32,24 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Bake neon SVG stars on Dice presets and remove v900-more block
+      - name: Bake neon SVG stars in Promo and doors + neon SVG stars in Tower
         run: |
           python3 - <<'PY'
-          import re
           from pathlib import Path
 
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
+
+          def rep(label, old, new):
+              global html
+              if new in html:
+                  print(f"[ALREADY] {label}")
+                  return
+              if old in html:
+                  html = html.replace(old, new, 1)
+                  print(f"[APPLIED] {label}")
+              else:
+                  print(f"[CHECK]   {label}")
 
           STAR = (
               '<svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true">'
@@ -48,71 +58,138 @@ jobs:
               '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" '
               'fill="#fef9c3" fill-opacity=".78"/></svg>'
           )
+          SHIELD = (
+              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
+              '<path d="M12 3l7.5 3v5.5c0 4.7-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.8-7.5-9.5V6z" '
+              'fill="#38e8ff" fill-opacity=".2" stroke="#7dd3fc" stroke-width="1.7"/>'
+              '<path d="M9 12l2.1 2.1L15.2 10" fill="none" stroke="#34f5b5" stroke-width="1.8" stroke-linecap="round"/></svg>'
+          )
+          DOOR = (
+              '<svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true">'
+              '<rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#6d28d9" fill-opacity=".35" stroke="#c4b5fd" stroke-width="1.7"/>'
+              '<path d="M9 6.2h6v4.6H9z" fill="#38e8ff" fill-opacity=".18" stroke="#93c5fd" stroke-width="1.2"/>'
+              '<circle cx="15.4" cy="13.2" r="1.35" fill="#fde047"/></svg>'
+          )
+          DOOR_OK = (
+              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
+              '<rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#10b981" fill-opacity=".36" stroke="#6ee7b7" stroke-width="1.7"/>'
+              '<path d="M8.8 12.2l2.2 2.2 4.3-4.6" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          )
+          BOMB = (
+              '<svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true">'
+              '<circle cx="11" cy="14" r="6.5" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.7"/>'
+              '<path d="M15.4 9.2l2.2-2.4M18.2 4.4l.8 1.6M20.4 6.6l-1.6.6" fill="none" stroke="#fde047" stroke-width="1.7" stroke-linecap="round"/></svg>'
+          )
 
-          # 1. Вшиваем неоновую SVG-звезду в 5 пресетов ставок (1, 5, 10, 25, 100)
-          old_presets = (
-              '<div class="v900-presets">'
-              '<button class="v900-btn" type="button" data-set="1">1 </button>'
-              '<button class="v900-btn" type="button" data-set="5">5 </button>'
-              '<button class="v900-btn on" type="button" data-set="10">10 </button>'
-              '<button class="v900-btn" type="button" data-set="25">25 </button>'
-              '<button class="v900-btn" type="button" data-set="100">100 </button>'
-              '</div>'
+          # === 1. ПРОМОКОД: неоновые звёзды в KPI, истории и статусе активации ===
+          rep(
+              "promo KPI balance & earned",
+              '<div class="pr54-kpi"><b>\' + (isMasked() ? "•••" : fmt(balNow()) + " ") + \'</b><span>Баланс</span></div>\'\n'
+              '\'<div class="pr54-kpi"><b class="pink">\' + okList.length + \'</b><span>Активаций</span></div>\'\n'
+              '\'<div class="pr54-kpi"><b class="mint">+\' + fmt(gotSum) + \' </b><span>Получено</span></div>\'',
+              f'<div class="pr54-kpi"><b>\' + (isMasked() ? "•••" : (fmt(balNow()) + \' {STAR}\')) + \'</b><span>Баланс</span></div>\'\n'
+              f'\'<div class="pr54-kpi"><b class="pink">\' + okList.length + \'</b><span>Активаций</span></div>\'\n'
+              f'\'<div class="pr54-kpi"><b class="mint">+\' + fmt(gotSum) + \' {STAR}</b><span>Получено</span></div>\'',
           )
-          new_presets = (
-              '<div class="v900-presets">'
-              f'<button class="v900-btn" type="button" data-set="1">1 {STAR}</button>'
-              f'<button class="v900-btn" type="button" data-set="5">5 {STAR}</button>'
-              f'<button class="v900-btn on" type="button" data-set="10">10 {STAR}</button>'
-              f'<button class="v900-btn" type="button" data-set="25">25 {STAR}</button>'
-              f'<button class="v900-btn" type="button" data-set="100">100 {STAR}</button>'
-              '</div>'
+          rep(
+              "promo history reward label",
+              'pushPrHist({ code, ok: true, reward: rew, label: "+" + rew + " " });',
+              f'pushPrHist({{ code, ok: true, reward: rew, label: "+" + rew + \' {STAR}\' }});',
           )
-          if old_presets in html:
-              html = html.replace(old_presets, new_presets, 1)
-              print("[APPLIED] v900 preset stars")
-          else:
-              print("[CHECK]   v900 preset stars already present")
+          rep(
+              "promo activation status",
+              'prMsg = "+" + fmt(rew) + "  начислено";',
+              f'if (st) {{ prMsg = ""; st.className = ""; st.innerHTML = "+" + fmt(rew) + \' {STAR} начислено\'; }}',
+          )
 
-          # Выравниваем кнопки пресетов в одну строку без переноса звезды на 100
-          old_pcss = ".v900-presets{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}"
-          new_pcss = (
-              ".v900-presets{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}"
-              ".v900-presets .v900-btn{padding:0 2px;display:inline-flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap}"
-              ".v900-presets .cs86-st{margin-left:1px!important}"
+          # === 2. БАШНЯ: щит, неоновые звёзды и SVG-двери на всех 9 этажах ===
+          rep(
+              "tower top bar shield & balance star",
+              '    <button id="tw-fair" onclick="openFair()"> Проверка честности</button>\n'
+              '    <div id="tw-bal"> <span id="tw-stars">0</span></div>',
+              f'    <button id="tw-fair" onclick="openFair()">{SHIELD} Проверка честности</button>\n'
+              f'    <div id="tw-bal">{STAR} <span id="tw-stars">0</span></div>',
           )
-          if old_pcss in html and ".v900-presets .v900-btn" not in html:
-              html = html.replace(old_pcss, new_pcss, 1)
-
-          # 2. Полностью удаляем блок <details id="v900-more">...</details>
-          html, n_more = re.subn(
-              r'\s*<details id="v900-more">.*?</details>',
-              '',
-              html,
-              count=1,
-              flags=re.S,
+          rep(
+              "tower bet chips & play button",
+              '    <button class="tw-chip" onclick="twSetBet(10)">10</button>\n'
+              '    <button class="tw-chip" onclick="twAddBet(100)">+100</button>\n'
+              '    <button class="tw-chip" onclick="twAddBet(500)">+500</button>\n'
+              '    <button id="tw-start" onclick="twStart()">Играть </button>',
+              f'    <button class="tw-chip" onclick="twSetBet(10)">10 {STAR}</button>\n'
+              f'    <button class="tw-chip" onclick="twAddBet(100)">+100 {STAR}</button>\n'
+              f'    <button class="tw-chip" onclick="twAddBet(500)">+500 {STAR}</button>\n'
+              f'    <button id="tw-start" onclick="twStart()">Играть {STAR}</button>',
           )
-          print(f"[APPLIED] removed #v900-more: {n_more}")
-
-          # 3. Защищаем обращения к удалённым узлам внутри #v900-more от TypeError
-          html = html.replace(
-              "    const hb = $('v900-hist'); hb.innerHTML = '';\n",
-              "    const hb = $('v900-hist'); if (hb) hb.innerHTML = '';\n",
+          rep(
+              "tower idle doors",
+              "h+='<button class=\"tw-door tw-demo\" onclick=\"toast(\\'Сначала сделай ставку \\',true)\"></button>';",
+              f"h+='<button class=\"tw-door tw-demo\" onclick=\"toast(\\'Сначала сделай ставку\\',true)\">{DOOR}</button>';",
           )
-          html = html.replace(
-              "      hb.appendChild(r);\n    });\n",
-              "      if (hb) hb.appendChild(r);\n    });\n",
+          rep(
+              "tower idle locked floors",
+              '<div class="tw-door tw-locked"></div><div class="tw-door tw-locked"></div><div class="tw-door tw-locked"></div>',
+              f'<div class="tw-door tw-locked">{DOOR}</div><div class="tw-door tw-locked">{DOOR}</div><div class="tw-door tw-locked">{DOOR}</div>',
           )
-          html = html.replace(
-              "    $('v900-stats').innerHTML =",
-              "    if ($('v900-stats')) $('v900-stats').innerHTML =",
+          rep(
+              "tower ladder jackpot star",
+              '<b>джекпот x16730.55 (макс. 250 000 )</b>',
+              f'<b>джекпот x16730.55 (макс. 250 000 {STAR})</b>',
           )
-          html = html.replace(
-              "    $('v900-meta').textContent =",
-              "    if ($('v900-meta')) $('v900-meta').textContent =",
+          rep(
+              "tower idle start btn",
+              "const st=$('tw-start');if(st){st.disabled=false;st.innerText='Играть '}",
+              f"const st=$('tw-start');if(st){{st.disabled=false;st.innerHTML='Играть {STAR}'}}",
           )
-          for el_id in ("v900-q", "v900-rot", "v900-copy"):
-              html = html.replace(f"$('{el_id}').on", f"if ($('{el_id}')) $('{el_id}').on")
+          rep(
+              "tower active passed/dim/cur doors",
+              "for(let d=0;d<3;d++)h+=(d===pk)?`<div class=\"tw-door tw-pass\"><span>x${TOWER_MULTS[i-1].toFixed(2)}</span></div>`:'<div class=\"tw-door tw-dim\"></div>'}\n"
+              "  else if(cur){for(let d=0;d<3;d++)h+=`<button class=\"tw-door\" onclick=\"twPick(${d})\"></button>`}",
+              f"for(let d=0;d<3;d++)h+=(d===pk)?`<div class=\"tw-door tw-pass\">{DOOR_OK}<span>x${{TOWER_MULTS[i-1].toFixed(2)}}</span></div>`:'<div class=\"tw-door tw-dim\">{DOOR}</div>'}}\n"
+              f"  else if(cur){{for(let d=0;d<3;d++)h+=`<button class=\"tw-door\" onclick=\"twPick(${{d}})\">{DOOR}</button>`}}",
+          )
+          rep(
+              "tower cashout button star",
+              "cw.innerText=`Забрать ${twMoney(Math.floor(twGame.bet*mult))} `",
+              f"cw.innerHTML=`Забрать ${{twMoney(Math.floor(twGame.bet*mult))}} {STAR}`",
+          )
+          rep(
+              "tower history chips star",
+              "arr.slice(0,12).map(x=>x.ok?`<div class=\"tw-hchip\"> x${Number(x.mult).toFixed(2)} · +${x.win}</div>`:`<div class=\"tw-hchip lost\"> −${x.bet}</div>`).join('')",
+              f"arr.slice(0,12).map(x=>x.ok?`<div class=\"tw-hchip\">x${{Number(x.mult).toFixed(2)}} · +${{x.win}} {STAR}</div>`:`<div class=\"tw-hchip lost\">−${{x.bet}} {STAR}</div>`).join('')",
+          )
+          rep(
+              "tower error reset start btn",
+              "if(st){st.disabled=false;st.innerText='Играть '}if(bi)bi.disabled=false;return}\n}catch",
+              f"if(st){{st.disabled=false;st.innerHTML='Играть {STAR}'}}if(bi)bi.disabled=false;return}}\n}}catch",
+          )
+          rep(
+              "tower catch reset start btn",
+              "if(st){st.disabled=false;st.innerText='Играть '}if(bi)bi.disabled=false;return}\ntwLock=false;",
+              f"if(st){{st.disabled=false;st.innerHTML='Играть {STAR}'}}if(bi)bi.disabled=false;return}}\ntwLock=false;",
+          )
+          rep(
+              "tower boom & safe reveal icons",
+              "   if(idx===door){el.classList.add('tw-boom');el.innerHTML=''}\n"
+              "   else if(idx===r.safe){el.classList.add('tw-safeok');el.innerHTML=''}",
+              f"   if(idx===door){{el.classList.add('tw-boom');el.innerHTML='{BOMB}'}}\n"
+              f"   else if(idx===r.safe){{el.classList.add('tw-safeok');el.innerHTML='{DOOR_OK}'}}",
+          )
+          rep(
+              "tower top jackpot status star",
+              "if(info)info.innerText=` Забрал джекпот x${Number(mult).toFixed(2)} · +${win} `;",
+              f"if(info)info.innerHTML=`Забрал джекпот x${{Number(mult).toFixed(2)}} · +${{win}} {STAR}`;",
+          )
+          rep(
+              "tower cashout status star",
+              "if(info)info.innerText=` Забрал x${Number(r.mult).toFixed(2)} · +${r.win} `;",
+              f"if(info)info.innerHTML=`Забрал x${{Number(r.mult).toFixed(2)}} · +${{r.win}} {STAR}`;",
+          )
+          rep(
+              "tower fair stake star",
+              "<b>Ставка:</b> ${g.bet} <br>",
+              f"<b>Ставка:</b> ${{g.bet}} {STAR}<br>",
+          )
 
           idx.write_text(html, encoding="utf-8")
           PY
@@ -148,7 +225,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v895 dice preset stars and remove details [skip ci]"
+            git commit -m "chore: apply v896 promo stars and tower doors [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
