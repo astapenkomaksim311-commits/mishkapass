@@ -10756,6 +10756,9 @@ body.v980-reduce .g32-hero,body.v980-reduce .g32-card,body.v980-reduce .g32-medi
   };
   const savePrefs = () => st.set(PREF_KEY, JSON.stringify(prefs));
   const buzz = (k) => { try { if (typeof window.haptic === "function") window.haptic(k || "light"); } catch (_) {} };
+  const WD_STAR = '<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
+  const WD_REF = '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const wdHtmlOnce = (el, key, htmlStr) => { if (el && el.dataset.v880 !== key) { el.dataset.v880 = key; el.innerHTML = htmlStr; } };
   const tapOk = () => { const n = performance.now(); if (n - lastTap < 140) return false; lastTap = n; return true; };
   const titleOf = (g) => {
     const id = String(g.id || "");
@@ -13082,14 +13085,17 @@ body.v980-reduce #topup-container,body.v980-reduce .tu52-hero,body.v980-reduce .
     const rng = document.getElementById("tu52-rng");
     const payBtn = document.getElementById("tu52-pay");
     const msg = document.getElementById("tu52-msg");
-    if (kBal) kBal.textContent = mask ? "•••" : (fmt(bal) + " ⭐");
-    if (kAdd) kAdd.textContent = "+" + fmt(amount) + " ⭐";
-    if (kAft) kAft.textContent = mask ? "•••" : (fmt(bal + amount) + " ⭐");
+    const _tuStar = '<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
+    const _tuStarDark = '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+    const _setHtmlOnce = (el, key, markup) => { if (el && el.dataset.v880 !== key) { el.dataset.v880 = key; el.innerHTML = markup; } };
+    _setHtmlOnce(kBal, (mask ? "m" : String(bal)), mask ? "•••" : (fmt(bal) + " " + _tuStar));
+    _setHtmlOnce(kAdd, String(amount), "+" + fmt(amount) + " " + _tuStar);
+    _setHtmlOnce(kAft, (mask ? "m" : String(bal + amount)), mask ? "•••" : (fmt(bal + amount) + " " + _tuStar));
     if (pFill) pFill.style.width = ((amount / MAX_V) * 100).toFixed(1) + "%";
     if (rng && document.activeElement !== rng) rng.value = String(amount);
     if (payBtn) {
       payBtn.disabled = busy;
-      payBtn.textContent = busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " ⭐");
+      _setHtmlOnce(payBtn, busy ? "busy" : ("pay_" + amount), busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " " + _tuStarDark));
     }
     if (msg) {
       msg.className = statusErr ? "err" : "";
@@ -13104,8 +13110,9 @@ body.v980-reduce #topup-container,body.v980-reduce .tu52-hero,body.v980-reduce .
     const box = document.getElementById("topup-container");
     if (!box) return;
     const hist = readHist();
+    const _tuChipStar = '<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
     const histHtml = hist.length
-      ? '<div class="tu52-hist">' + hist.map((v) => '<button type="button" class="tu52-hchip" data-hval="' + v + '"> ' + v + ' </button>').join("") + '</div>'
+      ? '<div class="tu52-hist">' + hist.map((v) => '<button type="button" class="tu52-hchip" data-hval="' + v + '">' + v + ' ' + _tuChipStar + '</button>').join("") + '</div>'
       : "";
     box.innerHTML =
       '<div class="tu52-hero">' +
@@ -13126,7 +13133,7 @@ body.v980-reduce #topup-container,body.v980-reduce .tu52-hero,body.v980-reduce .
         '</div>' +
         '<input id="tu52-rng" type="range" min="1" max="500" step="1" value="' + amount + '" aria-label="Ползунок суммы"/>' +
         '<div class="tu52-grid">' +
-PRESETS.map((n) => '<button type="button" class="tu52-chip" data-val="' + n + '">' + n + ' ⭐</button>').join("") +
+PRESETS.map((n) => '<button type="button" class="tu52-chip" data-val="' + n + '">' + n + ' ' + _tuChipStar + '</button>').join("") +
         '</div>' +
         histHtml +
       '</div>' +
@@ -13411,7 +13418,7 @@ return;
       btn.className = "wd53-item";
       if (wdTab === "mine") {
         const n = Math.max(MIN_W, Math.min(MAX_W, Number(it.n) || MIN_W));
-        btn.innerHTML = "<span>" + String(it.d || "—") + "</span><b>" + fmt(it.n) + " </b>";
+        btn.innerHTML = "<span>" + String(it.d || "—") + "</span><b>" + fmt(it.n) + " " + WD_STAR + "</b>";
         btn.onclick = () => {
 const inp = document.getElementById("wd-input");
 if (inp) inp.value = String(n);
@@ -13427,7 +13434,7 @@ String(it.name || "Игрок").slice(0, 18) +
 Number(it.cnt || 1) +
 " шт.</span><b>" +
 fmt(it.total) +
-" </b>";
+" " + WD_STAR + "</b>";
       }
       listEl.appendChild(btn);
     });
@@ -13445,22 +13452,24 @@ fmt(it.total) +
     const cta = document.getElementById("wd53-cta");
     const msg = document.getElementById("wd53-msg");
 
-    if (kBal) kBal.textContent = mask ? "•••" : fmt(bal) + " ";
+    wdHtmlOnce(kBal, mask ? "m" : String(bal), mask ? "•••" : (fmt(bal) + " " + WD_STAR));
     if (!valid) {
       wdArmedAmt = 0;
       wdArmUntil = 0;
-      if (kOut) kOut.textContent = raw ? "−" + fmt(num) + " " : "—";
-      if (kRem) kRem.textContent = mask ? "•••" : "—";
+      wdHtmlOnce(kOut, raw ? ("-" + num) : "none", raw ? ("−" + fmt(num) + " " + WD_STAR) : "—");
+      wdHtmlOnce(kRem, mask ? "m" : "none", mask ? "•••" : "—");
       if (pFill) pFill.style.width = "0%";
       if (rng && document.activeElement !== rng) rng.value = String(MIN_W);
       if (cta) {
         cta.disabled = true;
         cta.className = "wd53-cta lack";
-        cta.textContent = !raw
-? "Введи от 50 до 1 000 "
+        const _invKey = !raw ? "empty" : (num < MIN_W ? "low" : "hi");
+        const _invHtml = !raw
+? ("Введи от 50 до 1 000 " + WD_STAR)
 : num < MIN_W
-  ? "Минимум 50 "
-  : "Максимум 1 000 ";
+  ? ("Минимум 50 " + WD_STAR)
+  : ("Максимум 1 000 " + WD_STAR);
+        wdHtmlOnce(cta, _invKey, _invHtml);
       }
       if (msg) {
         msg.className = "err";
@@ -13482,20 +13491,22 @@ fmt(it.total) +
       wdArmUntil = 0;
     }
     const armed = !lack && wdArmedAmt === num && Date.now() < wdArmUntil;
-    if (kOut) kOut.textContent = "−" + fmt(num) + " ";
-    if (kRem) kRem.textContent = mask ? "•••" : lack ? "Мало" : fmt(bal - num) + " ";
+    wdHtmlOnce(kOut, "-" + num, "−" + fmt(num) + " " + WD_STAR);
+    wdHtmlOnce(kRem, mask ? "m" : (lack ? "lack" : String(bal - num)), mask ? "•••" : (lack ? "Мало" : (fmt(bal - num) + " " + WD_STAR)));
     if (pFill) pFill.style.width = (((num - MIN_W) / (MAX_W - MIN_W)) * 100).toFixed(1) + "%";
     if (rng && document.activeElement !== rng) rng.value = String(num);
     if (cta) {
       cta.disabled = wdBusy || lack;
       cta.className = "wd53-cta" + (armed ? " arm" : lack ? " lack" : "");
-      cta.textContent = wdBusy
+      const _ck = wdBusy ? "busy" : (lack ? ("lack_" + (num - bal)) : (armed ? ("arm_" + num) : ("go_" + num)));
+      const _ch = wdBusy
         ? "Отправляю…"
         : lack
-? "Не хватает " + fmt(num - bal) + " "
+? ("Не хватает " + fmt(num - bal) + " " + WD_STAR)
 : armed
-  ? "Точно вывести " + fmt(num) + " ⭐?"
-  : "Отправить заявку · " + fmt(num) + " ⭐";
+  ? ("Точно вывести " + fmt(num) + " " + WD_STAR + "?")
+  : ("Отправить заявку · " + fmt(num) + " " + WD_STAR);
+      wdHtmlOnce(cta, _ck, _ch);
     }
     if (msg) {
       msg.className = wdErr ? "err" : "";
@@ -13554,7 +13565,7 @@ fmt(it.total) +
         '</div>' +
         '<input id="wd53-rng" type="range" min="50" max="1000" step="5" value="50" aria-label="Ползунок вывода"/>' +
         '<div class="wd53-grid3">' +
-presets.map((v) => '<button type="button" class="wd53-chip" data-wp="' + v + '">' + v + ' </button>').join("") +
+presets.map((v) => '<button type="button" class="wd53-chip" data-wp="' + v + '">' + v + ' ' + WD_STAR + '</button>').join("") +
         '</div>' +
         '<div class="wd53-grid3">' +
 '<button type="button" class="wd53-chip" data-wf="0.25">25%</button>' +
@@ -13568,7 +13579,7 @@ presets.map((v) => '<button type="button" class="wd53-chip" data-wp="' + v + '">
         '<div class="wd53-htabs">' +
 '<button id="wd53-tmine" type="button" class="wd53-chip' + (wdTab === "mine" ? " on" : "") + '">Мои</button>' +
 '<button id="wd53-ttop" type="button" class="wd53-chip' + (wdTab === "top" ? " on" : "") + '">Топ</button>' +
-'<button id="wd53-href" type="button" class="wd53-chip" aria-label="Обновить историю"></button>' +
+'<button id="wd53-href" type="button" class="wd53-chip" aria-label="Обновить историю">' + WD_REF + '</button>' +
         '</div>' +
         '<div id="wd53-list" class="wd53-list"></div>' +
       '</div>';
