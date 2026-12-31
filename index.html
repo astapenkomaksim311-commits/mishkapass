@@ -1445,7 +1445,7 @@ h1{color:#7fd4ff;font-size:30px;margin:0 0 4px;animation:glowPulse 2.6s ease-in-
 #ar-stake{background:#1a1a20;border:2px solid #3a3a3e;border-radius:12px;color:#fff;font-size:18px;font-weight:900;text-align:center;outline:none;width:130px;padding:10px;pointer-events:auto}
 #ar-stake:focus{border-color:#f1c40f}
 #ar-chips{display:flex;gap:8px;justify-content:center;width:100%;max-width:430px;margin-bottom:8px;flex-wrap:wrap}
-.ar-chip{background:#fff;color:#111;border:none;border-radius:16px;padding:14px 20px;font-weight:900;font-size:15px;pointer-events:auto;flex:1;max-width:110px}
+.ar-chip{background:#fff;color:#111;border:none;border-radius:16px;padding:12px 6px;font-weight:900;font-size:14px;pointer-events:auto;flex:1;max-width:110px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .ar-chip:active{transform:scale(.95)}
 .ar-chip.sel{background:#f1c40f}
 #ar-action{background:#fff;color:#111;border:none;padding:15px;border-radius:16px;font-size:17px;font-weight:900;width:100%;max-width:430px;box-shadow:0 6px 20px rgba(255,255,255,.15);pointer-events:auto}
@@ -1579,22 +1579,22 @@ window.__v1004SfxScale = function () {
 
 <div id="arena-screen" class="modal">
   <button class="close-modal" onclick="exitArena()">✕</button>
-  <div id="ar-top"><div id="ar-bal"> <span id="ar-stars">0</span></div></div>
-  <div id="ar-panel"><div id="ar-ball"></div><div id="ar-empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#7a8296;font-weight:900;font-size:18px">Ожидание игроков…</div><div id="ar-center" style="display:none"><span id="ar-total"> 0</span></div></div>
+  <div id="ar-top"><div id="ar-bal"><svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg> <span id="ar-stars">0</span></div></div>
+  <div id="ar-panel"><div id="ar-ball"></div><div id="ar-empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#7a8296;font-weight:900;font-size:18px">Ожидание игроков…</div><div id="ar-center" style="display:none"><span id="ar-total"><svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg> 0</span></div></div>
   <div id="ar-status"><span id="ar-phase">—</span></div>
   <div id="ar-timerbar"><div id="ar-timerfill"></div></div>
   <div id="ar-players"><div class="ap-head"><span>Игроки</span><span>Шанс</span></div><div id="ap-list"></div></div>
   <div id="ar-stake-line">
     <input id="ar-stake" inputmode="numeric" value="10">
-    <span style="font-size:22px"></span>
+    <span style="display:inline-flex;align-items:center"><svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg></span>
   </div>
   <div id="ar-chips">
-    <button class="ar-chip sel" onclick="arSetStake(10)">10</button>
-    <button class="ar-chip" onclick="arSetStake(50)">50</button>
-    <button class="ar-chip" onclick="arSetStake(100)">100</button>
-    <button class="ar-chip" onclick="arSetStake(500)">500</button>
+    <button class="ar-chip sel" onclick="arSetStake(10)">10 <svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    <button class="ar-chip" onclick="arSetStake(50)">50 <svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    <button class="ar-chip" onclick="arSetStake(100)">100 <svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    <button class="ar-chip" onclick="arSetStake(500)">500 <svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
   </div>
-  <button id="ar-action" onclick="arAction()">Занять место  10</button>
+  <button id="ar-action" onclick="arAction()">Занять место 10 <svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
   <div id="ar-hash">Хэш игры: —</div>
 </div>
 
@@ -1609,7 +1609,7 @@ window.__v1004SfxScale = function () {
       </div>
       <div style="text-align:right">
         <div><span id="ar-res-mult">x1.00</span></div>
-        <div style="color:#f1c40f;font-weight:900;font-size:18px;margin-top:4px"> <span id="ar-res-win">0</span></div>
+        <div style="color:#f1c40f;font-weight:900;font-size:18px;margin-top:4px"><svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg> <span id="ar-res-win">0</span></div>
         <div style="color:#8a8a8e;font-size:12px" id="ar-res-chance">Шанс 0%</div>
       </div>
     </div>
@@ -2018,6 +2018,9 @@ const ab=$('admin-btn');if(ab)ab.style.display=isAdmin()?'block':'none'}
 
 // ===== АРЕНА v35 =====
 let isArena=false,arState=null,arLastPoll=0,arShownRes=-1,arPanelSig='';
+const AR_STAR='<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
+const AR_STAR_DARK='<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const arHtmlOnce=(el,k,m)=>{if(el&&el.dataset.v884!==k){el.dataset.v884=k;el.innerHTML=m}};
 let arBallTimer=null,arResTimer=null,arBallRunning=false;
 function openArena(){sfx('click');
 $('menu').style.display='none';$('arena-screen').style.display='flex';
@@ -2052,7 +2055,7 @@ if(!rnd){const _rm=$('ar-res');if(_rm)_rm.style.display='none';empty.style.displ
 panel.querySelectorAll('.ar-seg').forEach(s=>s.remove());arPanelSig='';
 ph.textContent='Ожидание игроков — сделай ставку первым!';
 tf.style.width='0%';
-act.className='';act.innerText='Занять место  '+arGetStake();
+act.className='';{const _s=arGetStake();arHtmlOnce(act,'join_'+_s,'Занять место '+_s+' '+AR_STAR_DARK);}
 $('ar-hash').innerText='Хэш игры: —';$('ap-list').innerHTML='';
 return}
 empty.style.display='none';
@@ -2063,7 +2066,7 @@ if(!players.length){empty.style.display='flex';center.style.display='none';
 panel.querySelectorAll('.ar-seg').forEach(s=>s.remove());arPanelSig=''}
 else{
 empty.style.display='none';center.style.display='flex';
-totalEl.innerText=' '+total;
+arHtmlOnce(totalEl,'tot_'+total,AR_STAR+' '+total);
 if(sig!==arPanelSig){arPanelSig=sig;
 panel.querySelectorAll('.ar-seg').forEach(s=>s.remove());
 players.forEach((p,i)=>{
@@ -2071,12 +2074,12 @@ const seg=document.createElement('div');
 seg.className='ar-seg';
 seg.style.background=['#3b7ddd','#2e8b57','#e05656','#8e44ad'][i%4];
 seg.style.width=(total>0?(p.stake/total*100):100/Math.max(1,players.length))+'%';
-seg.innerHTML=`<div class="ar-ava">${avaHTML(p.avatar||'snow',52)}</div><div class="ar-amt"> ${p.stake} · ${p.chance}%</div>`;
+seg.innerHTML=`<div class="ar-ava">${avaHTML(p.avatar||'snow',52)}</div><div class="ar-amt">${AR_STAR} ${p.stake} · ${p.chance}%</div>`;
 panel.appendChild(seg)})}}
 const l=$('ap-list');
 const apSig=players.map(p=>p.uid+':'+p.stake+':'+p.chance).join('|');
 if(l.dataset.sig!==apSig){l.dataset.sig=apSig;
-l.innerHTML=players.map(p=>`<div class="ap-row${p.uid===myUid()?' mine':''}"><span class="ap-name">${escH(p.name)}${p.uid===myUid()?' (ты)':''}</span><span class="ap-amt"> ${p.stake}</span><span class="ap-chance">${p.chance}%</span></div>`).join('')}
+l.innerHTML=players.map(p=>`<div class="ap-row${p.uid===myUid()?' mine':''}"><span class="ap-name">${escH(p.name)}${p.uid===myUid()?' (ты)':''}</span><span class="ap-amt">${AR_STAR} ${p.stake}</span><span class="ap-chance">${p.chance}%</span></div>`).join('')}
 const myUidIn=players.some(p=>p.uid===myUid());
 if(rnd.phase==='countdown'){
 const _rm=$('ar-res');if(_rm)_rm.style.display='none';
@@ -2087,8 +2090,8 @@ tf.style.width='0%'}
 else{
 ph.innerHTML='⏱ До розыгрыша: '+rnd.left+' с';
 tf.style.width=((AR_WAIT-rnd.left)/AR_WAIT*100)+'%'}
-if(myUidIn){act.className='cancel';act.innerText='✕ Отменить ставку ( возврат)'}
-else{act.className='';act.innerText=players.length>=rnd.maxp?'Раунд полон — жди следующего':'Занять место  '+arGetStake()}
+if(myUidIn){act.className='cancel';arHtmlOnce(act,'cancel','✕ Отменить ставку ('+AR_STAR+' возврат)')}
+else{act.className='';if(players.length>=rnd.maxp){arHtmlOnce(act,'full','Раунд полон — жди следующего')}else{const _s=arGetStake();arHtmlOnce(act,'join_'+_s,'Занять место '+_s+' '+AR_STAR_DARK)}}
 $('ar-hash').innerText='Хэш игры: '+rnd.hash.slice(0,8)+'…'+rnd.hash.slice(-4)}
 else{
 ph.innerHTML=' Раунд завершён';
