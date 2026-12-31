@@ -1,4 +1,4 @@
-name: Mishka V904 Remove Avatars/Stats, Top-Left Corner & Real TG Photos
+name: Mishka V905 Fix Giant Menu Circle & Leader Initials/Photos
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v904-${{ github.ref }}
+  group: mishka-v905-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v904 to index.html and bot.py
+      - name: Replace v904 script with clean v905
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -41,193 +41,111 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          def js_ok(doc: str) -> bool:
-              for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", doc, re.S | re.I):
-                  if "src=" in (attrs or "").lower() or not code.strip():
-                      continue
-                  with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                      tf.write(code)
-                      tmp = tf.name
-                  try:
-                      if subprocess.run(["node", "--check", tmp], capture_output=True).returncode != 0:
-                          return False
-                  finally:
-                      Path(tmp).unlink(missing_ok=True)
-              return True
+          # Вырезаем старый v904-tg-avatars целиком
+          html = re.sub(r'\n?<script id="v904-tg-avatars">.*?</script>\n?', "\n", html, flags=re.S)
 
-          def try_step(name: str, fn):
-              global html
-              cand = fn(html)
-              if cand == html:
-                  print("[SKIP]   ", name)
-              elif js_ok(cand):
-                  html = cand
-                  print("[APPLIED]", name)
-              else:
-                  print("[REVERT] ", name)
-
-          css = (
-              "\n/* v904 remove Avatars/Stats, corner ghost under Close, real TG profile photos */\n"
-              ".v904-gone{display:none!important;visibility:hidden!important;pointer-events:none!important}\n"
-              "img.v904-tg-ava{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:999px!important;display:block!important}\n"
-          )
-          try_step(
-              "v904 css",
-              lambda s: re.sub(r"\n/\* v904 remove Avatars.*?display:block!important\}\n", "\n", s, flags=re.S).replace("</style>", css + "</style>", 1),
-          )
-
-          rt = (
+          clean_js = (
               '<script id="v904-tg-avatars">\n'
               "(function(){\n"
-              "if(window.__v904Ok)return;window.__v904Ok=true;\n"
-              "const tgUser=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;\n"
-              "const myPhoto=(tgUser&&tgUser.photo_url)||'';\n"
-              "const myId=tgUser&&tgUser.id?String(tgUser.id):'';\n"
-              "const photoMap=new Map();\n"
-              "try{const saved=JSON.parse(localStorage.getItem('mishkaTgPhotosV904')||'{}');Object.entries(saved).forEach(([k,v])=>{if(v)photoMap.set(String(k),String(v));});}catch(_){}\n"
-              "if(myId&&myPhoto){photoMap.set(myId,myPhoto);try{localStorage.setItem('mishkaTgPhotosV904',JSON.stringify(Object.fromEntries(photoMap)));}catch(_){}}\n"
-              "function harvestPhotos(obj){\n"
-              "  if(!obj||typeof obj!=='object')return;\n"
-              "  if(Array.isArray(obj)){obj.forEach(harvestPhotos);return;}\n"
-              "  const uid=obj.uid||obj.user_id||obj.userId||obj.tg_id||obj.id;\n"
-              "  const url=obj.photo_url||obj.photoUrl||obj.tg_photo||obj.tgPhoto||obj.avatar_url||obj.avatarUrl;\n"
-              "  if(uid&&typeof url==='string'&&/^https?:\\/\\//.test(url)){photoMap.set(String(uid),url);}\n"
-              "  Object.values(obj).forEach(v=>{if(v&&typeof v==='object')harvestPhotos(v);});\n"
+              "if(window.__v905Ok)return;window.__v905Ok=true;\n"
+              "const tgU=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;\n"
+              "const myPhoto=(tgU&&tgU.photo_url)||'';\n"
+              "const myId=tgU&&tgU.id?String(tgU.id):'';\n"
+              "const pMap=new Map();\n"
+              "try{Object.entries(JSON.parse(localStorage.getItem('mishkaTgPhotosV904')||'{}')).forEach(([k,v])=>{if(v)pMap.set(String(k),String(v));});}catch(_){}\n"
+              "if(myId&&myPhoto)pMap.set(myId,myPhoto);\n"
+              "function pickLetter(row){\n"
+              "  if(!row)return '';\n"
+              "  const txt=(row.textContent||'').replace(/\\s+/g,' ').trim();\n"
+              "  const at=txt.match(/@([A-Za-z0-9_]+)/);\n"
+              "  if(at&&at[1])return at[1][0].toUpperCase();\n"
+              "  const nm=txt.replace(/^\\d+\\s*/,'').replace(/Рекорд:.*$/i,'').trim();\n"
+              "  const ch=nm.match(/[A-Za-zА-Яа-яЁё0-9]/);\n"
+              "  return ch?ch[0].toUpperCase():'?';\n"
               "}\n"
-              "if(typeof window.fetch==='function'&&!window.__v904Fetch){\n"
-              "  window.__v904Fetch=true;\n"
-              "  const origFetch=window.fetch.bind(window);\n"
-              "  window.fetch=function(input,init){\n"
-              "    try{\n"
-              "      if(myPhoto&&init&&typeof init.body==='string'&&init.body.trim().startsWith('{')){\n"
-              "        const b=JSON.parse(init.body);\n"
-              "        if(!b.photo_url)b.photo_url=myPhoto;\n"
-              "        init=Object.assign({},init,{body:JSON.stringify(b)});\n"
-              "      }\n"
-              "    }catch(_){}\n"
-              "    return origFetch(input,init).then(res=>{\n"
-              "      try{res.clone().json().then(d=>{harvestPhotos(d);paintPhotos();}).catch(()=>{});}catch(_){}\n"
-              "      return res;\n"
-              "    });\n"
-              "  };\n"
-              "}\n"
-              "function makeImg(url){\n"
+              "function setImg(el,url){\n"
+              "  const cur=el.querySelector('img.v904-tg-ava');\n"
+              "  if(cur&&cur.src===url)return;\n"
+              "  el.textContent='';\n"
               "  const im=document.createElement('img');\n"
-              "  im.className='v904-tg-ava';\n"
-              "  im.src=url;\n"
-              "  im.alt='';\n"
-              "  im.referrerPolicy='no-referrer';\n"
-              "  return im;\n"
+              "  im.className='v904-tg-ava';im.src=url;im.alt='';im.referrerPolicy='no-referrer';\n"
+              "  el.appendChild(im);\n"
               "}\n"
-              "function cleanMenuAndGhostCorner(){\n"
-              "  document.querySelectorAll('button,div,a,section').forEach(el=>{\n"
-              "    if(el.classList.contains('v904-gone'))return;\n"
-              "    const t=(el.textContent||'').replace(/\\s+/g,' ').trim();\n"
-              "    if((t==='Аватары'||t==='Стата')&&el.children.length<=4&&(el.tagName==='BUTTON'||el.getAttribute('role')==='button'||el.onclick)){\n"
-              "      el.classList.add('v904-gone');\n"
-              "      return;\n"
-              "    }\n"
-              "    if(t.includes('Аватары')&&t.length<20&&el.children.length<=3&&el.tagName==='DIV'&&el.parentElement&&el.parentElement.children.length>=2){\n"
-              "      el.classList.add('v904-gone');\n"
-              "    }\n"
+              "function cleanUi(){\n"
+              "  // Убираем раздутые картинки, если они попали в элемент > 84px\n"
+              "  document.querySelectorAll('img.v904-tg-ava').forEach(im=>{\n"
+              "    const p=im.parentElement;if(!p)return;\n"
+              "    const r=p.getBoundingClientRect();\n"
+              "    if(r.width>84||r.height>84)im.remove();\n"
               "  });\n"
-              "  // Убираем маленькую иконку открытия магазина аватаров в шапке меню (справа от иконки сумки)\n"
+              "  // Прячем плитки Аватары и Стата и маленькую кнопку аватарок справа от иконки сумки\n"
               "  document.querySelectorAll('button').forEach(b=>{\n"
+              "    const t=(b.textContent||'').replace(/\\s+/g,' ').trim();\n"
               "    const oc=String(b.getAttribute('onclick')||'');\n"
-              "    if(/avatar|openAva|shopAva|openStats/i.test(oc))b.classList.add('v904-gone');\n"
-              "  });\n"
-              "  // Прячем любой круглый элемент прямо под кнопкой Telegram 'Закрыть' в левом верхнем углу Арены, Башни и Краша\n"
-              "  document.querySelectorAll('button,a,div,span').forEach(el=>{\n"
-              "    if(el.classList.contains('v904-gone')||el.id==='v6-menu-root')return;\n"
-              "    const r=el.getBoundingClientRect();\n"
-              "    if(r.width>=16&&r.width<=92&&r.height>=16&&r.height<=92&&r.left>=-6&&r.left<132&&r.top>=-4&&r.top<114){\n"
-              "      const tag=el.tagName;\n"
-              "      if(tag==='BUTTON'||tag==='A'||el.onclick||getComputedStyle(el).borderRadius.includes('999')||getComputedStyle(el).borderRadius.includes('50%')){\n"
-              "        if(!el.closest('#v6-menu-root'))el.classList.add('v904-gone');\n"
-              "      }\n"
+              "    if(t==='Аватары'||t==='Стата'||/avatar|openAva|shopAva|openStats/i.test(oc)){\n"
+              "      b.classList.add('v904-gone');\n"
               "    }\n"
               "  });\n"
-              "}\n"
-              "function paintPhotos(){\n"
-              "  // Шапка при входе в бота: автоматически подставляем фото профиля Telegram\n"
-              "  if(myPhoto){\n"
-              "    const menu=document.getElementById('v6-menu-root')||document.body;\n"
-              "    const cand=menu.querySelectorAll('[class*=\"ava\"],[id*=\"ava\"]');\n"
-              "    cand.forEach(slot=>{\n"
-              "      if(slot.tagName==='IMG'){if(slot.src!==myPhoto)slot.src=myPhoto;return;}\n"
-              "      const r=slot.getBoundingClientRect();\n"
-              "      if(r.width>=28&&r.width<=76&&r.height>=28&&r.height<=76&&!slot.querySelector('img.v904-tg-ava')){\n"
-              "        slot.innerHTML='';\n"
-              "        slot.appendChild(makeImg(myPhoto));\n"
+              "  // Прячем круглую кнопку под системным 'Закрыть' в Арене, Башне и Краше\n"
+              "  ['arena-screen','tower-screen','crash-screen','c8-root'].forEach(id=>{\n"
+              "    const root=document.getElementById(id);if(!root)return;\n"
+              "    root.querySelectorAll('button,a').forEach(el=>{\n"
+              "      const r=el.getBoundingClientRect();\n"
+              "      if(r.width>=16&&r.width<=80&&r.height>=16&&r.height<=80&&r.left<128&&r.top<110){\n"
+              "        el.classList.add('v904-gone');\n"
               "      }\n"
               "    });\n"
+              "  });\n"
+              "}\n"
+              "function paintAvatars(){\n"
+              "  // Только маленькая круглая аватарка (32..68px) в шапке меню\n"
+              "  if(myPhoto){\n"
+              "    const menu=document.getElementById('v6-menu-root');\n"
+              "    if(menu){\n"
+              "      menu.querySelectorAll('[class*=\"ava\"],[id*=\"ava\"]').forEach(el=>{\n"
+              "        const r=el.getBoundingClientRect();\n"
+              "        if(r.width>=30&&r.width<=68&&r.height>=30&&r.height<=68&&Math.abs(r.width-r.height)<=8){\n"
+              "          setImg(el,myPhoto);\n"
+              "        }\n"
+              "      });\n"
+              "    }\n"
               "  }\n"
-              "  // Лидеры и все игровые режимы: заменяем старые эмодзи-аватарки на реальные фото профиля (или первую букву ника)\n"
-              "  document.querySelectorAll('[class*=\"ava\"],[data-uid]').forEach(el=>{\n"
-              "    if(el.classList.contains('v904-gone'))return;\n"
+              "  // Лидеры и игровые карточки: фото из Telegram либо первая буква реального ника (не заглушка M)\n"
+              "  document.querySelectorAll('[class*=\"ava\"]').forEach(el=>{\n"
+              "    if(el.closest('#v6-menu-root'))return;\n"
               "    const r=el.getBoundingClientRect();\n"
-              "    if(r.width<20||r.width>72||r.height<20||r.height>72)return;\n"
-              "    const row=el.closest('[data-uid],li,[class*=\"row\"],[class*=\"item\"],[class*=\"card\"]');\n"
+              "    if(r.width<24||r.width>68||r.height<24||r.height>68||Math.abs(r.width-r.height)>10)return;\n"
+              "    const row=el.closest('[data-uid],li,[class*=\"row\"],[class*=\"card\"],[class*=\"pod\"]')||el.parentElement;\n"
               "    const uid=el.getAttribute('data-uid')||(row&&row.getAttribute('data-uid'))||'';\n"
-              "    const url=(uid&&photoMap.get(String(uid)))||(uid&&uid===myId?myPhoto:'');\n"
-              "    if(url){\n"
-              "      if(!el.querySelector('img.v904-tg-ava')||el.querySelector('img.v904-tg-ava').src!==url){\n"
-              "        el.innerHTML='';\n"
-              "        el.appendChild(makeImg(url));\n"
-              "      }\n"
-              "    }else if(!el.querySelector('img')&&/[^\\w\\sА-Яа-яЁё]/.test((el.textContent||'').trim())){\n"
-              "      const nm=((row&&row.querySelector('b,strong,[class*=\"name\"]'))||{}).textContent||'M';\n"
-              "      el.textContent=(nm.trim()[0]||'M').toUpperCase();\n"
+              "    const url=(uid&&pMap.get(String(uid)))||(uid&&uid===myId?myPhoto:'');\n"
+              "    if(url){setImg(el,url);return;}\n"
+              "    if(!el.querySelector('img')){\n"
+              "      const ch=pickLetter(row);\n"
+              "      if(ch&&el.textContent!==ch)el.textContent=ch;\n"
               "    }\n"
               "  });\n"
               "}\n"
-              "function tick(){cleanMenuAndGhostCorner();paintPhotos();}\n"
+              "function tick(){cleanUi();paintAvatars();}\n"
               "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick,{once:true});else tick();\n"
-              "document.addEventListener('click',()=>setTimeout(tick,35),true);\n"
-              "setInterval(tick,500);\n"
+              "document.addEventListener('click',()=>setTimeout(tick,40),true);\n"
               "})();\n"
               "</script>\n"
           )
-          try_step(
-              "v904 runtime",
-              lambda s: re.sub(r'\n?<script id="v904-tg-avatars">.*?</script>\n?', "\n", s, flags=re.S).replace("</body>", rt + "</body>", 1),
-          )
-          idx.write_text(html, encoding="utf-8")
 
-          # Обновляем bot.py: сохраняем и отдаём реальный photo_url профиля Telegram
-          bot_path = Path("bot.py")
-          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-          marker = "# v904_tg_photo_helper"
-          if marker not in bot:
-              helper = (
-                  f"\n{marker}\n"
-                  "def _v904_sync_tg_photo(uid, payload=None):\n"
-                  "    try:\n"
-                  "        url = ''\n"
-                  "        if isinstance(payload, dict):\n"
-                  "            url = str(payload.get('photo_url') or payload.get('photoUrl') or '').strip()\n"
-                  "        if not url and 'bot' in globals() and uid:\n"
-                  "            photos = bot.get_user_profile_photos(int(uid), limit=1)\n"
-                  "            if photos and photos.total_count > 0 and photos.photos and photos.photos[0]:\n"
-                  "                fid = photos.photos[0][-1].file_id\n"
-                  "                url = bot.get_file_url(fid) or ''\n"
-                  "        if url and 'USERS' in globals() and isinstance(USERS, dict):\n"
-                  "            rec = USERS.get(str(uid)) or USERS.get(int(uid))\n"
-                  "            if isinstance(rec, dict):\n"
-                  "                rec['photo_url'] = url\n"
-                  "        return url\n"
-                  "    except Exception:\n"
-                  "        return ''\n"
-              )
-              bot = bot + helper
-              bot_path.write_text(bot, encoding="utf-8")
-              print("[APPLIED] bot.py _v904_sync_tg_photo")
-          else:
-              print("[SKIP]    bot.py _v904_sync_tg_photo")
+          cand = html.replace("</body>", clean_js + "</body>", 1)
+          for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", cand, re.S | re.I):
+              if "src=" in (attrs or "").lower() or not code.strip():
+                  continue
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(code)
+                  tmp = tf.name
+              try:
+                  subprocess.run(["node", "--check", tmp], check=True)
+              finally:
+                  Path(tmp).unlink(missing_ok=True)
+          idx.write_text(cand, encoding="utf-8")
+          print("[APPLIED] v905 clean avatars & menu header")
           PY
-
-      - name: Verify Python syntax
-        run: python3 -B -m py_compile bot.py
 
       - name: Push changes
         run: |
@@ -235,9 +153,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git rm -r --cached --ignore-unmatch __pycache__
           rm -rf __pycache__
-          git add index.html bot.py
+          git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v904 remove avatars/stats corner ghost and sync TG photos [skip ci]"
+            git commit -m "chore: apply v905 fix giant menu circle and leader initials [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
