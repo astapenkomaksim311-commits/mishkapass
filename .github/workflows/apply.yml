@@ -41,11 +41,11 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Возвращаем кнопку смены стиля шапки (#v960-theme-btn) по aria-label="Инвентарь"
+          # 1. Вставляем кнопку #v960-theme-btn внутрь существующей JS-строки до закрывающей '
           if 'id="v960-theme-btn"' not in html:
               html, n_btn = re.subn(
-                  r'(<button[^>]*aria-label="Инвентарь"[^>]*>.*?</button>\')',
-                  r'\1 +\n          \'<button id="v960-theme-btn" class="v960-chip" type="button" aria-label="\' + thLabel + \'"></button>\'',
+                  r'(<button[^>]*aria-label="Инвентарь"[^>]*>.*?</button>)\'',
+                  r'\1<button id="v960-theme-btn" class="v960-chip" type="button" aria-label="\' + thLabel + \'"></button>\'',
                   html,
                   count=1,
                   flags=re.S,
