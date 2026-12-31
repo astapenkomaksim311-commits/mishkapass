@@ -41,7 +41,6 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # Атрибуты в одинарных кавычках — безопасно и внутри JS "..." и внутри JS '...' (при экранировании ')
           STAR = (
               "<svg class='v864-i xs cs86-st' viewBox='0 0 24 24' aria-hidden='true'>"
               "<polygon points='12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4' "
@@ -64,7 +63,14 @@ jobs:
               "<path d='M5 17c3.5-1.2 7.8-4.5 12.5-10.5l1.5 5.2-5.5 1.8' fill='#38bdf8' fill-opacity='.25' stroke='#7dd3fc' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/></svg>"
           )
 
-          # 1. Задания дня: статичные SVG-иконки внутри кружков и сохранение списка при сбое сети
+          def safe_star(text, pos):
+              line_start = text.rfind("\n", 0, pos) + 1
+              prefix = text[line_start:pos]
+              if prefix.count("'") % 2 == 1 and prefix.count('"') % 2 == 0:
+                  return STAR.replace("'", "\\'")
+              return STAR
+
+          # 1. Задания дня: статичные SVG в кружках и защита от затирания списка при сбое сети
           if "const _q899Ic =" not in html:
               q_helper = (
                   '\n  const _q899Ic = (txt) => {\n'
@@ -74,11 +80,11 @@ jobs:
                   f'    return "{Q_CRASH}";\n'
                   '  };\n'
               )
-              html = html.replace('const badge = q.done ? ', q_helper + '  const badge = q.done ? ', 1)
+              html = html.replace("const badge = q.done ? ", q_helper + "  const badge = q.done ? ", 1)
 
           html = re.sub(
               r'(<div class="q30-ic"[^>]*>)\s*(?:[^<]*)\s*(</div>)',
-              r"\1' + _q899Ic(q.title || q.text || q.name) + '\2",
+              lambda m: m.group(1) + "' + _q899Ic(q.title || q.text || q.name) + '" + m.group(2),
               html,
           )
           html = html.replace(
@@ -86,29 +92,28 @@ jobs:
               'qErr = (typeof qList !== "undefined" && Array.isArray(qList) && qList.length) ? "" : "Нет ответа от сервера";',
           )
 
-          # 2. Окно просмотра подарка: вставляем STAR безопасно независимо от типа кавычек JS-строки
-          html = re.sub(
-              r'((?:\$\{price\}|fmt\(price\))\s*)\s*·\s*TG\s*((?:\$\{tg\}|fmt\(tg\)))',
-              rf'\1{STAR} · TG \2 {STAR}',
-              html,
-          )
-          html = re.sub(
-              r'(Комиссия сервиса:\s*\+[^<\n"\\]+?)(?=\s*·\s*После покупки)',
-              rf'\1 {STAR}',
-              html,
-          )
-          html = re.sub(
-              r'(После покупки:\s*(?:\$\{[^}]+\}|fmt\([^)]+\)|[a-zA-Z0-9_]+))',
-              rf'\1 {STAR}',
-              html,
-          )
-          html = re.sub(
-              r'(Купить\s*·\s*(?:\$\{[^}]+\}|fmt\([^)]+\)|[a-zA-Z0-9_]+))',
-              rf'\1 {STAR}',
-              html,
-          )
+          # 2. Окно просмотра подарка: экранируем кавычки под окружающую JS-строку
+          for pat, fn in (
+              (
+                  r'((?:\$\{price\}|fmt\(price\))\s*)\s*·\s*TG\s*((?:\$\{tg\}|fmt\(tg\)))',
+                  lambda m: f"{m.group(1)}{safe_star(html, m.start())} · TG {m.group(2)} {safe_star(html, m.start())}",
+              ),
+              (
+                  r'(Комиссия сервиса:\s*\+[^<\n"\\]+?)(?=\s*·\s*После покупки)',
+                  lambda m: f"{m.group(1)} {safe_star(html, m.start())}",
+              ),
+              (
+                  r'(После покупки:\s*(?:\$\{[^}]+\}|fmt\([^)]+\)|[a-zA-Z0-9_]+))',
+                  lambda m: f"{m.group(1)} {safe_star(html, m.start())}",
+              ),
+              (
+                  r'(Купить\s*·\s*(?:\$\{[^}]+\}|fmt\([^)]+\)|[a-zA-Z0-9_]+))',
+                  lambda m: f"{m.group(1)} {safe_star(html, m.start())}",
+              ),
+          ):
+              html = re.sub(pat, fn, html)
 
-          # 3. Апгрейд подарков: вшитая неоновая SVG-звезда в #v827-bal без мерцания
+          # 3. Апгрейд подарков: вшитая звезда в #v827-bal без мерцания
           html = re.sub(
               r'\$\("v827-bal"\)\.(?:textContent|innerHTML)\s*=\s*[^;\n]+;',
               f'{{ const _ub = $("v827-bal"); const _uv = ((() => {{ try {{ const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{{}}") || {{}}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1"); }} catch (_) {{ return false; }} }})() ? "•••" : String(getStars())); if (_ub && _ub.dataset.v899 !== _uv) {{ _ub.dataset.v899 = _uv; _ub.innerHTML = _uv + " {STAR}"; }} }}',
@@ -117,124 +122,101 @@ jobs:
           )
           html = html.replace(" + ' )'", " + ')'").replace(' + " )"', ' + ")"')
 
-          # 4. График Краша: поднимаем звезду в AUTO / ✓ / Забрано по оптическому центру строки
+          # 4. График Краша: поднимаем звезду по оптическому центру строки
           html = html.replace(
               "_c8PaintStar(ctx, sx, y - icon * 0.54, icon);",
               "_c8PaintStar(ctx, sx, y - icon * 0.84, icon);",
           )
 
-          # 5. Статистика: 10 неоновых улучшений
-          stats_css = """
-          /* v899 neon stats 10 upgrades */
-          #st899-wrap{display:flex;flex-direction:column;gap:10px;padding:4px 0 6px}
-          .st899-hero{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(14,165,233,.18),rgba(168,85,247,.16));border:1px solid rgba(125,211,252,.38)}
-          .st899-hero b{font-size:15px;color:#f8fafc;display:block}
-          .st899-hero small{font-size:11px;color:#7dd3fc}
-          .st899-pill{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;color:#34f5b5;background:rgba(16,185,129,.16);border:1px solid rgba(52,245,181,.45)}
-          .st899-xpbox{padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.25)}
-          .st899-xptop{display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-bottom:6px;font-weight:700}
-          .st899-bar{height:8px;border-radius:999px;background:rgba(30,41,59,.95);overflow:hidden}
-          .st899-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#34f5b5,#fde047)}
-          .st899-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-          .st899-card{padding:11px 12px;border-radius:14px;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.28)}
-          .st899-card b{display:inline-flex;align-items:center;gap:4px;font-size:16px;color:#f8fafc;font-weight:900}
-          .st899-card span{display:block;font-size:11px;color:#94a3b8;margin-top:2px}
-          .st899-roi{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.82);border:1px solid rgba(250,204,21,.3)}
-          .st899-modes{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.22)}
-          .st899-mrow{display:grid;grid-template-columns:68px 1fr 34px;align-items:center;gap:8px;font-size:11px;color:#e2e8f0}
-          .st899-recs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-          .st899-rec{padding:8px 6px;border-radius:12px;text-align:center;background:rgba(30,41,59,.68);border:1px solid rgba(192,132,252,.28)}
-          .st899-rec b{display:block;font-size:13px;color:#fde047}.st899-rec small{font-size:10px;color:#cbd5e1}
-          .st899-badges{display:flex;flex-wrap:wrap;gap:6px}
-          .st899-bdg{padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid rgba(148,163,184,.25);color:#64748b;background:rgba(15,23,42,.6)}
-          .st899-bdg.on{color:#fef08a;border-color:rgba(253,224,71,.5);background:rgba(250,204,21,.12)}
-          .st899-copy{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,.45);background:rgba(14,165,233,.16);color:#e0f2fe;font-weight:800;font-size:13px}
-          """
-          html = re.sub(r'\n/\* v899 neon stats 10 upgrades \*/.*?\n\.st899-copy\{[^}]+\}\n', '\n', html, flags=re.S)
+          # 5. Неоновая статистика (10 улучшений)
+          stats_css = (
+              "\n/* v899 neon stats 10 upgrades */\n"
+              "#st899-wrap{display:flex;flex-direction:column;gap:10px;padding:4px 0 6px}\n"
+              ".st899-hero{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(14,165,233,.18),rgba(168,85,247,.16));border:1px solid rgba(125,211,252,.38)}\n"
+              ".st899-hero b{font-size:15px;color:#f8fafc;display:block}.st899-hero small{font-size:11px;color:#7dd3fc}\n"
+              ".st899-pill{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;color:#34f5b5;background:rgba(16,185,129,.16);border:1px solid rgba(52,245,181,.45)}\n"
+              ".st899-xpbox{padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.25)}\n"
+              ".st899-xptop{display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-bottom:6px;font-weight:700}\n"
+              ".st899-bar{height:8px;border-radius:999px;background:rgba(30,41,59,.95);overflow:hidden}\n"
+              ".st899-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#34f5b5,#fde047)}\n"
+              ".st899-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}\n"
+              ".st899-card{padding:11px 12px;border-radius:14px;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.28)}\n"
+              ".st899-card b{display:inline-flex;align-items:center;gap:4px;font-size:16px;color:#f8fafc;font-weight:900}\n"
+              ".st899-card span{display:block;font-size:11px;color:#94a3b8;margin-top:2px}\n"
+              ".st899-roi{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.82);border:1px solid rgba(250,204,21,.3)}\n"
+              ".st899-modes{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.22)}\n"
+              ".st899-mrow{display:grid;grid-template-columns:68px 1fr 34px;align-items:center;gap:8px;font-size:11px;color:#e2e8f0}\n"
+              ".st899-recs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}\n"
+              ".st899-rec{padding:8px 6px;border-radius:12px;text-align:center;background:rgba(30,41,59,.68);border:1px solid rgba(192,132,252,.28)}\n"
+              ".st899-rec b{display:block;font-size:13px;color:#fde047}.st899-rec small{font-size:10px;color:#cbd5e1}\n"
+              ".st899-badges{display:flex;flex-wrap:wrap;gap:6px}\n"
+              ".st899-bdg{padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid rgba(148,163,184,.25);color:#64748b;background:rgba(15,23,42,.6)}\n"
+              ".st899-bdg.on{color:#fef08a;border-color:rgba(253,224,71,.5);background:rgba(250,204,21,.12)}\n"
+              ".st899-copy{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,.45);background:rgba(14,165,233,.16);color:#e0f2fe;font-weight:800;font-size:13px}\n"
+          )
+          html = re.sub(r"\n/\* v899 neon stats 10 upgrades \*/.*?\n\.st899-copy\{[^}]+\}\n", "\n", html, flags=re.S)
           html = html.replace("</style>", stats_css + "</style>", 1)
 
           stats_js = (
               '<script id="v899-neon-stats">\n'
-              '(function () {\n'
-              '  if (window.__v899StatsReady) return;\n'
-              '  window.__v899StatsReady = true;\n'
-              f'  const STAR = "{STAR}";\n'
-              '  function num(v, d) { const n = Number(v); return Number.isFinite(n) ? n : (d || 0); }\n'
-              '  function buildNeonStats(target) {\n'
-              '    if (!target) return;\n'
-              '    const p = (window.ME || window.player || window.state || {});\n'
-              '    const bal = num(p.stars != null ? p.stars : (typeof window.getStars === "function" ? window.getStars() : 0));\n'
-              '    const lvl = Math.max(1, num(p.level || p.lvl, 1));\n'
-              '    const xp = Math.max(0, num(p.xp, 0));\n'
-              '    const xpNeed = Math.max(100, lvl * 120);\n'
-              '    const xpPct = Math.min(100, Math.round((xp % xpNeed) * 100 / xpNeed));\n'
-              '    const games = Math.max(0, num(p.games || p.totalBets || p.betsCount, 0));\n'
-              '    const wins = Math.max(0, num(p.wins || p.totalWins, 0));\n'
-              '    const wr = games > 0 ? Math.min(100, Math.round(wins * 100 / games)) : 0;\n'
-              '    const wonStars = Math.max(0, num(p.wonStars || p.totalWon, 0));\n'
-              '    const lostStars = Math.max(0, num(p.lostStars || p.totalLost, 0));\n'
-              '    const roi = wonStars - lostStars;\n'
-              '    const refs = Math.max(0, num(p.refCount || p.refs, 0));\n'
-              '    const bestMult = num(p.bestMult || p.maxMult, 1).toFixed(2);\n'
-              '    const bestWin = Math.max(0, num(p.bestWin || p.maxWin, 0));\n'
-              '    const streak = Math.max(0, num(p.bestStreak || p.streak, 0));\n'
-              '    const modes = [\n'
-              '      ["Краш", Math.min(100, Math.max(12, num(p.crashGames, 3) * 14))],\n'
-              '      ["Арена", Math.min(100, Math.max(8, num(p.arenaGames, 2) * 16))],\n'
-              '      ["Кости", Math.min(100, Math.max(10, num(p.diceGames, 2) * 15))],\n'
-              '      ["Башня", Math.min(100, Math.max(8, num(p.towerGames, 1) * 18))],\n'
-              '      ["Кейсы", Math.min(100, Math.max(14, num(p.caseGames, 3) * 14))],\n'
-              '      ["Апгрейд", Math.min(100, Math.max(10, num(p.upgGames, 2) * 15))]\n'
-              '    ];\n'
-              '    const key = [bal, lvl, xpPct, games, wins, wonStars, refs, bestWin, streak].join("_");\n'
-              '    if (target.dataset.v899k === key) return;\n'
-              '    target.dataset.v899k = key;\n'
-              '    target.innerHTML =\n'
-              '      "<div id=\'st899-wrap\'>" +\n'
-              '        "<div class=\'st899-hero\'><div><b>Профиль игрока · Ур. " + lvl + "</b><small>Неоновая сводка активности</small></div><span class=\'st899-pill\'>LIVE</span></div>" +\n'
-              '        "<div class=\'st899-xpbox\'><div class=\'st899-xptop\'><span>Прогресс уровня " + lvl + " → " + (lvl + 1) + "</span><b>" + xpPct + "%</b></div><div class=\'st899-bar\'><i style=\'width:" + xpPct + "%\'></i></div></div>" +\n'
-              '        "<div class=\'st899-grid\'>" +\n'
-              '          "<div class=\'st899-card\'><b>" + bal + " " + STAR + "</b><span>Текущий баланс</span></div>" +\n'
-              '          "<div class=\'st899-card\'><b>" + games + "</b><span>Сыграно раундов</span></div>" +\n'
-              '          "<div class=\'st899-card\'><b>" + wonStars + " " + STAR + "</b><span>Всего выиграно</span></div>" +\n'
-              '          "<div class=\'st899-card\'><b>" + refs + "</b><span>Приглашено друзей</span></div>" +\n'
-              '        "</div>" +\n'
-              '        "<div class=\'st899-xpbox\'><div class=\'st899-xptop\'><span>Доля побед (Winrate)</span><b>" + wr + "%</b></div><div class=\'st899-bar\'><i style=\'width:" + wr + "%\'></i></div></div>" +\n'
-              '        "<div class=\'st899-roi\'><span>Чистый баланс игр</span><b>" + (roi >= 0 ? "+" : "") + roi + " " + STAR + "</b></div>" +\n'
-              '        "<div class=\'st899-modes\'>" + modes.map((m) => "<div class=\'st899-mrow\'><span>" + m[0] + "</span><div class=\'st899-bar\'><i style=\'width:" + m[1] + "%\'></i></div><b>" + m[1] + "%</b></div>").join("") + "</div>" +\n'
-              '        "<div class=\'st899-recs\'>" +\n'
-              '          "<div class=\'st899-rec\'><b>×" + bestMult + "</b><small>Топ икс</small></div>" +\n'
-              '          "<div class=\'st899-rec\'><b>" + bestWin + "</b><small>Топ занос</small></div>" +\n'
-              '          "<div class=\'st899-rec\'><b>" + streak + "</b><small>Серия</small></div>" +\n'
-              '        "</div>" +\n'
-              '        "<div class=\'st899-badges\'>" +\n'
-              '          "<span class=\'st899-bdg" + (games >= 1 ? " on" : "") + "\'>Первый шаг</span>" +\n'
-              '          "<span class=\'st899-bdg" + (bal >= 100 ? " on" : "") + "\'>Копилка 100+</span>" +\n'
-              '          "<span class=\'st899-bdg" + (refs >= 3 ? " on" : "") + "\'>Лидер друзей</span>" +\n'
-              '          "<span class=\'st899-bdg" + (games >= 50 ? " on" : "") + "\'>Ветеран</span>" +\n'
-              '        "</div>" +\n'
-              '        "<button type=\'button\' class=\'st899-copy\' id=\'st899-copy-btn\'>Скопировать сводку</button>" +\n'
-              '      "</div>";\n'
-              '    const cp = document.getElementById("st899-copy-btn");\n'
-              '    if (cp) cp.onclick = () => {\n'
-              '      const txt = "Mishka Game · Ур. " + lvl + " · Баланс: " + bal + " · Раундов: " + games + " · Winrate: " + wr + "%";\n'
-              '      try { navigator.clipboard.writeText(txt); } catch (_) {}\n'
-              '      cp.textContent = "Сводка скопирована";\n'
-              '    };\n'
-              '  }\n'
-              '  const origStats = window.openStats;\n'
-              '  window.openStats = function () {\n'
-              '    const out = typeof origStats === "function" ? origStats.apply(this, arguments) : undefined;\n'
-              '    const box = document.getElementById("stats-body") || document.getElementById("stats-content") || document.querySelector("#stats-modal .modal-body, [id*=\'stats\'] .v6-box");\n'
-              '    buildNeonStats(box);\n'
-              '    return out;\n'
-              '  };\n'
-              '})();\n'
-              '</script>\n'
+              "(function(){\n"
+              "if(window.__v899StatsReady)return;window.__v899StatsReady=true;\n"
+              f'const STAR="{STAR}";\n'
+              "const num=(v,d)=>{const n=Number(v);return Number.isFinite(n)?n:(d||0);};\n"
+              "function buildNeonStats(t){\n"
+              "if(!t)return;const p=window.ME||window.player||window.state||{};\n"
+              "const bal=num(p.stars!=null?p.stars:(typeof window.getStars==='function'?window.getStars():0));\n"
+              "const lvl=Math.max(1,num(p.level||p.lvl,1));const xp=Math.max(0,num(p.xp,0));\n"
+              "const xpNeed=Math.max(100,lvl*120);const xpPct=Math.min(100,Math.round((xp%xpNeed)*100/xpNeed));\n"
+              "const games=Math.max(0,num(p.games||p.totalBets||p.betsCount,0));\n"
+              "const wins=Math.max(0,num(p.wins||p.totalWins,0));\n"
+              "const wr=games>0?Math.min(100,Math.round(wins*100/games)):0;\n"
+              "const won=Math.max(0,num(p.wonStars||p.totalWon,0));\n"
+              "const lost=Math.max(0,num(p.lostStars||p.totalLost,0));const roi=won-lost;\n"
+              "const refs=Math.max(0,num(p.refCount||p.refs,0));\n"
+              "const bm=num(p.bestMult||p.maxMult,1).toFixed(2);\n"
+              "const bw=Math.max(0,num(p.bestWin||p.maxWin,0));\n"
+              "const sk=Math.max(0,num(p.bestStreak||p.streak,0));\n"
+              "const modes=[['Краш',p.crashGames||3],['Арена',p.arenaGames||2],['Кости',p.diceGames||2],['Башня',p.towerGames||1],['Кейсы',p.caseGames||3],['Апгрейд',p.upgGames||2]].map(x=>[x[0],Math.min(100,Math.max(8,num(x[1],1)*14))]);\n"
+              "const k=[bal,lvl,xpPct,games,wins,won,refs,bw,sk].join('_');\n"
+              "if(t.dataset.v899k===k)return;t.dataset.v899k=k;\n"
+              "const S='$';\n"
+              "t.innerHTML=\n"
+              "  \"<div id='st899-wrap'>\" +\n"
+              "    \"<div class='st899-hero'><div><b>Профиль игрока · Ур. \" + lvl + \"</b><small>Неоновая сводка активности</small></div><span class='st899-pill'>LIVE</span></div>\" +\n"
+              "    \"<div class='st899-xpbox'><div class='st899-xptop'><span>Прогресс уровня \" + lvl + \" → \" + (lvl + 1) + \"</span><b>\" + xpPct + \"%</b></div><div class='st899-bar'><i style='width:\" + xpPct + \"%'></i></div></div>\" +\n"
+              "    \"<div class='st899-grid'>\" +\n"
+              "      \"<div class='st899-card'><b>\" + bal + \" \" + STAR + \"</b><span>Текущий баланс</span></div>\" +\n"
+              "      \"<div class='st899-card'><b>\" + games + \"</b><span>Сыграно раундов</span></div>\" +\n"
+              "      \"<div class='st899-card'><b>\" + won + \" \" + STAR + \"</b><span>Всего выиграно</span></div>\" +\n"
+              "      \"<div class='st899-card'><b>\" + refs + \"</b><span>Приглашено друзей</span></div>\" +\n"
+              "    \"</div>\" +\n"
+              "    \"<div class='st899-xpbox'><div class='st899-xptop'><span>Доля побед (Winrate)</span><b>\" + wr + \"%</b></div><div class='st899-bar'><i style='width:\" + wr + \"%'></i></div></div>\" +\n"
+              "    \"<div class='st899-roi'><span>Чистый баланс игр</span><b>\" + (roi >= 0 ? '+' : '') + roi + \" \" + STAR + \"</b></div>\" +\n"
+              "    \"<div class='st899-modes'>\" + modes.map(m => \"<div class='st899-mrow'><span>\" + m[0] + \"</span><div class='st899-bar'><i style='width:\" + m[1] + \"%'></i></div><b>\" + m[1] + \"%</b></div>\").join('') + \"</div>\" +\n"
+              "    \"<div class='st899-recs'>\" +\n"
+              "      \"<div class='st899-rec'><b>×\" + bm + \"</b><small>Топ икс</small></div>\" +\n"
+              "      \"<div class='st899-rec'><b>\" + bw + \"</b><small>Топ занос</small></div>\" +\n"
+              "      \"<div class='st899-rec'><b>\" + sk + \"</b><small>Серия</small></div>\" +\n"
+              "    \"</div>\" +\n"
+              "    \"<div class='st899-badges'>\" +\n"
+              "      \"<span class='st899-bdg\" + (games >= 1 ? ' on' : '') + \"'>Первый шаг</span>\" +\n"
+              "      \"<span class='st899-bdg\" + (bal >= 100 ? ' on' : '') + \"'>Копилка 100+</span>\" +\n"
+              "      \"<span class='st899-bdg\" + (refs >= 3 ? ' on' : '') + \"'>Лидер друзей</span>\" +\n"
+              "      \"<span class='st899-bdg\" + (games >= 50 ? ' on' : '') + \"'>Ветеран</span>\" +\n"
+              "    \"</div>\" +\n"
+              "    \"<button type='button' class='st899-copy' id='st899-copy-btn'>Скопировать сводку</button>\" +\n"
+              "  \"</div>\";\n"
+              "const cp=document.getElementById('st899-copy-btn');\n"
+              "if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText('Mishka Game · Ур. '+lvl+' · Баланс: '+bal+' · Раундов: '+games+' · Winrate: '+wr+'%');}catch(_){}cp.textContent='Сводка скопирована';};\n"
+              "}\n"
+              "const orig=window.openStats;\n"
+              "window.openStats=function(){const o=typeof orig==='function'?orig.apply(this,arguments):undefined;const b=document.getElementById('stats-body')||document.getElementById('stats-content')||document.querySelector(\"#stats-modal .modal-body, [id*='stats'] .v6-box\");buildNeonStats(b);return o;};\n"
+              "})();\n"
+              "</script>\n"
           )
-          html = re.sub(r'\n?<script id="v899-neon-stats">.*?</script>\n?', '\n', html, flags=re.S)
+          html = re.sub(r'\n?<script id="v899-neon-stats">.*?</script>\n?', "\n", html, flags=re.S)
           html = html.replace("</body>", stats_js + "\n</body>", 1)
-
           idx.write_text(html, encoding="utf-8")
           print("[DONE] v899 applied")
           PY
@@ -257,9 +239,6 @@ jobs:
                   tmp_name = tf.name
               try:
                   subprocess.run(["node", "--check", tmp_name], check=True)
-              except subprocess.CalledProcessError:
-                  print(code[:400])
-                  raise
               finally:
                   Path(tmp_name).unlink(missing_ok=True)
           print(f"JS OK ({checked} inline script tags)")
