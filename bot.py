@@ -3891,9 +3891,6 @@ class ApiHandler(BaseHTTPRequestHandler):
                     if claimed_count == 0:
                         self._reply(200, b'{"ok": false, "error": "nothing"}')
                         return
-                    if not _claim_req_once(uid, data, "pass_claim_all"):
-                        self._reply(200, b'{"ok": false, "error": "nothing"}')
-                        return
                     _sync_ledger_balance(uid, me["stars"], reason="pass_claim_all", req_id=data.get("reqId"))
                     me["ts"] = time.time()
                     save_players(immediate=True)

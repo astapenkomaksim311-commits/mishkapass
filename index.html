@@ -14990,5 +14990,94 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 })();
 </script>
 
+
+<script id="v888-pass-fix">
+(function () {
+  if (window.__v888Installed) return;
+  window.__v888Installed = true;
+  const STAR_DARK = '<svg class="v864-i xs ps88-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+
+  function stabiliseRoyalBtn() {
+    document.querySelectorAll("button").forEach((btn) => {
+      const raw = (btn.textContent || "").replace(/⭐/g, "").replace(/\s+/g, " ").trim();
+      const m = raw.match(/^Купить платный Royal за (\d+)$/);
+      if (!m) return;
+      const key = "royal_" + m[1];
+      if (btn.dataset.v888 === key && btn.querySelector("svg.ps88-st")) return;
+      btn.dataset.v888 = key;
+      btn.dataset.v864Skip = "1";
+      btn.innerHTML = "Купить платный Royal за " + m[1] + " " + STAR_DARK;
+    });
+  }
+
+  function syncClaimAllBtn() {
+    document.querySelectorAll("button").forEach((btn) => {
+      const id = btn.id || "";
+      const txt = (btn.textContent || "").replace(/\s+/g, " ").trim();
+      const isClaimAll = /claim[-_]?all/i.test(id) || txt === "Все награды забраны" || /^Забрать все/i.test(txt);
+      if (!isClaimAll) return;
+
+      const scope = btn.closest("[id*='pass'], .modal, .sheet, body") || document;
+      let readyCount = 0;
+      scope.querySelectorAll("button").forEach((b) => {
+        if (b === btn) return;
+        const bt = (b.textContent || "").replace(/\s+/g, " ").trim();
+        if (!b.disabled && /^(Забрать|Получить)$/i.test(bt)) readyCount++;
+      });
+
+      if (readyCount > 0) {
+        const want = "Забрать все награды (" + readyCount + ")";
+        btn.disabled = false;
+        btn.removeAttribute("disabled");
+        if (btn.dataset.v888ca !== want) {
+          btn.dataset.v888ca = want;
+          btn.textContent = want;
+        }
+      }
+
+      if (!btn.dataset.v888Bound) {
+        btn.dataset.v888Bound = "1";
+        btn.addEventListener("click", function (ev) {
+          const curScope = btn.closest("[id*='pass'], .modal, .sheet, body") || document;
+          const singles = [];
+          curScope.querySelectorAll("button").forEach((b) => {
+            if (b === btn || b.disabled) return;
+            const bt = (b.textContent || "").replace(/\s+/g, " ").trim();
+            if (/^(Забрать|Получить)$/i.test(bt)) singles.push(b);
+          });
+          if (singles.length === 1) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            singles[0].click();
+          }
+        }, true);
+      }
+    });
+  }
+
+  let queued = false;
+  function run() {
+    queued = false;
+    stabiliseRoyalBtn();
+    syncClaimAllBtn();
+  }
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(run);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run, { once: true });
+  } else {
+    run();
+  }
+  document.addEventListener("click", schedule, true);
+  if (typeof MutationObserver !== "undefined" && document.documentElement) {
+    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  }
+})();
+</script>
+
 </body>
 </html>
