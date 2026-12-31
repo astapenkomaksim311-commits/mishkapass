@@ -104,24 +104,24 @@ jobs:
           html = patch_one(
               "index: skip duplicate updateHUD wrapper in v992",
               html,
-              '  const origHud = window.updateHUD;\n'
-              '  window.updateHUD = function () {\n'
-              '    if (locking) return;\n'
-              '    const out = typeof origHud === "function" ? origHud.apply(this, arguments) : undefined;\n'
-              '    applyState();\n'
-              '    return out;\n'
-              '  };\n'
-              '  applyState();\n',
-              '  if (!window.__v990Ready) {\n'
-              '    const origHud = window.updateHUD;\n'
-              '    window.updateHUD = function () {\n'
-              '      if (locking) return;\n'
-              '      const out = typeof origHud === "function" ? origHud.apply(this, arguments) : undefined;\n'
-              '      applyState();\n'
-              '      return out;\n'
-              '    };\n'
-              '  }\n'
-              '  applyState();\n',
+              "  const origHud = window.updateHUD;\n"
+              "  window.updateHUD = function () {\n"
+              "    if (locking) return;\n"
+              "    const out = typeof origHud === 'function' ? origHud.apply(this, arguments) : undefined;\n"
+              "    applyState();\n"
+              "    return out;\n"
+              "  };\n"
+              "  applyState();\n",
+              "  if (!window.__v990Ready) {\n"
+              "    const origHud = window.updateHUD;\n"
+              "    window.updateHUD = function () {\n"
+              "      if (locking) return;\n"
+              "      const out = typeof origHud === 'function' ? origHud.apply(this, arguments) : undefined;\n"
+              "      applyState();\n"
+              "      return out;\n"
+              "    };\n"
+              "  }\n"
+              "  applyState();\n",
           )
 
           idx_path.write_text(html, encoding="utf-8")
