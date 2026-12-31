@@ -1345,6 +1345,19 @@
 #v850-chest .cs86-ic { width: 34px !important; height: 34px !important; }
 .v850-hrow > span { display: inline-flex; align-items: center; gap: 5px; }
 .v850-hrow > b { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+
+/* v897 remove LIVE strip and eliminate flicker in Gifts, Quests & Upgrade */
+#v6-menu-root .v960-feed { display: none !important; }
+#gifts-shop *, #gifts-shop *::before, #gifts-shop *::after,
+#v6-quests *, #v6-quests *::before, #v6-quests *::after,
+#v827-emoji, #w45-orbit, #w45-glint, #v827-wheel.w38-hi svg {
+  animation: none !important;
+  transition: none !important;
+}
+.v829-fbtn, .v827-ib, #v827-bal, #v827-roll {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap;
+}
+#v827-roll { display: flex !important; }
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -1743,7 +1756,7 @@ const ADMIN_ID="8834515141";
 const WD_MIN=50,WD_MAX=1000;
 const AR_MIN=10,AR_MAX=500,AR_WAIT=20,AR_SHOW=7;
 let toastTimer=null;
-function toast(t,e){const el=$('toast');if(!el)return;el.innerText=t;el.className=e?'err':'';el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',e?3500:2400)}
+function toast(t,e){const el=$('toast');if(!el)return;const s=String(t||'');if(s.indexOf('🎁')!==-1){el.innerHTML=s.replace(/🎁/g,'<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="9.8" rx="2.2" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="1.7"/><rect x="3" y="7" width="18" height="3.6" rx="1.2" fill="#38e8ff" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.6"/><line x1="12" y1="7" x2="12" y2="20.3" stroke="#fde047" stroke-width="1.9"/><path d="M12 7C9.4 7 7.6 5.5 8.1 3.9C8.6 2.5 10.8 3.2 12 7ZM12 7C14.6 7 16.4 5.5 15.9 3.9C15.4 2.5 13.2 3.2 12 7Z" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/></svg>');}else{el.innerText=s;}el.className=e?'err':'';el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',e?3500:2400)}
 window.addEventListener('unhandledrejection',e=>{console.error(e.reason)});
 function escH(s){return String(s||'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}
 function openChat(u){try{tg.openTelegramLink('https://t.me/'+String(u).replace(/^@/,''))}catch(e){}}
@@ -2526,26 +2539,7 @@ pos.needsUpdate=true}}
 let mSnow=[],mT=0;
 function initMenuBg(){mSnow=[];
 for(let i=0;i<60;i++)mSnow.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2,sp:.4+Math.random()*.9,dr:(Math.random()-.5)*.4})}
-function menuTick(){mT++;
-ctx.clearRect(0,0,W,H);
-const sky=ctx.createLinearGradient(0,0,0,H);
-sky.addColorStop(0,'#0a0e1e');sky.addColorStop(.6,'#141c33');sky.addColorStop(1,'#0a0f1c');
-ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-ctx.fillStyle='rgba(230,240,255,.85)';ctx.beginPath();ctx.arc(W*.78,H*.12,30,0,6.28);ctx.fill();
-ctx.fillStyle='#141c33';ctx.beginPath();ctx.arc(W*.78+11,H*.10,25,0,6.28);ctx.fill();
-for(let i=0;i<40;i++){const sx=(i*211)%W,sy=(i*127)%(H*.5);
-ctx.globalAlpha=.3+.5*Math.abs(Math.sin(mT*.03+i));
-ctx.fillStyle='#dfe9ff';ctx.fillRect(sx,sy,1.4,1.4)}
-ctx.globalAlpha=1;
-mSnow.forEach(s=>{s.y+=s.sp;s.x+=s.dr;
-if(s.y>H){s.y=-6;s.x=Math.random()*W}
-ctx.globalAlpha=.55;ctx.fillStyle='#e3f2fd';
-ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.28);ctx.fill()});
-ctx.globalAlpha=1;
-ctx.fillStyle='#111a2e';ctx.beginPath();ctx.moveTo(0,H*.8);
-for(let x=0;x<=W;x+=70)ctx.lineTo(x,H*.8-Math.sin(x*.008+mT*.002)*26);
-ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
-ctx.fillStyle='#16213a';ctx.fillRect(0,H-26,W,26)}
+function menuTick(){ctx.fillStyle='#070d1f';ctx.fillRect(0,0,W,H)}
 
 // ===== БАШНЯ · 9 этажей · 3 двери (2 ловушки, 1 проход) · ставки 1–500  =====
 const TOWER_FLOORS=9,TOWER_BET_MIN=1,TOWER_BET_MAX=500;
@@ -7573,16 +7567,16 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
     const chance = Math.min(MAX_CHANCE, Math.max(MIN_CHANCE, (stake / Math.max(1, cap)) * MAX_CHANCE));
     const mult = (g.price / Math.max(1, stake)).toFixed(2);
 
-    $("v827-bal").textContent = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? "•••" : getStars()) + " ";
+    $("v827-bal").innerHTML = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? "•••" : getStars()) + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>';
     $("v827-t-inv").textContent = "Инвентарь (" + getInv().length + ")";
     $("v827-emoji").textContent = g.emoji;
     $("v827-chance").textContent = (chance * 100).toFixed(1) + "%";
-    $("v827-sub").textContent = g.name + " · " + g.price + " ";
-    $("v827-meta").textContent =
-      "Множитель ×" + mult + " · Лимит 75%: до " + cap + "  (ставка " + stake + " )";
-    $("v827-roll").textContent = src
-      ? ("Апгрейд " + src.emoji + (extra > 0 ? " + " + extra + " " : ""))
-      : ("Крутить за " + extra + " ");
+    $("v827-sub").innerHTML = g.name + " · " + g.price + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>';
+    $("v827-meta").innerHTML =
+      "Множитель ×" + mult + " · Лимит 75%: до " + cap + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg> (ставка ' + stake + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>)';
+    $("v827-roll").innerHTML = src
+      ? ("Апгрейд " + src.emoji + (extra > 0 ? (" + " + extra + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>') : ""))
+      : ("Крутить за " + extra + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>');
     $("v827-arc").setAttribute(
       "stroke-dasharray",
       (CIRC * chance).toFixed(2) + " " + CIRC.toFixed(2)
@@ -8014,7 +8008,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
       const fb = document.createElement('button');
       fb.type = 'button';
       fb.className = 'v829-fbtn' + (v829Filter === pr ? ' on' : '');
-      fb.textContent = pr === 0 ? ('Все (' + totalVal + ' )') : (pr + ' ');
+      fb.innerHTML = pr === 0 ? ('Все (' + totalVal + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>)') : (pr + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>');
       fb.onclick = () => { v829Filter = pr; renderInv(); };
       bar.appendChild(fb);
     });
@@ -8030,7 +8024,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
       sa.className = 'v829-fbtn';
       sa.disabled = spinning;
       const armed = Date.now() < v829SellAllArm;
-      sa.textContent = armed ? ('Точно? +' + totalVal + ' ') : 'Продать всё';
+      sa.innerHTML = armed ? ('Точно? +' + totalVal + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>') : 'Продать всё';
       sa.onclick = async () => {
         if (spinning) return;
         if (Date.now() >= v829SellAllArm) { v829SellAllArm = Date.now() + 4000; renderInv(); return; }
@@ -8082,7 +8076,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
       row.className = 'v827-inv-item';
       const left = document.createElement('div');
       left.style.cssText = 'font-size:13px;font-weight:800';
-      left.textContent = item.emoji + ' ' + item.name + ' · ' + item.price + ' ';
+      left.innerHTML = item.emoji + ' ' + item.name + ' · ' + item.price + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>';
       const btns = document.createElement('div');
       btns.className = 'v827-inv-btns';
       if (Number(item.price) < 120) {
@@ -8100,7 +8094,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
       }
       const sell = document.createElement('button');
       sell.type = 'button'; sell.className = 'v827-ib'; sell.disabled = spinning;
-      sell.textContent = '+' + item.price + ' ';
+      sell.innerHTML = '+' + item.price + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>';
       sell.onclick = async () => {
         if (spinning) return;
         sell.disabled = true;
@@ -8332,7 +8326,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
         if (m) {
           const pr = Number(m[1]);
           const cnt = all.filter((x) => x === pr).length;
-          fb.textContent = pr + '  (' + cnt + ')';
+          fb.innerHTML = pr + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg> (' + cnt + ')';
         }
         const isMassSell = /Продать всё|Точно\?/.test(fb.textContent || '');
         if (!isMassSell) {
@@ -8346,7 +8340,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
         tb.type = 'button';
         tb.className = 'v829-fbtn';
         tb.disabled = spinning;
-        tb.textContent = 'Продать тир +' + tSum + ' ';
+        tb.innerHTML = 'Продать тир +' + tSum + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>';
         tb.onclick = async () => {
           if (spinning) return;
           tb.disabled = true;
@@ -13838,7 +13832,8 @@ duplicate: "Заявка уже отправлена"
     const st = document.getElementById("promo-status");
     if (st) {
       st.className = prErr ? "err" : "";
-      st.textContent = prMsg;
+      if (prMsg && prMsg.indexOf("<svg") !== -1) st.innerHTML = prMsg;
+      else st.textContent = prMsg;
     }
   }
 
@@ -13859,9 +13854,9 @@ duplicate: "Заявка уже отправлена"
     root.innerHTML =
       '<div class="pr54-hero">' +
         '<div class="pr54-kpis">' +
-'<div class="pr54-kpi"><b>' + (isMasked() ? "•••" : fmt(balNow()) + " ") + '</b><span>Баланс</span></div>' +
+'<div class="pr54-kpi"><b>' + (isMasked() ? "•••" : (fmt(balNow()) + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>')) + '</b><span>Баланс</span></div>' +
 '<div class="pr54-kpi"><b class="pink">' + okList.length + '</b><span>Активаций</span></div>' +
-'<div class="pr54-kpi"><b class="mint">+' + fmt(gotSum) + ' </b><span>Получено</span></div>' +
+'<div class="pr54-kpi"><b class="mint">+' + fmt(gotSum) + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg></b><span>Получено</span></div>' +
         '</div>' +
         '<div class="pr54-bar"><i id="pr54-pfill"></i></div>' +
       '</div>' +
@@ -13949,16 +13944,19 @@ syncPromo();
     prErr = false;
     syncPromo();
     try {
-      const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/promo", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
-        body: JSON.stringify({
-initData: idata(),
-code,
-reqId: "pr834_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
-        })
-      });
-      const r = await res.json().catch(() => null);
+      const _prReq = "pr834_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+      const _prUrl = (typeof API !== "undefined" ? API : (location.protocol.startsWith("http") ? location.origin : "")) + "/api/promo";
+      let r = null;
+      for (let _try = 0; _try < 2 && !r; _try++) {
+        try {
+          const res = await fetch(_prUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
+            body: JSON.stringify({ initData: idata(), code, reqId: _prReq })
+          });
+          r = await res.json().catch(() => null);
+        } catch (_) {}
+      }
       prBusy = false;
       if (r && r.ok) {
         const rew = Math.max(0, Math.floor(Number(r.reward || 0)));
@@ -14881,7 +14879,7 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
   }
 
   document.addEventListener("click", (e) => {
-    if (e.target && e.target.closest && e.target.closest("#v850-cases, #v7-pass")) return;
+    if (e.target && e.target.closest && e.target.closest("#v850-cases, #v7-pass, #gifts-shop, #v6-quests, #v827-upg")) return;
     Promise.resolve().then(renderAll);
   }, { passive: true });
   setInterval(() => {
