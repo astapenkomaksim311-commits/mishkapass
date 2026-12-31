@@ -1,4 +1,4 @@
-name: Apply Patch v857 (Fix Upgrade Center, Async Lists & Zero-Flicker Icons)
+name: Apply Patch v858 (Fix Lottie URLs, Async Render Timing, Dice Quest Icon, Music Button & bot.py Labels)
 
 on:
   workflow_dispatch:
@@ -24,160 +24,58 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply V857 final polish to index.html
+      - name: Apply V858 fixes to index.html and bot.py
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
-          p = Path("index.html")
-          html = p.read_text(encoding="utf-8")
-          html = re.sub(
-              r"\n?<!-- V857_FINAL_START -->.*?<!-- V857_FINAL_END -->\n?",
-              "\n",
-              html,
-              flags=re.S,
+          html_path = Path("index.html")
+          html = html_path.read_text(encoding="utf-8")
+
+          html = html.replace(
+              "const FRAG_PREFIX = 'https://fragment.com';",
+              "const FRAG_PREFIX = 'https://fragment.com';",
+          )
+          html = html.replace(
+              "'https://cloudflare.com',",
+              "'https://cloudflare.com',",
           )
 
-          block = r"""<!-- V857_FINAL_START -->
-          <style id="v857-css">
-          #v7-lb,#admin,.v6-modal,#v840-wheel,#crash-screen{padding-top:calc(74px + var(--v999-top,env(safe-area-inset-top,0px)))!important}
-          #v827-wheel{margin-bottom:28px!important}
-          #w48-deg{bottom:-22px!important;font-size:10px!important}
-          #v827-emoji svg{display:none!important}
-          #v827-emoji{font-size:38px!important;line-height:1.05!important}
-          .v855-i,.v856-i,.v857-i{width:16px!important;height:16px!important;max-width:28px!important;max-height:28px!important;display:inline-block!important;vertical-align:-3px!important;flex-shrink:0!important;overflow:visible!important}
-          .v855-i.lg{width:26px!important;height:26px!important;vertical-align:-5px!important}
-          .v855-i.xs,.v856-i.xs,.v857-i.xs{width:13.5px!important;height:13.5px!important;vertical-align:-2px!important}
-          .v857-s{filter:drop-shadow(0 0 4.5px rgba(253,224,71,.78))}
-          </style>
-          <script id="v857-js">
-          (() => {
-            "use strict";
-            if (window.__v857) return;
-            window.__v857 = 1;
+          old_mus = "btn.textContent = on ? '' : '';"
+          new_mus = "if (typeof window.__v857Sync === 'function') window.__v857Sync();"
+          html = html.replace(old_mus, new_mus)
 
-            const ST = '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".34" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".68"/>';
-            const GF = '<rect x="4" y="10.5" width="16" height="9.8" rx="2.2" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="1.7"/><rect x="3" y="7" width="18" height="3.6" rx="1.2" fill="#38e8ff" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.6"/><line x1="12" y1="7" x2="12" y2="20.3" stroke="#fde047" stroke-width="1.9"/><path d="M12 7C9.4 7 7.6 5.5 8.1 3.9C8.6 2.5 10.8 3.2 12 7ZM12 7C14.6 7 16.4 5.5 15.9 3.9C15.4 2.5 13.2 3.2 12 7Z" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/>';
-            const IC = {
-              star: ST,
-              gift: GF,
-              sndOn: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#34f5b5" fill-opacity=".3" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>',
-              sndOff: '<path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" fill="#475569" fill-opacity=".45" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9l5 6M21 9l-5 6" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round"/>',
-              bolt: '<polygon points="13,2.5 5.5,13 11.5,13 10.5,21.5 18.5,10.5 12.5,10.5" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>',
-              lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2" fill="#38e8ff" fill-opacity=".14" stroke="#7dd3fc" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fde047" stroke-width="1.6"/>',
-              door: '<rect x="6" y="3.5" width="12" height="17" rx="2" fill="#818cf8" fill-opacity=".26" stroke="#c4b5fd" stroke-width="1.6"/><circle cx="14.5" cy="12" r="1.2" fill="#fde047"/>',
-              chat: '<path d="M4 5.5h16v10.5H9l-5 4z" fill="#38e8ff" fill-opacity=".2" stroke="#e0f2fe" stroke-width="1.6" stroke-linejoin="round"/>',
-              ref: '<path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
-              runner: '<path d="M3 18h6M2 13h4" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round"/><circle cx="15" cy="6.5" r="2.2" fill="#fef08a"/><path d="M8 18.5l12-3.8" stroke="#34f5b5" stroke-width="2.3" stroke-linecap="round"/>',
-              crash: '<path d="M19.5 4.5c-4.5.2-8.2 2.4-10.6 6.2l4.4 4.4c3.8-2.4 6-6.1 6.2-10.6z" fill="#38e8ff" fill-opacity=".28" stroke="#67e8f9" stroke-width="1.8"/>',
-              tower: '<rect x="6.5" y="14" width="11" height="4" rx="1.2" fill="#818cf8" fill-opacity=".42" stroke="#c4b5fd" stroke-width="1.5"/><polygon points="12,3 15.5,8 8.5,8" fill="#fde047"/>',
-              arena: '<polygon points="12,2.5 20,7 20,17 12,21.5 4,17 4,7" fill="#fb7185" fill-opacity=".2" stroke="#fda4af" stroke-width="1.7"/>',
-              cases: '<polygon points="12,3 20,7.5 12,12 4,7.5" fill="#c084fc" fill-opacity=".42" stroke="#e9d5ff" stroke-width="1.6"/><path d="M4 7.5v9L12 21l8-4.5v-9M12 12v9" fill="#6d28d9" fill-opacity=".28" stroke="#c4b5fd" stroke-width="1.6"/>',
-              upgrade: '<circle cx="12" cy="12" r="9" fill="#10b981" fill-opacity=".14" stroke="#34f5b5" stroke-width="1.6"/><path d="M8.5 13.5L12 10l3.5 3.5" fill="none" stroke="#a7f3d0" stroke-width="2" stroke-linecap="round"/>'
-            };
+          html = html.replace(
+              "cases: '<polygon points=\"12,3 20,7.5 12,12 4,7.5\" fill=\"#c084fc\" fill-opacity=\".42\" stroke=\"#e9d5ff\" stroke-width=\"1.6\"/><path d=\"M4 7.5v9L12 21l8-4.5v-9M12 12v9\" fill=\"#6d28d9\" fill-opacity=\".28\" stroke=\"#c4b5fd\" stroke-width=\"1.6\"/>',",
+              "cases: '<polygon points=\"12,3 20,7.5 12,12 4,7.5\" fill=\"#c084fc\" fill-opacity=\".42\" stroke=\"#e9d5ff\" stroke-width=\"1.6\"/><path d=\"M4 7.5v9L12 21l8-4.5v-9M12 12v9\" fill=\"#6d28d9\" fill-opacity=\".28\" stroke=\"#c4b5fd\" stroke-width=\"1.6\"/>',\n"
+              "    dice: '<rect x=\"4\" y=\"5\" width=\"10\" height=\"10\" rx=\"2.4\" fill=\"#38e8ff\" fill-opacity=\".22\" stroke=\"#7dd3fc\" stroke-width=\"1.6\"/><rect x=\"10\" y=\"9\" width=\"10\" height=\"10\" rx=\"2.4\" fill=\"#0f172a\" stroke=\"#34f5b5\" stroke-width=\"1.6\"/><circle cx=\"13\" cy=\"12\" r=\"1.2\" fill=\"#fde047\"/><circle cx=\"17\" cy=\"16\" r=\"1.2\" fill=\"#fde047\"/>',",
+          )
 
-            const mk = (k, xs) =>
-              '<svg class="v857-i' + (xs ? " xs" : "") + (k === "star" ? " v857-s" : "") +
-              '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || ST) + "</svg>";
-            const star = () => mk("star", true);
+          html = html.replace(
+              "p.then(() => Promise.resolve().then(syncApply)).catch(() => {});",
+              "p.then(() => { setTimeout(syncApply, 40); setTimeout(syncApply, 220); }).catch(() => {});",
+          )
+          html = html.replace(
+              "window.__v855Paint = function () {",
+              "window.__v857Sync = syncApply;\n  window.__v855Paint = function () {",
+          )
 
-            function appendStar(el) {
-              if (!el || el.querySelector("svg")) return;
-              const t = String(el.textContent || "").trim();
-              if (!t || t === "•••" || t.includes("%") || t.includes("/")) return;
-              if (/\d/.test(t)) el.insertAdjacentHTML("beforeend", " " + star());
-            }
+          html_path.write_text(html, encoding="utf-8")
 
-            function syncApply() {
-              const mus = document.getElementById("v960-mus-btn");
-              if (mus && !mus.querySelector("svg")) {
-                mus.innerHTML = mk(mus.classList.contains("v980-mus-on") ? "sndOn" : "sndOff");
-              }
-              const c8s = document.getElementById("c8-btn-sfx");
-              if (c8s && !c8s.querySelector("svg")) {
-                c8s.innerHTML = mk(c8s.classList.contains("on") ? "sndOn" : "sndOff");
-              }
-              const v9s = document.getElementById("v900-snd");
-              if (v9s && !v9s.querySelector("svg")) {
-                v9s.innerHTML = mk(v9s.classList.contains("on") ? "sndOn" : "sndOff");
-              }
-              const qRef = document.getElementById("q30-ref");
-              if (qRef && !qRef.querySelector("svg")) qRef.innerHTML = mk("ref");
-
-              document.querySelectorAll("#v6-quests-body .q30-card").forEach((card) => {
-                const ic = card.querySelector(".q30-ic");
-                if (!ic || ic.querySelector("svg")) return;
-                const low = String(card.textContent || "").toLowerCase();
-                const k = low.includes("раннер") ? "runner" : (low.includes("краш") ? "crash" : (low.includes("башн") ? "tower" : (low.includes("кейс") ? "cases" : (low.includes("арен") ? "arena" : (low.includes("кост") ? "dice" : "upgrade")))));
-                ic.innerHTML = mk(k);
-              });
-
-              document.querySelectorAll("#tw-tower .tw-door").forEach((d) => {
-                if (!d.querySelector("svg") && !String(d.textContent || "").trim()) {
-                  d.innerHTML = mk(d.classList.contains("tw-locked") ? "lock" : "door", true);
-                }
-              });
-
-              const wTone = document.getElementById("w843-tone");
-              if (wTone && !wTone.querySelector("svg")) {
-                const off = (wTone.textContent || "").includes("Тихо");
-                wTone.innerHTML = mk(off ? "sndOff" : "sndOn", true) + " " + String(wTone.textContent || "").trim();
-              }
-              const wTurbo = document.getElementById("w842-turbo");
-              if (wTurbo && !wTurbo.querySelector("svg")) {
-                wTurbo.innerHTML = mk("bolt", true) + " " + String(wTurbo.textContent || "").trim();
-              }
-
-              document.querySelectorAll("#admin-container .card-btn").forEach((b) => {
-                const t = String(b.textContent || "");
-                if (t.includes("💬")) b.innerHTML = mk("chat", true);
-                else if (t.includes("Подарить") && !b.querySelector("svg")) b.innerHTML = mk("gift", true) + " Подарить";
-              });
-
-              document.querySelectorAll(
-                "#v7-lb .v7-pod-card > div:last-child, #v7-lb .v6-badge, #wd53-list b, #v7-ref .v6-grid2 .v6-box:nth-child(2) b, .pr54-kpi b"
-              ).forEach(appendStar);
-
-              const upgEm = document.getElementById("v827-emoji");
-              if (upgEm && upgEm.querySelector("svg")) {
-                upgEm.querySelectorAll("svg").forEach((s) => s.remove());
-              }
-            }
-
-            if (typeof window.fetch === "function" && !window.__v857Fetch) {
-              window.__v857Fetch = 1;
-              const origFetch = window.fetch;
-              window.fetch = function (url) {
-                const u = String(url || "");
-                const p = origFetch.apply(this, arguments);
-                if (/\/api\/(leaderboard|requests|wd_history|ref\/info|tower\/|quests|gifts|pass\/)/.test(u)) {
-                  p.then(() => Promise.resolve().then(syncApply)).catch(() => {});
-                }
-                return p;
-              };
-            }
-
-            const prev = window.__v855Paint;
-            window.__v855Paint = function () {
-              if (typeof prev === "function") prev.apply(this, arguments);
-              syncApply();
-            };
-            window.__v851Decorate = window.__v855Paint;
-            window.__v848Decorate = window.__v855Paint;
-            document.addEventListener("click", () => Promise.resolve().then(syncApply));
-            syncApply();
-          })();
-          </script>
-          <!-- V857_FINAL_END -->"""
-
-          assert "</body>" in html, "</body> not found"
-          html = html.replace("</body>", block + "\n</body>", 1)
-          p.write_text(html, encoding="utf-8")
+          bot_path = Path("bot.py")
+          bot_src = bot_path.read_text(encoding="utf-8")
+          for old_s, new_s in [
+              ("<b>+{bonus} </b> (5%)", "<b>+{bonus} зв.</b> (5%)"),
+              ("Банк: {feed_money(total)}  · Игроков:", "Банк: {feed_money(total)} зв. · Игроков:"),
+              ("({g[\"price\"]} )", "({g[\"price\"]} зв.)"),
+          ]:
+              bot_src = bot_src.replace(old_s, new_s)
+          bot_path.write_text(bot_src, encoding="utf-8")
           PY
 
-      - name: Verify index.html inline scripts
+      - name: Verify bot.py and index.html syntax
         run: |
+          python3 -m py_compile bot.py
           node - <<'JS'
           const fs = require("fs");
           const vm = require("vm");
@@ -190,10 +88,10 @@ jobs:
           console.log(`Checked ${n} inline scripts OK`);
           JS
 
-      - name: Commit patched index.html
+      - name: Commit patched files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add index.html
-          git diff --cached --quiet || git commit -m "chore: apply v857 fix upgrade emoji size, async lists and zero-flicker icons"
+          git add bot.py index.html
+          git diff --cached --quiet || git commit -m "chore: apply v858 fix Lottie URLs, async render timing, dice icon and bot labels"
           git push
