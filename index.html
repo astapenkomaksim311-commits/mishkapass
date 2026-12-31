@@ -4411,6 +4411,17 @@ maskAllBalancesNow();
   const C8_STAR = '<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>';
   const C8_STAR_DARK = '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>';
   const c8HtmlOnce = (el, key, markup) => { if (el && el.dataset.v882 !== key) { el.dataset.v882 = key; el.innerHTML = markup; } };
+  const _c8StarImg = new Image();
+  _c8StarImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://w3.org" viewBox="0 0 24 24"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".48" stroke="#fef08a" stroke-width="1.9" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".85"/></svg>');
+  function c8DrawStarText(ctx, label, x, y, sz) {
+    const icon = sz || 12;
+    const tw = ctx.measureText(label).width;
+    let sx = x + 3;
+    if (ctx.textAlign === "right") { ctx.fillText(label, x - icon - 3, y); sx = x - icon; }
+    else if (ctx.textAlign === "center") { const tot = tw + 3 + icon; ctx.fillText(label, x - (icon + 3) / 2, y); sx = x + tot / 2 - icon; }
+    else { ctx.fillText(label, x, y); sx = x + tw + 3; }
+    if (_c8StarImg.complete && _c8StarImg.naturalWidth > 0) ctx.drawImage(_c8StarImg, sx, y - icon * 0.56, icon, icon);
+  }
 
   let active = false;
   let rafId = 0;
@@ -5462,7 +5473,7 @@ maskAllBalancesNow();
         c.beginPath(); c.moveTo(padL, ay); c.lineTo(w - 14, ay); c.stroke();
         c.setLineDash([]);
         c.fillStyle = _hitA ? "#2ff5b2" : "#8eeeff"; c.font = "800 10px system-ui, sans-serif"; c.textAlign = "right";
-        c.fillText("AUTO " + autoTarget.toFixed(2) + "× · +" + _payA + " ", w - 16, Math.max(12, ay - 5));
+        c8DrawStarText(c, "AUTO " + autoTarget.toFixed(2) + "× · +" + _payA, w - 16, Math.max(12, ay - 5), 11.5);
         c.restore();
       }
       if (isCashed && cashedMult >= 1.01) {
@@ -5473,7 +5484,7 @@ maskAllBalancesNow();
         c.fillStyle = "#ffe083";
         c.beginPath(); c.arc(cxp, cyp, 5, 0, Math.PI * 2); c.fill();
         c.font = "900 10px system-ui, sans-serif"; c.textAlign = "left";
-        c.fillText("✓ " + cashedMult.toFixed(2) + "× · +" + cashedWin + " ", Math.min(w - 118, cxp + 8), Math.max(18, cyp - 6));
+        c8DrawStarText(c, "✓ " + cashedMult.toFixed(2) + "× · +" + cashedWin, Math.min(w - 134, cxp + 8), Math.max(18, cyp - 6), 11.5);
         c.restore();
       }
       if (window.__placeNftRocket) window.__placeNftRocket(fsm === "FLYING", ex, ey, tangentAng, roundIdx);
@@ -5531,7 +5542,7 @@ maskAllBalancesNow();
       if (isCashed) {
         c.fillStyle = "#2ff5b2";
         c.font = "900 13px system-ui, sans-serif";
-        c.fillText("Забрано " + cashedMult.toFixed(2) + "× · +" + cashedWin + " ", w * 0.5, h * 0.36);
+        c8DrawStarText(c, "Забрано " + cashedMult.toFixed(2) + "× · +" + cashedWin, w * 0.5, h * 0.36, 13.5);
       }
     }
 
