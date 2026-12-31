@@ -131,3 +131,208 @@ jobs:
           git add bot.py index.html
           git diff --cached --quiet || git commit -m "chore: apply v852 strip old emoji from bot.py and index.html"
           git push
+              bolt: '<polygon points="13,2.5 5.5,13 11.5,13 10.5,21.5 18.5,10.5 12.5,10.5" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>',
+              drop: '<path d="M12 3.2C9.4 7.1 6.5 10.4 6.5 14a5.5 5.5 0 0 0 11 0c0-3.6-2.9-6.9-5.5-10.8z" fill="#38bdf8" fill-opacity=".38" stroke="#7dd3fc" stroke-width="1.7" stroke-linejoin="round"/>',
+              flag: '<path d="M5.5 4v16" stroke="#fde047" stroke-width="1.9" stroke-linecap="round"/><path d="M5.5 5h12l-2.4 4.2L17.5 13.5h-12z" fill="#34f5b5" fill-opacity=".32" stroke="#6ee7b7" stroke-width="1.6" stroke-linejoin="round"/>',
+              refresh: '<path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+            };
+            const mk = (k, cls) =>
+              '<svg class="v851-i' + (cls ? " " + cls : "") + (k === "star" ? " v851-s" : "") +
+              '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || ST) + "</svg>";
+
+            function fillEmptySlots() {
+              const setIfEmpty = (sel, key, cls) => {
+                const el = document.querySelector(sel);
+                if (el && !el.querySelector("svg") && !String(el.textContent || "").trim()) {
+                  el.innerHTML = mk(key, cls || "sm");
+                }
+              };
+              const mus = document.getElementById("v960-mus-btn");
+              if (mus && !mus.querySelector("svg")) {
+                mus.innerHTML = mk(mus.classList.contains("v980-mus-on") ? "sndOn" : "sndOff", "sm");
+              }
+              setIfEmpty("#v960-eye-btn", "eye", "sm");
+              setIfEmpty("#v960-theme-btn", "avatars", "sm");
+              const invChip = document.querySelector('#v6-menu-root button[onclick*="inv"]');
+              if (invChip && !invChip.querySelector("svg")) {
+                invChip.innerHTML = mk("bag", "sm") + " " + String(invChip.textContent || "0").trim();
+              }
+              const recStat = document.querySelector("#v6-menu-root .v960-stat:not(.on)");
+              if (recStat && !recStat.querySelector("svg")) {
+                recStat.innerHTML = mk("lb", "xs") + " " + String(recStat.textContent || "0").trim();
+              }
+              const balBtn = document.querySelector("#v6-menu-root .v960-bal");
+              if (balBtn && !balBtn.querySelector("svg")) {
+                balBtn.insertAdjacentHTML("afterbegin", mk("star", "xs") + " ");
+              }
+
+              [
+                ["#promo .modal-header", "promo"],
+                ["#withdraw .modal-header", "withdraw"],
+                ["#admin .modal-header", "admin"],
+                ["#topup .modal-header", "star"],
+                ["#stats .modal-header", "stats"],
+                ["#leaderboard .modal-header", "lb"],
+                ["#fair .modal-header", "shield"],
+                ["#avatars .modal-header", "avatars"],
+                ["#v6-quests .modal-header", "quests"],
+                ["#v7-lb .modal-header", "lb"],
+                ["#v7-pass .modal-header", "pass"],
+                ["#v7-ref .modal-header", "avatars"],
+                ["#v7-settings .modal-header", "settings"],
+                ["#v840-wheel .modal-header", "wheel"],
+                ["#v850-top > b", "cases"],
+                ["#v900-top > b", "dice"]
+              ].forEach(([sel, key]) => {
+                const el = document.querySelector(sel);
+                if (el && !el.querySelector("svg")) {
+                  el.insertAdjacentHTML("afterbegin", mk(key, sel.includes("modal-header") ? "lg" : "sm") + " ");
+                }
+              });
+
+              const c8Sfx = document.getElementById("c8-btn-sfx");
+              if (c8Sfx && !c8Sfx.querySelector("svg")) {
+                c8Sfx.innerHTML = mk(c8Sfx.classList.contains("on") ? "sndOn" : "sndOff", "sm");
+              }
+              setIfEmpty("#c8-btn-str", "eye", "sm");
+              setIfEmpty("#c8-btn-fair", "shield", "sm");
+              const c8Bal = document.querySelector("#c8-shell .c8-bal");
+              if (c8Bal && !c8Bal.querySelector("svg")) {
+                c8Bal.insertAdjacentHTML("afterbegin", mk("star", "xs") + " ");
+              }
+
+              const v9Snd = document.getElementById("v900-snd");
+              if (v9Snd && !v9Snd.querySelector("svg")) {
+                v9Snd.innerHTML = mk(v9Snd.classList.contains("on") ? "sndOn" : "sndOff", "sm");
+              }
+              setIfEmpty("#v824-snd", "sndOn", "sm");
+              setIfEmpty("#v824-pause", "pause", "sm");
+              setIfEmpty("#g32-ref", "refresh", "sm");
+              setIfEmpty("#q30-ref", "refresh", "sm");
+              setIfEmpty("#wd53-href", "refresh", "sm");
+              setIfEmpty("#g50-rand", "dice", "sm");
+              setIfEmpty("#v850-chest", "cases", "lg");
+
+              document.querySelectorAll(".v850-tier > span:first-child").forEach((sp, i) => {
+                if (!sp.querySelector("svg")) sp.innerHTML = mk(i === 0 ? "avatars" : (i === 1 ? "gem" : "pass"), "sm");
+              });
+              document.querySelectorAll("#v6-quests-body .q30-card").forEach((card) => {
+                const ic = card.querySelector(".q30-ic");
+                if (!ic || ic.querySelector("svg")) return;
+                const t = String(card.textContent || "").toLowerCase();
+                const k = t.includes("раннер") ? "runner" : (t.includes("краш") ? "crash" : (t.includes("башн") ? "tower" : (t.includes("кейс") ? "cases" : (t.includes("арен") ? "arena" : (t.includes("кост") ? "dice" : "upgrade")))));
+                ic.innerHTML = mk(k, "sm");
+              });
+              const finB = document.querySelector("#v6-quests-body .q30-fin b");
+              if (finB && !finB.querySelector("svg")) {
+                finB.insertAdjacentHTML("afterbegin", mk("flag", "sm") + " ");
+              }
+
+              const feedLeft = document.getElementById("v960-feed-left");
+              if (feedLeft && !feedLeft.querySelector("svg")) {
+                const low = String(feedLeft.textContent || "").toLowerCase();
+                const k = low.includes("краш") ? "crash" : (low.includes("башн") ? "tower" : (low.includes("арен") ? "arena" : (low.includes("кейс") ? "cases" : (low.includes("апгрейд") ? "upgrade" : (low.includes("кост") ? "dice" : "gifts")))));
+                feedLeft.insertAdjacentHTML("afterbegin", mk(k, "xs") + " ");
+              }
+
+              const starSel = [
+                "#v827-bal", "#v850-bal", "#v900-bal", "#v960-feed-amt",
+                ".tu52-kpi b", ".tu52-chip", ".wd53-kpi b", ".wd53-chip", ".wd53-item b",
+                ".pr54-kpi b", ".q30-pill", ".q30-kpi b", ".v850-tier small",
+                ".v850-cell", ".v850-hrow b", ".w843-chip", "#w842-k-sum", "#w842-k-best",
+                "#v900-dice [data-set]", "#c8-shell [data-set]"
+              ].join(",");
+              document.querySelectorAll(starSel).forEach((el) => {
+                if (el.querySelector("svg")) return;
+                const txt = String(el.textContent || "");
+                if (/^\s*[+−-]?\d[\d\s.,]*\s*$/.test(txt) && /\d/.test(txt) && !txt.includes("%") && !txt.includes("/")) {
+                  el.insertAdjacentHTML("beforeend", " " + mk("star", "xs"));
+                }
+              });
+
+              const wSvg = document.getElementById("w842-svg");
+              if (wSvg) {
+                wSvg.querySelectorAll("text").forEach((el) => {
+                  if (!String(el.textContent || "").trim()) el.textContent = "★";
+                });
+              }
+            }
+
+            const prev = window.__v851Decorate;
+            window.__v851Decorate = function (root) {
+              if (typeof prev === "function") prev(root);
+              fillEmptySlots();
+            };
+            document.addEventListener("click", () => {
+              Promise.resolve().then(fillEmptySlots);
+            });
+            fillEmptySlots();
+          })();
+          </script>
+          <!-- V853_FILL_END -->"""
+
+          assert "</body>" in html, "</body> not found"
+          html = html.replace("</body>", fill_block + "\n</body>", 1)
+          html_path.write_text(html, encoding="utf-8")
+
+          bot_path = Path("bot.py")
+          bot_src = bot_path.read_text(encoding="utf-8")
+
+          bot_repls = [
+              ('push_live_win("crash", f"+{wn} ", "", u, "Краш")', 'push_live_win("crash", f"+{wn} зв.", "🚀", u, "Краш")'),
+              ('push_live_win("arena", f"+{int(win)} ", "", winner["uid"], "Арена")', 'push_live_win("arena", f"+{int(win)} зв.", "🏟", winner["uid"], "Арена")'),
+              ('push_live_win("tower", f"+{int(win)} ", "", uid, "Башня")', 'push_live_win("tower", f"+{int(win)} зв.", "🏰", uid, "Башня")'),
+              ('push_live_win("case", f"+{total_win} ", "", uid, "Кейсы")', 'push_live_win("case", f"+{total_win} зв.", "📦", uid, "Кейсы")'),
+              ('push_live_win("dice", f"+{win} ", "", uid, "Кости ×2")', 'push_live_win("dice", f"+{win} зв.", "🎲", uid, "Кости ×2")'),
+              ('push_live_win("ach", f"+{rew} ", "", uid, "Достижение")', 'push_live_win("ach", f"+{rew} зв.", "🏆", uid, "Достижение")'),
+              ('push_live_win("crash", f"+{win_f} ", "", u_f, "Краш")', 'push_live_win("crash", f"+{win_f} зв.", "🚀", u_f, "Краш")'),
+              ("Сумма: {n} ", "Сумма: {n} зв."),
+              ("Списано: {stars} ", "Списано: {stars} зв."),
+              ("({stars} )", "({stars} зв.)"),
+              ("+{reward} ", "+{reward} зв."),
+              ("{reward} ", "{reward} зв."),
+              ("{amount}  уже зачислены", "{amount} зв. уже зачислены"),
+              ("перевёл тебе {n} !", "перевёл тебе {n} зв.!"),
+              ("+{bonus}  (5%)", "+{bonus} зв. (5%)"),
+              ("+{REF_JOIN_BONUS} ", "+{REF_JOIN_BONUS} зв."),
+              ("+{REF_NEWBIE_BONUS} ", "+{REF_NEWBIE_BONUS} зв."),
+              ("Пополнение от 1 до 500 ", "Пополнение от 1 до 500 зв."),
+              ("Пополнение {n} ", "Пополнение {n} зв."),
+              ("{n} ", "{n} зв."),
+              ("Ставка в Краше от 1 до 500 ", "Ставка в Краше от 1 до 500 зв."),
+              ("Ставка от {DICE_MIN} до {DICE_MAX} ", "Ставка от {DICE_MIN} до {DICE_MAX} зв."),
+              ("1–90  (до 75%", "1–90 зв. (до 75%"),
+              ("({g['price']} )", "({g['price']} зв.)"),
+              ("({mg['tg']}  в TG, продан за {price} )", "({mg['tg']} зв. в TG, продан за {price} зв.)"),
+              ("({mg['tg']} )", "({mg['tg']} зв.)"),
+              ("{feed_money(win)} ", "{feed_money(win)} зв."),
+              ("{feed_money(meta.get('bank', win))} ", "{feed_money(meta.get('bank', win))} зв."),
+          ]
+          for old_s, new_s in bot_repls:
+              bot_src = bot_src.replace(old_s, new_s)
+
+          bot_path.write_text(bot_src, encoding="utf-8")
+          PY
+
+      - name: Verify bot.py and index.html syntax
+        run: |
+          python3 -m py_compile bot.py
+          node - <<'JS'
+          const fs = require("fs");
+          const vm = require("vm");
+          const html = fs.readFileSync("index.html", "utf8");
+          const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+          let m, n = 0;
+          while ((m = re.exec(html)) !== null) {
+            new vm.Script(m[1], { filename: `inline_${++n}.js` });
+          }
+          console.log(`Checked ${n} inline scripts OK`);
+          JS
+
+      - name: Commit patched files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add bot.py index.html
+          git diff --cached --quiet || git commit -m "chore: apply v853 restore vector icons and fix bot texts"
+          git push
