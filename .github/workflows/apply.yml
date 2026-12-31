@@ -1,18 +1,18 @@
-name: Auto Patch & Verify Mishka
+name: Mishka UI & Core Fix
 
 on:
   push:
     paths:
       - "bot.py"
       - "index.html"
-      - ".github/workflows/apply.yml"
+      - ".github/workflows/mishka_ui_fix.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: mishka-auto-patch-${{ github.ref }}
+  group: mishka-ui-core-fix-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -119,6 +119,26 @@ jobs:
                   "  document.addEventListener('pointerdown', (e) => {\n",
               )
 
+              html = replace_once(
+                  html,
+                  '<div class="card-info">${a.e} Аватарка</div>',
+                  '<div class="card-info">${{snow:"Снежинка",star:"Звезда",bear:"Мишка",gift:"Подарок",rocket:"Ракета",crown:"Корона",fire:"Огонь",gem:"Кристалл",santa:"Санта",tree:"Ёлка"}[a.id]||"Аватарка"}</div>',
+              )
+
+              html = replace_once(
+                  html,
+                  "#mishka-boot{display:none!important}\n",
+                  "#mishka-boot{display:none!important}\n"
+                  "#toast{top:calc(108px + var(--v999-top,env(safe-area-inset-top,0px)))!important}\n"
+                  ".g32-strip{padding-right:16px!important;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%)}\n",
+              )
+
+              html = replace_once(
+                  html,
+                  '    if (/\\d/.test(t)) el.insertAdjacentHTML("beforeend", " " + star());\n',
+                  '    if (/\\d/.test(t)) { el.textContent = t.replace(/\\s+/g, " "); el.insertAdjacentHTML("beforeend", " " + star()); }\n',
+              )
+
               idx_path.write_text(html, encoding="utf-8")
 
           bot_path = Path("bot.py")
@@ -196,7 +216,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@https://github.com"
             git add bot.py index.html
-            git commit -m "chore: apply auto fixes and verify syntax [skip ci]"
+            git commit -m "chore: apply mishka ui and core fixes [skip ci]"
             git push
           else
             echo "No changes needed"
