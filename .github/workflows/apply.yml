@@ -1,4 +1,4 @@
-name: Mishka V912 Leaderboard Profile Names & Full Broadcast Emojis
+name: Mishka V913 Restore Bot Reply Emojis & Safe Broadcast Fallback
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v912-${{ github.ref }}
+  group: mishka-v913-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Patch leaderboard names and broadcast emoji entities in bot.py
+      - name: Restore reply emojis and add safe entities fallback in bot.py
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -35,98 +35,39 @@ jobs:
           bot_path = Path("bot.py")
           bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. В /api/leaderboard показываем имя из профиля Telegram вместо @username
-          old_lb_name = '"name": "Стример" if p.get("hideNick") else (("@" + p["username"]) if p.get("username") else (p.get("name") or "Игрок")),'
-          new_lb_name = '"name": "Стример" if p.get("hideNick") else ((p.get("name") or "").strip() or (("@" + p["username"]) if p.get("username") else "Игрок")),'
-          if old_lb_name in bot:
-              bot = bot.replace(old_lb_name, new_lb_name, 1)
-              print("[APPLIED] leaderboard uses Telegram profile name")
+          # 1. Возвращаем эмодзи в ответ создания промокода
+          old_promo = 'f"Промокод «{code}» создан: {uses} активаций по {reward} зв."'
+          new_promo = 'f"🎟 Промокод «{code}» создан: {uses} активаций по {reward} ⭐"'
+          if old_promo in bot:
+              bot = bot.replace(old_promo, new_promo, 1)
+              print("[APPLIED] /promocode reply emojis")
+          else:
+              bot = bot.replace("Промокод «", "🎟 Промокод «")
+              bot = bot.replace(" зв.\"", " ⭐\"")
+              print("[APPLIED] /promocode reply emojis (broad)")
 
-          # 2. Сохраняем полное имя (first_name + last_name) в merge_user и при обходе get_chat
-          old_merge_name = '"name": user.get("first_name") or "Игрок",'
-          new_merge_name = '"name": " ".join(x for x in ((user.get("first_name") or "").strip(), (user.get("last_name") or "").strip()) if x) or "Игрок",'
-          if old_merge_name in bot:
-              bot = bot.replace(old_merge_name, new_merge_name, 1)
-              print("[APPLIED] merge_user saves full Telegram name")
-
-          old_color_save = (
-              "                rec['tgColor'] = cid\n"
-              "                save_players()\n"
-          )
-          new_color_save = (
-              "                rec['tgColor'] = cid\n"
-              "                _fn = (getattr(ch, 'first_name', None) or '').strip()\n"
-              "                _ln = (getattr(ch, 'last_name', None) or '').strip()\n"
-              "                _full_nm = ' '.join(x for x in (_fn, _ln) if x)\n"
-              "                if _full_nm:\n"
-              "                    rec['name'] = _full_nm\n"
-              "                save_players()\n"
-          )
-          if old_color_save in bot:
-              bot = bot.replace(old_color_save, new_color_save, 1)
-              print("[APPLIED] get_chat refreshes full profile name")
-
-          # 3. Передаём UTF-16 entities (включая custom_emoji) в текстовых рассылках /sendall
-          old_send_one = (
-              "def _bc_send_one(target_id, src_chat_id, src_msg_id, text_body, markup):\n"
-              "    for _attempt in range(3):\n"
-              "        try:\n"
-              "            if src_msg_id:\n"
-              "                bot.copy_message(int(target_id), int(src_chat_id), int(src_msg_id), reply_markup=markup)\n"
-              "            else:\n"
-              "                bot.send_message(int(target_id), text_body, disable_web_page_preview=True, reply_markup=markup)\n"
-              "            return \"ok\""
-          )
-          new_send_one = (
-              "def _v912_slice_entities(raw_text, body_text, raw_entities):\n"
-              "    if not raw_text or not body_text or not raw_entities:\n"
-              "        return None\n"
-              "    pos = raw_text.find(body_text)\n"
-              "    if pos < 0:\n"
-              "        return None\n"
-              "    shift = len(raw_text[:pos].encode('utf-16-le')) // 2\n"
-              "    body_u16 = len(body_text.encode('utf-16-le')) // 2\n"
-              "    out = []\n"
-              "    for ent in raw_entities:\n"
-              "        try:\n"
-              "            off = int(getattr(ent, 'offset', 0)) - shift\n"
-              "            ln = int(getattr(ent, 'length', 0))\n"
-              "            if off < 0 or off + ln > body_u16 or ln <= 0:\n"
-              "                continue\n"
-              "            d = ent.to_dict() if hasattr(ent, 'to_dict') else dict(ent)\n"
-              "            d['offset'] = off\n"
-              "            d['length'] = ln\n"
-              "            out.append(telebot.types.MessageEntity.de_json(d))\n"
-              "        except Exception:\n"
-              "            continue\n"
-              "    return out or None\n\n\n"
-              "def _bc_send_one(target_id, src_chat_id, src_msg_id, text_body, markup, text_entities=None):\n"
-              "    for _attempt in range(3):\n"
-              "        try:\n"
-              "            if src_msg_id:\n"
-              "                bot.copy_message(int(target_id), int(src_chat_id), int(src_msg_id), reply_markup=markup)\n"
-              "            else:\n"
+          # 2. Если Bot API отклоняет custom_emoji entities, повторяем отправку без entities (обычные эмодзи сохраняются)
+          old_send = (
               "                kw = {'disable_web_page_preview': True, 'reply_markup': markup}\n"
               "                if text_entities:\n"
               "                    kw['entities'] = text_entities\n"
               "                bot.send_message(int(target_id), text_body, **kw)\n"
-              "            return \"ok\""
           )
-          if old_send_one in bot:
-              bot = bot.replace(old_send_one, new_send_one, 1)
-              print("[APPLIED] _bc_send_one supports UTF-16 emoji & custom_emoji entities")
-
-          old_call = "return _bc_send_one(uid_str, src_chat_id, src_msg_id, text_body, markup)"
-          new_call = "return _bc_send_one(uid_str, src_chat_id, src_msg_id, text_body, markup, text_entities)"
-          if old_call in bot:
-              bot = bot.replace(
-                  "        markup = _bc_markup()\n",
-                  "        markup = _bc_markup()\n"
-                  "        text_entities = _v912_slice_entities(message.text or '', text_body, getattr(message, 'entities', None))\n",
-                  1,
-              )
-              bot = bot.replace(old_call, new_call, 1)
-              print("[APPLIED] cmd_sendall forwards sliced entities with 8-space indent")
+          new_send = (
+              "                kw = {'disable_web_page_preview': True, 'reply_markup': markup}\n"
+              "                if text_entities:\n"
+              "                    kw['entities'] = text_entities\n"
+              "                try:\n"
+              "                    bot.send_message(int(target_id), text_body, **kw)\n"
+              "                except Exception as _ent_err:\n"
+              "                    if text_entities and 'entit' in str(_ent_err).lower():\n"
+              "                        bot.send_message(int(target_id), text_body, disable_web_page_preview=True, reply_markup=markup)\n"
+              "                    else:\n"
+              "                        raise\n"
+          )
+          if old_send in bot:
+              bot = bot.replace(old_send, new_send, 1)
+              print("[APPLIED] safe fallback for entities in _bc_send_one")
 
           bot_path.write_text(bot, encoding="utf-8")
           PY
@@ -142,7 +83,7 @@ jobs:
           rm -rf __pycache__
           git add bot.py
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v912 leaderboard profile names and broadcast emoji entities [skip ci]"
+            git commit -m "chore: apply v913 restore bot reply emojis and broadcast fallback [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
