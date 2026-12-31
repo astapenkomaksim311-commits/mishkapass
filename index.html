@@ -2010,7 +2010,7 @@ AVATARS.forEach(a=>{
 const on=state.avatar===a.id;
 c.innerHTML+=`<div class="card${on?' me':''}" onclick="pickAvatar('${a.id}')" style="cursor:pointer">
 ${avaHTML(a.id,52)}
-<div class="card-info">${a.e} Аватарка</div>
+<div class="card-info">${ {snow:"Снежинка",star:"Звезда",bear:"Мишка",gift:"Подарок",rocket:"Ракета",crown:"Корона",fire:"Огонь",gem:"Кристалл",santa:"Санта",tree:"Ёлка"}[a.id]||"Аватарка" }</div>
 <button class="card-btn" style="background:${on?'#1e8449':'#2f7fd4'}">${on?'✓ Выбрана':'Выбрать'}</button></div>`});
 $('avatars').style.display='flex'}
 function pickAvatar(id){sfx('bell');haptic('light');state.avatar=id;saveState();
@@ -14563,6 +14563,8 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
 <!-- V864_ONE_START -->
 <style id="v864-css">
 #mishka-boot{display:none!important}
+#toast{top:calc(108px + var(--v999-top,env(safe-area-inset-top,0px)))!important}
+.g32-strip{padding-right:16px!important;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%)}
 #v7-lb,#admin,.v6-modal,#v840-wheel,#crash-screen,#gifts-shop,#v6-quests,#topup,#withdraw,#promo{padding-top:calc(72px + var(--v999-top,env(safe-area-inset-top,0px)))!important}
 #v6-menu-root [data-group="grid"]{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
 #v6-menu-root [data-group="grid"]>[data-mode="promo"]{grid-column:1/-1!important;flex-direction:row!important;min-height:52px!important;gap:10px!important;padding:9px 14px!important}
@@ -14631,7 +14633,7 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     if (!el || el.querySelector(".v864-i")) return;
     const t = String(el.textContent || "").trim();
     if (!t || t === "•••" || t.includes("%") || t.includes("/")) return;
-    if (/\d/.test(t)) el.insertAdjacentHTML("beforeend", " " + star());
+    if (/\d/.test(t)) { el.textContent = t.replace(/\s+/g, " "); el.insertAdjacentHTML("beforeend", " " + star()); }
   }
 
   function renderAll() {
