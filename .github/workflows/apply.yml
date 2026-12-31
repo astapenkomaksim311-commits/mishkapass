@@ -1,4 +1,4 @@
-name: Mishka V891 Static Baked Icons Pass & Cases
+name: Mishka V892 Zero Flicker Cases & Pass
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v891-${{ github.ref }}
+  group: mishka-v892-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Bake icons directly into Pass and Cases templates and remove observer fights
+      - name: Fix chest SVG innerHTML, bake history stars and eliminate iOS drop-shadow click flicker
         run: |
           python3 - <<'PY'
           import re
@@ -42,78 +42,79 @@ jobs:
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
           STAR = (
-              '<svg class="v864-i xs v864-s cs86-st" viewBox="0 0 24 24" aria-hidden="true">'
+              '<svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true">'
               '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" '
-              'fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>'
+              'fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>'
               '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" '
-              'fill="#fef9c3" fill-opacity=".72"/></svg>'
-          )
-          GIFT = (
-              '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true">'
-              '<rect x="4" y="10.5" width="16" height="9.8" rx="2.2" fill="#fb7185" fill-opacity=".26" stroke="#fda4af" stroke-width="1.7"/>'
-              '<rect x="3" y="7" width="18" height="3.6" rx="1.2" fill="#38e8ff" fill-opacity=".24" stroke="#7dd3fc" stroke-width="1.6"/>'
-              '<line x1="12" y1="7" x2="12" y2="20.3" stroke="#fde047" stroke-width="1.9"/>'
-              '<path d="M12 7C9.4 7 7.6 5.5 8.1 3.9C8.6 2.5 10.8 3.2 12 7ZM12 7C14.6 7 16.4 5.5 15.9 3.9C15.4 2.5 13.2 3.2 12 7Z" '
-              'fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+              'fill="#fef9c3" fill-opacity=".78"/></svg>'
           )
 
-          # 1. Полностью убираем конфликтующие MutationObserver-скрипты V887 / V888 / V890
-          for sid in ("v887-cases-and-bal-fix", "v888-pass-fix", "v890-lock-icons"):
-              html, n = re.subn(rf'\n*<script id="{sid}">.*?</script>\n*', '\n', html, flags=re.S)
-              print(f"[REMOVED] {sid}: {n}")
-          html = html.replace("    if (window.__v890LockIcons) window.__v890LockIcons();\n", "")
+          # 1. Фикс сырого текста "<svg class='cs86-ic'...>" над рулеткой: textContent -> innerHTML с кешем по тиру
+          old_chest = '$("v850-chest").textContent = m.icon;'
+          new_chest = (
+              'const _ch = $("v850-chest"); '
+              'if (_ch && _ch.dataset.v892t !== st.tier) { _ch.dataset.v892t = st.tier; _ch.innerHTML = m.icon; }'
+          )
+          if old_chest in html:
+              html = html.replace(old_chest, new_chest, 1)
+              print("[APPLIED] v850-chest textContent -> cached innerHTML")
+          else:
+              print("[CHECK]   v850-chest already updated")
 
-          # 2. Вшиваем иконки прямо в шаблон renderPassV7() (кнопка Royal, вкладка Бесплатно, награды уровней)
-          html = html.replace(
-              "'\">Купить платный Royal за ' + r.price + ' </button>'",
-              f"'\">Купить платный Royal за ' + r.price + ' {STAR}</button>'",
-          )
-          html = html.replace(
-              "'\" onclick=\"buyPass500()\">Купить платный Royal за ' + r.price + ' </button>'",
-              f"'\" onclick=\"buyPass500()\">Купить платный Royal за ' + r.price + ' {STAR}</button>'",
-          )
-          html = html.replace(
-              "switchPassTrackV7(\\'free\\')\">🎁 Бесплатно</button>",
-              f"switchPassTrackV7(\\'free\\')\">{GIFT} Бесплатно</button>",
-          )
-          html = html.replace(
-              "\">\' + rew.label + \'</div>",
-              f"\">' + String(rew.label || '').replace(/^(\\d+)\\s+зв\\.$/, '$1 {STAR}') + '</div>",
-          )
+          # 2. Вшиваем SVG-звезду в строки истории открытий кейсов (+0, +25, +50 ...)
+          old_hrow = '"</span><b>+" + (it.win || 0) + " </b>";'
+          new_hrow = f'"</span><b class=\\"cs86-val\\">+" + (it.win || 0) + \' {STAR}</b>\';'
+          if old_hrow in html:
+              html = html.replace(old_hrow, new_hrow, 1)
+              print("[APPLIED] v850-hist baked SVG stars")
 
-          # 3. Вшиваем SVG-звезду прямо в шаблон Кейсов (#v850-bal, #v850-open, рулетка, шансы)
+          # 3. Убираем двойную перерисовку на кликах и обход уже вшитых узлов #v850-cases / #v7-pass в V864
           html = html.replace(
-              '<span id="v850-bal">0 </span>',
-              f'<span id="v850-bal">0 {STAR}</span>',
+              '  document.addEventListener("click", () => {\n'
+              '    Promise.resolve().then(renderAll);\n'
+              '    setTimeout(renderAll, 30);\n'
+              '  });',
+              '  document.addEventListener("click", (e) => {\n'
+              '    if (e.target && e.target.closest && e.target.closest("#v850-cases, #v7-pass")) return;\n'
+              '    Promise.resolve().then(renderAll);\n'
+              '  }, { passive: true });',
           )
           html = html.replace(
-              '<button id="v850-open" type="button">Открыть ×1 за 25 </button>',
-              f'<button id="v850-open" type="button">Открыть ×1 за 25 {STAR}</button>',
+              '    oneStarEnd(document.getElementById("v850-bal"));\n'
+              '    oneStarEnd(document.getElementById("v850-open"));\n',
+              '',
           )
-          html = html.replace(
-              'cell.textContent = v > 0 ? (v + " ") : "Пусто";',
-              f'cell.innerHTML = v > 0 ? (\'<span class="cs86-val">\' + v + \' {STAR}</span>\') : "Пусто";',
-          )
-          html = html.replace(
-              '''$("v850-bal").textContent = ((() => { try { const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{}') || {}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); } catch (_) { return false; } })() ? "•••" : bal) + " ";''',
-              f'''$("v850-bal").innerHTML = ((() => {{ try {{ const p = JSON.parse(localStorage.getItem('mishkaPrefsV7') || '{{}}') || {{}}; return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem('m260HideBal') === '1'); }} catch (_) {{ return false; }} }})() ? "•••" : bal) + ' {STAR}';''',
-          )
-          html = html.replace(
-              'if (bal < needCost) { openBtn.classList.add("low"); openBtn.textContent = "Не хватает " + (needCost - bal) + " "; }\n'
-              '    else { openBtn.classList.remove("low"); openBtn.textContent = "Открыть ×" + st.cnt + " за " + needCost + " "; }',
-              f'if (bal < needCost) {{ openBtn.classList.add("low"); openBtn.innerHTML = "Не хватает " + (needCost - bal) + \' {STAR}\'; }}\n'
-              f'    else {{ openBtn.classList.remove("low"); openBtn.innerHTML = "Открыть ×" + st.cnt + " за " + needCost + \' {STAR}\'; }}',
-          )
-          html = html.replace(
-              '''(v > 0 ? (" " + v) : "Пусто")''',
-              f'''(v > 0 ? ('<span class="cs86-val">' + v + ' {STAR}</span>') : "Пусто")''',
+          html = re.sub(
+              r'\s*document\.querySelectorAll\("#v7-pass \.v6-act\.gold"\)\.forEach\(oneStarEnd\);\n'
+              r'\s*document\.querySelectorAll\("#v7-pass \.v6-tab"\)\.forEach\(.*?\n\s*\}\);\n'
+              r'\s*document\.querySelectorAll\("#v7-pass-body \.v6-box div"\)\.forEach\(.*?\n\s*\}\);',
+              '',
+              html,
+              flags=re.S,
           )
 
-          # 4. Не даём V990 и V992 затирать #v850-bal голым текстом без SVG
-          html = html.replace("['v827-bal', 'v850-bal', 'v900-bal']", "['v827-bal', 'v900-bal']")
+          # 4. Убираем iOS WebKit flicker от filter: drop-shadow() на SVG при нажатиях и перерисовках
+          anti_flicker_css = (
+              "\n/* v892 zero-flicker static SVG icons on iOS WebKit */\n"
+              ".v864-s, .cs86-ic, .cs86-st, .v864-i {\n"
+              "  filter: none !important;\n"
+              "  -webkit-filter: none !important;\n"
+              "  transition: none !important;\n"
+              "  animation: none !important;\n"
+              "  transform: translateZ(0);\n"
+              "  backface-visibility: hidden;\n"
+              "  -webkit-backface-visibility: hidden;\n"
+              "}\n"
+              "#v850-chest { transition: none !important; }\n"
+              "#v850-chest .cs86-ic { width: 34px !important; height: 34px !important; }\n"
+              ".v850-hrow > span { display: inline-flex; align-items: center; gap: 5px; }\n"
+              ".v850-hrow > b { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }\n"
+          )
+          html = re.sub(r'\n/\* v892 zero-flicker.*?-webkit-backface-visibility: hidden;\n\}\n.*?\n.*?\n.*?\n', '\n', html, flags=re.S)
+          html = html.replace("</style>", anti_flicker_css + "</style>", 1)
 
           idx.write_text(html, encoding="utf-8")
-          print("[DONE] v891 applied cleanly")
+          print("[DONE] v892 applied")
           PY
 
       - name: Verify Python and inline JS syntax
@@ -147,7 +148,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v891 static baked icons in pass and cases [skip ci]"
+            git commit -m "chore: apply v892 zero flicker cases and pass icons [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
