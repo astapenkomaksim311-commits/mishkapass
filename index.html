@@ -1840,7 +1840,7 @@ function topUpStars(){sfx('click');
 const c=$('topup-container');c.innerHTML='';
 [10,25,50,100,200].forEach(n=>{
 c.innerHTML+=`<div class="card"><div style="font-size:26px"></div>
-<div class="card-info">Пополнить на ${n} </div>
+<div class="card-info">Пополнить на ${n} ⭐</div>
 <button class="card-btn" style="background:#f39c12;color:#000" onclick="doTopup(${n})">Купить</button></div>`});
 $('topup').style.display='flex'}
 async function doTopup(n){
@@ -1863,8 +1863,8 @@ if(!code){toast('Впиши промокод',true);haptic('heavy');return}
 const st=$('promo-status');if(st)st.innerText='Активирую…';
 const r=await apiPost('/api/promo',{initData:tg.initData||'',code:code});
 if(r&&r.ok){saveState();syncToServer();
-if(st)st.innerText=' Активировано: +'+r.reward+' ';
-toast(' Промокод активирован! +'+r.reward+' ');sfx('gift');haptic('success');
+if(st)st.innerText='✅ Активировано: +'+r.reward+' ⭐';
+toast('✅ Промокод активирован! +'+r.reward+' ⭐');sfx('gift');haptic('success');
 inp.value='';updateHUD()}
 else{const er=r&&r.error;const msg=er==='used'?'Ты уже активировал этот код':(er==='max'?'Активации закончились':(er==='nocode'?'Промокод не найден':'Сервер недоступен'));
 if(st)st.innerText='❌ '+msg;toast(msg,true);haptic('heavy')}}
@@ -1876,7 +1876,7 @@ $('withdraw').style.display='flex'}
 function wdSet(n){$('wd-input').value=n;sfx('click')}
 async function submitWithdraw(){sfx('click');
 const n=parseInt($('wd-input').value,10);
-if(isNaN(n)||n<WD_MIN||n>WD_MAX){toast(`Вывод от ${WD_MIN} до ${WD_MAX} `,true);haptic('heavy');return}
+if(isNaN(n)||n<WD_MIN||n>WD_MAX){toast(`Вывод от ${WD_MIN} до ${WD_MAX} ⭐`,true);haptic('heavy');return}
 if(n>state.stars){toast('Не хватает звёзд на балансе',true);haptic('heavy');return}
 const r=await apiPost('/api/request',{initData:tg.initData||'',req:{type:'stars',n:n}});
 if(r&&r.ok){state.stars-=n;saveState();
@@ -2350,7 +2350,7 @@ crCashed=true;crFrozen=r.mult;
 crSparks=[];for(let i=0;i<22;i++){const a=Math.random()*6.28,sp=1.5+Math.random()*4;
 crSparks.push({x:crRocketX,y:crRocketY,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1.5,l:30+Math.random()*22,c:i%2?'#f1c40f':'#ffe9a8'})}
 crFloat={txt:'+'+r.win+' ',x:crRocketX,y:crRocketY-46,l:60};
-toast(` Забрал x${r.mult.toFixed(2)} → +${r.win} `);sfx('cash');haptic('success');updateHUD()}
+toast(`✅ Забрал x${r.mult.toFixed(2)} → +${r.win} ⭐`);sfx('cash');haptic('success');updateHUD()}
 else{const er=r&&r.error;
 if(er==='nobet'||er==='closed'){crCashed=true}
 else toast('Не успел — раунд закончился',true)}}
@@ -13089,7 +13089,7 @@ body.v980-reduce #topup-container,body.v980-reduce .tu52-hero,body.v980-reduce .
     if (rng && document.activeElement !== rng) rng.value = String(amount);
     if (payBtn) {
       payBtn.disabled = busy;
-      payBtn.textContent = busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " ");
+      payBtn.textContent = busy ? "Открываю счёт…" : ("Оплатить " + fmt(amount) + " ⭐");
     }
     if (msg) {
       msg.className = statusErr ? "err" : "";
@@ -13494,8 +13494,8 @@ fmt(it.total) +
         : lack
 ? "Не хватает " + fmt(num - bal) + " "
 : armed
-  ? "Точно вывести " + fmt(num) + " ?"
-  : "Отправить заявку · " + fmt(num) + " ";
+  ? "Точно вывести " + fmt(num) + " ⭐?"
+  : "Отправить заявку · " + fmt(num) + " ⭐";
     }
     if (msg) {
       msg.className = wdErr ? "err" : "";
