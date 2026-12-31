@@ -1,4 +1,4 @@
-name: Mishka V884 Arena Baked Neon Stars
+name: Mishka V885 Crash Canvas Vector Star
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v884-${{ github.ref }}
+  group: mishka-v885-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Bake neon SVG stars into Arena everywhere without flicker
+      - name: Draw neon vector star directly on Crash canvas
         run: |
           python3 - <<'PY'
           import re
@@ -41,103 +41,56 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          def sub_once(label, pattern, repl):
-              global html
-              html, n = re.subn(pattern, repl, html, count=1, flags=re.S)
-              print(f"[{'APPLIED' if n else 'CHECK'}]   {label}")
+          new_fn = '''  function _c8PaintStar(ctx, cx, cy, size) {
+              const s = (size || 12) / 24;
+              const outer = [12,2.2, 14.9,8.4, 21.7,9.2, 16.7,13.9, 18,20.6, 12,17.3, 6,20.6, 7.3,13.9, 2.3,9.2, 9.1,8.4];
+              const inner = [12,6.2, 13.5,9.6, 17.2,10, 14.5,12.5, 15.2,16.1, 12,14.3, 8.8,16.1, 9.5,12.5, 6.8,10, 10.5,9.6];
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.scale(s, s);
+              ctx.shadowColor = "rgba(253,224,71,0.85)";
+              ctx.shadowBlur = 5;
+              ctx.beginPath();
+              ctx.moveTo(outer[0], outer[1]);
+              for (let i = 2; i < outer.length; i += 2) ctx.lineTo(outer[i], outer[i + 1]);
+              ctx.closePath();
+              ctx.fillStyle = "rgba(253,224,71,0.42)";
+              ctx.fill();
+              ctx.lineWidth = 1.85;
+              ctx.lineJoin = "round";
+              ctx.strokeStyle = "#fef08a";
+              ctx.stroke();
+              ctx.shadowBlur = 0;
+              ctx.beginPath();
+              ctx.moveTo(inner[0], inner[1]);
+              for (let i = 2; i < inner.length; i += 2) ctx.lineTo(inner[i], inner[i + 1]);
+              ctx.closePath();
+              ctx.fillStyle = "rgba(254,249,195,0.82)";
+              ctx.fill();
+              ctx.restore();
+            }
+            function c8DrawStarText(ctx, label, x, y, sz) {
+              const icon = sz || 12;
+              const gap = 3;
+              const tw = ctx.measureText(label).width;
+              let sx = x + gap;
+              if (ctx.textAlign === "right") { ctx.fillText(label, x - icon - gap, y); sx = x - icon; }
+              else if (ctx.textAlign === "center") { const tot = tw + gap + icon; ctx.fillText(label, x - (icon + gap) / 2, y); sx = x + tot / 2 - icon; }
+              else { ctx.fillText(label, x, y); sx = x + tw + gap; }
+              _c8PaintStar(ctx, sx, y - icon * 0.54, icon);
+            }
+          '''
 
-          star_svg = '<svg class="v864-i xs v864-s" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".38" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".72"/></svg>'
-          star_dark = '<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#f59e0b" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/></svg>'
-
-          if "const AR_STAR =" not in html:
-              sub_once(
-                  "AR_STAR helpers",
-                  r'(let isArena=false,arState=null[^\n]*\n)',
-                  r'\1'
-                  f"const AR_STAR='{star_svg}';\n"
-                  f"const AR_STAR_DARK='{star_dark}';\n"
-                  "const arHtmlOnce=(el,k,m)=>{if(el&&el.dataset.v884!==k){el.dataset.v884=k;el.innerHTML=m}};\n",
-              )
-
-          sub_once(
-              "arena chip single-line CSS",
-              r'\.ar-chip\{background:#fff;color:#111;border:none;border-radius:16px;padding:14px 20px;font-weight:900;font-size:15px;pointer-events:auto;flex:1;max-width:110px\}',
-              '.ar-chip{background:#fff;color:#111;border:none;border-radius:16px;padding:12px 6px;font-weight:900;font-size:14px;pointer-events:auto;flex:1;max-width:110px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px}',
+          html, n = re.subn(
+              r'  const _c8StarImg = new Image\(\);.*?\n  function c8DrawStarText\(.*?\n  \}\n',
+              new_fn,
+              html,
+              count=1,
+              flags=re.S,
           )
-
-          sub_once(
-              "arena top balance markup",
-              r'<div id="ar-bal">[^\n<]*<span id="ar-stars">0</span></div>',
-              f'<div id="ar-bal">{star_svg} <span id="ar-stars">0</span></div>',
-          )
-
-          sub_once(
-              "arena center total markup",
-              r'<span id="ar-total">[^<]*</span>',
-              f'<span id="ar-total">{star_svg} 0</span>',
-          )
-
-          sub_once(
-              "arena stake input star",
-              r'(<input id="ar-stake"[^>]*>\s*)<span style="font-size:22px">[^<]*</span>',
-              rf'\1<span style="display:inline-flex;align-items:center">{star_svg}</span>',
-          )
-
-          for n in ("10", "50", "100", "500"):
-              sub_once(
-                  f"arena chip {n}",
-                  rf'<button class="ar-chip([^"]*)" onclick="arSetStake\({n}\)">{n}[^<]*</button>',
-                  rf'<button class="ar-chip\1" onclick="arSetStake({n})">{n} {star_dark}</button>',
-              )
-
-          sub_once(
-              "arena initial action button",
-              r'<button id="ar-action" onclick="arAction\(\)">Занять место[^<]*</button>',
-              f'<button id="ar-action" onclick="arAction()">Занять место 10 {star_dark}</button>',
-          )
-
-          sub_once(
-              "arena result win star",
-              r'<div style="color:#f1c40f;font-weight:900;font-size:18px;margin-top:4px">\s*<span id="ar-res-win">0</span></div>',
-              f'<div style="color:#f1c40f;font-weight:900;font-size:18px;margin-top:4px">{star_svg} <span id="ar-res-win">0</span></div>',
-          )
-
-          sub_once(
-              "arena empty state CTA",
-              r"act\.className='';act\.innerText='Занять место  '\+arGetStake\(\);",
-              "act.className='';{const _s=arGetStake();arHtmlOnce(act,'join_'+_s,'Занять место '+_s+' '+AR_STAR_DARK);}",
-          )
-
-          sub_once(
-              "arena total update",
-              r"totalEl\.innerText=' '\+total;",
-              "arHtmlOnce(totalEl,'tot_'+total,AR_STAR+' '+total);",
-          )
-
-          sub_once(
-              "arena segment stake",
-              r'<div class="ar-amt"> \$\{p\.stake\} · \$\{p\.chance\}%</div>',
-              '<div class="ar-amt">${AR_STAR} ${p.stake} · ${p.chance}%</div>',
-          )
-
-          sub_once(
-              "arena players list stake",
-              r'<span class="ap-amt"> \$\{p\.stake\}</span>',
-              '<span class="ap-amt">${AR_STAR} ${p.stake}</span>',
-          )
-
-          sub_once(
-              "arena countdown CTA buttons",
-              r"if\(myUidIn\)\{act\.className='cancel';act\.innerText='✕ Отменить ставку \( возврат\)'\}\s*else\{act\.className='';act\.innerText=players\.length>=rnd\.maxp\?'Раунд полон — жди следующего':'Занять место  '\+arGetStake\(\)\}",
-              "if(myUidIn){act.className='cancel';arHtmlOnce(act,'cancel','✕ Отменить ставку ('+AR_STAR+' возврат)')}\n"
-              "else{act.className='';if(players.length>=rnd.maxp){arHtmlOnce(act,'full','Раунд полон — жди следующего')}else{const _s=arGetStake();arHtmlOnce(act,'join_'+_s,'Занять место '+_s+' '+AR_STAR_DARK)}}",
-          )
-
-          sub_once(
-              "disable duplicate v864 arena patcher",
-              r'document\.querySelectorAll\("#arena-screen \.ar-chip"\)\.forEach\(.*?\n    \}\n    const arAct = document\.getElementById\("ar-action"\);\n    if \(arAct && !arAct\.querySelector\("svg"\) && /Занять место\\s\+\\d\+/.test\(arAct\.textContent \|\| ""\)\) \{\n      arAct\.insertAdjacentHTML\("beforeend", " " \+ svg\("starDark", "xs"\)\);\n    \}',
-              '/* v884: arena stars baked directly */',
-          )
+          print(f"[{'APPLIED' if n else 'CHECK'}]   vector c8DrawStarText")
+          if n == 0:
+              raise SystemExit("c8DrawStarText block not found")
 
           idx.write_text(html, encoding="utf-8")
           PY
@@ -173,7 +126,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v884 arena baked neon stars [skip ci]"
+            git commit -m "chore: apply v885 vector neon star on crash canvas [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
