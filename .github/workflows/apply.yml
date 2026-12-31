@@ -444,7 +444,7 @@ jobs:
                   buzz();
                 };
                 document.getElementById("c23-cnt").onclick = () => {
-                  const order =;
+                  const order = Array.of(1, 3, 5);
                   const nextCnt = order[(order.indexOf(activeCount()) + 1) % order.length];
                   const targetBtn = document.querySelector('#v850-cases .v850-cbtn[data-cc="' + nextCnt + '"]');
                   if (targetBtn && !targetBtn.disabled) targetBtn.click();
