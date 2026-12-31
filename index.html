@@ -1358,6 +1358,9 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap;
 }
 #v827-roll { display: flex !important; }
+
+/* v898 hide #v827-sub inside upgrade wheel */
+#v827-sub { display: none !important; }
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -7571,7 +7574,7 @@ body.v827-upg-open #hud { opacity: 0 !important; pointer-events: none !important
     $("v827-t-inv").textContent = "Инвентарь (" + getInv().length + ")";
     $("v827-emoji").textContent = g.emoji;
     $("v827-chance").textContent = (chance * 100).toFixed(1) + "%";
-    $("v827-sub").innerHTML = g.name + " · " + g.price + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>';
+    $("v827-sub").textContent = "";
     $("v827-meta").innerHTML =
       "Множитель ×" + mult + " · Лимит 75%: до " + cap + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg> (ставка ' + stake + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>)';
     $("v827-roll").innerHTML = src
@@ -10993,11 +10996,11 @@ if (typeof saveState === "function") saveState();
     const cats = [
       ["all", "Все"],
       ["afford", "По балансу"],
-      ["fav", " " + favs.size],
+      ["fav", '<svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg> ' + favs.size],
       ["lim", "Лимит"],
-      ["p25", "≤25 "],
-      ["p60", "26–60 "],
-      ["p120", "61+ "]
+      ["p25", '≤25 <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>'],
+      ["p60", '26–60 <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>'],
+      ["p120", '61+ <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>']
     ];
     const sortIcon = prefs.sort === "asc" ? "↑" : (prefs.sort === "desc" ? "↓" : (prefs.sort === "left" ? "⏳" : "А"));
     const layIcon = prefs.layout === "grid2" ? "⊞" : (prefs.layout === "cols3" ? "▦" : "☰");
@@ -11020,7 +11023,7 @@ if (typeof saveState === "function") saveState();
 '<div class="g32-toprow">' + topTag + '<button type="button" class="g32-fav' + (isFav ? " on" : "") + '" data-gfav="' + esc(sid) + '" aria-label="Избранное">' + (isFav ? "" : "☆") + '</button></div>' +
 '<div class="g32-media" data-gprev="' + esc(sid) + '">' + imgMarkup(g, imgSz) + '</div>' +
 '<div class="g32-nm" data-gprev="' + esc(sid) + '">' + esc(titleOf(g)) + '</div>' +
-'<div class="g32-price"> ' + fmt(price) + '</div>' +
+'<div class="g32-price">' + fmt(price) + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg></div>' +
 '<div class="g32-meta">TG ' + fmt(g.tg) + ' ' + (isLimited(g) ? (" · " + fmt(g.left)) : "") + '</div>' +
 (isLimited(g) ? ('<div class="g32-stock"><i style="width:' + pct + '%"></i></div>') : "") +
 '<button type="button" class="' + btnCls + '" data-gbuy="' + esc(sid) + '"' + (sold || busyId === sid ? " disabled" : "") + '>' + btnTxt + '</button>' +
@@ -11029,7 +11032,7 @@ if (typeof saveState === "function") saveState();
     }).join("") : '<div class="g32-empty">' + (all.length ? "Ничего не найдено" : "Загрузка…") + '</div>';
     box.innerHTML =
       '<div class="g32-hero">' +
-        '<div class="g32-kpi"><b>' + (masked ? "•••" : (fmt(bal) + " ")) + '</b><span>Баланс</span></div>' +
+        '<div class="g32-kpi"><b>' + (masked ? "•••" : (fmt(bal) + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>')) + '</b><span>Баланс</span></div>' +
         '<div class="g32-kpi"><b>' + list.length + ' / ' + all.length + '</b><span>Подарки</span></div>' +
         '<div class="g32-kpi"><b>' + affordCnt + '</b><span>Доступно</span></div>' +
       '</div>' +
@@ -11041,7 +11044,7 @@ if (typeof saveState === "function") saveState();
         '<button type="button" id="g32-sort" class="g32-ibtn" aria-label="Сортировка">' + sortIcon + '</button>' +
         '<button type="button" id="g32-lay" class="g32-ibtn" aria-label="Сетка">' + layIcon + '</button>' +
         '<button type="button" id="g32-sold" class="g32-ibtn' + (prefs.hideSold ? " on" : "") + '" aria-label="Скрыть распроданные">∅</button>' +
-        '<button type="button" id="g32-ref" class="g32-ibtn" aria-label="Обновить"></button>' +
+        '<button type="button" id="g32-ref" class="g32-ibtn" aria-label="Обновить"><svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
       '</div>' +
       '<div class="g32-strip">' +
         cats.map(([k, lbl]) => '<button type="button" class="g32-chip' + (prefs.cat === k ? " on" : "") + '" data-gcat="' + k + '">' + lbl + '</button>').join("") +
@@ -12630,7 +12633,7 @@ body.v980-reduce .q30-hero,body.v980-reduce .q30-card,body.v980-reduce .q30-bar>
     else if (ui.srt === "rew") view = view.slice().sort((a, b) => b.rew - a.rew || b.pct - a.pct);
     const cardsHtml = view.length ? view.map((q, i) => {
       const md = MODES[q.kind] || { ic: "", name: "Играть", fn: "" };
-      const badge = q.done ? ("✓ +" + q.rew + " ") : ("+" + q.rew + " ");
+      const badge = q.done ? ("✓ +" + q.rew + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>') : ("+" + q.rew + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>');
       const rightFoot = (!q.done && md.fn)
         ? '<button class="q30-go" type="button" data-qgo="' + md.fn + '">' + md.name + ' →</button>'
         : '<span style="color:#6ee7b7">Готово ✓</span>';
@@ -12655,13 +12658,13 @@ body.v980-reduce .q30-hero,body.v980-reduce .q30-card,body.v980-reduce .q30-bar>
     body.innerHTML =
       '<div class="q30-hero">' +
         '<div class="q30-row">' +
-'<span class="q30-left-tag">' + totalPct + '% · ' + (remStars > 0 ? ("осталось +" + fmt(remStars) + " ") : "всё забрано") + '</span>' +
+'<span class="q30-left-tag">' + totalPct + '% · ' + (remStars > 0 ? ('осталось +' + fmt(remStars) + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>') : "всё забрано") + '</span>' +
 '<span class="q30-cd" id="q30-cd">' + countdown() + '</span>' +
         '</div>' +
         '<div class="q30-kpis">' +
 '<div class="q30-kpi"><b>' + doneCnt + ' / ' + list.length + '</b><span>Готово</span></div>' +
-'<div class="q30-kpi"><b>+' + fmt(gotStars) + ' </b><span>Начислено</span></div>' +
-'<div class="q30-kpi"><b>' + fmt(maxStars) + ' </b><span>Всего</span></div>' +
+'<div class="q30-kpi"><b>+' + fmt(gotStars) + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg></b><span>Начислено</span></div>' +
+'<div class="q30-kpi"><b>' + fmt(maxStars) + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg></b><span>Всего</span></div>' +
         '</div>' +
         '<div class="q30-bar-all"><i style="width:' + totalPct + '%"></i></div>' +
       '</div>' +
@@ -12671,14 +12674,14 @@ body.v980-reduce .q30-hero,body.v980-reduce .q30-card,body.v980-reduce .q30-bar>
         '<button class="q30-btn' + (ui.flt === "done" ? " on" : "") + '" type="button" data-qf="done">Готово</button>' +
         '<button class="q30-btn' + (ui.srt !== "def" ? " on" : "") + '" type="button" id="q30-srt" aria-label="Сортировка">⇅</button>' +
         '<button class="q30-btn' + (ui.cmp ? " on" : "") + '" type="button" id="q30-cmp" aria-label="Компактно">≡</button>' +
-        '<button class="q30-btn" type="button" id="q30-ref" aria-label="Обновить"></button>' +
+        '<button class="q30-btn" type="button" id="q30-ref" aria-label="Обновить"><svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a7 7 0 1 0 1 6M19 4v4h-4" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
       '</div>' +
       noteHtml +
       cardsHtml +
       '<div class="q30-fin' + (bonusOn ? " ok" : "") + '">' +
         '<div class="q30-row">' +
 '<b> Финиш дня (' + doneCnt + ' / ' + list.length + ')</b>' +
-'<span class="q30-pill' + (bonusOn ? " ok" : "") + '">' + (bonusOn ? "✓ +3 " : "+3 ") + '</span>' +
+'<span class="q30-pill' + (bonusOn ? " ok" : "") + '">' + (bonusOn ? '✓ +3 <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>' : '+3 <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>') + '</span>' +
         '</div>' +
         '<div class="q30-segs">' + segs + '</div>' +
       '</div>';
@@ -12908,8 +12911,7 @@ qInp.dispatchEvent(new Event("input", { bubbles: true }));
         refBtn.dataset.g50 = "1";
         refBtn.addEventListener("click", () => {
 lastRefLabel = "Обновлено в " + new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-refBtn.classList.add("g50-spin");
-setTimeout(() => refBtn.classList.remove("g50-spin"), 750);
+
         });
       }
     }
@@ -12920,7 +12922,7 @@ setTimeout(() => refBtn.classList.remove("g50-spin"), 750);
       rb.type = "button";
       rb.className = "g32-ibtn";
       rb.setAttribute("aria-label", "Случайный доступный подарок");
-      rb.textContent = "";
+      rb.innerHTML = '<svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="10" height="10" rx="2.4" fill="#38e8ff" fill-opacity=".22" stroke="#7dd3fc" stroke-width="1.6"/><rect x="10" y="9" width="10" height="10" rx="2.4" fill="#0f172a" stroke="#34f5b5" stroke-width="1.6"/><circle cx="13" cy="12" r="1.2" fill="#fde047"/><circle cx="17" cy="16" r="1.2" fill="#fde047"/></svg>';
       rb.onclick = () => {
         const pool = Array.from(box.querySelectorAll(".g32-card:not(.sold)"));
         const afford = pool.filter((c) => !c.querySelector(".g32-buy.lack"));
@@ -14871,7 +14873,7 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     window.fetch = function (url) {
       const u = String(url || "");
       const pr = origFetch.apply(this, arguments);
-      if (/\/api\/(leaderboard|requests|wd_history|ref\/info|tower\/|quests|gifts|pass\/|case\/|dice|live_wins)/.test(u)) {
+      if (/\/api\/(leaderboard|requests|wd_history|ref\/info|tower\/|pass\/|case\/|dice|live_wins)/.test(u)) {
         pr.then(() => { setTimeout(renderAll, 30); setTimeout(renderAll, 180); }).catch(() => {});
       }
       return pr;
