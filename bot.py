@@ -5282,3 +5282,22 @@ if __name__ == "__main__":
     threading.Thread(target=crash_auto_loop, daemon=True).start()
     threading.Thread(target=arena_loop, daemon=True).start()
     run_bot()
+
+# v904_tg_photo_helper
+def _v904_sync_tg_photo(uid, payload=None):
+    try:
+        url = ''
+        if isinstance(payload, dict):
+            url = str(payload.get('photo_url') or payload.get('photoUrl') or '').strip()
+        if not url and 'bot' in globals() and uid:
+            photos = bot.get_user_profile_photos(int(uid), limit=1)
+            if photos and photos.total_count > 0 and photos.photos and photos.photos[0]:
+                fid = photos.photos[0][-1].file_id
+                url = bot.get_file_url(fid) or ''
+        if url and 'USERS' in globals() and isinstance(USERS, dict):
+            rec = USERS.get(str(uid)) or USERS.get(int(uid))
+            if isinstance(rec, dict):
+                rec['photo_url'] = url
+        return url
+    except Exception:
+        return ''
