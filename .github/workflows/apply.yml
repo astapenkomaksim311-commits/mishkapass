@@ -1,4 +1,4 @@
-name: Mishka V910 Move TG Photo Functions Above Main & Fix Content-Type
+name: Mishka V911 Show All Leaders & Telegram Accent Colors
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v910-${{ github.ref }}
+  group: mishka-v911-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -27,169 +27,165 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Move TG photo helpers above __main__ and serve real bytes
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Remove 50-player cap and sync Telegram profile accent colors
         run: |
           python3 - <<'PY'
-          import re
+          import re, subprocess, tempfile
           from pathlib import Path
 
+          # === 1. bot.py: отдаём всех игроков в /api/leaderboard + сохраняем accent_color_id из Telegram ===
           bot_path = Path("bot.py")
           bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # Вырезаем старые блоки внизу файла (после if __name__ == "__main__":)
-          bot = re.sub(r"\n# v904_tg_photo_helper\n.*?(?=\n# v907_tg_photo_proxy|\Z)", "\n", bot, flags=re.S)
-          bot = re.sub(r"\n# v907_tg_photo_proxy\n.*\Z", "\n", bot, flags=re.S)
+          # Убираем срез [:50] в /api/leaderboard и [:60] в прогреве
+          bot = bot.replace("for p in players[:50]", "for p in players")
+          bot = bot.replace(")[:60]", ")")
 
-          photo_block = '''
-          # v910_tg_photo_runtime
-          TG_PHOTO_DIR = "/data/tg_photos"
-          os.makedirs(TG_PHOTO_DIR, exist_ok=True)
-
-
-          def _v910_detect_ctype(raw):
-              head = (raw or b"")[:64].lstrip()
-              if head.startswith(b"<svg") or head.startswith(b"<?xml"):
-                  return "image/svg+xml; charset=utf-8"
-              if head.startswith(b"\\x89PNG"):
-                  return "image/png"
-              if head.startswith(b"RIFF") and b"WEBP" in head[:16]:
-                  return "image/webp"
-              return "image/jpeg"
-
-
-          def _v910_download_url(url):
-              u = str(url or "").strip()
-              if not (u.startswith("https://") or u.startswith("http://")):
-                  return b""
-              if "api.telegram.org/file/bot" in u:
-                  return b""
-              req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
-              with urllib.request.urlopen(req, timeout=8) as resp:
-                  data = resp.read()
-              return data if data and len(data) > 64 else b""
-
-
-          def _v904_sync_tg_photo(uid, payload=None):
-              try:
-                  suid = "".join(ch for ch in str(uid or "") if ch.isdigit())
-                  if not suid:
-                      return ""
-                  url = ""
-                  if isinstance(payload, dict):
-                      cand = str(payload.get("photo_url") or payload.get("photoUrl") or "").strip()
-                      if cand.startswith("https://") or cand.startswith("http://"):
-                          url = cand[:500]
-                  if url:
-                      with LOCK:
-                          rec = PLAYERS.get(suid)
-                          if isinstance(rec, dict) and rec.get("photo") != url:
-                              rec["photo"] = url
-                              save_players()
-                      raw = _v910_download_url(url)
-                      if raw:
-                          Path(os.path.join(TG_PHOTO_DIR, suid + ".jpg")).write_bytes(raw)
-                          miss = os.path.join(TG_PHOTO_DIR, suid + ".none")
-                          if os.path.isfile(miss):
-                              os.remove(miss)
-                  return url
-              except Exception:
-                  return ""
-
-
-          def _v907_fetch_photo_bytes(uid_str):
-              suid = "".join(ch for ch in str(uid_str or "") if ch.isdigit())
-              if not suid:
-                  return b""
-              cache_file = os.path.join(TG_PHOTO_DIR, suid + ".jpg")
-              miss_file = os.path.join(TG_PHOTO_DIR, suid + ".none")
-              now = time.time()
-              if os.path.isfile(cache_file) and os.path.getsize(cache_file) > 64 and (now - os.path.getmtime(cache_file) < 21600):
-                  try:
-                      return Path(cache_file).read_bytes()
-                  except Exception:
-                      pass
-              if os.path.isfile(miss_file) and (now - os.path.getmtime(miss_file) < 60):
-                  return b""
-              try:
-                  with LOCK:
-                      ext = str((PLAYERS.get(suid) or {}).get("photo") or "")
-                  raw = _v910_download_url(ext)
-                  if raw:
-                      Path(cache_file).write_bytes(raw)
-                      if os.path.isfile(miss_file):
-                          os.remove(miss_file)
-                      return raw
-              except Exception:
-                  pass
-              try:
-                  photos = bot.get_user_profile_photos(int(suid), limit=1)
-                  if photos and photos.total_count > 0 and photos.photos and photos.photos[0]:
-                      fid = photos.photos[0][-1].file_id
-                      info = bot.get_file(fid)
-                      raw = bot.download_file(info.file_path)
-                      if raw and len(raw) > 64:
-                          Path(cache_file).write_bytes(raw)
-                          if os.path.isfile(miss_file):
-                              os.remove(miss_file)
-                          return raw
-              except Exception:
-                  pass
-              try:
-                  Path(miss_file).write_bytes(b"")
-              except Exception:
-                  pass
-              return b""
-
-
-          def _v910_warm_photos():
-              time.sleep(4)
-              with LOCK:
-                  ranked = sorted(
-                      PLAYERS.values(),
-                      key=lambda p: (int(p.get("best", 0) or 0), int(p.get("stars", 0) or 0)),
-                      reverse=True,
-                  )[:60]
-                  ids = [str(p.get("id") or "") for p in ranked if str(p.get("id") or "").isdigit()]
-              for suid in ids:
-                  try:
-                      _v907_fetch_photo_bytes(suid)
-                  except Exception:
-                      pass
-                  time.sleep(0.15)
-          '''
-
-          import textwrap
-          photo_block = "\n" + textwrap.dedent(photo_block).lstrip("\n") + "\n"
-
-          anchor = 'if __name__ == "__main__":\n'
-          if anchor not in bot:
-              raise SystemExit("__main__ anchor not found")
-          bot = bot.replace(anchor, photo_block + anchor, 1)
-
-          if "_v910_warm_photos" not in bot.split(anchor, 1)[1]:
-              bot = bot.replace(
-                  "    threading.Thread(target=arena_loop, daemon=True).start()\n",
-                  "    threading.Thread(target=arena_loop, daemon=True).start()\n"
-                  "    threading.Thread(target=_v910_warm_photos, daemon=True).start()\n",
-                  1,
+          # Добавляем helper чтения accent_color_id из bot.get_chat(uid)
+          if "def _v911_sync_tg_color(" not in bot:
+              color_fn = (
+                  "def _v911_sync_tg_color(uid_str):\n"
+                  "    suid = ''.join(ch for ch in str(uid_str or '') if ch.isdigit())\n"
+                  "    if not suid:\n"
+                  "        return None\n"
+                  "    with LOCK:\n"
+                  "        rec = PLAYERS.get(suid)\n"
+                  "        if isinstance(rec, dict) and rec.get('tgColor') is not None:\n"
+                  "            return int(rec['tgColor'])\n"
+                  "    try:\n"
+                  "        ch = bot.get_chat(int(suid))\n"
+                  "        cid = getattr(ch, 'accent_color_id', None)\n"
+                  "        if cid is None:\n"
+                  "            cid = int(suid) % 7\n"
+                  "        cid = int(cid) % 7\n"
+                  "        with LOCK:\n"
+                  "            rec = PLAYERS.get(suid)\n"
+                  "            if isinstance(rec, dict):\n"
+                  "                rec['tgColor'] = cid\n"
+                  "                save_players()\n"
+                  "        return cid\n"
+                  "    except Exception:\n"
+                  "        return int(suid) % 7\n\n\n"
               )
+              bot = bot.replace("def _v910_warm_photos():", color_fn + "def _v910_warm_photos():", 1)
 
-          # Отдаём реальный Content-Type (SVG / PNG / WebP / JPEG) в /api/tg_photo
           bot = bot.replace(
-              'self.send_header("Content-Type", "image/jpeg")',
-              'self.send_header("Content-Type", _v910_detect_ctype(raw_img))',
+              "                _v907_fetch_photo_bytes(suid)\n",
+              "                _v907_fetch_photo_bytes(suid)\n                _v911_sync_tg_color(suid)\n",
+              1,
           )
 
-          # В /api/sync качаем photo_url в фоновом потоке, не тормозя ответ
+          # Отдаём tgColor в /api/leaderboard, Краше и Арене
           bot = bot.replace(
-              "                    if _ph_in['photo_url']:\n"
-              "                        _v904_sync_tg_photo(uid, _ph_in)\n",
-              "                    if _ph_in['photo_url']:\n"
-              "                        threading.Thread(target=_v904_sync_tg_photo, args=(uid, _ph_in), daemon=True).start()\n",
+              '"photo": ("/api/tg_photo?uid=" + str(p.get("id") or "")) if str(p.get("id") or "").isdigit() else "",',
+              '"photo": ("/api/tg_photo?uid=" + str(p.get("id") or "")) if str(p.get("id") or "").isdigit() else "",\n'
+              '                        "tgColor": int(p["tgColor"]) if p.get("tgColor") is not None else (int(p["id"]) % 7 if str(p.get("id") or "").isdigit() else 5),',
+          )
+          bot = bot.replace(
+              '"photo": ("/api/tg_photo?uid=" + str(pl.get("uid") or "")) if str(pl.get("uid") or "").isdigit() else "",',
+              '"photo": ("/api/tg_photo?uid=" + str(pl.get("uid") or "")) if str(pl.get("uid") or "").isdigit() else "",\n'
+              '                    "tgColor": int((PLAYERS.get(pl["uid"]) or {}).get("tgColor")) if (PLAYERS.get(pl["uid"]) or {}).get("tgColor") is not None else (int(pl["uid"]) % 7 if str(pl.get("uid") or "").isdigit() else 5),',
           )
 
           bot_path.write_text(bot, encoding="utf-8")
-          print("[APPLIED] v910 moved photo functions above __main__")
+          print("[APPLIED] bot.py full leaderboard list + tgColor")
+
+          # === 2. index.html: красим букву в фирменный цвет профиля Telegram ===
+          idx = Path("index.html")
+          html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
+
+          html = html.replace(
+              "avaHTML(p.avatar || \"snow\", place === 1 ? 46 : 38, p.photo, p.name)",
+              "avaHTML(p.avatar || \"snow\", place === 1 ? 46 : 38, p.photo, p.name, p.tgColor)",
+          )
+          html = html.replace(
+              "avaHTML(p.avatar || \"snow\", 30, p.photo, p.name)",
+              "avaHTML(p.avatar || \"snow\", 30, p.photo, p.name, p.tgColor)",
+          )
+          html = html.replace(
+              "avaHTML(x.avatar || \"snow\", 26, x.photo, x.name)",
+              "avaHTML(x.avatar || \"snow\", 26, x.photo, x.name, x.tgColor)",
+          )
+          html = html.replace(
+              "avaHTML(p.avatar||'snow',52,p.photo,p.name)",
+              "avaHTML(p.avatar||'snow',52,p.photo,p.name,p.tgColor)",
+          )
+
+          new_clean = "\n".join([
+              '<script id="v906-clean">',
+              "(function(){",
+              "  const TG_BG=[",
+              "    'linear-gradient(145deg,#ff885e,#e15052)',",
+              "    'linear-gradient(145deg,#ffcd6a,#f68136)',",
+              "    'linear-gradient(145deg,#b694f9,#6c61df)',",
+              "    'linear-gradient(145deg,#a0de7e,#54cb68)',",
+              "    'linear-gradient(145deg,#53edd6,#28c9b7)',",
+              "    'linear-gradient(145deg,#72d5fd,#2a9ef1)',",
+              "    'linear-gradient(145deg,#ff8aac,#d669ed)'",
+              "  ];",
+              "  const tgU=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user)||null;",
+              "  const myPhoto=(tgU&&tgU.photo_url)||'';",
+              "  const myId=tgU&&tgU.id?String(tgU.id):'';",
+              "  const myName=(tgU&&(tgU.first_name||tgU.username))||'M';",
+              "  window.__v906AvaErr=function(img){",
+              "    if(img&&img.parentNode)img.parentNode.removeChild(img);",
+              "  };",
+              "  window.avaHTML=function(aid,size,photoUrl,label,tgColor){",
+              "    const sz=Math.max(20,Math.min(64,Number(size)||32));",
+              "    let url=String(photoUrl||'').trim();",
+              "    if(myPhoto&&myId&&url.indexOf('uid='+myId)!==-1)url=myPhoto;",
+              "    const raw=String(label||myName||'M').replace(/^@+/,'').trim();",
+              "    const m=raw.match(/[A-Za-zА-Яа-яЁё0-9]/);",
+              "    const ch=(m?m[0]:'M').toUpperCase();",
+              "    let cIdx=Number(tgColor);",
+              "    if(!Number.isInteger(cIdx)||cIdx<0){",
+              "      const um=url.match(/uid=(\\d+)/);",
+              "      const seed=um?Number(um[1].slice(-4)):(raw.charCodeAt(0)||0);",
+              "      cIdx=Math.abs(seed)%7;",
+              "    }else{cIdx=cIdx%7;}",
+              "    const bg=TG_BG[cIdx]||TG_BG[5];",
+              "    const isOk=/^https?:\\/\\//.test(url)||url.indexOf('/api/tg_photo')===0;",
+              "    const safeUrl=isOk?url.replace(/\"/g,'&quot;'):'';",
+              "    const fs=Math.round(sz*0.44);",
+              "    const letSpan='<span class=\"v906-ava-let\" style=\"background:'+bg+';font-size:'+fs+'px\">'+ch+'</span>';",
+              "    const imgTag=safeUrl?'<img class=\"v906-ava-img\" src=\"'+safeUrl+'\" alt=\"\" referrerpolicy=\"no-referrer\" onerror=\"window.__v906AvaErr(this)\">':'';",
+              "    return '<span class=\"ava\" style=\"width:'+sz+'px;height:'+sz+'px;overflow:hidden;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0\">'+letSpan+imgTag+'</span>';",
+              "  };",
+              "  if(myPhoto&&typeof updateHUD==='function'){",
+              "    setTimeout(()=>{try{updateHUD();}catch(_){}},60);",
+              "  }",
+              "})();",
+              "</script>\n",
+          ])
+          html, n_js = re.subn(
+              r'<script id="v906-clean">.*?</script>\n?',
+              lambda _m: new_clean,
+              html,
+              count=1,
+              flags=re.S,
+          )
+          print(f"[APPLIED] updated v906-clean with TG_BG: {n_js}")
+
+          for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
+              if "src=" in (attrs or "").lower() or not code.strip():
+                  continue
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(code)
+                  tmp = tf.name
+              try:
+                  res = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+                  if res.returncode != 0:
+                      print("NODE ERR:", res.stderr)
+                      raise SystemExit(1)
+              finally:
+                  Path(tmp).unlink(missing_ok=True)
+          idx.write_text(html, encoding="utf-8")
+          print("[OK] v911 applied cleanly")
           PY
 
       - name: Verify Python syntax
@@ -201,9 +197,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git rm -r --cached --ignore-unmatch __pycache__
           rm -rf __pycache__
-          git add bot.py
+          git add index.html bot.py
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v910 define tg photo handlers before main loop [skip ci]"
+            git commit -m "chore: apply v911 show all leaders and telegram accent colors [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
