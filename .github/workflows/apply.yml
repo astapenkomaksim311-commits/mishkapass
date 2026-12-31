@@ -1,4 +1,4 @@
-name: Mishka V869 Pass & Dice Fix
+name: Mishka V871 Index Performance Fixes
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v869-apply-${{ github.ref }}
+  group: mishka-v871-apply-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v869 fixes (idempotent)
+      - name: Apply v871 index performance fixes
         run: |
           python3 - <<'PY'
           import sys
@@ -59,314 +59,69 @@ jobs:
               sys.exit(1)
 
           html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+
+          # 1. Реже крутить глобальный обход SVG-иконок V864 (900 мс -> 2500 мс)
           html = patch_one(
-              "index: streamer eye button opacity in Crash",
+              "index: throttle v864 global icon scan to 2500ms",
               html,
-              '    const c8st = document.getElementById("c8-btn-str");\n'
-              '    if (c8st && !c8st.querySelector("svg")) c8st.innerHTML = svg("eye");\n',
-              '    const c8st = document.getElementById("c8-btn-str");\n'
-              '    if (c8st) {\n'
-              '      if (!c8st.querySelector("svg")) c8st.innerHTML = svg("eye");\n'
-              '      c8st.style.opacity = c8st.classList.contains("on") ? "0.55" : "1";\n'
-              '    }\n',
-          )
-          idx_path.write_text(html, encoding="utf-8")
-
-          bot_path = Path("bot.py")
-          if not bot_path.is_file():
-              print("ERROR: bot.py not found")
-              sys.exit(1)
-
-          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-          bot = patch_one(
-              "bot: claimed_count check before _claim_req_once in /api/pass/claim_all",
-              bot,
-              '                    if not _claim_req_once(uid, data, "pass_claim_all"):\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
-              '                        return\n'
-              '                    if claimed_count == 0:\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
-              '                        return\n',
-              '                    if claimed_count == 0:\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
-              '                        return\n'
-              '                    if not _claim_req_once(uid, data, "pass_claim_all"):\n'
-              '                        self._reply(200, b\'{"ok": false, "error": "nothing"}\')\n'
-              '                        return\n',
-          )
-          bot = patch_one(
-              "bot: move _claim_req_once after balance check in /api/dice",
-              bot,
-              '                    _req_key = str(data.get("reqId") or "").strip()[:64]\n'
-              '                    if not _claim_req_once(uid, data, "dice"):\n'
-              '                        _cached = (me.get("diceLastByReq") or {}).get(_req_key)\n'
-              '                        if isinstance(_cached, dict):\n'
-              '                            self._reply(200, json.dumps(_cached, ensure_ascii=False).encode("utf-8"))\n'
-              '                            return\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Бросок уже обработан"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    if not _rate_ok(f"dice:{uid}", min_gap):\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "fast", "message": "Слишком частые броски"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    try:\n'
-              '                        bet = int(data.get("bet", 0) or 0)\n'
-              '                    except Exception:\n'
-              '                        bet = 0\n'
-              '                    if bet < DICE_MIN or bet > DICE_MAX:\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "bet", "message": f"Ставка от {DICE_MIN} до {DICE_MAX} зв."}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    if int(me.get("stars", 0) or 0) < bet:\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n',
-              '                    _req_key = str(data.get("reqId") or "").strip()[:64]\n'
-              '                    _cached = (me.get("diceLastByReq") or {}).get(_req_key) if _req_key else None\n'
-              '                    if isinstance(_cached, dict):\n'
-              '                        self._reply(200, json.dumps(_cached, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    if not _rate_ok(f"dice:{uid}", min_gap):\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "fast", "message": "Слишком частые броски"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    try:\n'
-              '                        bet = int(data.get("bet", 0) or 0)\n'
-              '                    except Exception:\n'
-              '                        bet = 0\n'
-              '                    if bet < DICE_MIN or bet > DICE_MAX:\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "bet", "message": f"Ставка от {DICE_MIN} до {DICE_MAX} зв."}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    if int(me.get("stars", 0) or 0) < bet:\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n'
-              '                    if not _claim_req_once(uid, data, "dice"):\n'
-              '                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Бросок уже обработан"}, ensure_ascii=False).encode("utf-8"))\n'
-              '                        return\n',
-          )
-          bot_path.write_text(bot, encoding="utf-8")
-
-          if missing:
-              print("FAILED patches:", missing)
-              sys.exit(1)
-          PY
-
-      - name: Verify Python and inline JS syntax
-        run: |
-          python3 -B -m py_compile bot.py
-          python3 -B - <<'PY'
-          import re
-          import subprocess
-          import tempfile
-          from pathlib import Path
-
-          src = Path("index.html").read_text(encoding="utf-8")
-          blocks = re.findall(r"<script(\s[^>]*)?>(.*?)</script>", src, re.S | re.I)
-          for attrs, code in blocks:
-              if "src=" in (attrs or "").lower() or not code.strip():
-                  continue
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                  tf.write(code)
-                  tmp_name = tf.name
-              try:
-                  subprocess.run(["node", "--check", tmp_name], check=True)
-              finally:
-                  Path(tmp_name).unlink(missing_ok=True)
-          print(f"JS OK ({len(blocks)} script tags)")
-          PY
-
-      - name: Clean __pycache__ and push changes
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
-          git rm -r --cached --ignore-unmatch __pycache__
-          rm -rf __pycache__
-          git add index.html bot.py
-          if [ -n "$(git status --porcelain)" ]; then
-            git commit -m "chore: apply v869 pass and dice fixes [skip ci]"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          else
-            echo "All patches were already present in repository"
-          fi
-      - name: Apply v870 fixes
-        run: |
-          python3 - <<'PY'
-          import sys
-          from pathlib import Path
-
-          missing = []
-
-          def patch_one(label: str, text: str, old: str, new: str) -> str:
-              if new in text:
-                  print(f"[ALREADY] {label}")
-                  return text
-              if old in text:
-                  print(f"[APPLIED] {label}")
-                  return text.replace(old, new, 1)
-              print(f"[MISS]    {label}")
-              missing.append(label)
-              return text
-
-          bot_path = Path("bot.py")
-          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-
-          bot = patch_one(
-              "bot: prune stale entries in RATE_MEM instead of full clear",
-              bot,
-              '    if len(RATE_MEM) > 5000:\n'
-              '        RATE_MEM.clear()\n',
-              '    if len(RATE_MEM) > 5000:\n'
-              '        for _rk in [k for k, v in RATE_MEM.items() if now - v > 60.0]:\n'
-              '            RATE_MEM.pop(_rk, None)\n'
-              '        if len(RATE_MEM) > 5000:\n'
-              '            for _rk in list(RATE_MEM.keys())[:2500]:\n'
-              '                RATE_MEM.pop(_rk, None)\n',
+              '  setInterval(() => {\n'
+              '    if (!document.hidden) renderAll();\n'
+              '  }, 900);\n',
+              '  setInterval(() => {\n'
+              '    if (!document.hidden) renderAll();\n'
+              '  }, 2500);\n',
           )
 
-          bot = patch_one(
-              "bot: save seen_ids.json outside global LOCK",
-              bot,
-              'def _claim_id_json(key):\n'
-              '    k = str(key or "").strip()[:120]\n'
-              '    if not k:\n'
-              '        return True\n'
-              '    with LOCK:\n'
-              '        if k in SEEN_IDS:\n'
-              '            return False\n'
-              '        SEEN_IDS.add(k)\n'
-              '        if len(SEEN_IDS) > 4000:\n'
-              '            tail = sorted(SEEN_IDS)[-2500:]\n'
-              '            SEEN_IDS.clear()\n'
-              '            SEEN_IDS.update(tail)\n'
-              '        save_json(SEEN_IDS_FILE, list(SEEN_IDS))\n'
-              '        return True\n',
-              'def _claim_id_json(key):\n'
-              '    k = str(key or "").strip()[:120]\n'
-              '    if not k:\n'
-              '        return True\n'
-              '    with LOCK:\n'
-              '        if k in SEEN_IDS:\n'
-              '            return False\n'
-              '        SEEN_IDS.add(k)\n'
-              '        if len(SEEN_IDS) > 4000:\n'
-              '            tail = sorted(SEEN_IDS)[-2500:]\n'
-              '            SEEN_IDS.clear()\n'
-              '            SEEN_IDS.update(tail)\n'
-              '        snap = list(SEEN_IDS)\n'
-              '    threading.Thread(target=save_json, args=(SEEN_IDS_FILE, snap), daemon=True).start()\n'
-              '    return True\n',
-          )
-
-          bot = patch_one(
-              "bot: limit gft_auto_ without target_rid to latest single request",
-              bot,
-              '            with LOCK:\n'
-              '                rids = [r["id"] for r in REQUESTS if r.get("uid") == uid and r.get("type") == "gift" and (not target_rid or r.get("id") == target_rid)]\n',
-              '            with LOCK:\n'
-              '                rids = [r["id"] for r in REQUESTS if r.get("uid") == uid and r.get("type") == "gift" and (not target_rid or r.get("id") == target_rid)]\n'
-              '                if not target_rid and len(rids) > 1:\n'
-              '                    rids = rids[-1:]\n',
-          )
-
-          bot = patch_one(
-              "bot: add reject button for buy requests in notify_admin_request",
-              bot,
-              '        elif req.get("type") == "buy":\n'
-              '            gift = esc(req.get("gift", "?"))\n'
-              '            stars = req.get("n", 0)\n'
-              '            markup.add(InlineKeyboardButton(" Уведомление получено", callback_data=f"buy_ok_{uid}"))\n',
-              '        elif req.get("type") == "buy":\n'
-              '            gift = esc(req.get("gift", "?"))\n'
-              '            stars = req.get("n", 0)\n'
-              '            markup.add(\n'
-              '                InlineKeyboardButton(" Уведомление получено", callback_data=f"buy_ok_{uid}"),\n'
-              '                InlineKeyboardButton("❌ Отклонить", callback_data=f"buy_no_{uid}_{stars}"),\n'
-              '            )\n',
-          )
-
-          bot = patch_one(
-              "bot: handle buy_no_ callback with star refund",
-              bot,
-              '@bot.callback_query_handler(func=lambda c: c.data.startswith(("wd_ok_", "wd_no_", "gft_ok_", "gft_no_", "gft_auto_", "buy_ok_")))\n',
-              '@bot.callback_query_handler(func=lambda c: c.data.startswith(("wd_ok_", "wd_no_", "gft_ok_", "gft_no_", "gft_auto_", "buy_ok_", "buy_no_")))\n',
-          )
-
-          bot = patch_one(
-              "bot: refund stars on buy_no_ callback",
-              bot,
-              '        if d.startswith("buy_ok_"):\n'
-              '            parts = d.split("_")\n'
-              '            uid = parts[2]\n'
-              '            with LOCK:\n'
-              '                rids = [r["id"] for r in REQUESTS if r.get("uid") == uid and r.get("type") == "buy"]\n'
-              '            for rid in rids:\n'
-              '                with LOCK:\n'
-              '                    _breq = next((r for r in REQUESTS if r.get("id") == rid), None)\n'
-              '                if _breq:\n'
-              '                    log_withdraw(uid, _breq.get("name") or "", int(_breq.get("n", 0) or 0))\n'
-              '                remove_request(rid)\n'
-              '            try:\n'
-              '                bot.edit_message_text("🛒 Отмечено: уведомление о покупке получено.", c.message.chat.id, c.message.message_id)\n'
-              '            except Exception:\n'
-              '                pass\n'
-              '            bot.answer_callback_query(c.id)\n'
-              '            return\n',
-              '        if d.startswith("buy_ok_") or d.startswith("buy_no_"):\n'
-              '            parts = d.split("_")\n'
-              '            uid = parts[2]\n'
-              '            refund_n = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0\n'
-              '            with LOCK:\n'
-              '                rids = [r["id"] for r in REQUESTS if r.get("uid") == uid and r.get("type") == "buy"]\n'
-              '            for rid in rids:\n'
-              '                with LOCK:\n'
-              '                    _breq = next((r for r in REQUESTS if r.get("id") == rid), None)\n'
-              '                if _breq:\n'
-              '                    if d.startswith("buy_ok_"):\n'
-              '                        log_withdraw(uid, _breq.get("name") or "", int(_breq.get("n", 0) or 0))\n'
-              '                    elif refund_n <= 0:\n'
-              '                        refund_n = int(_breq.get("n", 0) or 0)\n'
-              '                remove_request(rid)\n'
-              '            if d.startswith("buy_no_"):\n'
-              '                if refund_n > 0:\n'
-              '                    grant_to(uid, "stars", refund_n)\n'
-              '                    with LOCK:\n'
-              '                        _bp = PLAYERS.get(uid)\n'
-              '                        if _bp:\n'
-              '                            _sync_ledger_balance(uid, _bp["stars"], reason="cb_buy_reject")\n'
-              '                try:\n'
-              '                    bot.send_message(int(uid), f"❌ Покупка подарка отклонена — {refund_n} зв. возвращены на баланс.")\n'
-              '                except Exception:\n'
-              '                    pass\n'
-              '                try:\n'
-              '                    bot.edit_message_text("❌ Покупка отклонена, звёзды возвращены.", c.message.chat.id, c.message.message_id)\n'
-              '                except Exception:\n'
-              '                    pass\n'
-              '            else:\n'
-              '                try:\n'
-              '                    bot.edit_message_text("🛒 Отмечено: уведомление о покупке получено.", c.message.chat.id, c.message.message_id)\n'
-              '                except Exception:\n'
-              '                    pass\n'
-              '            bot.answer_callback_query(c.id)\n'
-              '            return\n',
-          )
-
-          bot_path.write_text(bot, encoding="utf-8")
-
-          idx_path = Path("index.html")
-          html = idx_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-
+          # 2. Не гонять ensureWaterAudio когда экран Апгрейда закрыт или вкладка скрыта
           html = patch_one(
-              "index: reset gift filters without location.reload()",
+              "index: guard ensureWaterAudio interval when upgrade modal is closed",
               html,
-              '      btn.onclick = () => {\n'
-              '        try { sessionStorage.removeItem(Q_SESSION); } catch (_) {}\n'
-              '        try { localStorage.setItem("g32PrefsV1", JSON.stringify({ sort: "asc", cat: "all", layout: "grid2", hideSold: false })); } catch (_) {}\n'
-              '        location.reload();\n'
-              '      };\n',
-              '      btn.onclick = () => {\n'
-              '        try { sessionStorage.removeItem(Q_SESSION); } catch (_) {}\n'
-              '        try { localStorage.setItem("g32PrefsV1", JSON.stringify({ sort: "asc", cat: "all", layout: "grid2", hideSold: false })); } catch (_) {}\n'
-              '        const qIn = document.getElementById("g32-q");\n'
-              '        if (qIn) { qIn.value = ""; qIn.dispatchEvent(new Event("input", { bubbles: true })); }\n'
-              '        const allChip = box.querySelector(\'[data-gcat="all"]\');\n'
-              '        if (allChip) allChip.click();\n'
-              '      };\n',
+              '  document.addEventListener("visibilitychange", ensureWaterAudio);\n'
+              '  setInterval(ensureWaterAudio, 450);\n',
+              '  document.addEventListener("visibilitychange", ensureWaterAudio);\n'
+              '  setInterval(() => {\n'
+              '    const upg = document.getElementById("v827-upg");\n'
+              '    if (!document.hidden && ((upg && upg.style.display === "flex") || wBus)) ensureWaterAudio();\n'
+              '  }, 900);\n',
+          )
+
+          # 3. Не вызывать enhancePopup каждые 180 мс, если модалка магазина не открыта
+          html = patch_one(
+              "index: throttle gifts popup enhancement interval to 450ms",
+              html,
+              '  setInterval(() => {\n'
+              '    const shop = document.getElementById("gifts-shop");\n'
+              '    if (shop && shop.style.display === "flex") enhancePopup();\n'
+              '  }, 180);\n',
+              '  setInterval(() => {\n'
+              '    if (document.hidden) return;\n'
+              '    const shop = document.getElementById("gifts-shop");\n'
+              '    if (shop && shop.style.display === "flex") enhancePopup();\n'
+              '  }, 450);\n',
+          )
+
+          # 4. Убрать повторную обёртку V992 вокруг updateHUD, если V990 уже синхронизирует баланс
+          html = patch_one(
+              "index: skip duplicate updateHUD wrapper in v992",
+              html,
+              '  const origHud = window.updateHUD;\n'
+              '  window.updateHUD = function () {\n'
+              '    if (locking) return;\n'
+              '    const out = typeof origHud === "function" ? origHud.apply(this, arguments) : undefined;\n'
+              '    applyState();\n'
+              '    return out;\n'
+              '  };\n'
+              '  applyState();\n',
+              '  if (!window.__v990Ready) {\n'
+              '    const origHud = window.updateHUD;\n'
+              '    window.updateHUD = function () {\n'
+              '      if (locking) return;\n'
+              '      const out = typeof origHud === "function" ? origHud.apply(this, arguments) : undefined;\n'
+              '      applyState();\n'
+              '      return out;\n'
+              '    };\n'
+              '  }\n'
+              '  applyState();\n',
           )
 
           idx_path.write_text(html, encoding="utf-8")
@@ -408,7 +163,7 @@ jobs:
           rm -rf __pycache__
           git add index.html bot.py
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v870 backend and UI fixes [skip ci]"
+            git commit -m "chore: apply v871 index performance fixes [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "All patches were already present in repository"
