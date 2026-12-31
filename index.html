@@ -1688,16 +1688,16 @@ window.__v1004SfxScale = function () {
 <div id="tower-screen" class="modal">
   <button class="close-modal" onclick="exitTower()">✕</button>
   <div id="tw-top">
-    <button id="tw-fair" onclick="openFair()"> Проверка честности</button>
-    <div id="tw-bal"> <span id="tw-stars">0</span></div>
+    <button id="tw-fair" onclick="openFair()"><svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.7-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.8-7.5-9.5V6z" fill="#38e8ff" fill-opacity=".2" stroke="#7dd3fc" stroke-width="1.7"/><path d="M9 12l2.1 2.1L15.2 10" fill="none" stroke="#34f5b5" stroke-width="1.8" stroke-linecap="round"/></svg> Проверка честности</button>
+    <div id="tw-bal"><svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg> <span id="tw-stars">0</span></div>
   </div>
   <div id="tw-ladder"></div>
   <div id="tw-betline">
     <input id="tw-bet" inputmode="numeric" value="10">
-    <button class="tw-chip" onclick="twSetBet(10)">10</button>
-    <button class="tw-chip" onclick="twAddBet(100)">+100</button>
-    <button class="tw-chip" onclick="twAddBet(500)">+500</button>
-    <button id="tw-start" onclick="twStart()">Играть </button>
+    <button class="tw-chip" onclick="twSetBet(10)">10 <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg></button>
+    <button class="tw-chip" onclick="twAddBet(100)">+100 <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg></button>
+    <button class="tw-chip" onclick="twAddBet(500)">+500 <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg></button>
+    <button id="tw-start" onclick="twStart()">Играть <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg></button>
   </div>
   <div id="tw-tower"></div>
   <div id="tw-status"><div id="tw-info">Сделай ставку и выбери дверь на 1-м этаже</div><button id="tw-cash" onclick="twCashout()" disabled style="display:none">Забрать</button></div>
@@ -2570,14 +2570,14 @@ function exitTower(){isTower=false;twLock=false;twEnding=false;clearTimeout(twPi
 $('tower-screen').style.display='none';$('menu').style.display='flex';setMusic('menu')}
 function renderTowerIdle(){const g=$('tw-tower');if(g){
 let h='<div class="tw-floor cur" data-floor="1"><div class="tw-fl">1</div>';
-for(let d=0;d<3;d++)h+='<button class="tw-door tw-demo" onclick="toast(\'Сначала сделай ставку \',true)"></button>';
+for(let d=0;d<3;d++)h+='<button class="tw-door tw-demo" onclick="toast(\'Сначала сделай ставку\',true)"><svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#6d28d9" fill-opacity=".35" stroke="#c4b5fd" stroke-width="1.7"/><path d="M9 6.2h6v4.6H9z" fill="#38e8ff" fill-opacity=".18" stroke="#93c5fd" stroke-width="1.2"/><circle cx="15.4" cy="13.2" r="1.35" fill="#fde047"/></svg></button>';
 h+='</div>';
-for(let i=2;i<=TOWER_FLOORS;i++)h+=`<div class="tw-floor" data-floor="${i}"><div class="tw-fl">${i}</div><div class="tw-door tw-locked"></div><div class="tw-door tw-locked"></div><div class="tw-door tw-locked"></div></div>`;
+for(let i=2;i<=TOWER_FLOORS;i++)h+=`<div class="tw-floor" data-floor="${i}"><div class="tw-fl">${i}</div><div class="tw-door tw-locked"><svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#6d28d9" fill-opacity=".35" stroke="#c4b5fd" stroke-width="1.7"/><path d="M9 6.2h6v4.6H9z" fill="#38e8ff" fill-opacity=".18" stroke="#93c5fd" stroke-width="1.2"/><circle cx="15.4" cy="13.2" r="1.35" fill="#fde047"/></svg></div><div class="tw-door tw-locked"><svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#6d28d9" fill-opacity=".35" stroke="#c4b5fd" stroke-width="1.7"/><path d="M9 6.2h6v4.6H9z" fill="#38e8ff" fill-opacity=".18" stroke="#93c5fd" stroke-width="1.2"/><circle cx="15.4" cy="13.2" r="1.35" fill="#fde047"/></svg></div><div class="tw-door tw-locked"><svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#6d28d9" fill-opacity=".35" stroke="#c4b5fd" stroke-width="1.7"/><path d="M9 6.2h6v4.6H9z" fill="#38e8ff" fill-opacity=".18" stroke="#93c5fd" stroke-width="1.2"/><circle cx="15.4" cy="13.2" r="1.35" fill="#fde047"/></svg></div></div>`;
 g.innerHTML=h}
-const ld=$('tw-ladder');if(ld)ld.innerHTML='<b>Лестница:</b> x2.55 → x7.65 → x22.95 → x68.85 → x206.55 → x619.65 → x1858.95 → x5576.85 → <b>джекпот x16730.55 (макс. 250 000 )</b>';
+const ld=$('tw-ladder');if(ld)ld.innerHTML='<b>Лестница:</b> x2.55 → x7.65 → x22.95 → x68.85 → x206.55 → x619.65 → x1858.95 → x5576.85 → <b>джекпот x16730.55 (макс. 250 000 <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>)</b>';
 const info=$('tw-info');if(info)info.innerText='Сделай ставку и выбери дверь на 1-м этаже';
 const cw=$('tw-cash');if(cw){cw.disabled=true;cw.style.display='none'}
-const st=$('tw-start');if(st){st.disabled=false;st.innerText='Играть '}
+const st=$('tw-start');if(st){st.disabled=false;st.innerHTML='Играть <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>'}
 const bi=$('tw-bet');if(bi)bi.disabled=false}
 function renderTowerActive(){const g=$('tw-tower');if(!g||!twGame)return;
 let h='';
@@ -2585,20 +2585,20 @@ for(let i=1;i<=TOWER_FLOORS;i++){
   const passed=i<=twGame.floor,cur=(i===twGame.floor+1&&twGame.floor<TOWER_FLOORS);
   h+=`<div class="tw-floor${passed?' passed':''}${cur?' cur':''}" data-floor="${i}"><div class="tw-fl">${i}</div>`;
   if(passed){const pk=(twGame.path&&twGame.path[i-1]!=null)?twGame.path[i-1]:1;
-    for(let d=0;d<3;d++)h+=(d===pk)?`<div class="tw-door tw-pass"><span>x${TOWER_MULTS[i-1].toFixed(2)}</span></div>`:'<div class="tw-door tw-dim"></div>'}
-  else if(cur){for(let d=0;d<3;d++)h+=`<button class="tw-door" onclick="twPick(${d})"></button>`}
+    for(let d=0;d<3;d++)h+=(d===pk)?`<div class="tw-door tw-pass"><svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#10b981" fill-opacity=".36" stroke="#6ee7b7" stroke-width="1.7"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>x${TOWER_MULTS[i-1].toFixed(2)}</span></div>`:'<div class="tw-door tw-dim"><svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#6d28d9" fill-opacity=".35" stroke="#c4b5fd" stroke-width="1.7"/><path d="M9 6.2h6v4.6H9z" fill="#38e8ff" fill-opacity=".18" stroke="#93c5fd" stroke-width="1.2"/><circle cx="15.4" cy="13.2" r="1.35" fill="#fde047"/></svg></div>'}
+  else if(cur){for(let d=0;d<3;d++)h+=`<button class="tw-door" onclick="twPick(${d})"><svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#6d28d9" fill-opacity=".35" stroke="#c4b5fd" stroke-width="1.7"/><path d="M9 6.2h6v4.6H9z" fill="#38e8ff" fill-opacity=".18" stroke="#93c5fd" stroke-width="1.2"/><circle cx="15.4" cy="13.2" r="1.35" fill="#fde047"/></svg></button>`}
   else h+='<div class="tw-door tw-locked"></div><div class="tw-door tw-locked"></div><div class="tw-door tw-locked"></div>';
   h+='</div>'}
 g.innerHTML=h;
 const mult=twGame.floor>0?TOWER_MULTS[twGame.floor-1]:0;
 const cw=$('tw-cash');
-if(cw){if(twGame.floor>0){cw.disabled=false;cw.style.display='';cw.innerText=`Забрать ${twMoney(Math.floor(twGame.bet*mult))} `}else{cw.disabled=true;cw.style.display='none'}}
+if(cw){if(twGame.floor>0){cw.disabled=false;cw.style.display='';cw.innerHTML=`Забрать ${twMoney(Math.floor(twGame.bet*mult))} <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>`}else{cw.disabled=true;cw.style.display='none'}}
 const st=$('tw-start');if(st){st.disabled=true;st.innerText='Раунд идёт...'}
 const info=$('tw-info');if(info)info.innerText=twGame.floor>0?`Этаж ${twGame.floor}/9 пройден · след. x${TOWER_MULTS[twGame.floor].toFixed(2)}`:'Выбери дверь на 1-м этаже'}
 function renderTowerHist(){const h=$('tw-hist');if(!h)return;
 const arr=state.twHist||[];
 if(!arr.length){h.innerHTML='<div class="tw-hchip dim">Пока пусто — поднимись по башне </div>';return}
-h.innerHTML=arr.slice(0,12).map(x=>x.ok?`<div class="tw-hchip"> x${Number(x.mult).toFixed(2)} · +${x.win}</div>`:`<div class="tw-hchip lost"> −${x.bet}</div>`).join('')}
+h.innerHTML=arr.slice(0,12).map(x=>x.ok?`<div class="tw-hchip">x${Number(x.mult).toFixed(2)} · +${x.win} <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg></div>`:`<div class="tw-hchip lost">−${x.bet} <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg></div>`).join('')}
 async function twStart(){
 if(twEnding){toast('Раунд ещё завершается — секундочку ⏳',true);return}
 if(twGame){toast('Ты уже в раунде — выбирай дверь ',true);return}
@@ -2619,10 +2619,10 @@ if(r&&r.ok){twGame={bet:bet,floor:0,path:[],hash:r.game.hash};
  renderTowerActive();sfx('go');haptic('light')}
 else{toast({stars:'Не хватает звёзд',range:'Неверная ставка',busy:'Ты уже в раунде — доиграй его '}[(r&&r.error)]||'Сервер недоступен',true);
  twLock=false;if(info)info.innerText='Сделай ставку и выбери дверь на 1-м этаже';
- if(st){st.disabled=false;st.innerText='Играть '}if(bi)bi.disabled=false;return}
+ if(st){st.disabled=false;st.innerHTML='Играть <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>'}if(bi)bi.disabled=false;return}
 }catch(e){console.error(e);toast('Сервер недоступен',true);twLock=false;
  if(info)info.innerText='Сервер недоступен';
- if(st){st.disabled=false;st.innerText='Играть '}if(bi)bi.disabled=false;return}
+ if(st){st.disabled=false;st.innerHTML='Играть <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>'}if(bi)bi.disabled=false;return}
 twLock=false;
 if(bi)bi.disabled=false}
 async function twPick(door){if(!twGame||twLock||twEnding)return;twLock=true;
@@ -2638,8 +2638,8 @@ twFairLast={hash:r.hash,seed:r.seed,floor:tf,bet:tb,path:Array.isArray(twGame.pa
 const row=document.querySelector(`#tw-tower .tw-floor[data-floor="${tf+1}"]`);
 if(row){const ds=row.querySelectorAll('.tw-door');
  ds.forEach((el,idx)=>{
-   if(idx===door){el.classList.add('tw-boom');el.innerHTML=''}
-   else if(idx===r.safe){el.classList.add('tw-safeok');el.innerHTML=''}
+   if(idx===door){el.classList.add('tw-boom');el.innerHTML='<svg class="v864-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="14" r="6.5" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.7"/><path d="M15.4 9.2l2.2-2.4M18.2 4.4l.8 1.6M20.4 6.6l-1.6.6" fill="none" stroke="#fde047" stroke-width="1.7" stroke-linecap="round"/></svg>'}
+   else if(idx===r.safe){el.classList.add('tw-safeok');el.innerHTML='<svg class="v864-i xs" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="2.2" fill="#10b981" fill-opacity=".36" stroke="#6ee7b7" stroke-width="1.7"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
    else{el.classList.add('tw-locked')}})}
 const tw=$('tw-tower');if(tw){tw.classList.add('tw-quake');setTimeout(()=>tw.classList.remove('tw-quake'),500)}
 sfx('boom');haptic('heavy');
@@ -2663,7 +2663,7 @@ const win=(r&&r.win)||Math.floor(tb*mult);
 state.twHist=state.twHist||[];state.twHist.unshift({ok:true,mult:mult,win:win});
 if(state.twHist.length>20)state.twHist.length=20;saveState();renderTowerHist();
 if(r&&r.seed)twFairLast={hash:r.hash,seed:r.seed,floor:TOWER_FLOORS,bet:tb,path:Array.isArray(r.path)?r.path.slice():[]};
-const info=$('tw-info');if(info)info.innerText=` Забрал джекпот x${Number(mult).toFixed(2)} · +${win} `;
+const info=$('tw-info');if(info)info.innerHTML=`Забрал джекпот x${Number(mult).toFixed(2)} · +${win} <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>`;
 const cw=$('tw-cash');if(cw){cw.disabled=true;cw.style.display='none'}
 if(window.mConfetti)mConfetti(100);sfx('cash');haptic('success');
 clearTimeout(twEndTimer);twEndTimer=setTimeout(()=>{twEndTimer=0;twEnding=false;if(isTower)renderTowerIdle()},1000)}
@@ -2674,7 +2674,7 @@ try{
 const r=await apiPost('/api/tower/cashout',{initData:tg.initData||''});
 if(r&&r.ok){twGame=null;twEnding=true;
 if(r.stars!=null){state.stars=r.stars;const sb=$('tw-stars');if(sb)sb.innerText=twMoney(r.stars);updateHUD()}
-if(info)info.innerText=` Забрал x${Number(r.mult).toFixed(2)} · +${r.win} `;
+if(info)info.innerHTML=`Забрал x${Number(r.mult).toFixed(2)} · +${r.win} <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>`;
 state.twHist=state.twHist||[];state.twHist.unshift({ok:true,mult:r.mult,win:r.win});
 if(state.twHist.length>20)state.twHist.length=20;saveState();renderTowerHist();
 if(r&&r.seed)twFairLast={hash:r.hash,seed:r.seed,floor:g2.floor,bet:g2.bet,path:Array.isArray(g2.path)?g2.path.slice():[]};
@@ -2695,7 +2695,7 @@ const b=$('fair-box');
 if(!twGame&&!twFairLast){b.innerHTML='<div style="color:#8899bb">Пока нет раундов. Начни игру — хэш появится здесь до первого подъёма.</div>';$('fair').style.display='flex';return}
 let html='';
 const g=twGame||twFairLast;
-if(g){html+=`<div><b>Этаж:</b> ${g.floor} · <b>Ставка:</b> ${g.bet} <br><b>Хэш (был известен до подъёма):</b><br>${g.hash}<br>`;
+if(g){html+=`<div><b>Этаж:</b> ${g.floor} · <b>Ставка:</b> ${g.bet} <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg><br><b>Хэш (был известен до подъёма):</b><br>${g.hash}<br>`;
 if(g.seed){const calc=await sha256hex(g.seed);const ok=calc===g.hash;
 const pList=Array.isArray(g.path)?g.path:[];
 const rows=[];
@@ -13970,9 +13970,9 @@ state.stars =
 if (typeof saveState === "function") saveState();
         }
         if (typeof updateHUD === "function") updateHUD();
-        pushPrHist({ code, ok: true, reward: rew, label: "+" + rew + " " });
+        pushPrHist({ code, ok: true, reward: rew, label: "+" + rew + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>' });
         window.renderPromo();
-        prMsg = "+" + fmt(rew) + "  начислено";
+        if (st) { prMsg = ""; st.className = ""; st.innerHTML = "+" + fmt(rew) + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg> начислено'; }
         prErr = false;
         syncPromo();
         buzz("success");
