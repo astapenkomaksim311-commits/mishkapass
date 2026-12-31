@@ -1403,6 +1403,10 @@
 .v901-bar{height:8px;border-radius:999px;background:#172542;overflow:hidden;margin-top:5px}
 .v901-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#34f5b5,#fde047)}
 .v901-btn{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,.5);background:rgba(14,165,233,.22);color:#e0f2fe;font-weight:800;font-size:13px;cursor:pointer}
+
+/* v903 hide top-left back buttons in Arena/Crash/Tower and Stats tile in menu */
+#ar-back,#tw-back,#c8-back,.ar-back,.tw-back,.c8-back,#arena-screen button[aria-label='Назад'],#tower-screen button[aria-label='Назад'],#crash-screen button[aria-label='Назад'],#c8-root button[aria-label='Назад']{display:none!important}
+.v903-gone{display:none!important}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -15191,6 +15195,58 @@ function healQuests(){
 function run(){lockUpgradeBal();lockCrashMask();healQuests();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();
 setInterval(run,120);
+})();
+</script>
+<script id="v903-fixes">
+(function(){
+if(window.__v903Ok)return;window.__v903Ok=true;
+function hideTargets(){
+  ['arena-screen','tower-screen','crash-screen','c8-root'].forEach(id=>{
+    const root=document.getElementById(id);if(!root)return;
+    root.querySelectorAll('button').forEach(b=>{
+      const t=(b.textContent||'').trim();
+      const r=b.getBoundingClientRect();
+      if((t==='←'||t==='‹'||t==='<'||b.getAttribute('aria-label')==='Назад')&&r.width>0&&r.top<120&&r.left<120){
+        b.classList.add('v903-gone');
+      }
+    });
+  });
+  document.querySelectorAll('button,div').forEach(el=>{
+    if(el.classList.contains('v903-gone'))return;
+    const t=(el.textContent||'').replace(/\s+/g,' ').trim();
+    if(t==='Стата'&&el.tagName==='BUTTON')el.classList.add('v903-gone');
+  });
+}
+function lockDiceSound(){
+  const btn=document.getElementById('v900-snd');
+  if(!btn||btn.dataset.v903Lock)return;
+  btn.dataset.v903Lock='1';
+  let userOn=btn.classList.contains('on');
+  const saved=localStorage.getItem('mishkaDiceSnd903');
+  if(saved==='1'||saved==='0')userOn=saved==='1';
+  let lockedHtml=btn.innerHTML;
+  btn.addEventListener('click',()=>{
+    userOn=!userOn;
+    try{localStorage.setItem('mishkaDiceSnd903',userOn?'1':'0');}catch(_){}
+    setTimeout(()=>{lockedHtml=btn.innerHTML;},0);
+  },true);
+  const desc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+  Object.defineProperty(btn,'innerHTML',{
+    configurable:true,
+    get(){return desc.get.call(btn);},
+    set(v){
+      const s=String(v||'');
+      const looksOff=s.includes('#fb7185');
+      if(userOn&&looksOff){desc.set.call(btn,lockedHtml);btn.classList.add('on');return;}
+      if(!userOn&&!looksOff){desc.set.call(btn,lockedHtml);btn.classList.remove('on');return;}
+      lockedHtml=s;
+      desc.set.call(btn,s);
+    }
+  });
+}
+function run(){hideTargets();lockDiceSound();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();
+document.addEventListener('click',()=>setTimeout(run,20),true);
 })();
 </script>
 </body>
