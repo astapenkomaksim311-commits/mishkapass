@@ -1,0 +1,117 @@
+--- a/index.html
++++ b/index.html
+@@ -1626,8 +1626,7 @@
+   let roundCrashMult = 1.01;
+   let flyT0Local = null;
+   let flyElapsed0 = 0;
+   let boomLocalIdx = -1;
+   let liveMult = 1.0;
+-      smoothMultDisplay = 1.0;
+ 
+   let activeBet = 0;
+   let isPlaced = false;
+@@ -1910,7 +1909,6 @@
+     document.getElementById("c8-btn-sfx").addEventListener("click", (e) => {
+       soundEnabled = !soundEnabled;
+       e.currentTarget.classList.toggle("on", soundEnabled);
+-      e.currentTarget.textContent = soundEnabled ? "" : "";
+       try {
+         const p7 = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
+         p7.sfxOn = soundEnabled;
+@@ -1926,6 +1924,7 @@
+         }
+         if (typeof sound !== "undefined" && sound) sound.on = soundEnabled;
+       } catch (_) {}
++      if (window.__v864Render) window.__v864Render();
+       if (!soundEnabled) stopHum();
+       else ensureHum();
+     });
+@@ -2288,10 +2287,7 @@
+         if (flyElapsed0 < 250) liveMult = 1.0;
+       }
+       const flyElapsed = Math.min(roundFlyMs, flyElapsed0 + (performance.now() - flyT0Local));
+-      const rawStep = multFromMs(flyElapsed);
+-      if (rawStep > liveMult) {
+-        liveMult = Math.min(rawStep, Math.round((liveMult + 0.01) * 100) / 100);
+-      }
++      liveMult = Math.min(roundCrashMult, multFromMs(flyElapsed));
+       smoothMultDisplay = liveMult;
+       if (flyElapsed >= roundFlyMs) {
+         if (boomLocalIdx !== roundIdx) {
+@@ -2514,8 +2510,8 @@
+     const btn = document.getElementById('c8-btn-sfx');
+     if (btn) {
+       btn.classList.toggle('on', soundEnabled);
+-      btn.textContent = soundEnabled ? '' : '';
+     }
++    if (window.__v864Render) window.__v864Render();
+   };
+   window.openCrash = function () {
+     mountShell();
+@@ -2697,7 +2693,6 @@
+       if (sfxB && !sfxB.dataset.c843) {
+         sfxB.dataset.c843 = "1";
+         sfxB.classList.toggle("on", soundEnabled);
+-        sfxB.textContent = soundEnabled ? "" : "";
+         sfxB.addEventListener("click", () => { try { localStorage.setItem("c8Sfx", soundEnabled ? "1" : "0"); } catch (_) {} });
+       }
+       const more = document.getElementById("c840-more");
+@@ -3957,7 +3952,8 @@
+   window.__v982DiceAudio = function (sfxOn) {
+     st.sound = Boolean(sfxOn);
+     const btn = $('v900-snd');
+-    if (btn) { btn.classList.toggle('on', st.sound); btn.textContent = st.sound ? '' : ''; }
++    if (btn) { btn.classList.toggle('on', st.sound); }
++    if (window.__v864Render) window.__v864Render();
+   };
+   window.openDiceV6 = function () { $('v900-dice').style.display = 'flex'; renderSpecs(); paint(); fetchCommit(); };
+   window.openDice = window.openDiceV6;
+@@ -4266,6 +4262,7 @@
+         root.className = ((THEMES.at(thIdx) || '') + (isCompact() ? ' v960-compact' : '')).trim();
+       };
+     }
++    if (typeof window.__v864Render === 'function') window.__v864Render();
+   }
+   document.addEventListener('pointerdown', (e) => {
+     const btn = e.target && e.target.closest ? e.target.closest('#v6-menu-root button') : null;
+--- a/bot.py
++++ b/bot.py
+@@ -518,7 +518,7 @@
+         }
+         m_title, sub_st, s3_lbl, s3_val = mode_map.get(img, ("Игра", "Победа", "Множитель", f"×{float(mult):.2f}"))
+         link = f'<a href="tg://user?id={int(uid)}">{esc(shown_name)}</a>' if uid else esc(shown_name)
+-        caption = f" <b>{link}</b> выигрывает <b>{feed_money(win)} зв.</b> в режиме «{m_title}» · с наступающим 2027!"
++        caption = f"<b>{link}</b> выигрывает <b>{feed_money(win)} зв.</b> в режиме «{m_title}» · с наступающим 2027!"
+         if extra:
+             caption += f"\n{extra}"
+         try:
+@@ -857,7 +857,7 @@
+                 if win >= FEED_MIN_WIN:
+                     fed.append((uid, b.get("name") or "Игрок", int(b["amt"]), mx, int(win)))
+         if changed:
+             save_players(immediate=True)
+     for u, nm, amt, mx2, wn in fed:
+         cap_x = f"×{cr_mult_of(idx):.2f}".replace(".", ",")
+-        feed_win(" <b>Краш</b>", u, nm, amt, mx2, wn, img="crash",
++        feed_win("<b>Краш</b>", u, nm, amt, mx2, wn, img="crash",
+                  meta={"auto": True, "crash_at": cap_x})
+         push_live_win("crash", f"+{wn} зв.", "🚀", u, "Краш")
+@@ -1361,7 +1361,7 @@
+                 _base_dir = os.path.dirname(os.path.abspath(__file__))
+                 _live_cands = [p for p in (os.path.join(_base_dir, 'index.html'), '/data/index.html') if os.path.isfile(p)]
+                 if _live_cands:
+-                    _newest = _live_cands[0]
++                    _newest = max(_live_cands, key=os.path.getmtime)
+                     _mt = os.path.getmtime(_newest)
+                     if _newest != getattr(ApiHandler, '_cached_html_path', '') or _mt != getattr(ApiHandler, '_cached_html_mtime', 0):
+                         with open(_newest, 'rb') as f:
+@@ -1566,6 +1566,9 @@
+                         if int(me.get("stars", 0) or 0) < price:
+                             self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))
+                             return
++                        if not _claim_req_once(uid, data, f"buygift_{mg['id']}"):
++                            self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Покупка уже обработана"}, ensure_ascii=False).encode("utf-8"))
++                            return
+                         me["stars"] = int(me.get("stars", 0) or 0) - price
+                         _sync_ledger_balance(uid, me["stars"], reason="buygift_tg", req_id=data.get("reqId"))
+                         me["ts"] = time.time()
