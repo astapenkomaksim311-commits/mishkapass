@@ -1,4 +1,4 @@
-name: Mishka V873 Pass Claim & Ledger Fixes
+name: Mishka V874 CORS & Imports Cleanup
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v873-apply-${{ github.ref }}
+  group: mishka-v874-apply-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v873 bot fixes
+      - name: Apply v874 bot cleanup
         run: |
           python3 - <<'PY'
           import sys
@@ -60,60 +60,59 @@ jobs:
 
           bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          # 1. Возвращать False при ошибке синхронизации баланса с SQLite LEDGER_500
+          # 1. Поднять импорты io, PIL, Path, sqlite3, ThreadPoolExecutor и re в шапку bot.py
           bot = patch_one(
-              "bot: return False on SQLite error in _sync_ledger_balance",
+              "bot: move scattered module imports to top header",
               bot,
-              '    except Exception as e:\n'
-              '        print("ledger sync error:", e)\n'
-              '        return True\n',
-              '    except Exception as e:\n'
-              '        print("ledger sync error:", e)\n'
-              '        return False\n',
+              'import telebot\n'
+              'import json\n',
+              'import telebot\n'
+              'import json\n'
+              'import io\n'
+              'import re as _re_bc\n'
+              'import sqlite3 as _sqlite3_v837\n'
+              'from pathlib import Path\n'
+              'from concurrent.futures import ThreadPoolExecutor, as_completed\n'
+              'from PIL import Image, ImageDraw, ImageFont, ImageFilter\n',
           )
 
-          # 2. Вынести send_real_gift в фоновый поток в /api/pass/claim
+          for label, old_imp in (
+              ("bot: remove inline PIL imports", 'import io\nfrom PIL import Image, ImageDraw, ImageFont, ImageFilter\n'),
+              ("bot: remove inline Path import", 'from pathlib import Path\n\nLEDGER_500'),
+              ("bot: remove inline concurrent.futures imports", 'from concurrent.futures import ThreadPoolExecutor, as_completed\nimport re as _re_bc\n'),
+              ("bot: remove inline sqlite3 import", 'import sqlite3 as _sqlite3_v837\nACTIVITY_DB'),
+          ):
+              if label.endswith("PIL imports"):
+                  if old_imp in bot and bot.count('from PIL import Image') > 1:
+                      bot = bot.replace(old_imp, '', 1)
+                      print(f"[APPLIED] {label}")
+                  else:
+                      print(f"[ALREADY] {label}")
+              elif label.endswith("Path import"):
+                  if bot.count('from pathlib import Path') > 1:
+                      bot = bot.replace(old_imp, 'LEDGER_500', 1)
+                      print(f"[APPLIED] {label}")
+                  else:
+                      print(f"[ALREADY] {label}")
+              elif label.endswith("concurrent.futures imports"):
+                  if bot.count('from concurrent.futures import ThreadPoolExecutor') > 1:
+                      bot = bot.replace(old_imp, '', 1)
+                      print(f"[APPLIED] {label}")
+                  else:
+                      print(f"[ALREADY] {label}")
+              elif label.endswith("sqlite3 import"):
+                  if bot.count('import sqlite3 as _sqlite3_v837') > 1:
+                      bot = bot.replace(old_imp, 'ACTIVITY_DB', 1)
+                      print(f"[APPLIED] {label}")
+                  else:
+                      print(f"[ALREADY] {label}")
+
+          # 2. Ограничить Access-Control-Allow-Origin значением PUBLIC_URL вместо "*"
           bot = patch_one(
-              "bot: send pass reward gift in background thread in /api/pass/claim",
+              "bot: restrict Access-Control-Allow-Origin to PUBLIC_URL",
               bot,
-              '                if gift_to_send:\n'
-              '                    gid, glabel = gift_to_send\n'
-              '                    sent = send_real_gift(uid, gid)\n'
-              '                    if sent:\n'
-              '                        try:\n'
-              '                            bot.send_message(int(uid), f" Награда Mishka Pass: подарок {glabel} отправлен тебе!")\n'
-              '                        except Exception:\n'
-              '                            pass\n'
-              '                        notify_admin(f" Mishka Pass подарок выдан авто: {esc(display_name(user))} — {glabel}")\n'
-              '                    else:\n'
-              '                        req = {\n'
-              '                            "uid": uid, "type": "gift", "id": gid, "id_gift": gid,\n'
-              '                            "gift": f"Pass: {glabel}", "stars": 0,\n'
-              '                            "name": display_name(user),\n'
-              '                            "username": (user.get("username") or "").lstrip("@"),\n'
-              '                        }\n'
-              '                        add_request(req)\n'
-              '                        notify_admin_request(req)\n',
-              '                if gift_to_send:\n'
-              '                    gid, glabel = gift_to_send\n'
-              '                    def _deliver_single_pass_gift(_uid, _user, _gid, _glabel):\n'
-              '                        sent = send_real_gift(_uid, _gid)\n'
-              '                        if sent:\n'
-              '                            try:\n'
-              '                                bot.send_message(int(_uid), f" Награда Mishka Pass: подарок {_glabel} отправлен тебе!")\n'
-              '                            except Exception:\n'
-              '                                pass\n'
-              '                            notify_admin(f" Mishka Pass подарок выдан авто: {esc(display_name(_user))} — {_glabel}")\n'
-              '                        else:\n'
-              '                            req = {\n'
-              '                                "uid": _uid, "type": "gift", "id": _gid, "id_gift": _gid,\n'
-              '                                "gift": f"Pass: {_glabel}", "stars": 0,\n'
-              '                                "name": display_name(_user),\n'
-              '                                "username": (_user.get("username") or "").lstrip("@"),\n'
-              '                            }\n'
-              '                            add_request(req)\n'
-              '                            notify_admin_request(req)\n'
-              '                    threading.Thread(target=_deliver_single_pass_gift, args=(uid, dict(user), gid, glabel), daemon=True).start()\n',
+              '        self.send_header("Access-Control-Allow-Origin", "*")\n',
+              '        self.send_header("Access-Control-Allow-Origin", PUBLIC_URL)\n',
           )
 
           bot_path.write_text(bot, encoding="utf-8")
@@ -155,7 +154,7 @@ jobs:
           rm -rf __pycache__
           git add index.html bot.py
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v873 pass claim and ledger fixes [skip ci]"
+            git commit -m "chore: apply v874 cors and imports cleanup [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "All patches were already present in repository"
