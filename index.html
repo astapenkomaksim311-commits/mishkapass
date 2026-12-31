@@ -1674,27 +1674,52 @@ window.__v1004SfxScale = function () {
 };
 </script>
 <!-- @V1004:AUDIO:END -->
-<style id="v916-css">
+<style id="v917-css">
 #w842-rotor {
   transform-origin: 50% 50% !important;
   will-change: transform !important;
 }
-#v7-pass-body .v6-box .v6-between > div > div {
+#v840-w-btn,
+#w842-hub {
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+#v7-pass-body .v6-box .v6-between > div:first-child {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+}
+#v7-pass-body .v6-box .v6-between > div:first-child > b {
+  display: block !important;
+  font-size: 15px !important;
+  line-height: 1.2 !important;
+  color: #f8fafc !important;
+}
+#v7-pass-body .v6-box .v6-between > div:first-child > div,
+#v7-pass-body .ps917-rew {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
   line-height: 1.2 !important;
-  margin-top: 2px !important;
   font-variant-numeric: tabular-nums !important;
 }
-#v7-pass-body .v6-box .v6-between > div > div svg.cs86-st,
-#v7-pass-body .v6-box .v6-between > div > div svg.v864-i {
-  width: 13px !important;
-  height: 13px !important;
-  margin: 0 !important;
-  vertical-align: 0 !important;
+#v7-pass-body svg.ps917-neon-star {
+  width: 15px !important;
+  height: 15px !important;
   display: block !important;
   flex-shrink: 0 !important;
+  margin: 0 !important;
+  filter: drop-shadow(0 0 5px rgba(56, 232, 255, 0.85)) drop-shadow(0 0 9px rgba(253, 224, 71, 0.55)) !important;
+  -webkit-filter: drop-shadow(0 0 5px rgba(56, 232, 255, 0.85)) drop-shadow(0 0 9px rgba(253, 224, 71, 0.55)) !important;
+}
+#v7-pass-body svg.ps917-neon-star.royal {
+  filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.95)) drop-shadow(0 0 11px rgba(251, 146, 60, 0.65)) !important;
+  -webkit-filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.95)) drop-shadow(0 0 11px rgba(251, 146, 60, 0.65)) !important;
 }
 </style>
 </head>
@@ -14230,12 +14255,7 @@ label: key === "used" ? "Использован" : key === "max" ? "Лимит" 
     document.body.classList.contains("v980-reduce") ||
     (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-  document.addEventListener("click", (e) => {
-    const modal = $("v840-wheel");
-    if (modal && modal.style.display === "flex" && e.target && e.target.closest && e.target.closest("#v840-w-btn, #w842-hub")) {
-      e.stopPropagation();
-    }
-  }, true);
+  /* v917: removed capture stopPropagation blocking wheel buttons */
 
   function getInitData() {
     try {
@@ -15294,68 +15314,131 @@ setInterval(run,120);
   }
 })();
 </script>
-<script id="v916-runtime">
+<script id="v917-runtime">
 (() => {
   "use strict";
-  if (window.__v916Ready) return;
-  window.__v916Ready = 1;
+  if (window.__v917Ready) return;
+  window.__v917Ready = 1;
+
+  const NEON_FREE =
+    '<svg class="ps917-neon-star" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<polygon points="12,2 15,8.3 22,9.2 16.9,14 18.2,21 12,17.6 5.8,21 7.1,14 2,9.2 9,8.3" ' +
+    'fill="#38e8ff" fill-opacity="0.32" stroke="#7ef2ff" stroke-width="1.8" stroke-linejoin="round"/>' +
+    '<polygon points="12,6.2 13.6,9.6 17.3,10.1 14.6,12.7 15.3,16.3 12,14.5 8.7,16.3 9.4,12.7 6.7,10.1 10.4,9.6" ' +
+    'fill="#e0f2fe" fill-opacity="0.9"/></svg>';
+
+  const NEON_ROYAL =
+    '<svg class="ps917-neon-star royal" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<polygon points="12,2 15,8.3 22,9.2 16.9,14 18.2,21 12,17.6 5.8,21 7.1,14 2,9.2 9,8.3" ' +
+    'fill="#fde047" fill-opacity="0.45" stroke="#fef08a" stroke-width="1.8" stroke-linejoin="round"/>' +
+    '<polygon points="12,6.2 13.6,9.6 17.3,10.1 14.6,12.7 15.3,16.3 12,14.5 8.7,16.3 9.4,12.7 6.7,10.1 10.4,9.6" ' +
+    'fill="#fef9c3" fill-opacity="0.92"/></svg>';
+
+  function decoratePassRows() {
+    const body = document.getElementById("v7-pass-body");
+    if (!body) return;
+    const isRoyalTab = Boolean(
+      Array.from(body.querySelectorAll(".v6-tab.on")).some((t) =>
+        /Royal|Платно/i.test(t.textContent || "")
+      )
+    );
+    body.querySelectorAll(".v6-box .v6-between > div:first-child > div").forEach((el) => {
+      const txt = String(el.textContent || "").replace(/⭐/g, "").trim();
+      const m = txt.match(/^(\d{1,5})(?:\s*зв\.?)?$/);
+      if (!m) return;
+      const key = (isRoyalTab ? "r_" : "f_") + m[1];
+      if (el.dataset.v917 === key) return;
+      el.dataset.v917 = key;
+      el.style.color = isRoyalTab ? "#fde047" : "#7ef2ff";
+      el.innerHTML =
+        '<span class="ps917-rew"><span>' + m[1] + "</span>" +
+        (isRoyalTab ? NEON_ROYAL : NEON_FREE) +
+        "</span>";
+    });
+  }
 
   let rafId = 0;
   let activeTarget = null;
-
-  const observer = new MutationObserver(() => {
+  const rotorObs = new MutationObserver(() => {
     const rotor = document.getElementById("w842-rotor");
     if (!rotor) return;
-    const inlineTr = String(rotor.style.transform || "");
-    const m = inlineTr.match(/rotate\(([\-0-9.]+)deg\)/);
+    const m = String(rotor.style.transform || "").match(/rotate\(([\-0-9.]+)deg\)/);
     if (!m) return;
     const targetDeg = parseFloat(m[1]);
     if (!Number.isFinite(targetDeg)) return;
-
-    const durMatch = String(rotor.style.transition || "").match(/([0-9.]+)s/);
-    const durSec = durMatch ? parseFloat(durMatch[1]) : 0;
-    if (durSec < 0.5 || activeTarget === targetDeg) return;
+    const dm = String(rotor.style.transition || "").match(/([0-9.]+)s/);
+    const durSec = dm ? parseFloat(dm[1]) : 0;
+    if (durSec < 0.4 || activeTarget === targetDeg) return;
 
     activeTarget = targetDeg;
     cancelAnimationFrame(rafId);
-
-    const startDeg = Number(rotor.dataset.v916Deg || 0);
+    const startDeg = Number(rotor.dataset.v917Deg || 0);
     const durMs = Math.max(400, Math.round(durSec * 1000));
     const t0 = performance.now();
-
     rotor.style.transition = "none";
 
-    const step = (now) => {
+    const frame = (now) => {
       const p = Math.min(1, (now - t0) / durMs);
-      const eased = 1 - Math.pow(1 - p, 4);
-      const cur = startDeg + (targetDeg - startDeg) * eased;
+      const ease = 1 - Math.pow(1 - p, 4);
+      const cur = startDeg + (targetDeg - startDeg) * ease;
       rotor.style.transform = "rotate(" + cur.toFixed(2) + "deg)";
       if (p < 1) {
-        rafId = requestAnimationFrame(step);
+        rafId = requestAnimationFrame(frame);
       } else {
-        rotor.dataset.v916Deg = String(targetDeg);
+        rotor.dataset.v917Deg = String(targetDeg);
         rotor.style.transform = "rotate(" + targetDeg.toFixed(2) + "deg)";
         activeTarget = null;
         rafId = 0;
       }
     };
-    rafId = requestAnimationFrame(step);
+    rafId = requestAnimationFrame(frame);
   });
 
-  const mount = () => {
+  function bindAll() {
     const rotor = document.getElementById("w842-rotor");
-    if (rotor && !rotor.dataset.v916Obs) {
-      rotor.dataset.v916Obs = "1";
+    if (rotor && !rotor.dataset.v917Obs) {
+      rotor.dataset.v917Obs = "1";
       const m = String(rotor.style.transform || "").match(/rotate\(([\-0-9.]+)deg\)/);
-      rotor.dataset.v916Deg = m ? m[1] : "0";
-      observer.observe(rotor, { attributes: true, attributeFilter: ["style"] });
+      rotor.dataset.v917Deg = m ? m[1] : "0";
+      rotorObs.observe(rotor, { attributes: true, attributeFilter: ["style"] });
     }
-  };
+    const passBody = document.getElementById("v7-pass-body");
+    if (passBody && !passBody.dataset.v917Obs) {
+      passBody.dataset.v917Obs = "1";
+      new MutationObserver(decoratePassRows).observe(passBody, { childList: true });
+    }
+    decoratePassRows();
+  }
 
+  const origPass = window.openPass500;
+  if (typeof origPass === "function") {
+    window.openPass500 = function () {
+      const out = origPass.apply(this, arguments);
+      setTimeout(bindAll, 40);
+      setTimeout(decoratePassRows, 250);
+      return out;
+    };
+  }
+  const origSwitch = window.switchPassTrackV7;
+  if (typeof origSwitch === "function") {
+    window.switchPassTrackV7 = function () {
+      const out = origSwitch.apply(this, arguments);
+      setTimeout(decoratePassRows, 10);
+      return out;
+    };
+  }
+  const origWheel = window.openWheelV840;
+  if (typeof origWheel === "function") {
+    window.openWheelV840 = function () {
+      const out = origWheel.apply(this, arguments);
+      setTimeout(bindAll, 20);
+      return out;
+    };
+  }
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mount, { once: true });
+    document.addEventListener("DOMContentLoaded", bindAll, { once: true });
   } else {
-    mount();
+    bindAll();
   }
 })();
 </script>
