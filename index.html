@@ -4969,6 +4969,106 @@ body.v980-reduce #v6-quests button.v6-act:not(:disabled)::after {
 }
 </style>
 
+<style id="v934-bugfix-css">
+/* 1. Подарки: убираем дублирующую верхнюю панель g31 поверх g32 */
+#gifts-shop #g31-wrap,
+#gifts-shop #g31-empty,
+#gifts-shop .g31-rar {
+  display: none !important;
+}
+#gifts-shop .g32-card {
+  border-left: 1.5px solid transparent !important;
+  animation: none !important;
+}
+
+/* 2. Арена: разводим #ar-empty / #ar-center / #ar-hash без наложений */
+#arena-screen {
+  padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
+  gap: 6px !important;
+}
+#arena-screen #ar-panel {
+  min-height: 156px !important;
+  max-height: 29vh !important;
+}
+#arena-screen #ar-empty {
+  padding: 12px 16px !important;
+  font-size: 14px !important;
+  line-height: 1.28 !important;
+  text-align: center !important;
+  z-index: 4 !important;
+}
+#arena-screen #ar-center {
+  top: 42% !important;
+  z-index: 6 !important;
+}
+#arena-screen #ar-hash {
+  margin: 4px 0 8px !important;
+  position: relative !important;
+  z-index: 4 !important;
+}
+
+/* 3. Башня: безопасный верхний отступ при скролле */
+#tower-screen {
+  padding-top: calc(68px + var(--v999-top, env(safe-area-inset-top, 0px))) !important;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
+  scroll-padding-top: calc(74px + var(--v999-top, env(safe-area-inset-top, 0px))) !important;
+}
+
+/* 4. Апгрейд: убираем наложение градусной подписи и внешних меток на обод */
+#v827-wheel {
+  margin: 8px auto 34px !important;
+}
+#w48-deg {
+  bottom: -26px !important;
+  font-size: 9.5px !important;
+  background: rgba(6, 10, 24, 0.85);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+#w46-labels .w46-lbl[data-pct="0"] {
+  opacity: 0.75;
+  font-size: 6.8px !important;
+}
+
+/* 5. Кейсы и Кости: убираем дублирование переключателей количества и турбо */
+#c23-tools #c23-cnt,
+#c23-tools #c23-turbo {
+  display: none !important;
+}
+#c23-tools {
+  grid-template-columns: repeat(3, 1fr) !important;
+}
+#d27-tools #d27-turbo {
+  display: none !important;
+}
+#d27-tools {
+  grid-template-columns: repeat(4, 1fr) !important;
+}
+
+/* 6. Промокод: чёткий контраст кнопки и поля без провалов */
+#promo .pr54-cta {
+  opacity: 1 !important;
+  color: #050a14 !important;
+  background: linear-gradient(120deg, #f472b6, #a855f7, #38e8ff, #34f5b5) !important;
+}
+#promo .pr54-cta:disabled {
+  opacity: 0.68 !important;
+  color: #e2e8f0 !important;
+  background: rgba(30, 41, 68, 0.92) !important;
+  border: 1px solid rgba(148, 184, 255, 0.3) !important;
+}
+
+/* 7. Рефералы: оставляем одну кнопку копирования внутри карточки */
+#v7-ref #s30-copy-ref {
+  display: none !important;
+}
+
+/* 8. Задания дня: без двойного отступа и рывков анимации */
+#v6-quests-body .q30-card {
+  animation: none !important;
+}
+</style>
+
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -21348,6 +21448,38 @@ setInterval(run,120);
     setSoft: broadcastSoft,
     sync: () => applyDom(readGlobalPal(), readGlobalSoft())
   };
+})();
+</script>
+
+<script id="v934-bugfix-js">
+(() => {
+  "use strict";
+  if (window.__v934Bugfix) return;
+  window.__v934Bugfix = 1;
+
+  /* Прячем #ar-empty мгновенно, как только в раунде есть хотя бы 1 игрок */
+  function fixArenaOverlay() {
+    const empty = document.getElementById("ar-empty");
+    const panel = document.getElementById("ar-panel");
+    if (!empty || !panel) return;
+    const hasSeg = panel.querySelectorAll(".ar-seg").length > 0;
+    if (hasSeg) empty.style.display = "none";
+  }
+
+  /* Убираем дубль панели #g31-wrap если успела смонтироваться */
+  function dropDupGiftWrap() {
+    const g31 = document.getElementById("g31-wrap");
+    if (g31) g31.remove();
+  }
+
+  const arPanel = document.getElementById("ar-panel");
+  if (arPanel && typeof MutationObserver !== "undefined") {
+    new MutationObserver(fixArenaOverlay).observe(arPanel, { childList: true });
+  }
+  const gShop = document.getElementById("gifts-shop");
+  if (gShop && typeof MutationObserver !== "undefined") {
+    new MutationObserver(dropDupGiftWrap).observe(gShop, { childList: true, attributes: true, attributeFilter: ["style"] });
+  }
 })();
 </script>
 
