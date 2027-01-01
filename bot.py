@@ -330,12 +330,54 @@ except Exception:
 
 
 # @GHA_GIFTS_LIVE_PY:START
+import asyncio as _gha_aio
 import gzip as _gha_gzip
 import re as _gha_re
 
 _GHA_NFT_LIST_CACHE = {}
 _GHA_NFT_META_CACHE = {}
 _GHA_TG_FILE_CACHE = {}
+_GHA_MT_LOOP = None
+_GHA_MT_CLIENT = None
+_GHA_MT_LOCK = threading.Lock()
+
+def _gha_hex_color(val, fallback):
+    try:
+        return f"#{int(val) & 0xFFFFFF:06x}"
+    except Exception:
+        return fallback
+
+def _gha_ensure_mtproto():
+    global _GHA_MT_LOOP, _GHA_MT_CLIENT
+    api_id = int(os.environ.get("TG_API_ID", "0") or 0)
+    api_hash = str(os.environ.get("TG_API_HASH", "") or "").strip()
+    sess_str = str(os.environ.get("TG_SESSION", "") or "").strip()
+    if not (api_id and api_hash and sess_str):
+        return None, None
+    with _GHA_MT_LOCK:
+        if _GHA_MT_CLIENT is not None and _GHA_MT_LOOP is not None and _GHA_MT_LOOP.is_running():
+            return _GHA_MT_LOOP, _GHA_MT_CLIENT
+        from telethon import TelegramClient
+        from telethon.sessions import StringSession
+        loop = _gha_aio.new_event_loop()
+        ready = threading.Event()
+        holder = {}
+
+        def _runner():
+            _gha_aio.set_event_loop(loop)
+            client = TelegramClient(StringSession(sess_str), api_id, api_hash, loop=loop)
+            async def _boot():
+                await client.connect()
+                holder["client"] = client
+                ready.set()
+            loop.create_task(_boot())
+            loop.run_forever()
+
+        threading.Thread(target=_runner, daemon=True).start()
+        ready.wait(timeout=12.0)
+        _GHA_MT_LOOP = loop
+        _GHA_MT_CLIENT = holder.get("client")
+        return _GHA_MT_LOOP, _GHA_MT_CLIENT
 
 def _gha_download_tg_file(fid):
     clean = str(fid or "").strip()
@@ -355,71 +397,52 @@ def _gha_download_tg_file(fid):
     except Exception:
         return b""
 
-def _gha_parse_attr(page, label):
-    m = _gha_re.search(rf"{label}</th>\s*<td[^>]*>([\s\S]*?)</td>", page, _gha_re.I)
-    if not m:
-        return "", ""
-    cell = m.group(1)
-    pct_m = _gha_re.search(r"<mark[^>]*>([^<]+)</mark>", cell, _gha_re.I)
-    pct = html.unescape(pct_m.group(1).strip()) if pct_m else ""
-    plain = _gha_re.sub(r"<mark[^>]*>[\s\S]*?</mark>", "", cell, flags=_gha_re.I)
-    plain = html.unescape(_gha_re.sub(r"<[^>]+>", " ", plain))
-    plain = " ".join(plain.split())
-    return plain, pct
+def _gha_stars_from_resell(gift_obj):
+    amounts = getattr(gift_obj, "resell_amount", None) or []
+    for amt in amounts:
+        cls_name = amt.__class__.__name__
+        if "Stars" in cls_name:
+            val = int(getattr(amt, "amount", 0) or 0)
+            if val > 0:
+                return val
+    return 0
 
-def _gha_rarity_stars(slug, num, model_pct, back_pct, sym_pct):
-    def _p(s):
-        try:
-            return max(0.1, float(str(s or "").replace("%", "").replace(",", ".").strip()))
-        except Exception:
-            return 2.5
-    rarity_score = (3.0 / _p(model_pct)) + (2.0 / _p(back_pct)) + (1.5 / _p(sym_pct))
-    num_bonus = 250 if int(num) <= 10 else (100 if int(num) <= 100 else 0)
-    return max(250, int(round((350 + rarity_score * 85 + num_bonus) / 5.0) * 5))
-
-def _gha_enrich_nft_meta(slug, num, fallback_price=0):
-    key = f"{slug}-{int(num)}"
-    now = time.time()
-    cached = _GHA_NFT_META_CACHE.get(key)
-    if cached and now - cached["ts"] < 45.0:
-        if cached["data"] is None:
-            return None
-        out = dict(cached["data"])
-        if fallback_price > 0:
-            out["price"] = int(fallback_price)
-        return out
-    bg1, bg2 = "#1e3a5f", "#0f172a"
+def _gha_map_unique_gift(g, fallback_slug=""):
+    slug = str(getattr(g, "slug", "") or "").strip().lower()
+    num = int(getattr(g, "num", 0) or 0)
+    if not slug:
+        base_slug = "".join(ch for ch in str(fallback_slug or "").lower() if ch.isalnum())
+        slug = f"{base_slug}-{num}" if base_slug and num > 0 else ""
+    price = _gha_stars_from_resell(g)
+    if not slug or price <= 0:
+        return None
+    clean_col = slug.rsplit("-", 1)[0] if "-" in slug else slug
     model, model_pct = "", ""
     backdrop, backdrop_pct = "", ""
     symbol, symbol_pct = "", ""
-    owner, issued = "", ""
-    found_page = False
-    try:
-        tme_url = "https://" + "t.me" + "/nft/" + key
-        req = urllib.request.Request(tme_url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            page = resp.read().decode("utf-8", errors="ignore")
-        if "tgme_gift_model" in page or "Model</th>" in page:
-            found_page = True
-        stops = _gha_re.findall(r'stop-color="([^"]+)"', page)[:2]
-        if len(stops) >= 2:
-            bg1, bg2 = stops[0], stops[1]
-        model, model_pct = _gha_parse_attr(page, "Model")
-        backdrop, backdrop_pct = _gha_parse_attr(page, "Backdrop")
-        symbol, symbol_pct = _gha_parse_attr(page, "Symbol")
-        owner, _ = _gha_parse_attr(page, "Owner")
-        issued, _ = _gha_parse_attr(page, "Quantity")
-    except Exception:
-        pass
-    if not found_page and fallback_price <= 0:
-        _GHA_NFT_META_CACHE[key] = {"ts": now, "data": None}
-        return None
-    final_price = int(fallback_price) if int(fallback_price or 0) > 0 else _gha_rarity_stars(slug, num, model_pct, backdrop_pct, symbol_pct)
-    frag_cdn = "https://" + "nft." + "fragment.com" + "/gift/" + key
-    data = {
-        "slug": slug,
-        "num": int(num),
-        "id": key,
+    bg1, bg2 = "#1e3a5f", "#0f172a"
+    for attr in (getattr(g, "attributes", None) or []):
+        kind = attr.__class__.__name__
+        nm = str(getattr(attr, "name", "") or "")
+        pm = getattr(attr, "rarity_permille", None)
+        pct = f"{pm / 10:.1f}%" if pm is not None else ""
+        if "Model" in kind:
+            model, model_pct = nm, pct
+        elif "Backdrop" in kind:
+            backdrop, backdrop_pct = nm, pct
+            bg1 = _gha_hex_color(getattr(attr, "center_color", None), bg1)
+            bg2 = _gha_hex_color(getattr(attr, "edge_color", None), bg2)
+        elif "Pattern" in kind or "Symbol" in kind:
+            symbol, symbol_pct = nm, pct
+    avail = int(getattr(g, "availability_issued", 0) or 0)
+    total = int(getattr(g, "availability_total", 0) or 0)
+    issued = f"{avail} / {total}" if total > 0 else ""
+    owner = str(getattr(g, "owner_name", "") or getattr(g, "owner_address", "") or "")
+    frag_cdn = "https://" + "nft." + "fragment.com" + "/gift/" + slug
+    item = {
+        "slug": clean_col,
+        "num": num,
+        "id": slug,
         "owner": owner,
         "model": model,
         "modelPct": model_pct,
@@ -430,75 +453,67 @@ def _gha_enrich_nft_meta(slug, num, fallback_price=0):
         "issued": issued,
         "bg1": bg1,
         "bg2": bg2,
-        "price": final_price,
-        "lottie": "/api/nft_lottie?id=" + key,
+        "price": price,
+        "lottie": "/api/nft_lottie?id=" + slug,
         "img": frag_cdn + ".webp",
     }
-    _GHA_NFT_META_CACHE[key] = {"ts": now, "data": data}
-    return data
+    _GHA_NFT_META_CACHE[slug] = {"ts": time.time(), "data": item}
+    return item
 
-def _gha_fetch_nft_collection_sales(slug):
-    clean_slug = "".join(ch for ch in str(slug or "").lower() if ch.isalnum())
-    if not clean_slug:
-        return []
-    now = time.time()
-    cached = _GHA_NFT_LIST_CACHE.get(clean_slug)
-    if cached and now - cached["ts"] < 8.0 and cached["items"]:
-        return cached["items"]
-    found_pairs = []
-    seen_nums = set()
+def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
     try:
-        frag_url = "https://" + "fragment.com" + "/gifts/" + clean_slug + "?sort=price_asc&filter=sale"
-        req = urllib.request.Request(
-            frag_url,
-            headers={
-                "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
-                "Accept": "text/html,application/xhtml+xml",
-            },
-        )
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            body = resp.read().decode("utf-8", errors="ignore")
-        card_re = _gha_re.compile(
-            rf'href="/gift/{_gha_re.escape(clean_slug)}-(\d+)[^"]*"([\s\S]{0,2400}?)</a>',
-            _gha_re.I,
-        )
-        for m in card_re.finditer(body):
-            num = int(m.group(1))
-            if num in seen_nums:
-                continue
-            chunk = m.group(2)
-            pm = _gha_re.search(r'(?:icon-ton|tm-value)[^>]*>\s*([0-9][0-9.,\s]*)', chunk, _gha_re.I)
-            val_f = 0.0
-            if pm:
-                raw_val = pm.group(1).replace(",", "").replace(" ", "").strip()
-                try:
-                    val_f = float(raw_val)
-                except Exception:
-                    val_f = 0.0
-            seen_nums.add(num)
-            stars_est = int(round(val_f * 100)) if 0 < val_f < 500 else int(round(val_f))
-            found_pairs.append((num, max(0, stars_est)))
-            if len(found_pairs) >= 24:
-                break
+        gid_int = int(str(gift_id or "0").strip())
     except Exception:
-        pass
-    if not found_pairs:
-        for probe_num in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 33, 50, 77, 100):
-            found_pairs.append((probe_num, 0))
-    items = []
-    with ThreadPoolExecutor(max_workers=8) as _pool:
-        futs = [
-            _pool.submit(_gha_enrich_nft_meta, clean_slug, num, pr)
-            for num, pr in found_pairs
-        ]
-        for f in as_completed(futs):
-            it = f.result()
-            if it:
-                items.append(it)
-    items.sort(key=lambda r: (r["price"], r["num"]))
-    _GHA_NFT_LIST_CACHE[clean_slug] = {"ts": now, "items": items}
-    return items
+        gid_int = 0
+    off_str = str(offset or "")
+    cache_key = f"{gid_int}:{off_str}:{1 if sort_asc else 0}"
+    now = time.time()
+    cached = _GHA_NFT_LIST_CACHE.get(cache_key)
+    if cached and now - cached["ts"] < 8.0:
+        return cached["payload"]
+    loop, client = _gha_ensure_mtproto()
+    if not (loop and client and gid_int > 0):
+        return {"items": [], "nextOffset": "", "count": 0, "needSession": True}
+    from telethon import functions
+
+    async def _call():
+        return await client(functions.payments.GetResaleStarGiftsRequest(
+            gift_id=gid_int,
+            offset=off_str,
+            sort_by_price=bool(sort_asc),
+            attributes_hash=0,
+        ))
+
+    try:
+        fut = _gha_aio.run_coroutine_threadsafe(_call(), loop)
+        res = fut.result(timeout=12.0)
+        items = []
+        for g in (getattr(res, "gifts", None) or []):
+            mapped = _gha_map_unique_gift(g, fallback_slug=slug)
+            if mapped:
+                items.append(mapped)
+        payload = {
+            "items": items,
+            "nextOffset": str(getattr(res, "next_offset", "") or ""),
+            "count": int(getattr(res, "count", len(items)) or len(items)),
+            "needSession": False,
+        }
+        _GHA_NFT_LIST_CACHE[cache_key] = {"ts": now, "payload": payload}
+        return payload
+    except Exception as exc:
+        print("resale fetch error:", exc)
+        return {"items": [], "nextOffset": "", "count": 0, "needSession": False}
+
+def _gha_enrich_nft_meta(slug, num, fallback_price=0):
+    key = f"{slug}-{int(num)}"
+    cached = _GHA_NFT_META_CACHE.get(key)
+    if cached and cached.get("data"):
+        return dict(cached["data"])
+    if int(fallback_price or 0) > 0:
+        return {"slug": slug, "num": int(num), "id": key, "price": int(fallback_price), "backdrop": "", "model": ""}
+    return None
 # @GHA_GIFTS_LIVE_PY:END
+
 
 
 
@@ -2987,8 +3002,18 @@ class ApiHandler(BaseHTTPRequestHandler):
                 return
             elif self.path.startswith("/api/nft/listings"):
                 slug = str(data.get("slug") or "").strip().lower()
-                out_items = _gha_fetch_nft_collection_sales(slug)
-                self._reply(200, json.dumps({"ok": True, "ts": int(time.time() * 1000), "items": out_items}, ensure_ascii=False).encode("utf-8"))
+                gift_id = str(data.get("gift_id") or data.get("id") or "").strip()
+                offset = str(data.get("offset") or "")
+                sort_asc = bool(data.get("sortAsc", True))
+                page_res = _gha_fetch_resale_page(gift_id, slug=slug, offset=offset, sort_asc=sort_asc)
+                self._reply(200, json.dumps({
+                    "ok": True,
+                    "ts": int(time.time() * 1000),
+                    "items": page_res["items"],
+                    "nextOffset": page_res["nextOffset"],
+                    "count": page_res["count"],
+                    "needSession": page_res["needSession"],
+                }, ensure_ascii=False).encode("utf-8"))
                 return
             elif self.path.startswith("/api/gifts"):
                 if not validate_init_data(data.get("initData", "") or self.headers.get("X-Init-Data", "")):

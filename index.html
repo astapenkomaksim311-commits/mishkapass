@@ -23331,6 +23331,8 @@ button[data-mode="stats"],
     let symFlt = "";
     let cachedLots = [];
     let loadingLots = true;
+    let nextOff = "";
+    let totalAvail = 0;
 
     const drawLots = () => {
       if (!activeCollection || activeCollection.id !== item.id) return;
@@ -23457,18 +23459,20 @@ button[data-mode="stats"],
       });
     };
 
-    const fetchLots = async () => {
+    const fetchLots = async (appendMode) => {
       if (!activeCollection || activeCollection.id !== item.id) return;
       const base = typeof API !== "undefined" ? API : "";
       try {
         const res = await fetch(base + "/api/nft/listings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ slug }),
+          body: JSON.stringify({ slug, gift_id: item.id, offset: nextOff, sortAsc }),
         });
         const d = res.ok ? await res.json().catch(() => null) : null;
         if (d && d.ok && Array.isArray(d.items)) {
-          cachedLots = d.items;
+          cachedLots = appendMode ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;
+          nextOff = String(d.nextOffset || "");
+          totalAvail = Number(d.count || cachedLots.length);
           loadingLots = false;
           drawLots();
         }
