@@ -1,6 +1,9 @@
 name: Fix all UI & game issues
 
 on:
+  push:
+    paths:
+      - ".github/workflows/fix_all_issues.yml"
   workflow_dispatch:
 
 permissions:
@@ -12,6 +15,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Apply fixes to index.html and bot.py
         run: |
@@ -19,329 +24,140 @@ jobs:
           import re
           from pathlib import Path
 
-          html_path = Path("index.html")
-          bot_path = Path("bot.py")
+          html_path = next(Path(".").rglob("index.html"))
+          bot_path = next(Path(".").rglob("bot.py"))
+          print(f"Found: {html_path}, {bot_path}")
 
-          html = html_path.read_text(encoding="utf-8")
-          bot = bot_path.read_text(encoding="utf-8")
+          html = html_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+          bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+          applied = []
 
           # 1. Башня: закрываем renderTowerActive() перед function renderTowerHist()
-          target_tower = (
-              "const info=$('tw-info');if(info)info.innerText=twGame.floor>0?"
-              "`Этаж ${twGame.floor}/9 пройден · след. x${TOWER_MULTS[twGame.floor].toFixed(2)}`:"
-              "'Выбери дверь на 1-м этаже'}\n"
-              "function renderTowerHist(){"
+          html_new, n1 = re.subn(
+              r"(const info=\$\('tw-info'\);if\(info\)info\.innerText=twGame\.floor>0\?[^\n]+\})\n(function renderTowerHist\(\)\{)",
+              r"\1\n}\n\2",
+              html,
+              count=1,
           )
-          fixed_tower = (
-              "const info=$('tw-info');if(info)info.innerText=twGame.floor>0?"
-              "`Этаж ${twGame.floor}/9 пройден · след. x${TOWER_MULTS[twGame.floor].toFixed(2)}`:"
-              "'Выбери дверь на 1-м этаже'}\n"
-              "}\n"
-              "function renderTowerHist(){"
+          if n1:
+              html = html_new
+              applied.append("tower_brace")
+
+          # 2. Краш: запасное значение rLastServerMult при переходе FLYING -> CRASHED
+          if "crashDisplayMult = found ? Number(found.mult) : liveMult;" in html:
+              html = html.replace(
+                  "crashDisplayMult = found ? Number(found.mult) : liveMult;",
+                  "crashDisplayMult = found ? Number(found.mult) : (rLastServerMult > 1 ? rLastServerMult : liveMult);",
+              )
+              applied.append("crash_mult")
+
+          # 3. Убираем подмену textContent/innerText на #v827-bal и частый таймер 120 мс
+          html_new, n3 = re.subn(
+              r"function lockUpgradeBal\(\)\{.*?\n\}",
+              "function lockUpgradeBal(){\n  const el=document.getElementById('v827-bal');\n  if(!el)return;\n  const clean=String(el.textContent||'').replace(/[^\\d•]/g,'')||'0';\n  if(el.dataset.v902Val===clean&&el.querySelectorAll('svg').length===1)return;\n  el.dataset.v902Val=clean;\n  el.innerHTML=clean+' '+STAR;\n}",
+              html,
+              count=1,
+              flags=re.S,
           )
-          if target_tower in html:
-              html = html.replace(target_tower, fixed_tower, 1)
+          if n3:
+              html = html_new
+              applied.append("upg_bal_lock")
+          if "setInterval(run,120);" in html:
+              html = html.replace("setInterval(run,120);", "setInterval(run,1000);")
+              applied.append("v902_interval")
 
-          # 2. Краш: учитываем rLastServerMult при переходе FLYING -> CRASHED
-          html = html.replace(
-              "crashDisplayMult = found ? Number(found.mult) : liveMult;",
-              "crashDisplayMult = found ? Number(found.mult) : (rLastServerMult > 1 ? rLastServerMult : liveMult);",
-          )
+          # 4. Отключаем конфликтующий v931 поверх v1032 в Подарках
+          if "if (window.__v931GiftsNeon) return;" in html:
+              html = html.replace(
+                  "if (window.__v931GiftsNeon) return;",
+                  "return; if (window.__v931GiftsNeon) return;",
+                  1,
+              )
+              applied.append("disable_v931")
 
-          # 3. Убираем переопределение textContent/innerText на #v827-bal и частый интервал 120 мс
-          old_lock_fn = """function lockUpgradeBal(){
-            const el=document.getElementById('v827-bal');
-            if(!el||el.dataset.v902Lock)return;
-            el.dataset.v902Lock='1';
-            const desc=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');
-            const paint=(val)=>{
-              const clean=String(val==null?'':val).replace(/[^\\d•]/g,'')||'0';
-              el.innerHTML=clean+' '+STAR;
-            };
-            paint(el.textContent);
-            Object.defineProperty(el,'textContent',{configurable:true,get(){return desc.get.call(el);},set(v){paint(v);}});
-            Object.defineProperty(el,'innerText',{configurable:true,get(){return desc.get.call(el);},set(v){paint(v);}});
-          }"""
-          new_lock_fn = """function lockUpgradeBal(){
-            const el=document.getElementById('v827-bal');
-            if(!el)return;
-            const clean=String(el.textContent||'').replace(/[^\\d•]/g,'')||'0';
-            if(el.dataset.v902Val===clean && el.querySelectorAll('svg').length===1)return;
-            el.dataset.v902Val=clean;
-            el.innerHTML=clean+' '+STAR;
-          }"""
-          if old_lock_fn in html:
-              html = html.replace(old_lock_fn, new_lock_fn, 1)
-          html = html.replace("setInterval(run,120);", "setInterval(run,1000);")
-
-          # 4. Отключаем конфликтующий скрипт v931 поверх v1032 в Подарках
-          html = html.replace(
-              'if (window.__v931GiftsNeon) return;',
-              'return; if (window.__v931GiftsNeon) return;',
-              1,
-          )
-
-          # 5. Чистим двойные пробелы в строках, оставшиеся после удаления эмодзи звёзд
-          replacements = [
+          # 5. Чистим двойные пробелы на месте звёзд
+          for src, dst in [
               ("От 1 до 500  за раз", "От 1 до 500 ★ за раз"),
               ("Можно от 1 до 500  за раз", "Можно от 1 до 500 ★ за раз"),
               ("Крутить за 1 </button>", "Крутить за 1 ★</button>"),
               ("Введите от 1 до 90  —", "Введите от 1 до 90 ★ —"),
               ("Оплатить </button>", "Оплатить ★</button>"),
               ("Поставить 10 </button>", "Поставить 10 ★</button>"),
+          ]:
+              if src in html:
+                  html = html.replace(src, dst)
+                  applied.append(f"text:{src[:12]}")
+
+          # 6. Ровные цвета кнопок, без переливов, бликов и двойных рамок
+          css_rules = [
+              ".v960-hero,.v960-hero::after,.v960-title,.v960-pass,.v960-pass::after,#ar-panel,#ar-total,#ar-action::after,#v850-top::after,#v850-cases .v850-box-stage,#v850-open::after,#tw-tower,#tw-start::after,#tw-cash::after,#v840-wheel .modal-header,#w25-halo,#w842-hub,#v840-w-btn::after,#v7-pass .modal-header,#v7-pass-body>.v6-box:first-child,#v7-pass-body .v6-act::after,#v900-top::after,#v900-top>b,#v900-arena,#v900-go::after,#topup .modal-header,#withdraw .modal-header,#promo .modal-header,.tu52-hero,.wd53-hero,.pr54-hero,.tu52-pay,.tu52-pay::after,.wd53-cta::after,.pr54-cta::after,.g32-hero,.g32-card,.g32-buy::after,.g32-pop-card,.q30-hero,.q30-card,.q30-bar>i,.q30-bar-all>i,.q30-go::after,.q30-fin,#c8-shell .c8-stage,#c8-shell #c8-cta,.v1024-pbar,#v827-roll::after{animation:none!important}",
+              ".v960-hero,.v960-pass,#ar-panel,#v850-cases .v850-box-stage,#tw-tower,#v7-pass-body>.v6-box:first-child,#v900-arena,.tu52-hero,.wd53-hero,.pr54-hero,.g32-hero,.g32-card,.g32-pop-card,.q30-hero,.q30-card,.q30-fin,#c8-shell .c8-stage{background:#101933!important;border:1.5px solid rgba(142,182,255,.28)!important}",
+              "#v827-roll,#v840-w-btn:not(:disabled),#tw-cash:not(:disabled),.q30-go{background:#10b981!important;color:#041510!important;border:none!important}",
+              "#c8-cta:not(.wait):not(.queued):not(.cash),#ar-action:not(.cancel):not(.cool),#v900-go:not(:disabled),.g32-buy:not(.lack):not(.arm){background:#0ea5e9!important;color:#04131f!important;border:none!important}",
+              "#c8-cta.cash,.tu52-pay:not(:disabled),.g32-buy.arm,.wd53-cta.arm{background:#facc15!important;color:#1c1202!important;border:none!important}",
+              "#v850-open:not(.low),#tw-start:not(:disabled){background:#7c3aed!important;color:#f8fafc!important;border:none!important}",
+              ".wd53-cta:not(.lack):not(.arm),#ar-action.cancel,#c8-cta.queued{background:#e11d48!important;color:#fff1f2!important;border:none!important}",
+              "#promo .pr54-cta:not(:disabled){background:#ec4899!important;color:#190511!important;border:none!important}",
+              "#promo .pr54-cta:disabled,#v850-open.low,.g32-buy.lack,.wd53-cta.lack,#c8-cta.wait,#ar-action.cool,#v840-w-btn:disabled{background:#1b2542!important;color:#8fa3c7!important;border:1px solid rgba(142,182,255,.22)!important;opacity:.72!important}",
+              "#c8-cta{white-space:normal!important;line-height:1.2!important;min-height:46px!important;padding:10px 12px!important;flex-wrap:wrap!important}",
+              "#crash-screen{padding-top:calc(58px + var(--v999-top,env(safe-area-inset-top,0px)))!important}",
+              ".v900-presets{gap:6px!important}.v900-presets .v900-btn{height:36px!important;padding:0 4px!important;font-size:11.5px!important}",
+              ".g32-grid.cols3 .g32-buy{height:34px!important;font-size:11px!important;padding:0 6px!important}",
+              "#tw-betline{display:grid!important;grid-template-columns:84px repeat(3,1fr)!important;gap:6px!important;width:100%!important;max-width:340px!important;margin:0 auto 8px!important}",
+              "#tw-betline #tw-bet{width:100%!important;height:38px!important;padding:4px!important}",
+              "#tw-betline .tw-chip{height:38px!important;padding:0 4px!important;font-size:11.5px!important}",
+              "#tw-betline #tw-start{grid-column:1/-1!important;width:100%!important;height:44px!important}",
+              "#tw-tower .tw-door{height:38px!important}",
+              ".u19-btn,.c23-tbtn,.t24-tbtn,.w25-tbtn,.q32-tbtn,.f29-tbtn,.s30-tbtn{height:34px!important;font-size:10.5px!important;padding:0 4px!important}",
           ]
-          for src, dst in replacements:
-              html = html.replace(src, dst)
-
-          # 6. Финальный слой CSS: ровные цвета кнопок, без мерцающих бликов и кривых размеров
-          clean_css = """
-          <style id="v937-solid-clean-css">
-          /* Отключаем тяжёлые переливы градиентов и диагональные блики */
-          .v960-hero,
-          .v960-hero::after,
-          .v960-title,
-          .v960-pass,
-          .v960-pass::after,
-          #ar-panel,
-          #ar-total,
-          #ar-action::after,
-          #v850-top::after,
-          #v850-cases .v850-box-stage,
-          #v850-open::after,
-          #tw-tower,
-          #tw-start::after,
-          #tw-cash::after,
-          #v840-wheel .modal-header,
-          #w25-halo,
-          #w842-hub,
-          #v840-w-btn::after,
-          #v7-pass .modal-header,
-          #v7-pass-body > .v6-box:first-child,
-          #v7-pass-body .v6-act::after,
-          #v900-top::after,
-          #v900-top > b,
-          #v900-arena,
-          #v900-go::after,
-          #topup .modal-header,
-          #withdraw .modal-header,
-          #promo .modal-header,
-          .tu52-hero,
-          .wd53-hero,
-          .pr54-hero,
-          .tu52-pay,
-          .tu52-pay::after,
-          .wd53-cta::after,
-          .pr54-cta::after,
-          .g32-hero,
-          .g32-card,
-          .g32-buy::after,
-          .g32-pop-card,
-          .q30-hero,
-          .q30-card,
-          .q30-bar > i,
-          .q30-bar-all > i,
-          .q30-go::after,
-          .q30-fin,
-          #c8-shell .c8-stage,
-          #c8-shell #c8-cta,
-          .v1024-pbar,
-          #v827-roll::after {
-            animation: none !important;
-          }
-
-          /* Ровные рамки вместо двойного padding-box / border-box */
-          .v960-hero,
-          .v960-pass,
-          #ar-panel,
-          #v850-cases .v850-box-stage,
-          #tw-tower,
-          #v7-pass-body > .v6-box:first-child,
-          #v900-arena,
-          .tu52-hero,
-          .wd53-hero,
-          .pr54-hero,
-          .g32-hero,
-          .g32-card,
-          .g32-pop-card,
-          .q30-hero,
-          .q30-card,
-          .q30-fin,
-          #c8-shell .c8-stage {
-            background: #101933 !important;
-            border: 1.5px solid rgba(142, 182, 255, 0.28) !important;
-          }
-
-          /* Ровная однотонная заливка основных кнопок и высокий контраст текста */
-          #v827-roll,
-          #v840-w-btn:not(:disabled),
-          #tw-cash:not(:disabled),
-          .q30-go {
-            background: #10b981 !important;
-            color: #041510 !important;
-            border: none !important;
-          }
-          #c8-cta:not(.wait):not(.queued):not(.cash),
-          #ar-action:not(.cancel):not(.cool),
-          #v900-go:not(:disabled),
-          .g32-buy:not(.lack):not(.arm) {
-            background: #0ea5e9 !important;
-            color: #04131f !important;
-            border: none !important;
-          }
-          #c8-cta.cash,
-          .tu52-pay:not(:disabled),
-          .g32-buy.arm,
-          .wd53-cta.arm {
-            background: #facc15 !important;
-            color: #1c1202 !important;
-            border: none !important;
-          }
-          #v850-open:not(.low),
-          #tw-start:not(:disabled) {
-            background: #7c3aed !important;
-            color: #f8fafc !important;
-            border: none !important;
-          }
-          .wd53-cta:not(.lack):not(.arm),
-          #ar-action.cancel,
-          #c8-cta.queued {
-            background: #e11d48 !important;
-            color: #fff1f2 !important;
-            border: none !important;
-          }
-          #promo .pr54-cta:not(:disabled) {
-            background: #ec4899 !important;
-            color: #190511 !important;
-            border: none !important;
-          }
-
-          /* Чёткое состояние неактивных кнопок */
-          #promo .pr54-cta:disabled,
-          #v850-open.low,
-          .g32-buy.lack,
-          .wd53-cta.lack,
-          #c8-cta.wait,
-          #ar-action.cool,
-          #v840-w-btn:disabled {
-            background: #1b2542 !important;
-            color: #8fa3c7 !important;
-            border: 1px solid rgba(142, 182, 255, 0.22) !important;
-            opacity: 0.72 !important;
-          }
-
-          /* Ровные размеры кнопок и отсутствие обрезанного текста */
-          #c8-cta {
-            white-space: normal !important;
-            line-height: 1.2 !important;
-            min-height: 46px !important;
-            padding: 10px 12px !important;
-            flex-wrap: wrap !important;
-          }
-          #crash-screen {
-            padding-top: calc(58px + var(--v999-top, env(safe-area-inset-top, 0px))) !important;
-          }
-          .v900-presets {
-            gap: 6px !important;
-          }
-          .v900-presets .v900-btn {
-            height: 36px !important;
-            padding: 0 4px !important;
-            font-size: 11.5px !important;
-          }
-          .g32-grid.cols3 .g32-buy {
-            height: 34px !important;
-            font-size: 11px !important;
-            padding: 0 6px !important;
-          }
-          #tw-betline {
-            display: grid !important;
-            grid-template-columns: 84px repeat(3, 1fr) !important;
-            gap: 6px !important;
-            width: 100% !important;
-            max-width: 340px !important;
-            margin: 0 auto 8px !important;
-          }
-          #tw-betline #tw-bet {
-            width: 100% !important;
-            height: 38px !important;
-            padding: 4px !important;
-          }
-          #tw-betline .tw-chip {
-            height: 38px !important;
-            padding: 0 4px !important;
-            font-size: 11.5px !important;
-          }
-          #tw-betline #tw-start {
-            grid-column: 1 / -1 !important;
-            width: 100% !important;
-            height: 44px !important;
-          }
-          #tw-tower .tw-door {
-            height: 38px !important;
-          }
-          .u19-btn,
-          .c23-tbtn,
-          .t24-tbtn,
-          .w25-tbtn,
-          .q32-tbtn,
-          .f29-tbtn,
-          .s30-tbtn {
-            height: 34px !important;
-            font-size: 10.5px !important;
-            padding: 0 4px !important;
-          }
-          </style>
-          """
-          html = re.sub(
-              r'<style id="v937-solid-clean-css">.*?</style>\s*',
-              "",
-              html,
-              flags=re.S,
-          )
-          html = html.replace("</head>", clean_css + "\n</head>", 1)
+          style_block = '<style id="v937-solid-clean-css">\n' + "\n".join(css_rules) + "\n</style>"
+          html = re.sub(r'<style id="v937-solid-clean-css">.*?</style>\s*', "", html, flags=re.S)
+          html = html.replace("</head>", style_block + "\n</head>", 1)
+          applied.append("solid_css")
           html_path.write_text(html, encoding="utf-8")
 
-          # 7. Арена (bot.py): сокращаем ожидание одиночного игрока до возврата с 300 с до 60 с
-          bot = bot.replace(
-              'if len(r["players"]) == 1 and now - float(r.get("created", now)) >= 300:',
-              'if len(r["players"]) == 1 and now - float(r.get("created", now)) >= 60:',
-          )
+          # 7. Арена (bot.py): возврат одиночного игрока через 60 с вместо 300 с
+          old_arena = 'if len(r["players"]) == 1 and now - float(r.get("created", now)) >= 300:'
+          new_arena = 'if len(r["players"]) == 1 and now - float(r.get("created", now)) >= 60:'
+          if old_arena in bot:
+              bot = bot.replace(old_arena, new_arena)
+              applied.append("arena_60s")
           bot_path.write_text(bot, encoding="utf-8")
+          print("Applied patches:", applied)
           PY
 
-      - name: Verify syntax of bot.py and inline scripts in index.html
+      - name: Verify syntax
         run: |
-          python3 -m py_compile bot.py
           python3 - <<'PY'
           import re
           import subprocess
           import tempfile
           from pathlib import Path
 
-          text = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(
-              r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>",
-              text,
-              flags=re.S | re.I,
-          )
-          for idx, body in enumerate(scripts, 1):
+          bot_path = next(Path(".").rglob("bot.py"))
+          html_path = next(Path(".").rglob("index.html"))
+          subprocess.run(["python3", "-m", "py_compile", str(bot_path)], check=True)
+
+          text = html_path.read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", text, flags=re.S | re.I)
+          for body in scripts:
               if not body.strip():
                   continue
               with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as tmp:
                   tmp.write(body)
                   tmp.flush()
                   subprocess.run(["node", "--check", tmp.name], check=True)
-          print(f"Checked {len(scripts)} inline script blocks successfully")
+          print(f"Syntax OK: {bot_path} and {len(scripts)} inline scripts in {html_path}")
           PY
 
       - name: Commit and push patched files
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@github.com"
-          git add index.html bot.py
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add -A index.html bot.py
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
             git commit -m "fix: tower scope, solid buttons, flicker and perf cleanup"
-            git push
+            git push origin "HEAD:${{ github.ref_name }}"
           fi
