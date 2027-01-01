@@ -26,17 +26,30 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Keep quest card icons intact on rapid refresh
+      - name: Hide circled menu buttons, lock quest icons, and ensure all Telegram gifts
         shell: python
         run: |
           from pathlib import Path
           import re
 
-          START_MARK = "<!-- @GHA_QUEST_ICONS_FIX:START -->"
-          END_MARK = "<!-- @GHA_QUEST_ICONS_FIX:END -->"
+          START_MARK = "<!-- @GHA_MENU_QUEST_GIFTS_FIX:START -->"
+          END_MARK = "<!-- @GHA_MENU_QUEST_GIFTS_FIX:END -->"
 
           BLOCK = f"""{START_MARK}
-          <style id="gha-quest-icons-fix">
+          <style id="gha-menu-quest-gifts-css">
+          button[data-mode="avatars"],
+          button[data-mode="stats"],
+          [data-open="avatars"],
+          [data-open="stats"],
+          #avatars,
+          #stats,
+          .gha-hidden-forever {{
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+            animation: none !important;
+            transition: none !important;
+          }}
           .q30-card,
           .q30-card * {{
             animation: none !important;
@@ -48,15 +61,47 @@ jobs:
             display: block !important;
             flex-shrink: 0 !important;
             filter: none !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+          }}
+          .gha-tg-gift-emoji {{
+            font-size: 46px;
+            line-height: 1.1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 58px;
+            user-select: none;
           }}
           </style>
-          <script id="gha-quest-icons-js">
+          <script id="gha-menu-quest-gifts-js">
           (() => {{
             "use strict";
-            if (window.__ghaQuestIconsLock) return;
-            window.__ghaQuestIconsLock = 1;
+            if (window.__ghaMenuQuestGiftsLock) return;
+            window.__ghaMenuQuestGiftsLock = 1;
 
-            const ICONS = {{
+            const HIDE_TEXTS = new Set(["аватары", "стата", "статистика"]);
+
+            function hideCircledMenuItems() {{
+              const buttons = document.querySelectorAll("button, .v960-tile, .v960-chip, .v960-fbtn");
+              for (let i = 0; i < buttons.length; i += 1) {{
+                const el = buttons[i];
+                const txt = String(el.textContent || "").trim().toLowerCase();
+                const aria = String(el.getAttribute("aria-label") || el.title || "").trim().toLowerCase();
+                if (HIDE_TEXTS.has(txt) || HIDE_TEXTS.has(aria)) {{
+                  el.classList.add("gha-hidden-forever");
+                  continue;
+                }}
+                if (el.closest("#v6-menu-root") && el.offsetWidth > 0 && el.offsetWidth <= 68 && el.offsetHeight <= 68) {{
+                  const dAttr = String(el.innerHTML || "");
+                  if (dAttr.includes("M12 3") && (dAttr.includes("15 9") || dAttr.includes("9 15") || dAttr.includes("21 12"))) {{
+                    el.classList.add("gha-hidden-forever");
+                  }}
+                }}
+              }}
+            }}
+
+            const Q_ICONS = {{
               tower:
                 '<svg class="gha-q-ic" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
                 '<path d="M5 20h14"/><path d="M7 20v-7h10v7"/><path d="M9 13V8h6v5"/><path d="M10 8V5h4v3"/>' +
@@ -76,64 +121,164 @@ jobs:
                 "</svg>",
             }};
 
-            function pickIcon(cardText) {{
+            function pickQuestSvg(cardText) {{
               const t = String(cardText || "").toLowerCase();
-              if (t.includes("башн") || t.includes("tower")) return ICONS.tower;
-              if (t.includes("краш") || t.includes("crash")) return ICONS.crash;
-              if (t.includes("апгрейд") || t.includes("upgrade")) return ICONS.upgrade;
-              return ICONS.default;
+              if (t.includes("башн") || t.includes("tower")) return Q_ICONS.tower;
+              if (t.includes("краш") || t.includes("crash")) return Q_ICONS.crash;
+              if (t.includes("апгрейд") || t.includes("upgrade")) return Q_ICONS.upgrade;
+              return Q_ICONS.default;
             }}
 
-            function findIconBox(card) {{
-              const first = card.firstElementChild;
-              if (!first) return null;
-              if (first.children.length === 0) return first;
-              const inner = first.firstElementChild;
-              if (inner && inner.offsetWidth > 0 && inner.offsetWidth <= 56) return inner;
-              return first;
+            function hasValidSvg(el) {{
+              if (!el) return false;
+              const svg = el.querySelector("svg");
+              if (!svg) return false;
+              return Boolean(svg.querySelector("path, circle, polygon, rect, line, polyline"));
             }}
 
-            function restoreQuestIcons() {{
+            function resolveQuestIconSlot(card) {{
+              const named = card.querySelector("[class*='ic'], [class*='icon'], .q30-ico");
+              if (named) return named;
+              const kids = card.querySelectorAll("div, span");
+              for (let i = 0; i < kids.length; i += 1) {{
+                const k = kids[i];
+                const r = k.getBoundingClientRect();
+                if (r.width >= 24 && r.width <= 58 && r.height >= 24 && r.height <= 58) {{
+                  return k;
+                }}
+              }}
+              return card.firstElementChild;
+            }}
+
+            function ensureQuestIcons() {{
               const cards = document.querySelectorAll(".q30-card");
               for (let i = 0; i < cards.length; i += 1) {{
                 const card = cards[i];
-                const box = findIconBox(card);
-                if (!box) continue;
-                if (box.querySelector("svg")) continue;
-                box.innerHTML = pickIcon(card.textContent);
-                box.style.display = "inline-flex";
-                box.style.alignItems = "center";
-                box.style.justifyContent = "center";
+                const slot = resolveQuestIconSlot(card);
+                if (!slot) continue;
+                if (!hasValidSvg(slot)) {{
+                  slot.innerHTML = pickQuestSvg(card.textContent);
+                  slot.style.display = "inline-flex";
+                  slot.style.alignItems = "center";
+                  slot.style.justifyContent = "center";
+                }}
               }}
             }}
 
-            let lastRefreshAt = 0;
-            document.addEventListener("click", (e) => {{
-              const btn = e.target && e.target.closest && e.target.closest("button");
-              if (!btn) return;
-              const inQuestModal = btn.closest(".q30-hero") || document.querySelector(".q30-card");
-              if (!inQuestModal) return;
-              const txt = String(btn.textContent || "").trim();
-              if (txt === "↻" || txt === "⟳" || /обнов/i.test(String(btn.getAttribute("aria-label") || btn.title || ""))) {{
-                const now = Date.now();
-                if (now - lastRefreshAt < 120) {{
-                  e.stopImmediatePropagation();
-                  e.preventDefault();
-                  return;
-                }}
-                lastRefreshAt = now;
-                restoreQuestIcons();
+            const BUILTIN_TG_GIFTS = [
+              {{ title: "Сердечко", emoji: "💝", tg: 15, app: 18, rarity: "" }},
+              {{ title: "Мишка", emoji: "🧸", tg: 15, app: 18, rarity: "" }},
+              {{ title: "Подарок", emoji: "🎁", tg: 25, app: 30, rarity: "RARE" }},
+              {{ title: "Роза", emoji: "🌹", tg: 25, app: 30, rarity: "RARE" }},
+              {{ title: "Торт", emoji: "🎂", tg: 50, app: 60, rarity: "EPIC" }},
+              {{ title: "Букет", emoji: "💐", tg: 50, app: 60, rarity: "EPIC" }},
+              {{ title: "Ракета", emoji: "🚀", tg: 50, app: 60, rarity: "EPIC" }},
+              {{ title: "Шампанское", emoji: "🍾", tg: 50, app: 60, rarity: "EPIC" }},
+              {{ title: "Кубок", emoji: "🏆", tg: 100, app: 120, rarity: "LEGEND" }},
+              {{ title: "Кольцо", emoji: "💍", tg: 100, app: 120, rarity: "LEGEND" }},
+              {{ title: "Бриллиант", emoji: "💎", tg: 100, app: 120, rarity: "LEGEND" }},
+            ];
+
+            let liveGifts = null;
+
+            async function loadLiveTgGifts() {{
+              if (liveGifts) return liveGifts;
+              const endpoints = ["/api/gifts", "/api/gifts/available", "/api/tg/gifts"];
+              for (let i = 0; i < endpoints.length; i += 1) {{
+                try {{
+                  const res = await fetch(endpoints[i], {{ credentials: "same-origin" }});
+                  if (!res.ok) continue;
+                  const data = await res.json();
+                  const arr = Array.isArray(data) ? data : (data.gifts || data.items || []);
+                  if (Array.isArray(arr) && arr.length) {{
+                    liveGifts = arr.map((g) => {{
+                      const tg = Number(g.star_count || g.tg_stars || g.tg || g.price || 15);
+                      const app = Number(g.app_stars || g.app || Math.ceil(tg * 1.2));
+                      const sticker = g.sticker || {{}};
+                      return {{
+                        title: String(g.title || g.name || "Подарок"),
+                        emoji: String(g.emoji || sticker.emoji || "🎁"),
+                        tg,
+                        app,
+                        rarity: tg >= 100 ? "LEGEND" : (tg >= 50 ? "EPIC" : (tg >= 25 ? "RARE" : "")),
+                      }};
+                    }});
+                    return liveGifts;
+                  }}
+                }} catch (_) {{}}
               }}
+              return BUILTIN_TG_GIFTS;
+            }}
+
+            function patchGiftCards() {{
+              const cards = document.querySelectorAll(".g32-card");
+              if (!cards.length) return;
+
+              for (let i = 0; i < cards.length; i += 1) {{
+                const c = cards[i];
+                const media = c.querySelector(".g32-media") || c.firstElementChild;
+                if (media && !media.querySelector("img, svg, canvas") && !String(media.textContent || "").trim()) {{
+                  const t = String(c.textContent || "").toLowerCase();
+                  const hit = BUILTIN_TG_GIFTS.find((x) => t.includes(x.title.toLowerCase()));
+                  media.innerHTML = '<span class="gha-tg-gift-emoji">' + (hit ? hit.emoji : "🎁") + "</span>";
+                }}
+              }}
+
+              const grid = cards[0].parentElement;
+              if (!grid || grid.dataset.ghaAllGifts === "1") return;
+              grid.dataset.ghaAllGifts = "1";
+
+              loadLiveTgGifts().then((catalog) => {{
+                const existingText = String(grid.textContent || "").toLowerCase();
+                for (let i = 0; i < catalog.length; i += 1) {{
+                  const item = catalog[i];
+                  const key = item.title.toLowerCase() + " " + item.tg;
+                  if (existingText.includes(item.title.toLowerCase()) && existingText.includes("tg " + item.tg)) {{
+                    continue;
+                  }}
+                  const clone = cards[0].cloneNode(true);
+                  clone.dataset.ghaGiftKey = key;
+                  const media = clone.querySelector(".g32-media");
+                  if (media) {{
+                    media.innerHTML = '<span class="gha-tg-gift-emoji">' + item.emoji + "</span>";
+                  }}
+                  const titleEl = clone.querySelector("b, strong, .g32-title, .g32-name");
+                  if (titleEl) {{
+                    titleEl.textContent = item.title + " " + item.emoji;
+                  }}
+                  clone.innerHTML = clone.innerHTML
+                    .replace(/TG\\s*\\d+/gi, "TG " + item.tg)
+                    .replace(/>\\s*\\d+\\s*(?=<svg|★)/g, ">" + item.app + " ");
+                  grid.appendChild(clone);
+                }}
+              }});
+            }}
+
+            function runAll() {{
+              hideCircledMenuItems();
+              ensureQuestIcons();
+              patchGiftCards();
+            }}
+
+            const mo = new MutationObserver(() => {{
+              runAll();
+            }});
+            mo.observe(document.documentElement, {{
+              childList: true,
+              subtree: true,
+              characterData: true,
+            }});
+
+            document.addEventListener("click", () => {{
+              requestAnimationFrame(runAll);
+              setTimeout(ensureQuestIcons, 80);
+              setTimeout(ensureQuestIcons, 220);
             }}, true);
 
-            new MutationObserver(() => {{
-              restoreQuestIcons();
-            }}).observe(document.documentElement, {{ childList: true, subtree: true }});
-
             if (document.readyState === "loading") {{
-              document.addEventListener("DOMContentLoaded", restoreQuestIcons, {{ once: true }});
+              document.addEventListener("DOMContentLoaded", runAll, {{ once: true }});
             }} else {{
-              restoreQuestIcons();
+              runAll();
             }}
           }})();
           </script>
@@ -155,7 +300,7 @@ jobs:
               elif "</body>" in text:
                   text = text.replace("</body>", BLOCK + "\n</body>", 1)
               target.write_text(text, encoding="utf-8")
-              print(f"Patched quest icons lock in {target}")
+              print(f"Patched menu, quest icons, and Telegram gifts in {target}")
 
       - name: Commit and push changes
         run: |
@@ -166,5 +311,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: keep quest icons rendered during rapid refresh [skip ci]"
+          git commit -m "fix: remove circled menu buttons, keep quest icons, and list built-in Telegram gifts [skip ci]"
           git push
