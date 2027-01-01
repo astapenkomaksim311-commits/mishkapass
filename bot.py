@@ -2191,7 +2191,7 @@ def arena_loop():
                 if r:
                     now = time.time()
                     if r["phase"] == "countdown":
-                        if len(r["players"]) == 1 and now - float(r.get("created", now)) >= 300:
+                        if len(r["players"]) == 1 and now - float(r.get("created", now)) >= 60:
                             solo = r["players"][0]
                             grant_to(solo["uid"], "stars", int(solo["stake"]))
                             _sp = PLAYERS.get(solo["uid"])
