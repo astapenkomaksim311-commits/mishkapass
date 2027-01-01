@@ -2501,7 +2501,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 else:
                     try:
                         req = urllib.request.Request(
-                            "https://" + "nft." + "https://fragment.com" + gid + ".lottie.json",
+                            "https://" + "nft." + "fragment.com" + "/gift/" + gid + ".lottie.json",
                             headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
                         )
                         with urllib.request.urlopen(req, timeout=15) as resp:
