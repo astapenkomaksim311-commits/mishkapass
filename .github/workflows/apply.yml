@@ -1,4 +1,4 @@
-name: Mishka V933 Global Neon Theme Sync
+name: Mishka V934 Fix Video UI Glitches & Duplicates
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v933-${{ github.ref }}
+  group: mishka-v934-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v933 global neon theme and glow sync
+      - name: Apply v934 fixes for all glitches seen in screen recording
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -41,153 +41,147 @@ jobs:
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-          html = re.sub(r'\n?<script id="v933-global-theme-sync">.*?</script>\n?', "\n", html, flags=re.S)
+          for pat in (
+              r'\n?<style id="v934-bugfix-css">.*?</style>\n?',
+              r'\n?<script id="v934-bugfix-js">.*?</script>\n?',
+          ):
+              html = re.sub(pat, "\n", html, flags=re.S)
 
-          js_v933 = r"""<script id="v933-global-theme-sync">
+          css_v934 = r"""<style id="v934-bugfix-css">
+          /* 1. Подарки: убираем дублирующую верхнюю панель g31 поверх g32 */
+          #gifts-shop #g31-wrap,
+          #gifts-shop #g31-empty,
+          #gifts-shop .g31-rar {
+            display: none !important;
+          }
+          #gifts-shop .g32-card {
+            border-left: 1.5px solid transparent !important;
+            animation: none !important;
+          }
+
+          /* 2. Арена: разводим #ar-empty / #ar-center / #ar-hash без наложений */
+          #arena-screen {
+            padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
+            gap: 6px !important;
+          }
+          #arena-screen #ar-panel {
+            min-height: 156px !important;
+            max-height: 29vh !important;
+          }
+          #arena-screen #ar-empty {
+            padding: 12px 16px !important;
+            font-size: 14px !important;
+            line-height: 1.28 !important;
+            text-align: center !important;
+            z-index: 4 !important;
+          }
+          #arena-screen #ar-center {
+            top: 42% !important;
+            z-index: 6 !important;
+          }
+          #arena-screen #ar-hash {
+            margin: 4px 0 8px !important;
+            position: relative !important;
+            z-index: 4 !important;
+          }
+
+          /* 3. Башня: безопасный верхний отступ при скролле */
+          #tower-screen {
+            padding-top: calc(68px + var(--v999-top, env(safe-area-inset-top, 0px))) !important;
+            padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
+            scroll-padding-top: calc(74px + var(--v999-top, env(safe-area-inset-top, 0px))) !important;
+          }
+
+          /* 4. Апгрейд: убираем наложение градусной подписи и внешних меток на обод */
+          #v827-wheel {
+            margin: 8px auto 34px !important;
+          }
+          #w48-deg {
+            bottom: -26px !important;
+            font-size: 9.5px !important;
+            background: rgba(6, 10, 24, 0.85);
+            padding: 1px 7px;
+            border-radius: 999px;
+          }
+          #w46-labels .w46-lbl[data-pct="0"] {
+            opacity: 0.75;
+            font-size: 6.8px !important;
+          }
+
+          /* 5. Кейсы и Кости: убираем дублирование переключателей количества и турбо */
+          #c23-tools #c23-cnt,
+          #c23-tools #c23-turbo {
+            display: none !important;
+          }
+          #c23-tools {
+            grid-template-columns: repeat(3, 1fr) !important;
+          }
+          #d27-tools #d27-turbo {
+            display: none !important;
+          }
+          #d27-tools {
+            grid-template-columns: repeat(4, 1fr) !important;
+          }
+
+          /* 6. Промокод: чёткий контраст кнопки и поля без провалов */
+          #promo .pr54-cta {
+            opacity: 1 !important;
+            color: #050a14 !important;
+            background: linear-gradient(120deg, #f472b6, #a855f7, #38e8ff, #34f5b5) !important;
+          }
+          #promo .pr54-cta:disabled {
+            opacity: 0.68 !important;
+            color: #e2e8f0 !important;
+            background: rgba(30, 41, 68, 0.92) !important;
+            border: 1px solid rgba(148, 184, 255, 0.3) !important;
+          }
+
+          /* 7. Рефералы: оставляем одну кнопку копирования внутри карточки */
+          #v7-ref #s30-copy-ref {
+            display: none !important;
+          }
+
+          /* 8. Задания дня: без двойного отступа и рывков анимации */
+          #v6-quests-body .q30-card {
+            animation: none !important;
+          }
+          </style>
+          """
+          html = html.replace("</head>", css_v934 + "\n</head>", 1)
+
+          js_v934 = r"""<script id="v934-bugfix-js">
           (() => {
             "use strict";
-            if (window.__v933ThemeSync) return;
-            window.__v933ThemeSync = 1;
+            if (window.__v934Bugfix) return;
+            window.__v934Bugfix = 1;
 
-            const GLOBAL_PAL = "g33Pal";
-            const GLOBAL_SOFT = "g33Soft";
-            const PALS = Array.of("auto", "cyber", "sunset");
-            const PAL_LBL = { auto: "АВТО", cyber: "КИБЕР", sunset: "ЗАКАТ" };
-
-            const PAL_KEYS = Array.of(
-              "u19Pal", "ar22Pal", "c23Pal", "t24Pal",
-              "w25Pal", "p26Pal", "d27Pal", "m28Pal",
-              "f29Pal", "s30Pal", "g31Pal", "q32Pal"
-            );
-            const SOFT_KEYS = Array.of(
-              "ar22Soft", "c23Soft", "t24Soft", "w25Soft",
-              "p26Soft", "d27Soft", "m28Soft", "f29Soft",
-              "s30Soft", "g31Soft", "q32Soft"
-            );
-
-            const TARGETS = Array.of(
-              { id: "v827-upg", attr: "data-u19-pal", softCls: "" },
-              { id: "arena-screen", attr: "data-ar22-pal", softCls: "ar22-soft" },
-              { id: "v850-cases", attr: "data-c23-pal", softCls: "c23-soft" },
-              { id: "tower-screen", attr: "data-t24-pal", softCls: "t24-soft" },
-              { id: "v840-wheel", attr: "data-w25-pal", softCls: "w25-soft" },
-              { id: "v7-pass", attr: "data-p26-pal", softCls: "p26-soft" },
-              { id: "v900-dice", attr: "data-d27-pal", softCls: "d27-soft" },
-              { id: "menu", attr: "data-m28-pal", softCls: "m28-soft" },
-              { id: "topup", attr: "data-f29-pal", softCls: "f29-soft" },
-              { id: "withdraw", attr: "data-f29-pal", softCls: "f29-soft" },
-              { id: "promo", attr: "data-f29-pal", softCls: "f29-soft" },
-              { id: "v7-lb", attr: "data-s30-pal", softCls: "s30-soft" },
-              { id: "v7-ref", attr: "data-s30-pal", softCls: "s30-soft" },
-              { id: "v7-settings", attr: "data-s30-pal", softCls: "s30-soft" },
-              { id: "gifts-shop", attr: "data-g31-pal", softCls: "g31-soft" },
-              { id: "v6-quests", attr: "data-q32-pal", softCls: "q32-soft" }
-            );
-
-            const PAL_BTN_SEL =
-              "#u19-pal-btn, #ar22-pal, #c23-pal, #t24-pal, #w25-pal, #p26-pal, #d27-pal, #m28-pal, #g31-pal, #q32-pal, [data-f29-pal-btn], [data-s30-pal-btn]";
-            const SOFT_BTN_SEL =
-              "#ar22-glow, #c23-glow, #t24-glow, #w25-glow, #p26-glow, #d27-glow, #m28-glow, #g31-glow, #q32-glow, [data-f29-glow-btn], [data-s30-glow-btn]";
-
-            const origSetItem = Storage.prototype.setItem;
-            let broadcasting = false;
-
-            function readGlobalPal() {
-              try {
-                const v = localStorage.getItem(GLOBAL_PAL) || "auto";
-                return PALS.includes(v) ? v : "auto";
-              } catch (_) {
-                return "auto";
-              }
+            /* Прячем #ar-empty мгновенно, как только в раунде есть хотя бы 1 игрок */
+            function fixArenaOverlay() {
+              const empty = document.getElementById("ar-empty");
+              const panel = document.getElementById("ar-panel");
+              if (!empty || !panel) return;
+              const hasSeg = panel.querySelectorAll(".ar-seg").length > 0;
+              if (hasSeg) empty.style.display = "none";
             }
 
-            function readGlobalSoft() {
-              try {
-                return localStorage.getItem(GLOBAL_SOFT) === "1";
-              } catch (_) {
-                return false;
-              }
+            /* Убираем дубль панели #g31-wrap если успела смонтироваться */
+            function dropDupGiftWrap() {
+              const g31 = document.getElementById("g31-wrap");
+              if (g31) g31.remove();
             }
 
-            function applyDom(pal, soft) {
-              TARGETS.forEach((t) => {
-                const el = document.getElementById(t.id);
-                if (!el) return;
-                el.setAttribute(t.attr, pal);
-                if (t.softCls) el.classList.toggle(t.softCls, soft);
-              });
-              const pLbl = PAL_LBL[pal] || "АВТО";
-              document.querySelectorAll(PAL_BTN_SEL).forEach((btn) => {
-                btn.textContent = pLbl;
-              });
-              const gLbl = soft ? "МЯГК" : "ЯРК";
-              document.querySelectorAll(SOFT_BTN_SEL).forEach((btn) => {
-                btn.textContent = gLbl;
-              });
+            const arPanel = document.getElementById("ar-panel");
+            if (arPanel && typeof MutationObserver !== "undefined") {
+              new MutationObserver(fixArenaOverlay).observe(arPanel, { childList: true });
             }
-
-            function broadcastPal(nextPal) {
-              const clean = PALS.includes(nextPal) ? nextPal : "auto";
-              broadcasting = true;
-              try {
-                origSetItem.call(localStorage, GLOBAL_PAL, clean);
-                PAL_KEYS.forEach((k) => origSetItem.call(localStorage, k, clean));
-              } catch (_) {
-              } finally {
-                broadcasting = false;
-              }
-              applyDom(clean, readGlobalSoft());
+            const gShop = document.getElementById("gifts-shop");
+            if (gShop && typeof MutationObserver !== "undefined") {
+              new MutationObserver(dropDupGiftWrap).observe(gShop, { childList: true, attributes: true, attributeFilter: ["style"] });
             }
-
-            function broadcastSoft(nextSoft) {
-              const flag = nextSoft ? "1" : "0";
-              broadcasting = true;
-              try {
-                origSetItem.call(localStorage, GLOBAL_SOFT, flag);
-                SOFT_KEYS.forEach((k) => origSetItem.call(localStorage, k, flag));
-              } catch (_) {
-              } finally {
-                broadcasting = false;
-              }
-              applyDom(readGlobalPal(), Boolean(nextSoft));
-            }
-
-            Storage.prototype.setItem = function (key, value) {
-              origSetItem.call(this, key, value);
-              if (this !== localStorage || broadcasting) return;
-              const k = String(key || "");
-              if (PAL_KEYS.includes(k)) {
-                broadcastPal(String(value || "auto"));
-              } else if (SOFT_KEYS.includes(k)) {
-                broadcastSoft(String(value || "0") === "1");
-              }
-            };
-
-            const initPal = readGlobalPal();
-            const initSoft = readGlobalSoft();
-            broadcastPal(initPal);
-            broadcastSoft(initSoft);
-
-            document.addEventListener("click", (e) => {
-              if (!e.target || !e.target.closest) return;
-              if (e.target.closest(PAL_BTN_SEL) || e.target.closest(SOFT_BTN_SEL)) {
-                setTimeout(() => applyDom(readGlobalPal(), readGlobalSoft()), 25);
-              }
-            });
-            window.addEventListener("storage", (e) => {
-              if (e.key === GLOBAL_PAL || e.key === GLOBAL_SOFT) {
-                applyDom(readGlobalPal(), readGlobalSoft());
-              }
-            });
-            window.__v933ThemeCtl = {
-              setPalette: broadcastPal,
-              setSoft: broadcastSoft,
-              sync: () => applyDom(readGlobalPal(), readGlobalSoft())
-            };
           })();
           </script>
           """
-          html = html.replace("</body>", js_v933 + "\n</body>", 1)
+          html = html.replace("</body>", js_v934 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -204,7 +198,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v933 applied global neon theme and glow sync")
+          print("[OK] v934 fixed video glitches and duplicate controls")
           PY
 
       - name: Push changes
@@ -215,7 +209,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v933 global neon theme and glow sync [skip ci]"
+            git commit -m "chore: apply v934 fix UI glitches and duplicate controls [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
