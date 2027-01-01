@@ -5850,6 +5850,44 @@ button::after,
 })();
 </script>
 <!-- @GHA_HIST_FIX:END -->
+<!-- @GHA_CASES_FIX:START -->
+<style id="gha-cases-fix">
+#v850-cases .v850-tiers {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  align-items: stretch !important;
+}
+#v850-cases .v850-tier {
+  height: auto !important;
+  min-height: 84px !important;
+  padding: 10px 6px !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  overflow: visible !important;
+  line-height: 1.2 !important;
+}
+#v850-cases .v850-tier > span,
+#v850-cases .v850-tier > b,
+#v850-cases .v850-tier > small {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  line-height: 1.2 !important;
+  overflow: visible !important;
+}
+#v850-cases .v850-tier > span {
+  height: 22px !important;
+}
+#v850-cases .v850-tier > small {
+  font-size: 11.5px !important;
+  gap: 3px !important;
+}
+</style>
+<!-- @GHA_CASES_FIX:END -->
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -20656,7 +20694,7 @@ setInterval(run,1000);
   if (typeof prevOpen === "function") {
     window.openCases500 = function () {
       const out = prevOpen.apply(this, arguments);
-      setTimeout(mountCases23, 25);
+      mountCases23();
       return out;
     };
     window.openCases = window.openCases500;
