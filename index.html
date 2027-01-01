@@ -7527,6 +7527,8 @@ maskAllBalancesNow();
       try {
         window.localStorage.setItem(key, JSON.stringify(val));
       } catch (_) {}
+      loadingLots = false;
+      drawLots();
     }
   };
 
@@ -23039,6 +23041,14 @@ button[data-mode="stats"],
   font-size: 10px;
   font-weight: 900;
 }
+
+#gha-col-back, #gha-gm-x {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+  border: 1px solid #334155 !important;
+  font-size: 16px !important;
+  font-weight: 900 !important;
+}
 .gha-gm-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -23322,6 +23332,7 @@ button[data-mode="stats"],
     let backFlt = "";
     let symFlt = "";
     let cachedLots = [];
+    let loadingLots = true;
 
     const drawLots = () => {
       if (!activeCollection || activeCollection.id !== item.id) return;
@@ -23376,7 +23387,7 @@ button[data-mode="stats"],
       const host = document.getElementById("gha-gm-lots");
       if (!filtered.length) {
         host.style.gridTemplateColumns = "1fr";
-        host.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px">Свободных лотов по этому фильтру сейчас нет</div>';
+        host.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px">' + (loadingLots ? "Загружаю предложения…" : "Свободных лотов по этому фильтру сейчас нет") + "</div>";
         return;
       }
 
@@ -23448,6 +23459,7 @@ button[data-mode="stats"],
         const d = res.ok ? await res.json().catch(() => null) : null;
         if (d && d.ok && Array.isArray(d.items)) {
           cachedLots = d.items;
+          loadingLots = false;
           drawLots();
         }
       } catch (_) {}
@@ -23586,11 +23598,11 @@ button[data-mode="stats"],
         });
       }
       const animFid = item.sfid || item.tfid;
-      if (animFid) {
-        bindInfiniteLottie(
-          card.querySelector(".gha-gm-lottie"),
-          base + "/api/gift_tgs?fid=" + encodeURIComponent(animFid)
-        );
+      const lotSrc = animFid
+        ? (base + "/api/gift_tgs?fid=" + encodeURIComponent(animFid))
+        : (item.market && item.slug ? (base + "/api/nft_lottie?id=" + encodeURIComponent(item.slug + "-1")) : "");
+      if (lotSrc) {
+        bindInfiniteLottie(card.querySelector(".gha-gm-lottie"), lotSrc);
       }
       card.onclick = () => {
         if (item.market) {

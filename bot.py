@@ -381,11 +381,14 @@ def _gha_enrich_nft_meta(slug, num, fallback_price=0):
     backdrop, backdrop_pct = "", ""
     symbol, symbol_pct = "", ""
     owner, issued = "", ""
+    found_page = False
     try:
         tme_url = "https://" + "t.me" + "/nft/" + key
         req = urllib.request.Request(tme_url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=5) as resp:
             page = resp.read().decode("utf-8", errors="ignore")
+        if "tgme_gift_model" in page or "Model</th>" in page:
+            found_page = True
         stops = _gha_re.findall(r'stop-color="([^"]+)"', page)[:2]
         if len(stops) >= 2:
             bg1, bg2 = stops[0], stops[1]
@@ -396,6 +399,9 @@ def _gha_enrich_nft_meta(slug, num, fallback_price=0):
         issued, _ = _gha_parse_attr(page, "Quantity")
     except Exception:
         pass
+    if not found_page and fallback_price <= 0:
+        _GHA_NFT_META_CACHE[key] = {"ts": now, "data": None}
+        return None
     frag_cdn = "https://" + "nft." + "fragment.com" + "/gift/" + key
     data = {
         "slug": slug,
@@ -412,7 +418,7 @@ def _gha_enrich_nft_meta(slug, num, fallback_price=0):
         "bg1": bg1,
         "bg2": bg2,
         "price": int(fallback_price or 0),
-        "lottie": frag_cdn + ".lottie.json",
+        "lottie": "/api/nft_lottie?id=" + key,
         "img": frag_cdn + ".webp",
     }
     _GHA_NFT_META_CACHE[key] = {"ts": now, "data": data}
@@ -424,9 +430,10 @@ def _gha_fetch_nft_collection_sales(slug):
         return []
     now = time.time()
     cached = _GHA_NFT_LIST_CACHE.get(clean_slug)
-    if cached and now - cached["ts"] < 8.0:
+    if cached and now - cached["ts"] < 8.0 and cached["items"]:
         return cached["items"]
     found_pairs = []
+    seen_nums = set()
     try:
         frag_url = "https://" + "fragment.com" + "/gifts/" + clean_slug + "?sort=price_asc&filter=sale"
         req = urllib.request.Request(
@@ -438,42 +445,50 @@ def _gha_fetch_nft_collection_sales(slug):
         )
         with urllib.request.urlopen(req, timeout=8) as resp:
             body = resp.read().decode("utf-8", errors="ignore")
-        pattern = _gha_re.compile(
-            rf'/gift/{_gha_re.escape(clean_slug)}-(\d+)(?:\?[^"\s]*)?"[\s\S]{0,1600}?([0-9][0-9.,\s]*)\s*(?:<[^>]+>\s*)*(?:TON|Stars|XTR)',
+        card_re = _gha_re.compile(
+            rf'href="/gift/{_gha_re.escape(clean_slug)}-(\d+)[^"]*"([\s\S]{0,2200}?)</a>',
             _gha_re.I,
         )
-        seen_nums = set()
-        for m in pattern.finditer(body):
+        for m in card_re.finditer(body):
             num = int(m.group(1))
             if num in seen_nums:
                 continue
+            chunk = m.group(2)
+            pm = _gha_re.search(r'icon-ton[^>]*>\s*([0-9][0-9.,\s]*)', chunk, _gha_re.I)
+            if not pm:
+                pm = _gha_re.search(r'tm-value[^>]*>\s*([0-9][0-9.,\s]*)', chunk, _gha_re.I)
+            val_f = 0.0
+            if pm:
+                raw_val = pm.group(1).replace(",", "").replace(" ", "").strip()
+                try:
+                    val_f = float(raw_val)
+                except Exception:
+                    val_f = 0.0
             seen_nums.add(num)
-            raw_val = m.group(2).replace(",", "").replace(" ", "").strip()
-            try:
-                val_f = float(raw_val)
-            except Exception:
-                val_f = 0.0
-            stars_est = int(round(val_f * 100)) if 0 < val_f < 250 else int(round(val_f))
+            stars_est = int(round(val_f * 100)) if 0 < val_f < 500 else int(round(val_f))
             found_pairs.append((num, max(0, stars_est)))
             if len(found_pairs) >= 18:
                 break
     except Exception:
-        found_pairs = []
+        pass
+    if not found_pairs:
+        for probe_num in (1, 2, 3, 5, 7, 10, 12, 15, 25, 50, 77, 100):
+            found_pairs.append((probe_num, 0))
     items = []
-    if found_pairs:
-        with ThreadPoolExecutor(max_workers=6) as _pool:
-            futs = [
-                _pool.submit(_gha_enrich_nft_meta, clean_slug, num, pr)
-                for num, pr in found_pairs
-            ]
-            for f in as_completed(futs):
-                it = f.result()
-                if it:
-                    items.append(it)
-        items.sort(key=lambda r: (r["price"] <= 0, r["price"], r["num"]))
+    with ThreadPoolExecutor(max_workers=6) as _pool:
+        futs = [
+            _pool.submit(_gha_enrich_nft_meta, clean_slug, num, pr)
+            for num, pr in found_pairs
+        ]
+        for f in as_completed(futs):
+            it = f.result()
+            if it:
+                items.append(it)
+    items.sort(key=lambda r: (r["price"] <= 0, r["price"], r["num"]))
     _GHA_NFT_LIST_CACHE[clean_slug] = {"ts": now, "items": items}
     return items
 # @GHA_GIFTS_LIVE_PY:END
+
 
 
 
@@ -2469,42 +2484,38 @@ class ApiHandler(BaseHTTPRequestHandler):
                 with LOCK:
                     items = list(LIVE_WINS[-20:])
                 self._reply(200, json.dumps({"ok": True, "items": items}, ensure_ascii=False).encode("utf-8"))
-            elif self.path.startswith("/api/nft_lottie"):  # v810: GET media endpoints
+            elif self.path.startswith("/api/nft_lottie"):
                 try:
                     gid = dict(parse_qsl(self.path.split("?", 1)[1])).get("id", "").strip().lower()
                 except Exception:
                     gid = ""
-                allowed = {
-                    "stellarrocket-10726",
-                    "stellarrocket-117000",
-                    "stellarrocket-68951",
-                }
-                if gid not in allowed:
-                    self._reply(404, b'{"ok": false}')
+                if not _gha_re.fullmatch(r"[a-z0-9]{2,40}-\d{1,8}", gid):
+                    self._reply(404, b"{\"ok\": false}")
                     return
                 os.makedirs(GIFT_IMG_DIR, exist_ok=True)
                 cache_path = os.path.join(GIFT_IMG_DIR, gid + ".lottie.json")
                 raw_json = b""
-                if os.path.exists(cache_path) and os.path.getsize(cache_path) > 500:
+                if os.path.exists(cache_path) and os.path.getsize(cache_path) > 300:
                     with open(cache_path, "rb") as f:
                         raw_json = f.read()
                 else:
                     try:
                         req = urllib.request.Request(
-                            "https://nft.fragment.com/gift/" + gid + ".lottie.json",
+                            "https://" + "nft." + "https://fragment.com" + gid + ".lottie.json",
                             headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
                         )
-                        with urllib.request.urlopen(req, timeout=20) as resp:
+                        with urllib.request.urlopen(req, timeout=15) as resp:
                             raw_json = resp.read()
-                        if raw_json and b'"layers"' in raw_json:
+                        if raw_json and b"\"layers\"" in raw_json:
                             with open(cache_path, "wb") as f:
                                 f.write(raw_json)
-                    except Exception as le:
-                        print("nft_lottie GET error:", gid, le)
-                if raw_json and b'"layers"' in raw_json:
+                    except Exception:
+                        raw_json = b""
+                if raw_json and b"\"layers\"" in raw_json:
                     self._reply(200, raw_json, "application/json; charset=utf-8")
                 else:
-                    self._reply(502, b'{"ok": false}')
+                    self._reply(404, b"{\"ok\": false}")
+                return
             elif self.path.startswith("/api/tg_photo"):
                 try:
                     q_uid = dict(parse_qsl(self.path.split("?", 1)[1])).get("uid", "") if "?" in self.path else ""
