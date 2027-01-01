@@ -25,18 +25,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Ensure telethon in requirements.txt
-        shell: python
-        run: |
-          req = Path("requirements.txt") if "Path" in globals() else __import__("pathlib").Path("requirements.txt")
-          if req.exists():
-              txt = req.read_text(encoding="utf-8")
-              if "telethon" not in txt.lower():
-                  req.write_text(txt.rstrip() + "\ntelethon>=1.40.0\n", encoding="utf-8")
-          else:
-              req.write_text("telethon>=1.40.0\n", encoding="utf-8")
-
-      - name: Patch bot.py with MTProto payments.getResaleStarGifts
+      - name: Fix gift_id resolution and error reporting in bot.py
         shell: python
         run: |
           from pathlib import Path
@@ -47,228 +36,70 @@ jobs:
           if not py_files:
               raise SystemExit("bot.py not found")
 
-          MARK_START = "# @GHA_GIFTS_LIVE_PY:START"
-          MARK_END = "# @GHA_GIFTS_LIVE_PY:END"
+          resolver_code = """
+          _GHA_SLUG_TO_GID = {}
 
-          HELPER_CODE = f"""{MARK_START}
-          import asyncio as _gha_aio
-          import gzip as _gha_gzip
-          import re as _gha_re
-
-          _GHA_NFT_LIST_CACHE = {{}}
-          _GHA_NFT_META_CACHE = {{}}
-          _GHA_TG_FILE_CACHE = {{}}
-          _GHA_MT_LOOP = None
-          _GHA_MT_CLIENT = None
-          _GHA_MT_LOCK = threading.Lock()
-
-          def _gha_hex_color(val, fallback):
+          def _gha_resolve_gid_by_slug(slug):
+              clean = "".join(ch for ch in str(slug or "").lower() if ch.isalnum())
+              if not clean:
+                  return 0
+              if _GHA_SLUG_TO_GID:
+                  return int(_GHA_SLUG_TO_GID.get(clean, 0) or 0)
               try:
-                  return f"#{{int(val) & 0xFFFFFF:06x}}"
-              except Exception:
-                  return fallback
-
-          def _gha_ensure_mtproto():
-              global _GHA_MT_LOOP, _GHA_MT_CLIENT
-              api_id = int(os.environ.get("TG_API_ID", "0") or 0)
-              api_hash = str(os.environ.get("TG_API_HASH", "") or "").strip()
-              sess_str = str(os.environ.get("TG_SESSION", "") or "").strip()
-              if not (api_id and api_hash and sess_str):
-                  return None, None
-              with _GHA_MT_LOCK:
-                  if _GHA_MT_CLIENT is not None and _GHA_MT_LOOP is not None and _GHA_MT_LOOP.is_running():
-                      return _GHA_MT_LOOP, _GHA_MT_CLIENT
-                  from telethon import TelegramClient
-                  from telethon.sessions import StringSession
-                  loop = _gha_aio.new_event_loop()
-                  ready = threading.Event()
-                  holder = {{}}
-
-                  def _runner():
-                      _gha_aio.set_event_loop(loop)
-                      client = TelegramClient(StringSession(sess_str), api_id, api_hash, loop=loop)
-                      async def _boot():
-                          await client.connect()
-                          holder["client"] = client
-                          ready.set()
-                      loop.create_task(_boot())
-                      loop.run_forever()
-
-                  threading.Thread(target=_runner, daemon=True).start()
-                  ready.wait(timeout=12.0)
-                  _GHA_MT_LOOP = loop
-                  _GHA_MT_CLIENT = holder.get("client")
-                  return _GHA_MT_LOOP, _GHA_MT_CLIENT
-
-          def _gha_download_tg_file(fid):
-              clean = str(fid or "").strip()
-              if not clean or len(clean) > 180:
-                  return b""
-              cached = _GHA_TG_FILE_CACHE.get(clean)
-              if cached:
-                  return cached
-              try:
-                  finfo = bot.get_file(clean)
-                  raw = bot.download_file(finfo.file_path)
-                  if raw:
-                      if len(_GHA_TG_FILE_CACHE) > 160:
-                          _GHA_TG_FILE_CACHE.clear()
-                      _GHA_TG_FILE_CACHE[clean] = raw
-                  return raw or b""
-              except Exception:
-                  return b""
-
-          def _gha_stars_from_resell(gift_obj):
-              amounts = getattr(gift_obj, "resell_amount", None) or []
-              for amt in amounts:
-                  cls_name = amt.__class__.__name__
-                  if "Stars" in cls_name:
-                      val = int(getattr(amt, "amount", 0) or 0)
-                      if val > 0:
-                          return val
-              return 0
-
-          def _gha_map_unique_gift(g, fallback_slug=""):
-              slug = str(getattr(g, "slug", "") or "").strip().lower()
-              num = int(getattr(g, "num", 0) or 0)
-              if not slug:
-                  base_slug = "".join(ch for ch in str(fallback_slug or "").lower() if ch.isalnum())
-                  slug = f"{{base_slug}}-{{num}}" if base_slug and num > 0 else ""
-              price = _gha_stars_from_resell(g)
-              if not slug or price <= 0:
-                  return None
-              clean_col = slug.rsplit("-", 1)[0] if "-" in slug else slug
-              model, model_pct = "", ""
-              backdrop, backdrop_pct = "", ""
-              symbol, symbol_pct = "", ""
-              bg1, bg2 = "#1e3a5f", "#0f172a"
-              for attr in (getattr(g, "attributes", None) or []):
-                  kind = attr.__class__.__name__
-                  nm = str(getattr(attr, "name", "") or "")
-                  pm = getattr(attr, "rarity_permille", None)
-                  pct = f"{{pm / 10:.1f}}%" if pm is not None else ""
-                  if "Model" in kind:
-                      model, model_pct = nm, pct
-                  elif "Backdrop" in kind:
-                      backdrop, backdrop_pct = nm, pct
-                      bg1 = _gha_hex_color(getattr(attr, "center_color", None), bg1)
-                      bg2 = _gha_hex_color(getattr(attr, "edge_color", None), bg2)
-                  elif "Pattern" in kind or "Symbol" in kind:
-                      symbol, symbol_pct = nm, pct
-              avail = int(getattr(g, "availability_issued", 0) or 0)
-              total = int(getattr(g, "availability_total", 0) or 0)
-              issued = f"{{avail}} / {{total}}" if total > 0 else ""
-              owner = str(getattr(g, "owner_name", "") or getattr(g, "owner_address", "") or "")
-              frag_cdn = "https://" + "nft." + "fragment.com" + "/gift/" + slug
-              item = {{
-                  "slug": clean_col,
-                  "num": num,
-                  "id": slug,
-                  "owner": owner,
-                  "model": model,
-                  "modelPct": model_pct,
-                  "backdrop": backdrop,
-                  "backdropPct": backdrop_pct,
-                  "symbol": symbol,
-                  "symbolPct": symbol_pct,
-                  "issued": issued,
-                  "bg1": bg1,
-                  "bg2": bg2,
-                  "price": price,
-                  "lottie": "/api/nft_lottie?id=" + slug,
-                  "img": frag_cdn + ".webp",
-              }}
-              _GHA_NFT_META_CACHE[slug] = {{"ts": time.time(), "data": item}}
-              return item
-
-          def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
-              try:
-                  gid_int = int(str(gift_id or "0").strip())
-              except Exception:
-                  gid_int = 0
-              off_str = str(offset or "")
-              cache_key = f"{{gid_int}}:{{off_str}}:{{1 if sort_asc else 0}}"
-              now = time.time()
-              cached = _GHA_NFT_LIST_CACHE.get(cache_key)
-              if cached and now - cached["ts"] < 8.0:
-                  return cached["payload"]
-              loop, client = _gha_ensure_mtproto()
-              if not (loop and client and gid_int > 0):
-                  return {{"items": [], "nextOffset": "", "count": 0, "needSession": True}}
-              from telethon import functions
-
-              async def _call():
-                  return await client(functions.payments.GetResaleStarGiftsRequest(
-                      gift_id=gid_int,
-                      offset=off_str,
-                      sort_by_price=bool(sort_asc),
-                      attributes_hash=0,
-                  ))
-
-              try:
-                  fut = _gha_aio.run_coroutine_threadsafe(_call(), loop)
-                  res = fut.result(timeout=12.0)
-                  items = []
-                  for g in (getattr(res, "gifts", None) or []):
-                      mapped = _gha_map_unique_gift(g, fallback_slug=slug)
-                      if mapped:
-                          items.append(mapped)
-                  payload = {{
-                      "items": items,
-                      "nextOffset": str(getattr(res, "next_offset", "") or ""),
-                      "count": int(getattr(res, "count", len(items)) or len(items)),
-                      "needSession": False,
-                  }}
-                  _GHA_NFT_LIST_CACHE[cache_key] = {{"ts": now, "payload": payload}}
-                  return payload
+                  url = "https://" + "cdn.jsdelivr.net" + "/gh/ssamy2/TG_Photos@main/Gifts_Details.json"
+                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                  with urllib.request.urlopen(req, timeout=6) as resp:
+                      jj = json.loads(resp.read().decode("utf-8"))
+                  for bucket in ("upgraded", "unupgraded"):
+                      for it in (jj.get(bucket) or []):
+                          sn = "".join(ch for ch in str(it.get("short_name") or it.get("full_name") or "").lower() if ch.isalnum())
+                          raw_id = str(it.get("regular_id") or it.get("id") or "").strip()
+                          if sn and raw_id.isdigit():
+                              _GHA_SLUG_TO_GID[sn] = int(raw_id)
               except Exception as exc:
-                  print("resale fetch error:", exc)
-                  return {{"items": [], "nextOffset": "", "count": 0, "needSession": False}}
-
-          def _gha_enrich_nft_meta(slug, num, fallback_price=0):
-              key = f"{{slug}}-{{int(num)}}"
-              cached = _GHA_NFT_META_CACHE.get(key)
-              if cached and cached.get("data"):
-                  return dict(cached["data"])
-              if int(fallback_price or 0) > 0:
-                  return {{"slug": slug, "num": int(num), "id": key, "price": int(fallback_price), "backdrop": "", "model": ""}}
-              return None
-          {MARK_END}
+                  print("slug map error:", exc)
+              return int(_GHA_SLUG_TO_GID.get(clean, 0) or 0)
           """
 
-          NFT_LISTINGS_ROUTE = (
-              '            elif self.path.startswith("/api/nft/listings"):\n'
-              '                slug = str(data.get("slug") or "").strip().lower()\n'
-              '                gift_id = str(data.get("gift_id") or data.get("id") or "").strip()\n'
-              '                offset = str(data.get("offset") or "")\n'
-              '                sort_asc = bool(data.get("sortAsc", True))\n'
-              '                page_res = _gha_fetch_resale_page(gift_id, slug=slug, offset=offset, sort_asc=sort_asc)\n'
-              '                self._reply(200, json.dumps({\n'
-              '                    "ok": True,\n'
-              '                    "ts": int(time.time() * 1000),\n'
-              '                    "items": page_res["items"],\n'
-              '                    "nextOffset": page_res["nextOffset"],\n'
-              '                    "count": page_res["count"],\n'
-              '                    "needSession": page_res["needSession"],\n'
-              '                }, ensure_ascii=False).encode("utf-8"))\n'
-              '                return\n'
-          )
+          old_block = """    try:
+                  gid_int = int(str(gift_id or "0").strip())
+              except Exception:
+                  gid_int = 0"""
+
+          new_block = """    raw_gid = str(gift_id or "").strip()
+              gid_int = int(raw_gid) if raw_gid.isdigit() else 0
+              if gid_int <= 0 and slug:
+                  gid_int = _gha_resolve_gid_by_slug(slug)"""
 
           for pyf in py_files:
               src = pyf.read_text(encoding="utf-8")
-              if MARK_START in src and MARK_END in src:
-                  src = src.split(MARK_START)[0] + HELPER_CODE + src.split(MARK_END, 1)[1]
-              list_re = re.compile(
-                  r'            elif self\.path\.startswith\("/api/nft/listings"\):.*?                return\n',
-                  flags=re.DOTALL,
+              if "_gha_resolve_gid_by_slug" not in src:
+                  src = src.replace(
+                      "def _gha_fetch_resale_page(",
+                      resolver_code.lstrip("\n") + "\ndef _gha_fetch_resale_page(",
+                      1,
+                  )
+              src = src.replace(
+                  '    try:\n        gid_int = int(str(gift_id or "0").strip())\n    except Exception:\n        gid_int = 0',
+                  '    raw_gid = str(gift_id or "").strip()\n    gid_int = int(raw_gid) if raw_gid.isdigit() else 0\n    if gid_int <= 0 and slug:\n        gid_int = _gha_resolve_gid_by_slug(slug)',
               )
-              if list_re.search(src):
-                  src = list_re.sub(lambda _: NFT_LISTINGS_ROUTE, src, count=1)
+              src = src.replace(
+                  '        return {"items": [], "nextOffset": "", "count": 0, "needSession": True}',
+                  '        return {"items": [], "nextOffset": "", "count": 0, "needSession": True, "err": f"no_mtproto_or_gid:{gid_int}"}',
+              )
+              src = src.replace(
+                  '        return {"items": [], "nextOffset": "", "count": 0, "needSession": False}',
+                  '        return {"items": [], "nextOffset": "", "count": 0, "needSession": False, "err": str(exc)[:140]}',
+              )
+              src = src.replace(
+                  '                    "needSession": page_res["needSession"],',
+                  '                    "needSession": page_res["needSession"],\n                    "err": page_res.get("err", ""),',
+              )
               pyf.write_text(src, encoding="utf-8")
               py_compile.compile(str(pyf), doraise=True)
-              print(f"Patched and compiled {pyf}")
+              print(f"Updated and compiled {pyf}")
 
-      - name: Patch index.html to pass gift_id, paginate all resale lots, and preload floors
+      - name: Fix regular_id, offset reset, pagination button, and error display in index.html
         shell: python
         run: |
           from pathlib import Path
@@ -283,24 +114,47 @@ jobs:
           for target in targets:
               text = target.read_text(encoding="utf-8")
               text = text.replace(
-                  "body: JSON.stringify({ slug }),",
+                  'const id = String((it && (it.id || it.regular_id)) || "").trim();',
+                  'const id = String((it && (it.regular_id || it.id)) || "").trim();',
+              )
+              text = text.replace(
                   "body: JSON.stringify({ slug, gift_id: item.id, offset: nextOff, sortAsc }),",
+                  'body: JSON.stringify({ slug, gift_id: item.id, offset: appendMode === true ? nextOff : "", sortAsc }),',
               )
               text = text.replace(
-                  "let cachedLots = [];\n    let loadingLots = true;",
-                  'let cachedLots = [];\n    let loadingLots = true;\n    let nextOff = "";\n    let totalAvail = 0;',
+                  "cachedLots = appendMode ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;",
+                  "cachedLots = appendMode === true ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;",
               )
               text = text.replace(
-                  'filtered.length + " предложений"',
-                  '(totalAvail > filtered.length ? totalAvail : filtered.length) + " предложений"',
+                  'let totalAvail = 0;',
+                  'let totalAvail = 0;\n    let lastErr = "";',
+                  1,
               )
               text = text.replace(
-                  "cachedLots = d.items;\n          loadingLots = false;",
-                  'cachedLots = appendMode ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;\n          nextOff = String(d.nextOffset || "");\n          totalAvail = Number(d.count || cachedLots.length);\n          loadingLots = false;',
+                  "totalAvail = Number(d.count || cachedLots.length);",
+                  'totalAvail = Number(d.count || cachedLots.length);\n          lastErr = String(d.err || "");',
               )
               text = text.replace(
-                  "const fetchLots = async () => {",
-                  "const fetchLots = async (appendMode) => {",
+                  '(loadingLots ? "Загружаю предложения…" : "Свободных лотов по этому фильтру сейчас нет")',
+                  '(loadingLots ? "Загружаю предложения…" : (lastErr ? ("Ошибка: " + lastErr) : "Свободных лотов по этому фильтру сейчас нет"))',
+              )
+              text = text.replace(
+                  "livePollTimer = setInterval(fetchLots, 10000);",
+                  "livePollTimer = setInterval(() => fetchLots(false), 10000);",
+              )
+              text = text.replace(
+                  "host.appendChild(btn);\n      });\n    };",
+                  'host.appendChild(btn);\n      });\n'
+                  '      if (nextOff) {\n'
+                  '        const more = document.createElement("button");\n'
+                  '        more.type = "button";\n'
+                  '        more.className = "btn-dark2";\n'
+                  '        more.style.cssText = "grid-column:1/-1;width:100%;margin-top:4px";\n'
+                  '        more.textContent = "Показать ещё (" + cachedLots.length + " / " + (totalAvail || cachedLots.length) + ")";\n'
+                  '        more.onclick = () => fetchLots(true);\n'
+                  '        host.appendChild(more);\n'
+                  '      }\n'
+                  '    };',
               )
 
               m = re.search(
@@ -319,7 +173,7 @@ jobs:
                   raise SystemExit(f"JS syntax error:\n{proc.stderr}")
 
               target.write_text(text, encoding="utf-8")
-              print(f"Patched and verified {target}")
+              print(f"Updated and verified {target}")
 
       - name: Commit and push changes
         run: |
@@ -330,5 +184,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "feat: connect MTProto payments.getResaleStarGifts with exact Stars prices and pagination [skip ci]"
+          git commit -m "fix: resolve numeric gift_id by slug, reset resale offset, and add load-more button [skip ci]"
           git push
