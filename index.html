@@ -18229,6 +18229,7 @@ duplicate: "Заявка уже отправлена"
 '<button id="pr54-clr" type="button" class="pr54-clr" aria-label="Очистить">×</button>' +
         '</div>' +
       '</div>' +
+      '<button id="f29-paste" type="button">Вставить код из буфера</button>' +
       '<button id="pr54-cta" type="button" class="pr54-cta">Активировать</button>' +
       '<div id="promo-status" role="status" aria-live="polite"></div>' +
       '<div class="pr54-card">' +
@@ -21628,7 +21629,7 @@ setInterval(run,1000);
   if (typeof origPromo === "function") {
     window.renderPromo = function () {
       const out = origPromo.apply(this, arguments);
-      setTimeout(() => mountFor("promo"), 20);
+      mountFor("promo");
       return out;
     };
   }
@@ -22687,7 +22688,7 @@ button[data-mode="stats"],
 
   async function loadLiveTgGifts() {
     if (liveGifts) return liveGifts;
-    const endpoints = ["/api/gifts", "/api/gifts/available", "/api/tg/gifts"];
+    const endpoints = [];
     for (let i = 0; i < endpoints.length; i += 1) {
       try {
         const res = await fetch(endpoints[i], { credentials: "same-origin" });
@@ -22787,5 +22788,85 @@ button[data-mode="stats"],
 })();
 </script>
 <!-- @GHA_MENU_QUEST_GIFTS_FIX:END -->
+<!-- @GHA_PROMO_GIFTS_V2:START -->
+<style id="gha-promo-clean-css">
+#pr54-root > .pr54-card:nth-of-type(3) {
+  display: none !important;
+}
+#f29-paste {
+  height: 32px !important;
+  min-height: 32px !important;
+  width: 100% !important;
+  margin-top: 2px !important;
+}
+</style>
+<script id="gha-tg-gifts-post-js">
+(() => {
+  "use strict";
+  if (window.__ghaTgGiftsPostV2) return;
+  window.__ghaTgGiftsPostV2 = 1;
+
+  function getInit() {
+    try {
+      return (
+        (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
+        (window.tg && window.tg.initData) ||
+        new URLSearchParams((location.hash || "").replace(/^#/, "")).get("tgWebAppData") ||
+        ""
+      );
+    } catch (_) {
+      return "";
+    }
+  }
+
+  async function pullAllTgGifts() {
+    const initData = getInit();
+    if (!initData) return;
+    const base = typeof API !== "undefined" ? API : "";
+    try {
+      const res = await fetch(base + "/api/gifts", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Init-Data": initData,
+        },
+        body: JSON.stringify({ initData }),
+      });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null);
+      if (!data || !data.ok || !Array.isArray(data.gifts) || !data.gifts.length) return;
+      window.marketGifts = data.gifts;
+      try {
+        if (typeof marketGifts !== "undefined") marketGifts = data.gifts;
+        localStorage.setItem("g32CatalogV1", JSON.stringify(data.gifts));
+      } catch (_) {}
+    } catch (_) {}
+  }
+
+  const prevRenderGifts = window.renderGifts;
+  if (typeof prevRenderGifts === "function") {
+    window.renderGifts = function () {
+      const cached = (() => {
+        try {
+          const arr = JSON.parse(localStorage.getItem("g32CatalogV1") || "null");
+          return Array.isArray(arr) && arr.length ? arr : null;
+        } catch (_) {
+          return null;
+        }
+      })();
+      if (cached && (!Array.isArray(window.marketGifts) || window.marketGifts.length < cached.length)) {
+        window.marketGifts = cached;
+        try {
+          if (typeof marketGifts !== "undefined") marketGifts = cached;
+        } catch (_) {}
+      }
+      return prevRenderGifts.apply(this, arguments);
+    };
+  }
+
+  pullAllTgGifts();
+})();
+</script>
+<!-- @GHA_PROMO_GIFTS_V2:END -->
 </body>
 </html>
