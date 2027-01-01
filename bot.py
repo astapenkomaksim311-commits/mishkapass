@@ -404,8 +404,6 @@ def _gha_stars_from_resell(gift_obj):
     stars_val = 0
     for amt in amounts:
         cls_name = amt.__class__.__name__
-        if "Ton" in cls_name and int(getattr(amt, "amount", 0) or 0) > 0:
-            return 0
         if "Stars" in cls_name:
             val = int(getattr(amt, "amount", 0) or 0)
             if val > 0:
