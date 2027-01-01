@@ -1,4 +1,4 @@
-name: Mishka V937 Neon Mines Mode (3x3, 5x5, 7x7 + Provably Fair)
+name: Mishka V937 Neon Mines Compact
 
 on:
   push:
@@ -9,1172 +9,359 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: mishka-v937-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  patch-and-verify:
+  apply:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "20"
-
-      - name: Apply v937 Neon Mines mode to backend and index.html
+      - name: Install Neon Mines 3x3 5x5 7x7 with Provably Fair
         run: |
           python3 - <<'PY'
           import py_compile, re, subprocess, tempfile
           from pathlib import Path
 
-          py_candidates = [
-              p for p in Path(".").glob("*.py")
-              if "ARENA_MAXP" in p.read_text(encoding="utf-8", errors="ignore")
-          ]
-          if not py_candidates:
-              raise SystemExit("Backend .py file with ARENA_MAXP not found")
-          bot_path = py_candidates[0]
-          py_src = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+          bot = next(p for p in Path(".").glob("*.py") if "ARENA_MAXP" in p.read_text(encoding="utf-8", errors="ignore"))
+          py = bot.read_text(encoding="utf-8").replace("\r\n", "\n")
+          py = re.sub(r"\n?# @V937:MINES:START.*?# @V937:MINES:END\n?", "\n", py, flags=re.S)
+          py = re.sub(r"\n?\s*# @V937:MINES:ROUTES:START.*?# @V937:MINES:ROUTES:END\n?", "\n", py, flags=re.S)
 
-          py_src = re.sub(
-              r"\n?# @V937:MINES:START.*?# @V937:MINES:END\n?",
-              "\n",
-              py_src,
-              flags=re.S,
+          helpers = (
+              "# @V937:MINES:START\n"
+              "MINES_MIN, MINES_MAX, MINES_EDGE, MINES_CAP = 1, 250, 0.92, 25000\n"
+              "MINES_BOARDS = {3: (1, 7), 5: (1, 20), 7: (3, 40)}\n"
+              "MINES_FILE = '/data/mines_state.json'\n"
+              "MINES_GAMES = load_json(MINES_FILE, {}) if isinstance(load_json(MINES_FILE, {}), dict) else {}\n"
+              "def _mn_save():\n"
+              "    with LOCK:\n"
+              "        save_json(MINES_FILE, {u: dict(g) for u, g in MINES_GAMES.items()})\n"
+              "def _mn_seed(p):\n"
+              "    s = str(p.get('mnSeed') or '')\n"
+              "    if len(s) != 32:\n"
+              "        s = secrets.token_hex(16)\n"
+              "        p['mnSeed'] = s\n"
+              "    return s, hashlib.sha256(s.encode()).hexdigest()\n"
+              "def _mn_bombs(seed, canon, sz, cnt):\n"
+              "    n = sz * sz\n"
+              "    a = list(range(n))\n"
+              "    for i in range(n - 1, 0, -1):\n"
+              "        d = hmac.new(seed.encode(), f'{canon}:{i}'.encode(), hashlib.sha256).hexdigest()\n"
+              "        j = int(d[:12], 16) % (i + 1)\n"
+              "        a[i], a[j] = a[j], a[i]\n"
+              "    return sorted(a[:cnt])\n"
+              "def _mn_mult(sz, cnt, k):\n"
+              "    n, s = sz * sz, sz * sz - cnt\n"
+              "    if k <= 0: return 1.0\n"
+              "    f = 1.0\n"
+              "    for i in range(min(k, s)): f *= (n - i) / (s - i)\n"
+              "    return round(max(1.01, min(500.0, f * MINES_EDGE)), 2)\n"
+              "# @V937:MINES:END\n"
           )
-          py_src = re.sub(
-              r"\n?\s*# @V937:MINES:ROUTES:START.*?# @V937:MINES:ROUTES:END\n?",
-              "\n",
-              py_src,
-              flags=re.S,
+          py = py.replace("DICE_MIN = 1", helpers + "DICE_MIN = 1", 1)
+
+          routes = (
+              "            # @V937:MINES:ROUTES:START\n"
+              "            elif self.path.startswith('/api/mines/'):\n"
+              "                u = validate_init_data(data.get('initData', '') or self.headers.get('X-Init-Data', ''))\n"
+              "                if not u:\n"
+              "                    self._reply(401, b'{\"ok\":false,\"error\":\"auth\"}'); return\n"
+              "                uid, act = str(u.get('id', '')), self.path.split('/api/mines/', 1)[1].split('?')[0]\n"
+              "                with LOCK:\n"
+              "                    me = PLAYERS.get(uid)\n"
+              "                    if not me:\n"
+              "                        self._reply(200, b'{\"ok\":false,\"error\":\"nouser\"}'); return\n"
+              "                    if act == 'state':\n"
+              "                        _, cm = _mn_seed(me)\n"
+              "                        g = MINES_GAMES.get(uid)\n"
+              "                        ag = {'size': g['size'], 'mines': g['mines'], 'bet': g['bet'], 'opened': g['opened'], 'mult': _mn_mult(g['size'], g['mines'], len(g['opened'])), 'nextMult': _mn_mult(g['size'], g['mines'], len(g['opened']) + 1), 'hash': g['hash'], 'nonce': g['nonce'], 'canonical': g['canonical']} if g else None\n"
+              "                        self._reply(200, json.dumps({'ok': True, 'stars': int(me.get('stars', 0) or 0), 'commit': cm, 'nonce': int(me.get('mnNonce', 0) or 0), 'game': ag}).encode()); return\n"
+              "                    if act == 'start':\n"
+              "                        sz = int(data.get('size') or 5)\n"
+              "                        if sz not in MINES_BOARDS:\n"
+              "                            self._reply(200, b'{\"ok\":false,\"message\":\"Поле 3x3, 5x5 или 7x7\"}'); return\n"
+              "                        lo, hi = MINES_BOARDS[sz]\n"
+              "                        bm = max(lo, min(hi, int(data.get('mines') or lo)))\n"
+              "                        bet = int(data.get('bet') or 0)\n"
+              "                        if uid in MINES_GAMES or bet < MINES_MIN or bet > MINES_MAX or int(me.get('stars', 0) or 0) < bet:\n"
+              "                            self._reply(200, json.dumps({'ok': False, 'message': f'Ставка {MINES_MIN}-{MINES_MAX} зв. / проверь баланс'}).encode()); return\n"
+              "                        sd, gh = _mn_seed(me)\n"
+              "                        me['mnSeed'] = secrets.token_hex(16)\n"
+              "                        nc = hashlib.sha256(me['mnSeed'].encode()).hexdigest()\n"
+              "                        nn = int(me.get('mnNonce', 0) or 0) + 1\n"
+              "                        me['mnNonce'] = nn\n"
+              "                        cs = ''.join(c for c in str(data.get('client_seed') or '') if c.isalnum() or c in '-_')[:32] or 'm937'\n"
+              "                        cn = f'mines_v937:{uid}:{sz}:{bm}:{nn}:{cs}'\n"
+              "                        bs = _mn_bombs(sd, cn, sz, bm)\n"
+              "                        me['stars'] = int(me.get('stars', 0) or 0) - bet\n"
+              "                        _sync_ledger_balance(uid, me['stars'], reason='mines_start', req_id=data.get('reqId'))\n"
+              "                        MINES_GAMES[uid] = {'size': sz, 'mines': bm, 'bet': bet, 'seed': sd, 'hash': gh, 'nonce': nn, 'canonical': cn, 'bombs': bs, 'opened': []}\n"
+              "                        save_players(immediate=True); _mn_save()\n"
+              "                        self._reply(200, json.dumps({'ok': True, 'stars': int(me['stars']), 'nextCommit': nc, 'game': {'size': sz, 'mines': bm, 'bet': bet, 'opened': [], 'mult': 1.0, 'nextMult': _mn_mult(sz, bm, 1), 'hash': gh, 'nonce': nn, 'canonical': cn}}).encode()); return\n"
+              "                    g = MINES_GAMES.get(uid)\n"
+              "                    if not g:\n"
+              "                        self._reply(200, b'{\"ok\":false,\"error\":\"nogame\"}'); return\n"
+              "                    sz, bm, bet, op, bs = g['size'], g['mines'], g['bet'], g['opened'], g['bombs']\n"
+              "                    pf = {'seed': g['seed'], 'hash': g['hash'], 'canonical': g['canonical'], 'nonce': g['nonce'], 'size': sz, 'mines': bm, 'bombs': bs}\n"
+              "                    if act == 'pick':\n"
+              "                        cell = int(data.get('cell', -1))\n"
+              "                        if cell < 0 or cell >= sz * sz or cell in op:\n"
+              "                            self._reply(200, json.dumps({'ok': True, 'opened': op, 'mult': _mn_mult(sz, bm, len(op))}).encode()); return\n"
+              "                        if cell in bs:\n"
+              "                            MINES_GAMES.pop(uid, None); _mn_save()\n"
+              "                            self._reply(200, json.dumps({'ok': True, 'boom': True, 'bombs': bs, 'stars': int(me.get('stars', 0) or 0), 'proof': pf}).encode()); return\n"
+              "                        op.append(cell)\n"
+              "                        mx = _mn_mult(sz, bm, len(op))\n"
+              "                        if len(op) < sz * sz - bm:\n"
+              "                            _mn_save()\n"
+              "                            self._reply(200, json.dumps({'ok': True, 'opened': op, 'mult': mx, 'nextMult': _mn_mult(sz, bm, len(op) + 1)}).encode()); return\n"
+              "                    elif act == 'cashout' and op:\n"
+              "                        mx = _mn_mult(sz, bm, len(op))\n"
+              "                    else:\n"
+              "                        self._reply(200, b'{\"ok\":false}'); return\n"
+              "                    win = min(MINES_CAP, _money_mul(bet, mx))\n"
+              "                    MINES_GAMES.pop(uid, None); _mn_save()\n"
+              "                    me['stars'] = int(me.get('stars', 0) or 0) + win\n"
+              "                    _sync_ledger_balance(uid, me['stars'], reason='mines_win', req_id=data.get('reqId'))\n"
+              "                    save_players(immediate=True)\n"
+              "                    push_live_win('mines', f'+{win} ⭐', '💣', uid, f'Мины {sz}×{sz}')\n"
+              "                    self._reply(200, json.dumps({'ok': True, 'cleared': act == 'pick', 'win': win, 'mult': mx, 'stars': int(me['stars']), 'bombs': bs, 'opened': op, 'proof': pf}).encode()); return\n"
+              "            # @V937:MINES:ROUTES:END\n"
           )
-
-          mines_helpers = r'''
-          # @V937:MINES:START
-          MINES_BET_MIN = 1
-          MINES_BET_MAX = 250
-          MINES_EDGE = 0.92
-          MINES_MAX_WIN = 25000
-          MINES_MAX_MULT = 500.0
-          MINES_BOARDS = {
-              3: (1, 7),
-              5: (1, 20),
-              7: (3, 40),
-          }
-          MINES_STATE_FILE = "/data/mines_state.json"
-          MINES_GAMES = {}
-
-          def _mines_save():
-              try:
-                  with LOCK:
-                      snap = {u: dict(g) for u, g in MINES_GAMES.items()}
-                  save_json(MINES_STATE_FILE, snap)
-              except Exception as e:
-                  print("mines save error:", e)
-
-          def _mines_load():
-              snap = load_json(MINES_STATE_FILE, {})
-              if not isinstance(snap, dict):
-                  return
-              with LOCK:
-                  for u, g in snap.items():
-                      if isinstance(g, dict) and isinstance(g.get("bombs"), list):
-                          MINES_GAMES[str(u)] = g
-
-          def _mines_clean_cseed(raw):
-              s = "".join(ch for ch in str(raw or "") if ch.isalnum() or ch in "-_")
-              return s[:32] or "m937"
-
-          def _mines_next_seed(player_rec):
-              pending = str(player_rec.get("minesPendingSeed") or "")
-              if len(pending) != 32:
-                  pending = secrets.token_hex(16)
-                  player_rec["minesPendingSeed"] = pending
-              return pending, hashlib.sha256(pending.encode()).hexdigest()
-
-          def _mines_board_layout(seed, canonical, size, bombs_cnt):
-              total = int(size) * int(size)
-              arr = list(range(total))
-              for i in range(total - 1, 0, -1):
-                  msg = f"{canonical}:{i}".encode()
-                  dig = hmac.new(seed.encode(), msg, hashlib.sha256).hexdigest()
-                  j = int(dig[:12], 16) % (i + 1)
-                  arr[i], arr[j] = arr[j], arr[i]
-              return sorted(arr[:int(bombs_cnt)])
-
-          def _mines_mult(size, bombs_cnt, picks):
-              total = int(size) * int(size)
-              safe_total = total - int(bombs_cnt)
-              k = max(0, int(picks))
-              if k <= 0:
-                  return 1.0
-              if k > safe_total:
-                  k = safe_total
-              fair = 1.0
-              for i in range(k):
-                  fair *= float(total - i) / float(safe_total - i)
-              val = min(MINES_MAX_MULT, fair * MINES_EDGE)
-              return round(max(1.01, val), 2)
-
-          _mines_load()
-          # @V937:MINES:END
-          '''
-          import textwrap
-          mines_helpers = textwrap.dedent(mines_helpers).strip() + "\n"
-
-          anchor_helpers = "DICE_MIN = 1"
-          if anchor_helpers not in py_src:
-              raise SystemExit("Anchor DICE_MIN = 1 not found in backend")
-          py_src = py_src.replace(anchor_helpers, mines_helpers + "\n" + anchor_helpers, 1)
-
-          mines_routes = '''            # @V937:MINES:ROUTES:START
-            elif self.path.startswith("/api/mines/state"):
-                user = validate_init_data(data.get("initData", "") or self.headers.get("X-Init-Data", ""))
-                if not user:
-                    self._reply(401, b'{"ok": false, "error": "auth"}')
-                    return
-                uid = str(user.get("id", ""))
-                with LOCK:
-                    me = PLAYERS.get(uid)
-                    if not me:
-                        self._reply(200, b'{"ok": false, "error": "nouser"}')
-                        return
-                    _sd, cm = _mines_next_seed(me)
-                    nonce = int(me.get("minesNonce", 0) or 0)
-                    g = MINES_GAMES.get(uid)
-                    active_g = None
-                    if g:
-                        sz = int(g["size"])
-                        bm = int(g["mines"])
-                        op = list(g.get("opened") or [])
-                        active_g = {
-                            "size": sz,
-                            "mines": bm,
-                            "bet": int(g["bet"]),
-                            "opened": op,
-                            "mult": _mines_mult(sz, bm, len(op)),
-                            "nextMult": _mines_mult(sz, bm, len(op) + 1),
-                            "hash": g["hash"],
-                            "nonce": int(g["nonce"]),
-                            "canonical": g["canonical"],
-                        }
-                    stars = int(me.get("stars", 0) or 0)
-                    save_players()
-                self._reply(200, json.dumps({
-                    "ok": True,
-                    "stars": stars,
-                    "commit": cm,
-                    "nonce": nonce,
-                    "game": active_g,
-                    "limits": {"betMin": MINES_BET_MIN, "betMax": MINES_BET_MAX, "maxWin": MINES_MAX_WIN, "edge": MINES_EDGE},
-                }, ensure_ascii=False).encode("utf-8"))
-                return
-
-            elif self.path.startswith("/api/mines/start"):
-                user = validate_init_data(data.get("initData", "") or self.headers.get("X-Init-Data", ""))
-                if not user:
-                    self._reply(401, b'{"ok": false, "error": "auth"}')
-                    return
-                uid = str(user.get("id", ""))
-                try:
-                    size = int(data.get("size") or 5)
-                except Exception:
-                    size = 5
-                if size not in MINES_BOARDS:
-                    self._reply(200, json.dumps({"ok": False, "error": "size", "message": "Доступны поля 3×3, 5×5 и 7×7"}, ensure_ascii=False).encode("utf-8"))
-                    return
-                lo_m, hi_m = MINES_BOARDS[size]
-                try:
-                    bombs_cnt = int(data.get("mines") or lo_m)
-                except Exception:
-                    bombs_cnt = lo_m
-                if bombs_cnt < lo_m or bombs_cnt > hi_m:
-                    self._reply(200, json.dumps({"ok": False, "error": "mines", "message": f"Для {size}×{size}: от {lo_m} до {hi_m} мин"}, ensure_ascii=False).encode("utf-8"))
-                    return
-                try:
-                    bet = int(data.get("bet") or 0)
-                except Exception:
-                    bet = 0
-                if bet < MINES_BET_MIN or bet > MINES_BET_MAX:
-                    self._reply(200, json.dumps({"ok": False, "error": "range", "message": f"Ставка от {MINES_BET_MIN} до {MINES_BET_MAX} зв."}, ensure_ascii=False).encode("utf-8"))
-                    return
-                with LOCK:
-                    me = PLAYERS.get(uid)
-                    if not me:
-                        self._reply(200, b'{"ok": false, "error": "nouser"}')
-                        return
-                    if uid in MINES_GAMES:
-                        self._reply(200, json.dumps({"ok": False, "error": "busy", "message": "Сначала заверши текущую партию"}, ensure_ascii=False).encode("utf-8"))
-                        return
-                    if int(me.get("stars", 0) or 0) < bet:
-                        self._reply(200, json.dumps({"ok": False, "error": "stars", "message": "Недостаточно звёзд на балансе"}, ensure_ascii=False).encode("utf-8"))
-                        return
-                    if not _rate_ok(f"mines_st:{uid}", 0.3) or not _claim_req_once(uid, data, "mines_start"):
-                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Запрос уже обработан"}, ensure_ascii=False).encode("utf-8"))
-                        return
-                    seed, ghash = _mines_next_seed(me)
-                    me["minesPendingSeed"] = secrets.token_hex(16)
-                    next_commit = hashlib.sha256(me["minesPendingSeed"].encode()).hexdigest()
-                    nonce = int(me.get("minesNonce", 0) or 0) + 1
-                    me["minesNonce"] = nonce
-                    cseed = _mines_clean_cseed(data.get("client_seed"))
-                    canonical = f"mines_v937:{uid}:{size}:{bombs_cnt}:{nonce}:{cseed}"
-                    bombs = _mines_board_layout(seed, canonical, size, bombs_cnt)
-                    me["stars"] = int(me.get("stars", 0) or 0) - bet
-                    _sync_ledger_balance(uid, me["stars"], reason="mines_start", req_id=data.get("reqId"))
-                    me["ts"] = time.time()
-                    MINES_GAMES[uid] = {
-                        "size": size,
-                        "mines": bombs_cnt,
-                        "bet": bet,
-                        "seed": seed,
-                        "hash": ghash,
-                        "nonce": nonce,
-                        "canonical": canonical,
-                        "bombs": bombs,
-                        "opened": [],
-                        "created": time.time(),
-                    }
-                    stars = int(me["stars"])
-                    save_players(immediate=True)
-                    _mines_save()
-                self._reply(200, json.dumps({
-                    "ok": True,
-                    "stars": stars,
-                    "nextCommit": next_commit,
-                    "game": {
-                        "size": size,
-                        "mines": bombs_cnt,
-                        "bet": bet,
-                        "opened": [],
-                        "mult": 1.0,
-                        "nextMult": _mines_mult(size, bombs_cnt, 1),
-                        "hash": ghash,
-                        "nonce": nonce,
-                        "canonical": canonical,
-                    },
-                }, ensure_ascii=False).encode("utf-8"))
-                return
-
-            elif self.path.startswith("/api/mines/pick"):
-                user = validate_init_data(data.get("initData", "") or self.headers.get("X-Init-Data", ""))
-                if not user:
-                    self._reply(401, b'{"ok": false, "error": "auth"}')
-                    return
-                uid = str(user.get("id", ""))
-                try:
-                    cell = int(data.get("cell", -1))
-                except Exception:
-                    cell = -1
-                with LOCK:
-                    g = MINES_GAMES.get(uid)
-                    if not g:
-                        self._reply(200, json.dumps({"ok": False, "error": "nogame"}, ensure_ascii=False).encode("utf-8"))
-                        return
-                    sz = int(g["size"])
-                    bm = int(g["mines"])
-                    total = sz * sz
-                    if cell < 0 or cell >= total:
-                        self._reply(200, json.dumps({"ok": False, "error": "bad"}, ensure_ascii=False).encode("utf-8"))
-                        return
-                    op = list(g.get("opened") or [])
-                    if cell in op:
-                        self._reply(200, json.dumps({"ok": True, "dup": True, "opened": op, "mult": _mines_mult(sz, bm, len(op))}, ensure_ascii=False).encode("utf-8"))
-                        return
-                    if not _rate_ok(f"mines_pk:{uid}", 0.14):
-                        self._reply(200, json.dumps({"ok": False, "error": "fast"}, ensure_ascii=False).encode("utf-8"))
-                        return
-                    bombs = list(g.get("bombs") or [])
-                    if cell in bombs:
-                        seed, ghash, canonical, nonce, bet = g["seed"], g["hash"], g["canonical"], int(g["nonce"]), int(g["bet"])
-                        MINES_GAMES.pop(uid, None)
-                        _mines_save()
-                        me = PLAYERS.get(uid)
-                        stars = int(me.get("stars", 0) or 0) if me else 0
-                        self._reply(200, json.dumps({
-                            "ok": True,
-                            "boom": True,
-                            "cell": cell,
-                            "bombs": bombs,
-                            "opened": op,
-                            "bet": bet,
-                            "stars": stars,
-                            "proof": {"seed": seed, "hash": ghash, "canonical": canonical, "nonce": nonce, "size": sz, "mines": bm, "bombs": bombs},
-                        }, ensure_ascii=False).encode("utf-8"))
-                        return
-                    op.append(cell)
-                    g["opened"] = op
-                    mult = _mines_mult(sz, bm, len(op))
-                    safe_total = total - bm
-                    if len(op) >= safe_total:
-                        bet = int(g["bet"])
-                        win = min(MINES_MAX_WIN, _money_mul(bet, mult))
-                        seed, ghash, canonical, nonce = g["seed"], g["hash"], g["canonical"], int(g["nonce"])
-                        MINES_GAMES.pop(uid, None)
-                        _mines_save()
-                        me = PLAYERS.get(uid)
-                        if me:
-                            me["stars"] = int(me.get("stars", 0) or 0) + win
-                            _sync_ledger_balance(uid, me["stars"], reason="mines_clear")
-                            me["ts"] = time.time()
-                            save_players(immediate=True)
-                            stars = int(me["stars"])
-                        else:
-                            stars = 0
-                        _pass_add_xp(uid, min(60.0, bet * 0.25))
-                        push_live_win("mines", f"+{win} ⭐", "💣", uid, f"Мины {sz}×{sz}")
-                        self._reply(200, json.dumps({
-                            "ok": True,
-                            "cleared": True,
-                            "cell": cell,
-                            "opened": op,
-                            "bombs": bombs,
-                            "mult": mult,
-                            "win": win,
-                            "stars": stars,
-                            "proof": {"seed": seed, "hash": ghash, "canonical": canonical, "nonce": nonce, "size": sz, "mines": bm, "bombs": bombs},
-                        }, ensure_ascii=False).encode("utf-8"))
-                        return
-                    _mines_save()
-                    next_mult = _mines_mult(sz, bm, len(op) + 1)
-                self._reply(200, json.dumps({
-                    "ok": True,
-                    "cell": cell,
-                    "opened": op,
-                    "mult": mult,
-                    "nextMult": next_mult,
-                }, ensure_ascii=False).encode("utf-8"))
-                return
-
-            elif self.path.startswith("/api/mines/cashout"):
-                user = validate_init_data(data.get("initData", "") or self.headers.get("X-Init-Data", ""))
-                if not user:
-                    self._reply(401, b'{"ok": false, "error": "auth"}')
-                    return
-                uid = str(user.get("id", ""))
-                with LOCK:
-                    g = MINES_GAMES.get(uid)
-                    if not g:
-                        self._reply(200, json.dumps({"ok": False, "error": "nogame"}, ensure_ascii=False).encode("utf-8"))
-                        return
-                    op = list(g.get("opened") or [])
-                    if not op:
-                        self._reply(200, json.dumps({"ok": False, "error": "nopick", "message": "Открой хотя бы 1 клетку"}, ensure_ascii=False).encode("utf-8"))
-                        return
-                    if not _claim_req_once(uid, data, "mines_cashout"):
-                        self._reply(200, json.dumps({"ok": False, "error": "duplicate"}, ensure_ascii=False).encode("utf-8"))
-                        return
-                    sz = int(g["size"])
-                    bm = int(g["mines"])
-                    bet = int(g["bet"])
-                    mult = _mines_mult(sz, bm, len(op))
-                    win = min(MINES_MAX_WIN, _money_mul(bet, mult))
-                    seed, ghash, canonical, nonce, bombs = g["seed"], g["hash"], g["canonical"], int(g["nonce"]), list(g.get("bombs") or [])
-                    MINES_GAMES.pop(uid, None)
-                    _mines_save()
-                    me = PLAYERS.get(uid)
-                    if me:
-                        me["stars"] = int(me.get("stars", 0) or 0) + win
-                        _sync_ledger_balance(uid, me["stars"], reason="mines_cashout", req_id=data.get("reqId"))
-                        me["ts"] = time.time()
-                        save_players(immediate=True)
-                        stars = int(me["stars"])
-                    else:
-                        stars = 0
-                _pass_add_xp(uid, min(60.0, bet * 0.2))
-                push_live_win("mines", f"+{win} ⭐", "💣", uid, f"Мины {sz}×{sz}")
-                self._reply(200, json.dumps({
-                    "ok": True,
-                    "win": win,
-                    "mult": mult,
-                    "stars": stars,
-                    "bombs": bombs,
-                    "opened": op,
-                    "proof": {"seed": seed, "hash": ghash, "canonical": canonical, "nonce": nonce, "size": sz, "mines": bm, "bombs": bombs},
-                }, ensure_ascii=False).encode("utf-8"))
-                return
-            # @V937:MINES:ROUTES:END
-'''
-          anchor_routes = '            elif self.path.startswith("/api/tower/state"):'
-          if anchor_routes not in py_src:
-              raise SystemExit("Anchor /api/tower/state not found in backend")
-          py_src = py_src.replace(anchor_routes, mines_routes + anchor_routes, 1)
-
-          bot_path.write_text(py_src, encoding="utf-8")
-          py_compile.compile(str(bot_path), doraise=True)
+          py = py.replace('            elif self.path.startswith("/api/tower/state"):', routes + '            elif self.path.startswith("/api/tower/state"):', 1)
+          bot.write_text(py, encoding="utf-8")
+          py_compile.compile(str(bot), doraise=True)
 
           idx = Path("index.html")
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
           html = re.sub(r'\n?<style id="v937-mines-css">.*?</style>\n?', "\n", html, flags=re.S)
           html = re.sub(r'\n?<script id="v937-mines-js">.*?</script>\n?', "\n", html, flags=re.S)
 
-          css_v937 = r"""<style id="v937-mines-css">
-          @keyframes mn37Flow {
-            0% { background-position: 0% 50%; }
-            100% { background-position: 200% 50%; }
-          }
-          @keyframes mn37Pop {
-            0% { transform: scale(0.76); opacity: 0.4; }
-            65% { transform: scale(1.08); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
-          }
-          #v937-mines {
-            --mn37: #38e8ff;
-            --mn37b: #34f5b5;
-            position: fixed;
-            inset: 0;
-            z-index: 9997;
-            display: none;
-            flex-direction: column;
-            background:
-              radial-gradient(circle at 50% 6%, color-mix(in srgb, var(--mn37) 22%, transparent), transparent 46%),
-              linear-gradient(rgba(56, 232, 255, 0.036) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(167, 139, 250, 0.036) 1px, transparent 1px),
-              #050814;
-            background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100%;
-            color: #f8fafc;
-            font-family: system-ui, -apple-system, sans-serif;
-            overflow: hidden;
-            font-variant-numeric: tabular-nums;
-            user-select: none;
-            -webkit-user-select: none;
-          }
-          #v937-mines[data-mn37-pal="cyber"] {
-            --mn37: #00f5d4;
-            --mn37b: #b5179e;
-          }
-          #v937-mines[data-mn37-pal="sunset"] {
-            --mn37: #ff4d6d;
-            --mn37b: #ffb703;
-          }
-          #mn37-top {
-            flex: 0 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding: calc(10px + var(--v999-top, env(safe-area-inset-top, 0px))) 14px 10px;
-            background: rgba(7, 11, 26, 0.88);
-            border-bottom: 1px solid color-mix(in srgb, var(--mn37) 36%, transparent);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-          }
-          #mn37-top > b {
-            font-size: 16px;
-            font-weight: 900;
-            background: linear-gradient(90deg, #f8fafc, var(--mn37), var(--mn37b), #f8fafc);
-            background-size: 200% 100%;
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            animation: mn37Flow 6s linear infinite;
-          }
-          #mn37-bal {
-            padding: 5px 11px;
-            border-radius: 999px;
-            background: #121c38;
-            border: 1px solid color-mix(in srgb, var(--mn37) 48%, rgba(250, 204, 21, 0.45));
-            color: #fde047;
-            font-size: 13px;
-            font-weight: 900;
-          }
-          #mn37-body {
-            flex: 1 1 auto;
-            min-height: 0;
-            overflow-y: auto;
-            padding: 10px 12px calc(26px + env(safe-area-inset-bottom));
-            max-width: 416px;
-            width: 100%;
-            margin: 0 auto;
-            display: flex;
-            flex-direction: column;
-            gap: 9px;
-          }
-          #mn37-body > * {
-            flex-shrink: 0;
-          }
-          #mn37-hud {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-          }
-          .mn37-kpi {
-            padding: 6px 5px;
-            border-radius: 11px;
-            background: rgba(11, 18, 40, 0.92);
-            border: 1px solid color-mix(in srgb, var(--mn37) 32%, transparent);
-            text-align: center;
-          }
-          .mn37-kpi b {
-            display: block;
-            font-size: 12.5px;
-            color: #f8fafc;
-          }
-          .mn37-kpi span {
-            display: block;
-            font-size: 9.5px;
-            color: #93a8cf;
-          }
-          #mn37-sizes {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-          }
-          .mn37-sz {
-            height: 33px;
-            border-radius: 10px;
-            border: 1px solid color-mix(in srgb, var(--mn37) 30%, transparent);
-            background: rgba(12, 20, 44, 0.92);
-            color: #cbd5e1;
-            font-size: 12px;
-            font-weight: 900;
-            touch-action: manipulation;
-          }
-          .mn37-sz.on {
-            border-color: var(--mn37);
-            background: color-mix(in srgb, var(--mn37) 22%, #0a142c);
-            color: #ffffff;
-            box-shadow: 0 0 14px color-mix(in srgb, var(--mn37) 32%, transparent);
-          }
-          #mn37-board-wrap {
-            padding: 9px;
-            border-radius: 17px;
-            border: 1.5px solid transparent;
-            background:
-              linear-gradient(160deg, rgba(14, 22, 48, 0.95), rgba(6, 10, 22, 0.98)) padding-box,
-              linear-gradient(120deg, var(--mn37), var(--mn37b), #fde047, var(--mn37)) border-box;
-            background-size: 100% 100%, 240% 240%;
-            animation: mn37Flow 5.6s linear infinite;
-          }
-          #mn37-grid {
-            display: grid;
-            gap: 5px;
-            width: 100%;
-          }
-          .mn37-cell {
-            aspect-ratio: 1 / 1;
-            border-radius: 9px;
-            border: 1px solid color-mix(in srgb, var(--mn37) 34%, transparent);
-            background: linear-gradient(155deg, rgba(24, 36, 74, 0.95), rgba(11, 17, 38, 0.98));
-            color: #e2e8f0;
-            font-size: 16px;
-            font-weight: 900;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0;
-            touch-action: manipulation;
-          }
-          #mn37-grid.sz7 .mn37-cell {
-            border-radius: 7px;
-            font-size: 12px;
-          }
-          .mn37-cell.safe {
-            border-color: #34f5b5;
-            background: linear-gradient(145deg, rgba(6, 95, 70, 0.92), rgba(6, 62, 52, 0.96));
-            box-shadow: 0 0 12px rgba(52, 245, 181, 0.42);
-            animation: mn37Pop 0.2s ease both;
-          }
-          .mn37-cell.boom {
-            border-color: #fb7185;
-            background: linear-gradient(145deg, rgba(136, 19, 55, 0.95), rgba(76, 5, 25, 0.98));
-            box-shadow: 0 0 16px rgba(251, 113, 133, 0.65);
-            animation: mn37Pop 0.22s ease both;
-          }
-          .mn37-cell.mine-rev {
-            border-color: rgba(251, 113, 133, 0.48);
-            background: rgba(88, 20, 40, 0.72);
-            opacity: 0.85;
-          }
-          .mn37-card {
-            padding: 9px 10px;
-            border-radius: 14px;
-            background: rgba(11, 18, 40, 0.92);
-            border: 1px solid color-mix(in srgb, var(--mn37) 30%, transparent);
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
-          }
-          .mn37-row {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-          }
-          #mn37-bet {
-            flex: 1;
-            min-width: 60px;
-            height: 36px;
-            border-radius: 10px;
-            border: 1.5px solid color-mix(in srgb, var(--mn37) 45%, transparent);
-            background: #060b1c;
-            color: #fff;
-            font-size: 17px;
-            font-weight: 900;
-            text-align: center;
-          }
-          .mn37-mini {
-            height: 32px;
-            padding: 0 8px;
-            border-radius: 9px;
-            border: 1px solid color-mix(in srgb, var(--mn37) 32%, transparent);
-            background: #131f42;
-            color: #e2e8f0;
-            font-size: 11px;
-            font-weight: 900;
-            touch-action: manipulation;
-          }
-          #mn37-cta {
-            width: 100%;
-            height: 46px;
-            border: 0;
-            border-radius: 14px;
-            background: linear-gradient(120deg, var(--mn37), var(--mn37b), #fde047);
-            color: #061018;
-            font-size: 15px;
-            font-weight: 900;
-            touch-action: manipulation;
-          }
-          #mn37-cta.cash {
-            background: linear-gradient(120deg, #fde047, #34f5b5, var(--mn37));
-          }
-          #mn37-msg {
-            min-height: 18px;
-            text-align: center;
-            font-size: 12.5px;
-            font-weight: 800;
-            color: #6ee7b7;
-          }
-          #mn37-fair {
-            padding: 8px 10px;
-            border-radius: 12px;
-            background: rgba(8, 14, 32, 0.92);
-            border: 1px solid color-mix(in srgb, var(--mn37) 30%, transparent);
-            font-size: 10.5px;
-            color: #93a8cf;
-            word-break: break-all;
-            line-height: 1.4;
-          }
-          @media (prefers-reduced-motion: reduce) {
-            #mn37-top > b, #mn37-board-wrap, .mn37-cell {
-              animation: none !important;
-            }
-          }
-          body.v980-reduce #mn37-top > b,
-          body.v980-reduce #mn37-board-wrap,
-          body.v980-reduce .mn37-cell {
-            animation: none !important;
-          }
-          </style>
-          """
-          html = html.replace("</head>", css_v937 + "\n</head>", 1)
+          css = """<style id="v937-mines-css">
+          #v937-mines{--m1:#38e8ff;--m2:#34f5b5;position:fixed;inset:0;z-index:9997;display:none;flex-direction:column;background:radial-gradient(circle at 50% 6%,color-mix(in srgb,var(--m1) 22%,transparent),transparent 46%),#050814;color:#f8fafc;font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
+          #v937-mines[data-mn37-pal="cyber"]{--m1:#00f5d4;--m2:#b5179e}
+          #v937-mines[data-mn37-pal="sunset"]{--m1:#ff4d6d;--m2:#ffb703}
+          #mn-top{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + var(--v999-top,env(safe-area-inset-top,0px))) 14px 10px;border-bottom:1px solid color-mix(in srgb,var(--m1) 36%,transparent)}
+          #mn-body{flex:1;overflow-y:auto;padding:10px 12px 26px;max-width:416px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+          #mn-hud,#mn-sz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+          .mn-k{padding:6px;border-radius:10px;background:#0b1228;border:1px solid color-mix(in srgb,var(--m1) 32%,transparent);text-align:center;font-size:11px}
+          .mn-k b{display:block;font-size:13px}
+          .mn-row{display:flex;align-items:center;gap:5px}
+          .mn-b{height:32px;border-radius:9px;border:1px solid color-mix(in srgb,var(--m1) 34%,transparent);background:#101a38;color:#e2e8f0;font-weight:900;font-size:11px;padding:0 8px}
+          .mn-b.on{border-color:var(--m1);background:color-mix(in srgb,var(--m1) 24%,#0a142c);color:#fff}
+          #mn-bet{flex:1;min-width:56px;height:32px;border-radius:9px;border:1px solid var(--m1);background:#060b1c;color:#fff;font-weight:900;text-align:center}
+          #mn-grid{display:grid;gap:5px;padding:8px;border-radius:14px;border:1.5px solid var(--m1);background:#070c1e}
+          .mn-c{aspect-ratio:1/1;border-radius:8px;border:1px solid color-mix(in srgb,var(--m1) 35%,transparent);background:#152147;color:#fff;font-size:15px;padding:0}
+          .mn-c.ok{border-color:#34f5b5;background:#064e3b;box-shadow:0 0 10px rgba(52,245,181,.45)}
+          .mn-c.bm{border-color:#fb7185;background:#881337;box-shadow:0 0 14px rgba(251,113,133,.65)}
+          .mn-c.rv{border-color:rgba(251,113,133,.45);background:#4c1428}
+          #mn-cta{height:44px;border:0;border-radius:13px;background:linear-gradient(120deg,var(--m1),var(--m2),#fde047);color:#061018;font-weight:900;font-size:14px}
+          #mn-msg{min-height:18px;text-align:center;font-size:12px;font-weight:800;color:#6ee7b7}
+          #mn-fair{padding:7px 9px;border-radius:10px;background:#080e20;border:1px solid color-mix(in srgb,var(--m1) 30%,transparent);font-size:10px;color:#93a8cf;word-break:break-all}
+          </style>"""
 
-          js_v937 = r"""<script id="v937-mines-js">
+          js = r"""<script id="v937-mines-js">
           (() => {
-            "use strict";
             if (window.__v937Mines) return;
             window.__v937Mines = 1;
-
-            const BOARDS = { 3:, 5:, 7: [3, 40] };
-            const BET_MIN = 1;
-            const BET_MAX = 250;
-            const EDGE = 0.92;
-            const MAX_WIN = 25000;
-
-            let size = 5;
-            let mines = 3;
-            let bet = 10;
-            let cseed = "m_" + Math.random().toString(36).slice(2, 10);
-            try {
-              const sv = localStorage.getItem("mn37Cseed");
-              if (sv) cseed = sv;
-              else localStorage.setItem("mn37Cseed", cseed);
-            } catch (_) {}
-
-            let activeGame = null;
-            let revealedBombs = [];
-            let boomCell = -1;
-            let commitHex = "";
-            let nonceNum = 0;
-            let lastProof = null;
-            let busy = false;
-            let statusMsg = "";
-            let statusErr = false;
-
-            const idata = () => {
-              try {
-                return (
-                  (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
-                  (typeof tg !== "undefined" && tg && tg.initData) ||
-                  ""
-                );
-              } catch (_) {
-                return "";
+            const LIM = { 3: Array.of(1, 7), 5: Array.of(1, 20), 7: Array.of(3, 40) };
+            let sz = 5, bm = 3, bet = 10, g = null, rev = Array.of(), boom = -1, cm = "", nn = 0, busy = false, msg = "";
+            let cs = localStorage.getItem("mn37Cs") || ("m_" + Math.random().toString(36).slice(2, 9));
+            try { localStorage.setItem("mn37Cs", cs); } catch (_) {}
+            const idt = () => (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || (typeof tg !== "undefined" && tg.initData) || "";
+            const api = (p, b) => fetch((typeof API !== "undefined" ? API : "") + "/api/mines/" + p, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-Init-Data": idt() },
+              body: JSON.stringify(Object.assign({ initData: idt() }, b || {}))
+            }).then((r) => r.json()).catch(() => null);
+            async function checkPf(pf) {
+              const el = document.getElementById("mn-fair");
+              if (!el || !pf || !window.crypto || !crypto.subtle) return;
+              const enc = new TextEncoder();
+              const sh = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(pf.seed)))).map((x) => x.toString(16).padStart(2, "0")).join("");
+              const key = await crypto.subtle.importKey("raw", enc.encode(pf.seed), { name: "HMAC", hash: "SHA-256" }, false, Array.of("sign"));
+              const n = pf.size * pf.size, arr = Array.from({ length: n }, (_, i) => i);
+              for (let i = n - 1; i > 0; i--) {
+                const hx = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(pf.canonical + ":" + i)))).map((x) => x.toString(16).padStart(2, "0")).join("");
+                const j = parseInt(hx.slice(0, 12), 16) % (i + 1), t = arr[i];
+                arr[i] = arr[j];
+                arr[j] = t;
               }
-            };
-            const buzz = (k) => {
-              try {
-                if (typeof window.haptic === "function") window.haptic(k || "light");
-              } catch (_) {}
-            };
-
-            function localMult(sz, bm, picks) {
-              const tot = sz * sz;
-              const safe = tot - bm;
-              if (picks <= 0) return 1.0;
-              let fair = 1.0;
-              for (let i = 0; i < Math.min(picks, safe); i++) {
-                fair *= (tot - i) / (safe - i);
-              }
-              return Math.round(Math.max(1.01, Math.min(500, fair * EDGE)) * 100) / 100;
+              const ok = sh === pf.hash && JSON.stringify(arr.slice(0, pf.mines).sort((a, b) => a - b)) === JSON.stringify(pf.bombs.slice().sort((a, b) => a - b));
+              el.textContent = "#" + pf.nonce + (ok ? " · SHA-256 + HMAC ✓" : " · Хэш") + " | Seed: " + pf.seed + " | Мины: " + pf.bombs.join(",");
             }
-
-            async function verifyProofClient(pf) {
-              const el = document.getElementById("mn37-fair");
-              if (!el || !pf || !pf.seed || !pf.hash) return;
-              let badge = "";
-              if (window.crypto && crypto.subtle) {
-                try {
-                  const enc = new TextEncoder();
-                  const sBuf = await crypto.subtle.digest("SHA-256", enc.encode(pf.seed));
-                  const sHex = Array.from(new Uint8Array(sBuf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-                  const key = await crypto.subtle.importKey("raw", enc.encode(pf.seed), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-                  const total = pf.size * pf.size;
-                  const arr = Array.from({ length: total }, (_, idx) => idx);
-                  for (let i = total - 1; i > 0; i--) {
-                    const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(pf.canonical + ":" + i)));
-                    const hHex = Array.from(sig).map((b) => b.toString(16).padStart(2, "0")).join("");
-                    const j = parseInt(hHex.slice(0, 12), 16) % (i + 1);
-                    const tmp = arr[i];
-                    arr[i] = arr[j];
-                    arr[j] = tmp;
-                  }
-                  const calcBombs = arr.slice(0, pf.mines).sort((a, b) => a - b);
-                  const expBombs = (pf.bombs || []).slice().sort((a, b) => a - b);
-                  const ok = sHex === pf.hash && JSON.stringify(calcBombs) === JSON.stringify(expBombs);
-                  badge = ok ? " · SHA-256 + HMAC ✓" : " · Сверь хэш";
-                } catch (_) {}
-              }
-              el.textContent =
-                "Раунд #" + pf.nonce + badge +
-                " | Commit: " + String(pf.hash).slice(0, 16) + "…" +
-                " | Seed: " + pf.seed +
-                " | Мины (0-индекс): [" + (pf.bombs || []).join(", ") + "]";
-            }
-
-            function ensureModal() {
-              let modal = document.getElementById("v937-mines");
-              if (modal) return modal;
-              modal = document.createElement("div");
-              modal.id = "v937-mines";
-              modal.setAttribute("role", "dialog");
-              modal.setAttribute("aria-modal", "true");
-              modal.setAttribute("aria-label", "Мины");
-              let gPal = "auto";
-              try { gPal = localStorage.getItem("g33Pal") || "auto"; } catch (_) {}
-              modal.setAttribute("data-mn37-pal", gPal);
-              modal.innerHTML =
-                '<div id="mn37-top">' +
-                  '<b>💎 Мины</b>' +
-                  '<div style="display:flex;align-items:center;gap:8px">' +
-                    '<span id="mn37-bal">0 зв.</span>' +
-                    '<button id="mn37-close" class="v827-ibtn" type="button" aria-label="Закрыть">✕</button>' +
-                  '</div>' +
-                '</div>' +
-                '<div id="mn37-body">' +
-                  '<div id="mn37-hud">' +
-                    '<div class="mn37-kpi"><b id="mn37-k-cur">×1.00</b><span>Текущий</span></div>' +
-                    '<div class="mn37-kpi"><b id="mn37-k-nxt">×1.05</b><span>След. шаг</span></div>' +
-                    '<div class="mn37-kpi"><b id="mn37-k-win">0 зв.</b><span>Забрать</span></div>' +
-                  '</div>' +
-                  '<div id="mn37-sizes">' +
-                    '<button class="mn37-sz" type="button" data-mnsz="3">3×3</button>' +
-                    '<button class="mn37-sz on" type="button" data-mnsz="5">5×5</button>' +
-                    '<button class="mn37-sz" type="button" data-mnsz="7">7×7</button>' +
-                  '</div>' +
-                  '<div id="mn37-board-wrap"><div id="mn37-grid"></div></div>' +
-                  '<div class="mn37-card">' +
-                    '<div class="mn37-row" style="justify-content:space-between">' +
-                      '<button id="mn37-m-minus" class="mn37-mini" type="button">− мина</button>' +
-                      '<b id="mn37-m-lbl" style="font-size:12px">Мин: 3 / 25</b>' +
-                      '<button id="mn37-m-plus" class="mn37-mini" type="button">+ мина</button>' +
-                      '<button id="mn37-seed" class="mn37-mini" type="button">Сид ↻</button>' +
-                    '</div>' +
-                    '<div class="mn37-row">' +
-                      '<button class="mn37-mini" type="button" data-mnb="1">1</button>' +
-                      '<button class="mn37-mini" type="button" data-mnb="10">10</button>' +
-                      '<input id="mn37-bet" type="number" inputmode="numeric" min="1" max="250" value="10" aria-label="Ставка">' +
-                      '<button class="mn37-mini" type="button" data-mnb="50">50</button>' +
-                      '<button class="mn37-mini" type="button" data-mnb="250">250</button>' +
-                    '</div>' +
-                  '</div>' +
-                  '<button id="mn37-cta" type="button">Начать игру · 10 зв.</button>' +
-                  '<div id="mn37-msg" role="status" aria-live="polite"></div>' +
-                  '<div id="mn37-fair">Commit загружается…</div>' +
+            function mount() {
+              let m = document.getElementById("v937-mines");
+              if (m) return m;
+              m = document.createElement("div");
+              m.id = "v937-mines";
+              m.setAttribute("data-mn37-pal", localStorage.getItem("g33Pal") || "auto");
+              m.innerHTML =
+                '<div id="mn-top"><b>💎 Мины</b><div class="mn-row"><span id="mn-bal">0 зв.</span><button id="mn-x" class="mn-b" type="button">✕</button></div></div>' +
+                '<div id="mn-body">' +
+                  '<div id="mn-hud"><div class="mn-k"><b id="mn-c">×1.00</b>Икс</div><div class="mn-k"><b id="mn-n">×1.05</b>След.</div><div class="mn-k"><b id="mn-w">0 зв.</b>Банк</div></div>' +
+                  '<div id="mn-sz"><button class="mn-b" type="button" data-s="3">3×3</button><button class="mn-b on" type="button" data-s="5">5×5</button><button class="mn-b" type="button" data-s="7">7×7</button></div>' +
+                  '<div id="mn-grid"></div>' +
+                  '<div class="mn-row"><button id="mn-mm" class="mn-b" type="button">− мина</button><b id="mn-ml" style="flex:1;text-align:center;font-size:12px">Мин: 3</b><button id="mn-mp" class="mn-b" type="button">+ мина</button><button id="mn-sd" class="mn-b" type="button">Сид ↻</button></div>' +
+                  '<div class="mn-row"><button class="mn-b" type="button" data-b="1">1</button><button class="mn-b" type="button" data-b="10">10</button><input id="mn-bet" type="number" min="1" max="250" value="10"><button class="mn-b" type="button" data-b="50">50</button><button class="mn-b" type="button" data-b="250">250</button></div>' +
+                  '<button id="mn-cta" type="button">Начать</button>' +
+                  '<div id="mn-msg"></div>' +
+                  '<div id="mn-fair"></div>' +
                 '</div>';
-              document.body.appendChild(modal);
-
-              document.getElementById("mn37-close").onclick = () => {
-                modal.style.display = "none";
-              };
-              modal.querySelectorAll("[data-mnsz]").forEach((btn) => {
-                btn.onclick = () => {
-                  if (activeGame || busy) return;
-                  size = Number(btn.dataset.mnsz) || 5;
-                  const bounds = BOARDS[size] ||;
-                  mines = Math.max(bounds[0], Math.min(bounds[1], mines));
-                  revealedBombs = [];
-                  boomCell = -1;
-                  buzz("light");
-                  paint();
-                };
-              });
-              document.getElementById("mn37-m-minus").onclick = () => {
-                if (activeGame || busy) return;
-                const bounds = BOARDS[size] ||;
-                mines = Math.max(bounds[0], mines - 1);
-                buzz("light");
-                paint();
-              };
-              document.getElementById("mn37-m-plus").onclick = () => {
-                if (activeGame || busy) return;
-                const bounds = BOARDS[size] ||;
-                mines = Math.min(bounds[1], mines + 1);
-                buzz("light");
-                paint();
-              };
-              document.getElementById("mn37-seed").onclick = () => {
-                cseed = "m_" + Math.random().toString(36).slice(2, 10);
-                try { localStorage.setItem("mn37Cseed", cseed); } catch (_) {}
-                statusMsg = "Клиентский сид: " + cseed;
-                statusErr = false;
-                buzz("light");
-                paint();
-              };
-              const betInp = document.getElementById("mn37-bet");
-              betInp.oninput = () => {
-                if (activeGame) return;
-                bet = Math.max(BET_MIN, Math.min(BET_MAX, parseInt(betInp.value || "10", 10) || BET_MIN));
-                paint();
-              };
-              modal.querySelectorAll("[data-mnb]").forEach((b) => {
+              document.body.appendChild(m);
+              m.querySelector("#mn-x").onclick = () => { m.style.display = "none"; };
+              m.querySelectorAll("[data-s]").forEach((b) => {
                 b.onclick = () => {
-                  if (activeGame || busy) return;
-                  bet = Number(b.dataset.mnb) || 10;
-                  betInp.value = String(bet);
-                  buzz("light");
+                  if (g || busy) return;
+                  sz = Number(b.dataset.s);
+                  const lm = LIM[sz] || Array.of(1, 20);
+                  bm = Math.max(lm.at(0), Math.min(lm.at(1), bm));
+                  rev = Array.of();
+                  boom = -1;
                   paint();
                 };
               });
-              document.getElementById("mn37-cta").onclick = () => {
-                if (activeGame) doCashout();
-                else doStart();
+              m.querySelector("#mn-mm").onclick = () => { if (g || busy) return; bm = Math.max((LIM[sz] || Array.of(1, 20)).at(0), bm - 1); paint(); };
+              m.querySelector("#mn-mp").onclick = () => { if (g || busy) return; bm = Math.min((LIM[sz] || Array.of(1, 20)).at(1), bm + 1); paint(); };
+              m.querySelector("#mn-sd").onclick = () => { cs = "m_" + Math.random().toString(36).slice(2, 9); try { localStorage.setItem("mn37Cs", cs); } catch (_) {} msg = "Сид: " + cs; paint(); };
+              m.querySelector("#mn-bet").oninput = (e) => { if (!g) { bet = Math.max(1, Math.min(250, parseInt(e.target.value || "10", 10) || 1)); paint(); } };
+              m.querySelectorAll("[data-b]").forEach((b) => { b.onclick = () => { if (g || busy) return; bet = Number(b.dataset.b); m.querySelector("#mn-bet").value = String(bet); paint(); }; });
+              m.querySelector("#mn-cta").onclick = async () => {
+                if (busy) return;
+                busy = true;
+                if (!g) {
+                  rev = Array.of();
+                  boom = -1;
+                  const d = await api("start", { size: sz, mines: bm, bet, client_seed: cs, reqId: "mn_" + Date.now() });
+                  if (d && d.ok) {
+                    g = d.game;
+                    cm = d.nextCommit || cm;
+                    if (typeof state !== "undefined" && d.stars != null) { state.stars = d.stars; saveState(); updateHUD(); }
+                    msg = "Выбирай клетку";
+                  } else {
+                    msg = (d && d.message) || "Ошибка старта";
+                  }
+                } else {
+                  const d = await api("cashout", { reqId: "mnc_" + Date.now() });
+                  if (d && d.ok) {
+                    rev = d.bombs || Array.of();
+                    g = null;
+                    if (typeof state !== "undefined" && d.stars != null) { state.stars = d.stars; saveState(); updateHUD(); }
+                    msg = "Забрано +" + d.win + " зв.";
+                    checkPf(d.proof);
+                  }
+                }
+                busy = false;
+                paint();
               };
-              return modal;
+              return m;
             }
-
             function paint() {
-              const modal = ensureModal();
-              const g = activeGame;
-              const curSize = g ? g.size : size;
-              const curMines = g ? g.mines : mines;
-              const curBet = g ? g.bet : bet;
-              const opened = g ? (g.opened || []) : [];
-              const curMult = g ? g.mult : 1.0;
-              const nxtMult = g ? g.nextMult : localMult(curSize, curMines, 1);
-              const cashVal = Math.min(MAX_WIN, Math.floor(curBet * curMult));
-              const stars = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 0;
-
-              document.getElementById("mn37-bal").textContent = stars + " зв.";
-              document.getElementById("mn37-k-cur").textContent = "×" + Number(curMult).toFixed(2);
-              document.getElementById("mn37-k-nxt").textContent = "×" + Number(nxtMult).toFixed(2);
-              document.getElementById("mn37-k-win").textContent = (opened.length ? cashVal : 0) + " зв.";
-              document.getElementById("mn37-m-lbl").textContent = "Мин: " + curMines + " / " + (curSize * curSize);
-
-              modal.querySelectorAll("[data-mnsz]").forEach((b) => {
-                b.classList.toggle("on", Number(b.dataset.mnsz) === curSize);
-                b.disabled = Boolean(g);
-              });
-
-              const grid = document.getElementById("mn37-grid");
-              grid.className = "sz" + curSize;
-              grid.style.gridTemplateColumns = "repeat(" + curSize + ", minmax(0, 1fr))";
-              grid.innerHTML = "";
-              const total = curSize * curSize;
-              for (let i = 0; i < total; i++) {
-                const cell = document.createElement("button");
-                cell.type = "button";
-                cell.className = "mn37-cell";
-                if (opened.includes(i)) {
-                  cell.classList.add("safe");
-                  cell.textContent = "💎";
-                } else if (i === boomCell) {
-                  cell.classList.add("boom");
-                  cell.textContent = "💥";
-                } else if (revealedBombs.includes(i)) {
-                  cell.classList.add("mine-rev");
-                  cell.textContent = "💣";
-                } else {
-                  cell.textContent = "";
-                }
-                cell.onclick = () => {
-                  if (activeGame && !opened.includes(i) && !busy) doPick(i);
+              const m = mount(), cSz = g ? g.size : sz, cBm = g ? g.mines : bm, cBet = g ? g.bet : bet, op = g ? g.opened : Array.of();
+              const mx = g ? g.mult : 1, nx = g ? g.nextMult : 1, win = Math.min(25000, Math.floor(cBet * mx));
+              m.querySelector("#mn-bal").textContent = (typeof state !== "undefined" ? Math.floor(state.stars || 0) : 0) + " зв.";
+              m.querySelector("#mn-c").textContent = "×" + Number(mx).toFixed(2);
+              m.querySelector("#mn-n").textContent = "×" + Number(nx).toFixed(2);
+              m.querySelector("#mn-w").textContent = (op.length ? win : 0) + " зв.";
+              m.querySelector("#mn-ml").textContent = "Мин: " + cBm + " / " + (cSz * cSz);
+              m.querySelectorAll("[data-s]").forEach((b) => b.classList.toggle("on", Number(b.dataset.s) === cSz));
+              const gr = m.querySelector("#mn-grid");
+              gr.style.gridTemplateColumns = "repeat(" + cSz + ",minmax(0,1fr))";
+              gr.innerHTML = "";
+              for (let i = 0; i < cSz * cSz; i++) {
+                const c = document.createElement("button");
+                c.type = "button";
+                c.className = "mn-c" + (op.includes(i) ? " ok" : (i === boom ? " bm" : (rev.includes(i) ? " rv" : "")));
+                c.textContent = op.includes(i) ? "💎" : (i === boom ? "💥" : (rev.includes(i) ? "💣" : ""));
+                c.onclick = async () => {
+                  if (!g || busy || op.includes(i)) return;
+                  busy = true;
+                  const d = await api("pick", { cell: i });
+                  if (d && d.ok) {
+                    if (d.boom) {
+                      boom = i;
+                      rev = d.bombs || Array.of();
+                      g = null;
+                      msg = "Мина!";
+                      checkPf(d.proof);
+                    } else if (d.cleared) {
+                      rev = d.bombs || Array.of();
+                      g = null;
+                      if (typeof state !== "undefined" && d.stars != null) { state.stars = d.stars; saveState(); updateHUD(); }
+                      msg = "Победа +" + d.win + " зв.";
+                      checkPf(d.proof);
+                    } else {
+                      g.opened = d.opened;
+                      g.mult = d.mult;
+                      g.nextMult = d.nextMult;
+                      msg = "×" + Number(d.mult).toFixed(2);
+                    }
+                  }
+                  busy = false;
+                  paint();
                 };
-                grid.appendChild(cell);
+                gr.appendChild(c);
               }
-
-              const cta = document.getElementById("mn37-cta");
-              if (g) {
-                cta.className = "cash";
-                cta.disabled = busy || opened.length === 0;
-                cta.textContent = opened.length > 0
-                  ? ("Забрать " + cashVal + " зв. (×" + Number(curMult).toFixed(2) + ")")
-                  : "Открой любую клетку";
-              } else {
-                cta.className = "";
-                cta.disabled = busy;
-                cta.textContent = "Начать игру · " + curBet + " зв.";
-              }
-
-              const msg = document.getElementById("mn37-msg");
-              msg.style.color = statusErr ? "#fb7185" : "#6ee7b7";
-              msg.textContent = statusMsg;
-
-              const fair = document.getElementById("mn37-fair");
-              if (g && g.hash) {
-                fair.textContent = "Раунд #" + g.nonce + " | Commit SHA-256: " + g.hash + " | Сид клиента: " + cseed;
-              } else if (!lastProof && commitHex) {
-                fair.textContent = "След. раунд #" + (nonceNum + 1) + " | Commit SHA-256: " + commitHex + " | Сид клиента: " + cseed;
-              }
+              const cta = m.querySelector("#mn-cta");
+              cta.disabled = busy || (Boolean(g) && !op.length);
+              cta.textContent = g ? (op.length ? ("Забрать " + win + " зв.") : "Открой клетку") : ("Начать · " + cBet + " зв.");
+              m.querySelector("#mn-msg").textContent = msg;
+              if (g && g.hash) m.querySelector("#mn-fair").textContent = "Commit SHA-256: " + g.hash + " | Сид: " + cs;
+              else if (cm && !m.querySelector("#mn-fair").textContent.includes("Seed:")) m.querySelector("#mn-fair").textContent = "След. Commit: " + cm + " | Сид: " + cs;
             }
-
-            async function syncState() {
-              try {
-                const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/mines/state", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
-                  body: JSON.stringify({ initData: idata() })
-                });
-                const d = await res.json().catch(() => null);
-                if (d && d.ok) {
-                  commitHex = d.commit || "";
-                  nonceNum = Number(d.nonce || 0);
-                  activeGame = d.game || null;
-                  if (activeGame) {
-                    size = activeGame.size;
-                    mines = activeGame.mines;
-                    bet = activeGame.bet;
-                  }
-                  if (typeof state !== "undefined" && d.stars != null) {
-                    state.stars = Number(d.stars);
-                    if (typeof saveState === "function") saveState();
-                    if (typeof updateHUD === "function") updateHUD();
-                  }
-                  paint();
-                }
-              } catch (_) {}
-            }
-
-            async function doStart() {
-              if (busy || activeGame) return;
-              busy = true;
-              revealedBombs = Array.of();
-              boomCell = -1;
-              lastProof = null;
-              statusMsg = "Создаю поле…";
-              statusErr = false;
+            window.openMinesV937 = async () => {
+              const m = mount();
+              m.style.display = "flex";
               paint();
-              try {
-                const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/mines/start", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
-                  body: JSON.stringify({
-                    initData: idata(),
-                    size,
-                    mines,
-                    bet,
-                    client_seed: cseed,
-                    reqId: "mn_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
-                  })
-                });
-                const d = await res.json().catch(() => null);
-                busy = false;
-                if (d && d.ok) {
-                  activeGame = d.game;
-                  commitHex = d.nextCommit || commitHex;
-                  nonceNum = Number(d.game.nonce || nonceNum + 1);
-                  if (typeof state !== "undefined" && d.stars != null) {
-                    state.stars = Number(d.stars);
-                    if (typeof saveState === "function") saveState();
-                    if (typeof updateHUD === "function") updateHUD();
-                  }
-                  statusMsg = "Выбирай безопасную клетку";
-                  buzz("light");
-                } else {
-                  statusMsg = (d && d.message) || "Не удалось начать игру";
-                  statusErr = true;
-                  buzz("heavy");
-                }
-              } catch (_) {
-                busy = false;
-                statusMsg = "Нет ответа от сервера";
-                statusErr = true;
+              const d = await api("state");
+              if (d && d.ok) {
+                cm = d.commit || "";
+                nn = d.nonce || 0;
+                g = d.game || null;
+                if (typeof state !== "undefined" && d.stars != null) { state.stars = d.stars; saveState(); updateHUD(); }
+                paint();
               }
-              paint();
-            }
-
-            async function doPick(cell) {
-              if (busy || !activeGame) return;
-              busy = true;
-              try {
-                const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/mines/pick", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
-                  body: JSON.stringify({ initData: idata(), cell })
-                });
-                const d = await res.json().catch(() => null);
-                busy = false;
-                if (!d || !d.ok) {
-                  paint();
-                  return;
-                }
-                if (d.boom) {
-                  boomCell = cell;
-                  revealedBombs = d.bombs || Array.of();
-                  lastProof = d.proof || null;
-                  activeGame = null;
-                  statusMsg = "Мина! Раунд завершён";
-                  statusErr = true;
-                  buzz("heavy");
-                  paint();
-                  if (lastProof) verifyProofClient(lastProof);
-                  return;
-                }
-                if (d.cleared) {
-                  revealedBombs = d.bombs || Array.of();
-                  lastProof = d.proof || null;
-                  activeGame = null;
-                  if (typeof state !== "undefined" && d.stars != null) {
-                    state.stars = Number(d.stars);
-                    if (typeof saveState === "function") saveState();
-                    if (typeof updateHUD === "function") updateHUD();
-                  }
-                  statusMsg = "Поле зачищено! +" + d.win + " зв.";
-                  statusErr = false;
-                  buzz("success");
-                  paint();
-                  if (lastProof) verifyProofClient(lastProof);
-                  return;
-                }
-                activeGame.opened = d.opened || activeGame.opened;
-                activeGame.mult = d.mult;
-                activeGame.nextMult = d.nextMult;
-                statusMsg = "Безопасно! ×" + Number(d.mult).toFixed(2);
-                statusErr = false;
-                buzz("light");
-              } catch (_) {
-                busy = false;
-              }
-              paint();
-            }
-
-            async function doCashout() {
-              if (busy || !activeGame) return;
-              busy = true;
-              try {
-                const res = await fetch((typeof API !== "undefined" ? API : "") + "/api/mines/cashout", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json", "X-Init-Data": idata() },
-                  body: JSON.stringify({
-                    initData: idata(),
-                    reqId: "mnc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
-                  })
-                });
-                const d = await res.json().catch(() => null);
-                busy = false;
-                if (d && d.ok) {
-                  revealedBombs = d.bombs || Array.of();
-                  lastProof = d.proof || null;
-                  activeGame = null;
-                  if (typeof state !== "undefined" && d.stars != null) {
-                    state.stars = Number(d.stars);
-                    if (typeof saveState === "function") saveState();
-                    if (typeof updateHUD === "function") updateHUD();
-                  }
-                  statusMsg = "Забрано +" + d.win + " зв. (×" + Number(d.mult).toFixed(2) + ")";
-                  statusErr = false;
-                  buzz("success");
-                  paint();
-                  if (lastProof) verifyProofClient(lastProof);
-                  return;
-                }
-              } catch (_) {
-                busy = false;
-              }
-              paint();
-            }
-
-            function injectMenuTile() {
-              const grid = document.querySelector('#v6-menu-root [data-group="grid"]');
-              if (!grid || document.getElementById("mn37-menu-tile")) return;
-              const btn = document.createElement("button");
-              btn.id = "mn37-menu-tile";
-              btn.type = "button";
-              btn.className = "v960-tile c-cyan";
-              btn.setAttribute("data-mode", "mines");
-              btn.innerHTML = '<span class="ti">💣</span><span class="tn">Мины</span><span class="ts">3×3 · 5×5 · 7×7</span>';
-              btn.onclick = () => window.openMinesV937();
-              grid.insertBefore(btn, grid.firstChild);
-            }
-
-            window.openMinesV937 = function () {
-              buzz("light");
-              const modal = ensureModal();
-              modal.style.display = "flex";
-              paint();
-              syncState();
             };
-
-            const prevHud = window.updateHUD;
+            const addTile = () => {
+              const gr = document.querySelector('#v6-menu-root [data-group="grid"]');
+              if (!gr || document.getElementById("mn37-tile")) return;
+              const b = document.createElement("button");
+              b.id = "mn37-tile";
+              b.type = "button";
+              b.className = "v960-tile c-cyan";
+              b.setAttribute("data-mode", "mines");
+              b.innerHTML = '<span class="ti">💣</span><span class="tn">Мины</span><span class="ts">3×3 · 5×5 · 7×7</span>';
+              b.onclick = () => window.openMinesV937();
+              gr.insertBefore(b, gr.firstChild);
+            };
+            const oh = window.updateHUD;
             window.updateHUD = function () {
-              const out = typeof prevHud === "function" ? prevHud.apply(this, arguments) : undefined;
-              setTimeout(injectMenuTile, 25);
-              return out;
+              const r = typeof oh === "function" ? oh.apply(this, arguments) : undefined;
+              setTimeout(addTile, 25);
+              return r;
             };
-            setTimeout(injectMenuTile, 60);
+            setTimeout(addTile, 60);
           })();
-          </script>
-          """
-          html = html.replace("</body>", js_v937 + "\n</body>", 1)
+          </script>"""
 
+          html = html.replace("</head>", css + "\n</head>", 1).replace("</body>", js + "\n</body>", 1)
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
                   continue
               with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
                   tf.write(code)
                   tmp = tf.name
-              try:
-                  res = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
-                  if res.returncode != 0:
-                      print("NODE ERR:", res.stderr)
-                      raise SystemExit(1)
-              finally:
-                  Path(tmp).unlink(missing_ok=True)
-
+              res = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+              Path(tmp).unlink(missing_ok=True)
+              if res.returncode != 0:
+                  raise SystemExit(res.stderr)
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v937 added Neon Mines (3x3, 5x5, 7x7) with HMAC-SHA256 provably fair")
+          print("[OK] v937 compact installed")
           PY
-
       - name: Push changes
         run: |
           git config user.name "github-actions[bot]"
@@ -1182,9 +369,4 @@ jobs:
           git rm -r --cached --ignore-unmatch __pycache__
           rm -rf __pycache__
           git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "feat: add v937 neon mines mode 3x3 5x5 7x7 with provably fair [skip ci]"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          else
-            echo "No repository changes to commit"
-          fi
+          git diff --cached --quiet || (git commit -m "feat: add compact v937 neon mines 3x3 5x5 7x7 [skip ci]" && git push origin "HEAD:${GITHUB_REF_NAME}")
