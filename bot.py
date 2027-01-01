@@ -250,7 +250,7 @@ GIFT_CATALOG = {
     "tg500": {"name": "Легенда трасс", "price": 500},
 }
 
-GIFT_MARKUP = 1.20
+GIFT_MARKUP = 1.0
 GIFT_MARKET = {"list": [], "ts": 0}
 GIFT_MARKET_LOCK = threading.Lock()
 GIFT_NAMES = {"m": {}, "ts": 0}
@@ -333,63 +333,133 @@ except Exception:
 import gzip as _gha_gzip
 import re as _gha_re
 
-_GHA_NFT_CACHE = {}
+_GHA_NFT_LIST_CACHE = {}
+_GHA_NFT_META_CACHE = {}
+_GHA_TG_FILE_CACHE = {}
 
-def _gha_fetch_nft_item(slug, num):
-    clean_slug = "".join(ch for ch in str(slug or "").lower() if ch.isalnum())
-    num_int = int(num)
-    if not clean_slug or num_int <= 0:
-        return None
-    key = f"{clean_slug}-{num_int}"
-    now = time.time()
-    cached = _GHA_NFT_CACHE.get(key)
-    if cached and now - cached["ts"] < 10.0:
-        return cached["data"]
-    url = f"https://t.me/nft/{key}"
+def _gha_download_tg_file(fid):
+    clean = str(fid or "").strip()
+    if not clean or len(clean) > 180:
+        return b""
+    cached = _GHA_TG_FILE_CACHE.get(clean)
+    if cached:
+        return cached
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            page = resp.read().decode("utf-8", errors="ignore")
-        if "tgme_gift_model" not in page and "og:title" not in page:
-            _GHA_NFT_CACHE[key] = {"ts": now, "data": None}
-            return None
-        sold_out = bool(_gha_re.search(r"Sold\s+Out|Не\s+продаётся|Not\s+for\s+sale", page, _gha_re.I))
-        if sold_out:
-            _GHA_NFT_CACHE[key] = {"ts": now, "data": None}
-            return None
-        stops = _gha_re.findall(r'stop-color="([^"]+)"', page)[:2]
-        bg1 = stops[0] if len(stops) > 0 else "#1e293b"
-        bg2 = stops[1] if len(stops) > 1 else "#0f172a"
-        m_model = _gha_re.search(r"Model</th>\s*<td[^>]*>([^<]+)", page)
-        m_back = _gha_re.search(r"Backdrop</th>\s*<td[^>]*>([^<]+)", page)
-        m_sym = _gha_re.search(r"Symbol</th>\s*<td[^>]*>([^<]+)", page)
-        m_price = _gha_re.search(r"([0-9][0-9\s.,]*)\s*(?:Stars|зв|XTR)", page, _gha_re.I)
-        price_val = 0
-        if m_price:
-            raw_p = m_price.group(1).replace(" ", "").replace(",", ".")
-            try:
-                price_val = max(1, int(math.ceil(float(raw_p))))
-            except Exception:
-                price_val = 0
-        item = {
-            "slug": clean_slug,
-            "num": num_int,
-            "id": key,
-            "model": html.unescape(m_model.group(1).strip()) if m_model else "",
-            "backdrop": html.unescape(m_back.group(1).strip()) if m_back else "",
-            "symbol": html.unescape(m_sym.group(1).strip()) if m_sym else "",
-            "bg1": bg1,
-            "bg2": bg2,
-            "price": price_val,
-            "lottie": f"https://nft.fragment.com/gift/{key}.lottie.json",
-            "img": f"https://nft.fragment.com/gift/{key}.webp",
-        }
-        _GHA_NFT_CACHE[key] = {"ts": now, "data": item}
-        return item
+        finfo = bot.get_file(clean)
+        raw = bot.download_file(finfo.file_path)
+        if raw:
+            if len(_GHA_TG_FILE_CACHE) > 120:
+                _GHA_TG_FILE_CACHE.clear()
+            _GHA_TG_FILE_CACHE[clean] = raw
+        return raw or b""
     except Exception:
-        _GHA_NFT_CACHE[key] = {"ts": now, "data": None}
-        return None
+        return b""
+
+def _gha_enrich_nft_meta(slug, num, fallback_price=0):
+    key = f"{slug}-{int(num)}"
+    now = time.time()
+    cached = _GHA_NFT_META_CACHE.get(key)
+    if cached and now - cached["ts"] < 45.0:
+        out = dict(cached["data"])
+        if fallback_price > 0:
+            out["price"] = int(fallback_price)
+        return out
+    bg1, bg2 = "#1e293b", "#0f172a"
+    model, backdrop, symbol = "", "", ""
+    try:
+        req = urllib.request.Request(
+            f"https://t.me{key}",
+            headers={"User-Agent": "Mozilla/5.0"},
+        )
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            page = resp.read().decode("utf-8", errors="ignore")
+        stops = _gha_re.findall(r'stop-color="([^"]+)"', page)[:2]
+        if len(stops) >= 2:
+            bg1, bg2 = stops[0], stops[1]
+        mm = _gha_re.search(r"Model</th>\s*<td[^>]*>([^<]+)", page)
+        mb = _gha_re.search(r"Backdrop</th>\s*<td[^>]*>([^<]+)", page)
+        ms = _gha_re.search(r"Symbol</th>\s*<td[^>]*>([^<]+)", page)
+        if mm:
+            model = html.unescape(mm.group(1).strip())
+        if mb:
+            backdrop = html.unescape(mb.group(1).strip())
+        if ms:
+            symbol = html.unescape(ms.group(1).strip())
+    except Exception:
+        pass
+    data = {
+        "slug": slug,
+        "num": int(num),
+        "id": key,
+        "model": model,
+        "backdrop": backdrop,
+        "symbol": symbol,
+        "bg1": bg1,
+        "bg2": bg2,
+        "price": int(fallback_price or 0),
+        "lottie": f"https://fragment.com{key}.lottie.json",
+        "img": f"https://fragment.com{key}.webp",
+    }
+    _GHA_NFT_META_CACHE[key] = {"ts": now, "data": data}
+    return data
+
+def _gha_fetch_nft_collection_sales(slug):
+    clean_slug = "".join(ch for ch in str(slug or "").lower() if ch.isalnum())
+    if not clean_slug:
+        return []
+    now = time.time()
+    cached = _GHA_NFT_LIST_CACHE.get(clean_slug)
+    if cached and now - cached["ts"] < 8.0:
+        return cached["items"]
+    found_pairs = []
+    try:
+        url = f"https://fragment.com{clean_slug}?sort=price_asc&filter=sale"
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
+                "Accept": "text/html,application/xhtml+xml",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=7) as resp:
+            body = resp.read().decode("utf-8", errors="ignore")
+        pattern = _gha_re.compile(
+            rf'/gift/{_gha_re.escape(clean_slug)}-(\d+)(?:\?[^"\s]*)?"[\s\S]{0,1400}?([0-9][0-9.,\s]*)\s*(?:<[^>]+>\s*)*(?:TON|Stars|XTR)',
+            _gha_re.I,
+        )
+        seen_nums = set()
+        for m in pattern.finditer(body):
+            num = int(m.group(1))
+            if num in seen_nums:
+                continue
+            seen_nums.add(num)
+            raw_val = m.group(2).replace(",", "").replace(" ", "").strip()
+            try:
+                val_f = float(raw_val)
+            except Exception:
+                val_f = 0.0
+            stars_est = int(round(val_f * 100)) if 0 < val_f < 250 else int(round(val_f))
+            found_pairs.append((num, max(0, stars_est)))
+            if len(found_pairs) >= 12:
+                break
+    except Exception:
+        found_pairs = []
+    items = []
+    if found_pairs:
+        with ThreadPoolExecutor(max_workers=6) as _pool:
+            futs = [
+                _pool.submit(_gha_enrich_nft_meta, clean_slug, num, pr)
+                for num, pr in found_pairs
+            ]
+            for f in as_completed(futs):
+                it = f.result()
+                if it:
+                    items.append(it)
+        items.sort(key=lambda r: (r["price"] <= 0, r["price"], r["num"]))
+    _GHA_NFT_LIST_CACHE[clean_slug] = {"ts": now, "items": items}
+    return items
 # @GHA_GIFTS_LIVE_PY:END
+
 
 def refresh_gift_market(force=False):
     try:
@@ -2448,6 +2518,23 @@ class ApiHandler(BaseHTTPRequestHandler):
                 except Exception:
                     self._reply(404, b"{\"ok\": false}")
                 return
+            elif self.path.startswith("/api/gift_thumb"):
+                try:
+                    fid = dict(parse_qsl(self.path.split("?", 1)[1])).get("fid", "").strip() if "?" in self.path else ""
+                except Exception:
+                    fid = ""
+                raw_th = _gha_download_tg_file(fid)
+                if not raw_th:
+                    self._reply(404, b"")
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", _v910_detect_ctype(raw_th))
+                self.send_header("Content-Length", str(len(raw_th)))
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(raw_th)
+                return
             elif self.path.startswith("/api/giftimg"):
                 try:
                     u = dict(parse_qsl(self.path.split("?", 1)[1])).get("u", "")
@@ -2801,25 +2888,7 @@ class ApiHandler(BaseHTTPRequestHandler):
             
             elif self.path.startswith("/api/nft/listings"):
                 slug = str(data.get("slug") or "").strip().lower()
-                raw_nums = data.get("nums") if isinstance(data.get("nums"), list) else []
-                nums = []
-                for x in raw_nums[:18]:
-                    try:
-                        nx = int(x)
-                        if nx > 0:
-                            nums.append(nx)
-                    except Exception:
-                        continue
-                if not nums:
-                    nums = [1, 2, 3, 5, 7, 10, 15, 25, 50, 77, 100, 125]
-                out_items = []
-                with ThreadPoolExecutor(max_workers=6) as _pool:
-                    futs = [_pool.submit(_gha_fetch_nft_item, slug, n) for n in nums]
-                    for f in as_completed(futs):
-                        res_it = f.result()
-                        if res_it:
-                            out_items.append(res_it)
-                out_items.sort(key=lambda r: r["num"])
+                out_items = _gha_fetch_nft_collection_sales(slug)
                 self._reply(200, json.dumps({"ok": True, "ts": int(time.time() * 1000), "items": out_items}, ensure_ascii=False).encode("utf-8"))
                 return
             elif self.path.startswith("/api/gifts"):

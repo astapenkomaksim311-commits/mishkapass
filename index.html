@@ -22978,7 +22978,7 @@ button[data-mode="stats"],
   const CDN_BASE = ["https:/", "cdn.jsdelivr.net", "gh", "ssamy2", "TG_Photos@main"].join("/");
   const DETAILS_URL = CDN_BASE + "/Gifts_Details.json";
   const LOTTIE_CDNS = [
-    ["https:/", "https://cloudflare.com", "ajax", "libs", "lottie-web", "5.12.2", "lottie.min.js"].join("/"),
+    ["https:/", "cdnjs.cloudflare.com", "ajax", "libs", "lottie-web", "5.12.2", "lottie.min.js"].join("/"),
     ["https:/", "cdn.jsdelivr.net", "npm", "lottie-web@5.12.2", "build", "player", "lottie.min.js"].join("/"),
   ];
   const CACHE_KEY = "ghaNftMarketCacheV4";
@@ -23299,7 +23299,7 @@ button[data-mode="stats"],
 
     await fetchAndDraw();
     clearInterval(livePollTimer);
-    livePollTimer = setInterval(fetchAndDraw, 12000);
+    livePollTimer = setInterval(fetchAndDraw, 10000);
   }
 
   async function loadFullCatalog() {
@@ -23325,7 +23325,7 @@ button[data-mode="stats"],
             if (!id) return;
             const prev = map.get(id) || {};
             const exactTg = Number(g.tg || g.star_count || prev.tg || 0);
-            const exactPrice = Number(g.price || exactTg || prev.price || 0);
+            const exactPrice = exactTg > 0 ? exactTg : Number(g.price || prev.price || 0);
             const nm = String(g.name || prev.name || (exactTg === 50 ? "Новогодний мишка" : "Подарок"));
             map.set(id, {
               id,
@@ -23333,10 +23333,11 @@ button[data-mode="stats"],
               slug: slugifyName(nm),
               tg: exactTg,
               price: exactPrice,
-              tfid: String(g.tfid || g.sfid || ""),
+              tfid: String(g.tfid || ""),
+                        sfid: String(g.sfid || ""),
               market: false,
               emoji: prev.emoji || "🎁",
-              img: g.img || webpFor(id),
+              img: g.tfid ? (base + "/api/gift_thumb?fid=" + encodeURIComponent(String(g.tfid))) : (g.img || webpFor(id)),
             });
           });
         }
@@ -23439,8 +23440,8 @@ button[data-mode="stats"],
           fbEl.style.display = "inline-flex";
         });
       }
-      if (idx < 18 && item.tfid) {
-        playLottieIn(card.querySelector(".gha-gm-lottie"), base + "/api/gift_tgs?fid=" + encodeURIComponent(item.tfid));
+      if (idx < 24 && (item.sfid || item.tfid)) {
+        playLottieIn(card.querySelector(".gha-gm-lottie"), base + "/api/gift_tgs?fid=" + encodeURIComponent(item.sfid || item.tfid));
       }
       card.onclick = () => {
         if (item.market) {
@@ -23451,7 +23452,7 @@ button[data-mode="stats"],
             meta: "Подарок Telegram (TG " + (item.tg || item.price) + " зв.)",
             price: item.price,
             img: item.img,
-            lottieUrl: item.tfid ? (base + "/api/gift_tgs?fid=" + encodeURIComponent(item.tfid)) : "",
+            lottieUrl: (item.sfid || item.tfid) ? (base + "/api/gift_tgs?fid=" + encodeURIComponent(item.sfid || item.tfid)) : "",
             onConfirm: () => buyRegularConfirmed(item),
           });
         }
