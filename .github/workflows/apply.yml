@@ -20,12 +20,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Warm MTProto and cap resale timeout in bot.py
+      - name: Keep Stars resale lots when Telegram also returns TON equivalent
         shell: python
         run: |
           from pathlib import Path
@@ -35,102 +30,16 @@ jobs:
           if not py_files:
               raise SystemExit("bot.py not found")
 
-          warm = "    threading.Thread(target=_gha_ensure_mtproto, daemon=True).start()\n"
-          anchor = "    threading.Thread(target=refresh_gift_market, args=(True,), daemon=True).start()\n"
+          bad_check = '        if "Ton" in cls_name and int(getattr(amt, "amount", 0) or 0) > 0:\n            return 0\n'
 
           for pyf in py_files:
               src = pyf.read_text(encoding="utf-8")
-              src = src.replace("fut.result(timeout=12.0)", "fut.result(timeout=7.0)")
-              if "_gha_ensure_mtproto, daemon=True" not in src and anchor in src:
-                  src = src.replace(anchor, warm + anchor, 1)
+              if bad_check not in src:
+                  raise SystemExit("Ton check not found in bot.py")
+              src = src.replace(bad_check, "", 1)
               pyf.write_text(src, encoding="utf-8")
               py_compile.compile(str(pyf), doraise=True)
               print("OK", pyf)
-
-      - name: Fix stuck NFT loading and remove global DOM observer in index.html
-        shell: python
-        run: |
-          from pathlib import Path
-          import re
-          import subprocess
-          import tempfile
-
-          targets = sorted(Path(".").rglob("index.html"))
-          if not targets:
-              raise SystemExit("index.html not found")
-
-          new_fetch = "\n".join([
-              "    const fetchLots = async (appendMode) => {",
-              "      if (!activeCollection || activeCollection.id !== item.id) return;",
-              '      const base = typeof API !== "undefined" ? API : "";',
-              "      const wasLoading = loadingLots;",
-              '      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;',
-              "      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 9000) : 0;",
-              "      try {",
-              '        const res = await fetch(base + "/api/nft/listings", {',
-              '          method: "POST",',
-              '          headers: { "Content-Type": "application/json" },',
-              '          body: JSON.stringify({ slug, gift_id: item.id, offset: appendMode === true ? nextOff : "", sortAsc }),',
-              "          signal: ctrl ? ctrl.signal : undefined,",
-              "        });",
-              "        const d = res.ok ? await res.json().catch(() => null) : null;",
-              "        loadingLots = false;",
-              "        if (d && d.ok && Array.isArray(d.items)) {",
-              '          const prevSig = cachedLots.map((x) => x.id + ":" + x.price).join("|");',
-              "          cachedLots = appendMode === true ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;",
-              '          const nextSig = cachedLots.map((x) => x.id + ":" + x.price).join("|");',
-              '          nextOff = String(d.nextOffset || "");',
-              "          totalAvail = Number(d.count || cachedLots.length);",
-              '          lastErr = String(d.err || "");',
-              "          if (cachedLots.length) colMemCache.set(slug, { items: cachedLots.slice(), nextOff, count: totalAvail });",
-              "          if (wasLoading || appendMode === true || prevSig !== nextSig) drawLots();",
-              "        } else {",
-              '          lastErr = (d && d.err) ? String(d.err) : (res.ok ? "" : ("HTTP " + res.status));',
-              "          if (wasLoading) drawLots();",
-              "        }",
-              "      } catch (_) {",
-              "        loadingLots = false;",
-              '        lastErr = "Таймаут загрузки";',
-              "        if (wasLoading) drawLots();",
-              "      } finally {",
-              "        if (timer) clearTimeout(timer);",
-              "      }",
-              "    };",
-          ])
-
-          fetch_re = re.compile(
-              r"    const fetchLots = async \(appendMode\) => \{.*?\n    \};",
-              flags=re.DOTALL,
-          )
-          mo_re = re.compile(
-              r"  const mo = new MutationObserver\(\(\) => \{\s*runAll\(\);\s*\}\);\s*mo\.observe\(document\.documentElement,.*?\}, true\);",
-              flags=re.DOTALL,
-          )
-
-          for target in targets:
-              text = target.read_text(encoding="utf-8")
-              if not fetch_re.search(text):
-                  raise SystemExit("fetchLots not found")
-              text = fetch_re.sub(lambda _: new_fetch, text, count=1)
-              text = mo_re.sub("", text, count=1)
-
-              m = re.search(
-                  r'<script id="gha-nft-market-js">(.*?)</script>',
-                  text,
-                  flags=re.DOTALL,
-              )
-              if not m:
-                  raise SystemExit("gha-nft-market-js not found")
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                  tf.write(m.group(1))
-                  js_path = tf.name
-              proc = subprocess.run(["node", "--check", js_path], capture_output=True, text=True)
-              Path(js_path).unlink(missing_ok=True)
-              if proc.returncode != 0:
-                  raise SystemExit(proc.stderr)
-
-              target.write_text(text, encoding="utf-8")
-              print("OK", target)
 
       - name: Commit and push changes
         run: |
@@ -141,5 +50,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "perf: unblock empty NFT resale state, warm MTProto, and drop global DOM observer [skip ci]"
+          git commit -m "fix: do not drop Stars resale gifts that also include StarsTonAmount [skip ci]"
           git push
