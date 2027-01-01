@@ -1,6 +1,7 @@
 name: Fix broken script brace
 
 on:
+  push:
   workflow_dispatch:
 
 permissions:
@@ -12,8 +13,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
-      - name: Repair index.html and verify JS/Python syntax
+      - name: Repair all index.html copies and verify syntax
         shell: bash
         run: |
           python3 <<'PYEOF'
@@ -22,46 +25,47 @@ jobs:
           import tempfile
           from pathlib import Path
 
-          html_path = next(Path(".").rglob("index.html"))
-          bot_path = next(Path(".").rglob("bot.py"))
+          html_files = sorted(Path(".").rglob("index.html"))
+          bot_files = sorted(Path(".").rglob("bot.py"))
+          print("HTML:", [str(p) for p in html_files])
+          print("BOT:", [str(p) for p in bot_files])
 
-          html = html_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+          for hp in html_files:
+              text = hp.read_text(encoding="utf-8").replace("\r\n", "\n")
+              text, n_brace = re.subn(
+                  r"\}\s*\n\}\s*\n(function renderTowerHist\(\)\{)",
+                  lambda m: "}\n" + m.group(1),
+                  text,
+              )
+              text, n_css = re.subn(
+                  r'<style id="v937-solid-clean-css">.*?</style>\s*',
+                  lambda _m: "",
+                  text,
+                  flags=re.S,
+              )
+              hp.write_text(text, encoding="utf-8")
+              print(f"{hp}: removed_brace={n_brace}, removed_css={n_css}")
 
-          # 1. Убираем лишнюю закрывающую скобку перед function renderTowerHist()
-          html, n_brace = re.subn(
-              r"(const info=\$\('tw-info'\);if\(info\)info\.innerText=twGame\.floor>0\?[^\n]+\})\n\}\n(function renderTowerHist\(\)\{)",
-              lambda m: m.group(1) + "\n" + m.group(2),
-              html,
-              count=1,
-          )
-          print("Removed extra brace count:", n_brace)
+              scripts = re.findall(
+                  r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>",
+                  text,
+                  flags=re.S | re.I,
+              )
+              for i, body in enumerate(scripts, 1):
+                  if not body.strip():
+                      continue
+                  with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as tmp:
+                      tmp.write(body)
+                      tmp.flush()
+                      res = subprocess.run(["node", "--check", tmp.name], capture_output=True, text=True)
+                      if res.returncode != 0:
+                          print(f"JS error in {hp} script #{i}:\n{res.stderr}")
+                          raise SystemExit(1)
+              print(f"{hp}: all {len(scripts)} inline scripts OK")
 
-          # 2. Убираем агрессивный override-стиль v937-solid-clean-css
-          html, n_css = re.subn(
-              r'<style id="v937-solid-clean-css">.*?</style>\s*',
-              lambda _m: "",
-              html,
-              flags=re.S,
-          )
-          print("Removed v937 style count:", n_css)
-
-          html_path.write_text(html, encoding="utf-8")
-
-          # 3. Проверяем синтаксис bot.py и всех inline-скриптов в index.html
-          subprocess.run(["python3", "-m", "py_compile", str(bot_path)], check=True)
-          scripts = re.findall(
-              r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>",
-              html,
-              flags=re.S | re.I,
-          )
-          for idx, body in enumerate(scripts, 1):
-              if not body.strip():
-                  continue
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as tmp:
-                  tmp.write(body)
-                  tmp.flush()
-                  subprocess.run(["node", "--check", tmp.name], check=True)
-          print(f"Syntax OK: {bot_path} and {len(scripts)} inline scripts")
+          for bp in bot_files:
+              subprocess.run(["python3", "-m", "py_compile", str(bp)], check=True)
+              print(f"{bp}: py_compile OK")
           PYEOF
 
       - name: Commit and push fix
@@ -74,5 +78,5 @@ jobs:
             echo "No changes to commit"
           else
             git commit -m "fix: remove duplicate closing brace breaking main script"
-            git push
+            git push origin "HEAD:${{ github.ref_name }}"
           fi
