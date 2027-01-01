@@ -1417,7 +1417,7 @@ img.v904-tg-ava{width:100%!important;height:100%!important;object-fit:cover!impo
 .v960-ava-ring .ava{width:40px!important;height:40px!important;max-width:40px!important;max-height:40px!important;overflow:hidden!important}
 .v960-ava-ring .ava::before,.v960-ava-ring .ava::after{display:none!important}
 .v960-actions{grid-template-columns:minmax(0,1.7fr) repeat(4,minmax(0,1fr))!important}
-button[data-mode='avatars'],button[data-mode='stats'],#avatars,#stats{display:none!important}
+
 .ava{position:relative!important}
 .v906-ava-img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border-radius:999px!important;object-fit:cover!important;display:block!important;z-index:2!important}
 .v906-ava-let{position:absolute!important;inset:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;border-radius:999px!important;background:linear-gradient(145deg,#1d4ed8,#4338ca);color:#f8fafc;font-weight:900;line-height:1;z-index:1!important}
@@ -5138,6 +5138,346 @@ body.v980-reduce #v6-quests button.v6-act:not(:disabled)::after {
 }
 </style>
 
+<!-- @GHA_PATCH:START -->
+<style id="gha-unified-patch">
+svg,
+svg *,
+.v864-i,
+.v864-s,
+.cs86-ic,
+.cs86-st,
+.ps917-neon-star,
+.ava,
+.ava::before,
+.ava::after,
+.ava .em,
+.v7-gift-float,
+#v827-emoji,
+#w842-ptr,
+#v827-arc,
+#u18-halo,
+#u18-scan,
+#u19-counter,
+#w45-orbit,
+#w45-glint,
+#w25-halo,
+.q30-hero,
+.q30-card,
+.q30-fin,
+.q30-bar > i,
+.q30-bar-all > i,
+.g32-hero,
+.g32-card,
+.g32-media,
+.g32-pop-card,
+.tu52-hero,
+.tu52-bar > i,
+.wd53-hero,
+.pr54-hero,
+.v960-hero,
+.v960-pass,
+#v850-cases .v850-box-stage,
+#ar-panel,
+#ar-total,
+#tw-tower,
+#v900-arena {
+  filter: none !important;
+  -webkit-filter: none !important;
+  animation: none !important;
+  will-change: auto !important;
+}
+
+.modal,
+.v6-modal,
+.p5-modal,
+.a5-glass,
+#v827-top,
+#v850-top,
+#v900-top,
+#c8-fair-pop,
+.g32-pop,
+#ar-res,
+#ar-panel .ar-amt,
+#tw-ladder,
+#tw-hist,
+#v850-more,
+#w842-more,
+.tu52-card,
+.wd53-card,
+.pr54-card,
+#v7-lb .v6-box,
+#v7-ref .v6-box,
+#v7-settings .v6-box,
+#v6-menu-root .v960-tile,
+#v6-menu-root .v960-fbtn {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+button,
+.btn,
+.card-btn,
+.a5-btn,
+.v6-act,
+.v6-tab,
+.v960-game,
+.v960-tile,
+.v960-pass,
+.v960-fbtn,
+.v960-chip,
+.v960-bal,
+.v960-adm,
+.g32-buy,
+.q30-go,
+.q30-btn,
+.tu52-pay,
+.tu52-chip,
+.tu52-sbtn,
+.wd53-cta,
+.wd53-chip,
+.wd53-sbtn,
+.pr54-cta,
+.v827-tab,
+.v827-ib,
+.v828-chip,
+.v829-fbtn,
+.v831-tbtn,
+.v850-cbtn,
+.v900-btn,
+.c8-mini,
+.c8-tab,
+.ar-chip,
+.tw-chip,
+#c8-cta,
+#ar-action,
+#tw-start,
+#tw-cash,
+#v827-roll,
+#v850-open,
+#v900-go,
+#v840-w-btn,
+#bet-submit,
+#ar-res-close {
+  background-image: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  animation: none !important;
+  transition: opacity 0.14s ease, transform 0.14s ease !important;
+  pointer-events: auto !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  height: 44px !important;
+  padding: 0 12px !important;
+  border-radius: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  line-height: 1.15 !important;
+  box-sizing: border-box !important;
+}
+
+button::after,
+.btn::after,
+#v827-roll::after,
+#ar-action::after,
+#v850-open::after,
+#tw-start::after,
+#tw-cash::after,
+#v840-w-btn::after,
+#v7-pass-body .v6-act::after,
+#v900-go::after,
+#v6-menu-root .v960-pass::after,
+.wd53-cta::after,
+.pr54-cta::after,
+.g32-buy::after,
+.q30-go::after,
+.tu52-pay::after {
+  display: none !important;
+  content: none !important;
+  animation: none !important;
+}
+
+.btn,
+.v6-act,
+.q30-go,
+#c8-cta,
+#ar-action,
+#v827-roll,
+#v900-go,
+.g32-buy {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  border: 1px solid #3b82f6 !important;
+}
+
+.btn-stars,
+.v6-act.gold,
+.p5-btn-pass,
+.v960-pass,
+.v960-bal,
+.v960-adm,
+.tu52-pay,
+#tw-cash,
+#v840-w-btn,
+#c8-cta.cash {
+  background-color: #d97706 !important;
+  color: #111827 !important;
+  border: 1px solid #f59e0b !important;
+}
+
+.btn-purple,
+.v6-act.violet,
+.p5-btn-cases,
+#v850-open {
+  background-color: #7c3aed !important;
+  color: #ffffff !important;
+  border: 1px solid #8b5cf6 !important;
+}
+
+.btn-red,
+.v6-act.red,
+.wd53-cta,
+#ar-action.cancel,
+#c8-cta.queued {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  border: 1px solid #ef4444 !important;
+}
+
+.btn-dark2,
+.v6-act.dark,
+.v6-tab,
+.v960-tile,
+.v960-fbtn,
+.v960-chip,
+.c8-mini,
+.c8-tab,
+.ar-chip,
+.tw-chip,
+.tu52-chip,
+.tu52-sbtn,
+.wd53-chip,
+.wd53-sbtn,
+.v827-tab,
+.v827-ib,
+.v828-chip,
+.v829-fbtn,
+.v831-tbtn,
+.v850-cbtn,
+.v900-btn,
+.q30-btn,
+#c8-cta.wait,
+#ar-action.cool {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+  border: 1px solid #334155 !important;
+}
+
+.btn-green,
+.p5-btn-upg,
+.v6-tab.on,
+.v827-tab.is-active,
+.v850-cbtn.on,
+.v900-btn.on,
+.q30-btn.on {
+  background-color: #059669 !important;
+  color: #ffffff !important;
+  border: 1px solid #10b981 !important;
+}
+
+.btn-teal {
+  background-color: #0d9488 !important;
+  color: #ffffff !important;
+  border: 1px solid #14b8a6 !important;
+}
+
+.btn-arena,
+.v960-game.g-arena {
+  background-color: #be123c !important;
+  color: #ffffff !important;
+  border: 1px solid #e11d48 !important;
+}
+
+.btn-runner,
+.v960-game.g-run {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+  border: 1px solid #2563eb !important;
+}
+
+.btn-crash,
+.v960-game.g-crash {
+  background-color: #047857 !important;
+  color: #ffffff !important;
+  border: 1px solid #059669 !important;
+}
+
+.btn-tower,
+.v960-game.g-tower,
+#tw-start {
+  background-color: #6d28d9 !important;
+  color: #ffffff !important;
+  border: 1px solid #7c3aed !important;
+}
+
+.pr54-cta {
+  background-color: #db2777 !important;
+  color: #ffffff !important;
+  border: 1px solid #ec4899 !important;
+}
+
+#v6-menu-root .v960-game,
+#v6-menu-root .v960-tile,
+#v6-menu-root .v960-pass {
+  height: auto !important;
+  min-height: 56px !important;
+  padding: 10px !important;
+}
+
+#avatars,
+#stats {
+  pointer-events: auto !important;
+}
+
+.modal,
+#menu,
+#crash-screen,
+#tower-screen,
+#arena-screen,
+#v827-body,
+#v850-body,
+#v900-body {
+  overflow-y: auto !important;
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important;
+}
+
+.close-modal {
+  top: calc(12px + env(safe-area-inset-top)) !important;
+  right: 12px !important;
+  z-index: 10001 !important;
+}
+
+#toast {
+  z-index: 10005 !important;
+}
+
+@media (max-width: 360px) {
+  button,
+  .btn,
+  .card-btn,
+  .v6-act,
+  .v960-fbtn,
+  .v960-chip,
+  .v960-bal {
+    font-size: 12px !important;
+    padding: 0 8px !important;
+  }
+}
+</style>
+<!-- @GHA_PATCH:END -->
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -17512,6 +17852,7 @@ if (typeof saveState === "function") saveState();
         if (typeof updateHUD === "function") updateHUD();
         pushPrHist({ code, ok: true, reward: rew, label: "+" + rew + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>' });
         window.renderPromo();
+        const st = document.getElementById("promo-status");
         if (st) { prMsg = ""; st.className = ""; st.innerHTML = "+" + fmt(rew) + ' <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg> начислено'; }
         prErr = false;
         syncPromo();
