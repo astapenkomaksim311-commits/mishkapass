@@ -175,7 +175,7 @@ jobs:
           for target in targets:
               text = target.read_text(encoding="utf-8")
               if block_re.search(text):
-                  text = block_re.sub(BLOCK, text, count=1)
+                  text = block_re.sub(lambda _: BLOCK, text, count=1)
               elif "</body>" in text:
                   text = text.replace("</body>", BLOCK + "\n</body>", 1)
               target.write_text(text, encoding="utf-8")
