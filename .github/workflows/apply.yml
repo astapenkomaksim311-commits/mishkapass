@@ -1,14 +1,13 @@
-name: Fix broken script brace
+name: Fix visual bugs from screenshots
 
 on:
-  push:
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  repair:
+  polish:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -16,7 +15,7 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
 
-      - name: Repair all index.html copies and verify syntax
+      - name: Patch index.html and verify JS syntax
         shell: bash
         run: |
           python3 <<'PYEOF'
@@ -25,32 +24,78 @@ jobs:
           import tempfile
           from pathlib import Path
 
-          html_files = sorted(Path(".").rglob("index.html"))
-          bot_files = sorted(Path(".").rglob("bot.py"))
-          print("HTML:", [str(p) for p in html_files])
-          print("BOT:", [str(p) for p in bot_files])
+          star_svg = (
+              '<svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true">'
+              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 '
+              '6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" '
+              'stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/></svg>'
+          )
 
-          for hp in html_files:
+          for hp in sorted(Path(".").rglob("index.html")):
               text = hp.read_text(encoding="utf-8").replace("\r\n", "\n")
-              text, n_brace = re.subn(
-                  r"\}\s*\n\}\s*\n(function renderTowerHist\(\)\{)",
-                  lambda m: "}\n" + m.group(1),
-                  text,
-              )
-              text, n_css = re.subn(
-                  r'<style id="v937-solid-clean-css">.*?</style>\s*',
-                  lambda _m: "",
-                  text,
-                  flags=re.S,
-              )
-              hp.write_text(text, encoding="utf-8")
-              print(f"{hp}: removed_brace={n_brace}, removed_css={n_css}")
 
-              scripts = re.findall(
-                  r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>",
-                  text,
-                  flags=re.S | re.I,
+              # 1. Кейсы: заменяем "зв." на SVG-звезду и возвращаем звезду в строку выигрыша
+              text = text.replace('info.price + " зв."', f'info.price + " " + {star_svg!r}')
+              text = text.replace('info.top + " зв."', f'info.top + " " + {star_svg!r}')
+              text = text.replace('(info.top * cnt) + " зв."', f'(info.top * cnt) + " " + {star_svg!r}')
+              text = text.replace('wm ? "+" + wm[1] + " зв." : "0 зв."', f'wm ? "+" + wm[1] + " " + {star_svg!r} : "0 " + {star_svg!r}')
+              text = text.replace(
+                  '"Выигрыш: +" + d.win + "  · итог " + (delta >= 0 ? "+" : "") + delta + " "',
+                  f'"Выигрыш: +" + d.win + " " + {star_svg!r} + " · итог " + (delta >= 0 ? "+" : "") + delta + " " + {star_svg!r}',
               )
+              text = text.replace("kUnit.textContent =", "kUnit.innerHTML =")
+              text = text.replace("kTop.textContent =", "kTop.innerHTML =")
+              text = text.replace("kMax.textContent =", "kMax.innerHTML =")
+              text = text.replace("chip.textContent = label;", "chip.innerHTML = label;")
+              text = text.replace(
+                  '$("v850-res").textContent = "Выигрыш:',
+                  '$("v850-res").innerHTML = "Выигрыш:',
+              )
+
+              # 2. Промокод: не прячем "История кодов" хаотично через v901-hide
+              text = text.replace(
+                  "if(t.startsWith('История кодов')&&t.includes('Очистить')&&t.length<120){el.classList.add('v901-hide');return;}",
+                  "",
+              )
+
+              # 3. CSS-правки: Арена (#ar-center выше аватарки), тост в Подарках, отступ Pass, иконки Заданий
+              css = (
+                  '<style id="v938-shots-fix-css">\n'
+                  '#arena-screen #ar-center{top:16px!important;transform:translateX(-50%)!important}\n'
+                  '#arena-screen #ar-panel .ar-ava{margin-top:26px!important}\n'
+                  '#arena-screen #ar-action{margin-bottom:8px!important}\n'
+                  '#toast{top:calc(16px + var(--v999-top,env(safe-area-inset-top,0px)))!important;z-index:99995!important}\n'
+                  '#v7-pass{padding-top:calc(68px + var(--v999-top,env(safe-area-inset-top,0px)))!important}\n'
+                  '#v7-pass-body .v6-between{align-items:center!important}\n'
+                  '#c8-strip{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%)}\n'
+                  '#v6-quests-body .q30-ic svg{width:18px!important;height:18px!important;display:block!important}\n'
+                  '</style>'
+              )
+              text = re.sub(r'<style id="v938-shots-fix-css">.*?</style>\s*', lambda _m: "", text, flags=re.S)
+              text = text.replace("</head>", css + "\n</head>", 1)
+
+              # 4. Гарантируем иконки внутри .q30-ic после каждого рендера Заданий дня
+              js_fix = (
+                  '<script id="v938-shots-fix-js">\n'
+                  '(() => {\n'
+                  '  const fillQ = () => { if (window.__v864Render) window.__v864Render(); };\n'
+                  '  const qBody = document.getElementById("v6-quests-body");\n'
+                  '  if (qBody && typeof MutationObserver !== "undefined") {\n'
+                  '    new MutationObserver(fillQ).observe(qBody, { childList: true });\n'
+                  '  }\n'
+                  '  document.addEventListener("click", (e) => {\n'
+                  '    if (e.target && e.target.closest && e.target.closest("[data-mode=quests], #q30-ref, [data-qf]")) {\n'
+                  '      setTimeout(fillQ, 30);\n'
+                  '    }\n'
+                  '  });\n'
+                  '})();\n'
+                  '</script>'
+              )
+              text = re.sub(r'<script id="v938-shots-fix-js">.*?</script>\s*', lambda _m: "", text, flags=re.S)
+              text = text.replace("</body>", js_fix + "\n</body>", 1)
+
+              hp.write_text(text, encoding="utf-8")
+              scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", text, flags=re.S | re.I)
               for i, body in enumerate(scripts, 1):
                   if not body.strip():
                       continue
@@ -61,22 +106,18 @@ jobs:
                       if res.returncode != 0:
                           print(f"JS error in {hp} script #{i}:\n{res.stderr}")
                           raise SystemExit(1)
-              print(f"{hp}: all {len(scripts)} inline scripts OK")
-
-          for bp in bot_files:
-              subprocess.run(["python3", "-m", "py_compile", str(bp)], check=True)
-              print(f"{bp}: py_compile OK")
+              print(f"{hp}: OK ({len(scripts)} scripts checked)")
           PYEOF
 
-      - name: Commit and push fix
+      - name: Commit and push
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "No changes to commit"
+            echo "No changes"
           else
-            git commit -m "fix: remove duplicate closing brace breaking main script"
+            git commit -m "fix: arena bank overlap, cases stars, quest icons, toast position"
             git push origin "HEAD:${{ github.ref_name }}"
           fi
