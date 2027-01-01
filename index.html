@@ -10657,7 +10657,7 @@ maskAllBalancesNow();
         el.innerHTML = "";
         activeAnim = window.lottie.loadAnimation({
           container: el,
-          renderer: "svg",
+          renderer: "canvas",
           loop: true,
           autoplay: true,
           animationData: JSON.parse(JSON.stringify(animData)),
@@ -23047,6 +23047,14 @@ button[data-mode="stats"],
   font-size: 16px !important;
   font-weight: 900 !important;
 }
+
+#gha-gm-grid, #gha-gm-lots {
+  contain: layout style;
+}
+.gha-gm-card, .gha-gm-lot {
+  content-visibility: auto;
+  contain-intrinsic-size: 112px 138px;
+}
 .gha-gm-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -23156,10 +23164,10 @@ button[data-mode="stats"],
         hostEl.innerHTML = "";
         window.lottie.loadAnimation({
           container: hostEl,
-          renderer: "svg",
+          renderer: "canvas",
           loop: true,
           autoplay: true,
-          animationData: JSON.parse(JSON.stringify(data)),
+          animationData: data,
           rendererSettings: { preserveAspectRatio: "xMidYMid meet", clearCanvas: true },
         });
         const prevImg = hostEl.parentElement && hostEl.parentElement.querySelector("img");
@@ -23180,6 +23188,7 @@ button[data-mode="stats"],
     : null;
 
   function bindInfiniteLottie(hostEl, url) {
+    return;
     if (!hostEl || !url) return;
     hostEl.dataset.lotSrc = url;
     if (lotObserver) lotObserver.observe(hostEl);
@@ -23402,7 +23411,7 @@ button[data-mode="stats"],
         btn.innerHTML =
           '<span class="gha-num-ribbon">#' + lot.num + "</span>" +
           '<div class="gha-gm-stage">' +
-            '<img class="gha-gm-img" src="' + lot.img + '" alt="">' +
+            '<img class="gha-gm-img" loading="lazy" decoding="async" src="' + lot.img + '" alt="">' +
             '<div class="gha-gm-lottie"></div>' +
           "</div>" +
           '<span class="gha-gm-pill">' + STAR_ICO + " " + pStr + "</span>";
@@ -23480,12 +23489,14 @@ button[data-mode="stats"],
         });
         const d = res.ok ? await res.json().catch(() => null) : null;
         if (d && d.ok && Array.isArray(d.items)) {
+          const prevSig = cachedLots.map((x) => x.id + ":" + x.price).join("|");
           cachedLots = appendMode === true ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;
+          const nextSig = cachedLots.map((x) => x.id + ":" + x.price).join("|");
           nextOff = String(d.nextOffset || "");
           totalAvail = Number(d.count || cachedLots.length);
           lastErr = String(d.err || "");
           loadingLots = false;
-          drawLots();
+          if (appendMode === true || prevSig !== nextSig) drawLots();
         }
       } catch (_) {}
     };
@@ -23493,7 +23504,7 @@ button[data-mode="stats"],
     drawLots();
     await fetchLots();
     clearInterval(livePollTimer);
-    livePollTimer = setInterval(() => fetchLots(false), 10000);
+    livePollTimer = setInterval(() => fetchLots(false), 25000);
   }
 
   async function loadFullCatalog() {
@@ -23609,7 +23620,7 @@ button[data-mode="stats"],
       card.innerHTML =
         (item.market ? '<span class="gha-gm-ribbon">маркет</span>' : "") +
         '<div class="gha-gm-stage">' +
-          '<img class="gha-gm-img" src="' + item.img + '" alt="">' +
+          '<img class="gha-gm-img" loading="lazy" decoding="async" src="' + item.img + '" alt="">' +
           '<div class="gha-gm-lottie"></div>' +
           '<span class="gha-gm-fb">' + (item.emoji || "🎁") + "</span>" +
         "</div>" +
