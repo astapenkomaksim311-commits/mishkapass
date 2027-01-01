@@ -5888,6 +5888,18 @@ button::after,
 }
 </style>
 <!-- @GHA_CASES_FIX:END -->
+<!-- @GHA_UPG_OPEN_FIX:START -->
+<style id="gha-upg-open-fix">
+#u18-glow-btn,
+#u18-streak {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+#v827-title {
+  white-space: nowrap !important;
+}
+</style>
+<!-- @GHA_UPG_OPEN_FIX:END -->
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -15623,7 +15635,7 @@ body.v980-reduce #v827-wheel.w38-hi svg,body.v980-reduce #v827-emoji,body.v980-r
   if (typeof prevOpen === "function") {
     window.openUpgrade = function () {
       const out = prevOpen.apply(this, arguments);
-      setTimeout(syncWheelPalette, 10);
+      syncWheelPalette();
       return out;
     };
     window.openUpgrade500 = window.openUpgrade;
@@ -15664,7 +15676,7 @@ body.v980-reduce #v827-wheel.w38-hi svg,body.v980-reduce #v827-emoji,body.v980-r
   mountStopZone();
   document.addEventListener("click", (e) => {
     if (e.target && e.target.closest && e.target.closest("#v827-upg button")) {
-      setTimeout(syncWheelPalette, 10);
+      syncWheelPalette();
     }
   });
 })();
@@ -15902,7 +15914,7 @@ else ctx.lineTo(x, y);
   if (typeof prevOpen === "function") {
     window.openUpgrade = function () {
       const out = prevOpen.apply(this, arguments);
-      setTimeout(mountLiquid, 15);
+      mountLiquid();
       return out;
     };
     window.openUpgrade500 = window.openUpgrade;
@@ -16112,10 +16124,8 @@ else ctx.lineTo(x, y);
   if (typeof prevOpen === "function") {
     window.openUpgrade = function () {
       const out = prevOpen.apply(this, arguments);
-      setTimeout(() => {
-        layoutUpgradeCompact();
-        ensureWaterAudio();
-      }, 25);
+      layoutUpgradeCompact();
+      ensureWaterAudio();
       return out;
     };
     window.openUpgrade500 = window.openUpgrade;
@@ -16386,7 +16396,7 @@ if (liqBtn) liqBtn.click();
   if (typeof prevOpen === "function") {
     window.openUpgrade = function () {
       const out = prevOpen.apply(this, arguments);
-      setTimeout(mountWheel25, 30);
+      mountWheel25();
       return out;
     };
     window.openUpgrade500 = window.openUpgrade;
@@ -16499,7 +16509,7 @@ if (liqBtn) liqBtn.click();
   if (typeof prevOpen === "function") {
     window.openUpgrade = function () {
       const out = prevOpen.apply(this, arguments);
-      setTimeout(paintDial, 25);
+      paintDial();
       return out;
     };
     window.openUpgrade500 = window.openUpgrade;
@@ -16739,7 +16749,7 @@ stroke: "rgba(186,230,253,.32)",
   if (typeof prevOpen === "function") {
     window.openUpgrade = function () {
       const out = prevOpen.apply(this, arguments);
-      setTimeout(mountW15, 45);
+      mountW15();
       return out;
     };
     window.openUpgrade500 = window.openUpgrade;
@@ -19822,7 +19832,7 @@ setInterval(run,1000);
   if (typeof prevOpen === "function") {
     window.openUpgrade = function () {
       const out = prevOpen.apply(this, arguments);
-      setTimeout(mount, 40);
+      mount();
       return out;
     };
     window.openUpgrade500 = window.openUpgrade;
@@ -20082,7 +20092,7 @@ setInterval(run,1000);
   if (typeof prevOpen === "function") {
     window.openUpgrade = function () {
       const out = prevOpen.apply(this, arguments);
-      setTimeout(mountV19, 65);
+      mountV19();
       return out;
     };
     window.openUpgrade500 = window.openUpgrade;
