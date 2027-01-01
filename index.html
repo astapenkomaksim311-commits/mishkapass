@@ -23050,6 +23050,50 @@ button[data-mode="stats"],
 #gha-gm-grid, #gha-gm-lots {
   transform: translateZ(0);
 }
+
+/* @GHA_SETTINGS_TOGGLE_FIX */
+#v7-settings button.v980-sw {
+  flex: 0 0 52px !important;
+  width: 52px !important;
+  min-width: 52px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background-color: #1e293b !important;
+  border: 1.5px solid #475569 !important;
+  position: relative !important;
+  display: inline-block !important;
+}
+#v7-settings button.v980-sw.on {
+  background-color: #10b981 !important;
+  border-color: #34d399 !important;
+}
+#v7-settings button.v980-sw::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: 3px !important;
+  left: 3px !important;
+  width: 21px !important;
+  height: 21px !important;
+  border-radius: 50% !important;
+  background-color: #f8fafc !important;
+  transform: translateX(0) !important;
+  transition: transform 0.16s ease !important;
+}
+#v7-settings button.v980-sw.on::after {
+  transform: translateX(22px) !important;
+}
+#gha-gmodal-card {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  transform: translateZ(0);
+}
+.gha-gm-lot {
+  background-color: #1e3a5f;
+  transform: translateZ(0);
+}
 .gha-gm-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -23159,7 +23203,7 @@ button[data-mode="stats"],
       ensureLottie(() => {
         if (!hostEl.isConnected) return;
         hostEl.innerHTML = "";
-        window.lottie.loadAnimation({
+        const animInst = window.lottie.loadAnimation({
           container: hostEl,
           renderer: "canvas",
           loop: true,
@@ -23168,7 +23212,9 @@ button[data-mode="stats"],
           rendererSettings: { preserveAspectRatio: "xMidYMid meet", clearCanvas: true },
         });
         const prevImg = hostEl.parentElement && hostEl.parentElement.querySelector("img");
-        if (prevImg) prevImg.style.opacity = "0";
+        if (prevImg && animInst && typeof animInst.addEventListener === "function") {
+          animInst.addEventListener("enterFrame", () => { prevImg.style.opacity = "0"; });
+        }
       });
     } catch (_) {}
   }
@@ -23545,7 +23591,8 @@ button[data-mode="stats"],
             if (tot > 0 && rem <= 0) return;
             const exactTg = Number(g.tg || g.star_count || 0);
             if (exactTg <= 0) return;
-            const nm = String(g.name || "Подарок Telegram");
+            const rawNm = String(g.name || "").trim();
+            const nm = (rawNm && !rawNm.startsWith("TG-подарок")) ? rawNm : (exactTg === 50 ? "Новогодний мишка 🧸" : (rawNm || "Подарок Telegram"));
             map.set(id, {
               id,
               name: nm,
@@ -23678,6 +23725,7 @@ button[data-mode="stats"],
   window.renderGifts = function () {
     const modal = document.getElementById("gifts-shop");
     if (modal) modal.style.display = "flex";
+    ensureLottie(() => {});
     paintMarket();
     loadFullCatalog();
   };

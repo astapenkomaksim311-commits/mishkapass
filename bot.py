@@ -278,7 +278,7 @@ def _gift_display_name(gid):
     info = _gift_names().get(gid)
     if info and info.get("name"):
         return info["name"]
-    return GIFT_NAME_MAP.get(gid, "TG-подарок " + gid)
+    return GIFT_NAME_MAP.get(gid, "Новогодний мишка 🧸")
 
 
 def _gift_names():
