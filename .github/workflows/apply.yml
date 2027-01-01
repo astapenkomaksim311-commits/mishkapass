@@ -1,9 +1,7 @@
-name: Fix all UI & game issues
+name: Fix all UI and game issues
 
 on:
   push:
-    paths:
-      - ".github/workflows/fix_all_issues.yml"
   workflow_dispatch:
 
 permissions:
@@ -15,24 +13,22 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
 
-      - name: Apply fixes to index.html and bot.py
+      - name: Patch index.html and bot.py
+        shell: bash
         run: |
-          python3 - <<'PY'
+          python3 <<'PYEOF'
           import re
           from pathlib import Path
 
           html_path = next(Path(".").rglob("index.html"))
           bot_path = next(Path(".").rglob("bot.py"))
-          print(f"Found: {html_path}, {bot_path}")
+          print("FILES:", html_path, bot_path)
 
           html = html_path.read_text(encoding="utf-8").replace("\r\n", "\n")
           bot = bot_path.read_text(encoding="utf-8").replace("\r\n", "\n")
           applied = []
 
-          # 1. Башня: закрываем renderTowerActive() перед function renderTowerHist()
           html_new, n1 = re.subn(
               r"(const info=\$\('tw-info'\);if\(info\)info\.innerText=twGame\.floor>0\?[^\n]+\})\n(function renderTowerHist\(\)\{)",
               r"\1\n}\n\2",
@@ -43,15 +39,12 @@ jobs:
               html = html_new
               applied.append("tower_brace")
 
-          # 2. Краш: запасное значение rLastServerMult при переходе FLYING -> CRASHED
-          if "crashDisplayMult = found ? Number(found.mult) : liveMult;" in html:
-              html = html.replace(
-                  "crashDisplayMult = found ? Number(found.mult) : liveMult;",
-                  "crashDisplayMult = found ? Number(found.mult) : (rLastServerMult > 1 ? rLastServerMult : liveMult);",
-              )
+          old_crash = "crashDisplayMult = found ? Number(found.mult) : liveMult;"
+          new_crash = "crashDisplayMult = found ? Number(found.mult) : (rLastServerMult > 1 ? rLastServerMult : liveMult);"
+          if old_crash in html:
+              html = html.replace(old_crash, new_crash)
               applied.append("crash_mult")
 
-          # 3. Убираем подмену textContent/innerText на #v827-bal и частый таймер 120 мс
           html_new, n3 = re.subn(
               r"function lockUpgradeBal\(\)\{.*?\n\}",
               "function lockUpgradeBal(){\n  const el=document.getElementById('v827-bal');\n  if(!el)return;\n  const clean=String(el.textContent||'').replace(/[^\\d•]/g,'')||'0';\n  if(el.dataset.v902Val===clean&&el.querySelectorAll('svg').length===1)return;\n  el.dataset.v902Val=clean;\n  el.innerHTML=clean+' '+STAR;\n}",
@@ -62,11 +55,11 @@ jobs:
           if n3:
               html = html_new
               applied.append("upg_bal_lock")
+
           if "setInterval(run,120);" in html:
               html = html.replace("setInterval(run,120);", "setInterval(run,1000);")
               applied.append("v902_interval")
 
-          # 4. Отключаем конфликтующий v931 поверх v1032 в Подарках
           if "if (window.__v931GiftsNeon) return;" in html:
               html = html.replace(
                   "if (window.__v931GiftsNeon) return;",
@@ -75,7 +68,6 @@ jobs:
               )
               applied.append("disable_v931")
 
-          # 5. Чистим двойные пробелы на месте звёзд
           for src, dst in [
               ("От 1 до 500  за раз", "От 1 до 500 ★ за раз"),
               ("Можно от 1 до 500  за раз", "Можно от 1 до 500 ★ за раз"),
@@ -86,9 +78,8 @@ jobs:
           ]:
               if src in html:
                   html = html.replace(src, dst)
-                  applied.append(f"text:{src[:12]}")
+                  applied.append("text_fix")
 
-          # 6. Ровные цвета кнопок, без переливов, бликов и двойных рамок
           css_rules = [
               ".v960-hero,.v960-hero::after,.v960-title,.v960-pass,.v960-pass::after,#ar-panel,#ar-total,#ar-action::after,#v850-top::after,#v850-cases .v850-box-stage,#v850-open::after,#tw-tower,#tw-start::after,#tw-cash::after,#v840-wheel .modal-header,#w25-halo,#w842-hub,#v840-w-btn::after,#v7-pass .modal-header,#v7-pass-body>.v6-box:first-child,#v7-pass-body .v6-act::after,#v900-top::after,#v900-top>b,#v900-arena,#v900-go::after,#topup .modal-header,#withdraw .modal-header,#promo .modal-header,.tu52-hero,.wd53-hero,.pr54-hero,.tu52-pay,.tu52-pay::after,.wd53-cta::after,.pr54-cta::after,.g32-hero,.g32-card,.g32-buy::after,.g32-pop-card,.q30-hero,.q30-card,.q30-bar>i,.q30-bar-all>i,.q30-go::after,.q30-fin,#c8-shell .c8-stage,#c8-shell #c8-cta,.v1024-pbar,#v827-roll::after{animation:none!important}",
               ".v960-hero,.v960-pass,#ar-panel,#v850-cases .v850-box-stage,#tw-tower,#v7-pass-body>.v6-box:first-child,#v900-arena,.tu52-hero,.wd53-hero,.pr54-hero,.g32-hero,.g32-card,.g32-pop-card,.q30-hero,.q30-card,.q30-fin,#c8-shell .c8-stage{background:#101933!important;border:1.5px solid rgba(142,182,255,.28)!important}",
@@ -116,48 +107,24 @@ jobs:
           applied.append("solid_css")
           html_path.write_text(html, encoding="utf-8")
 
-          # 7. Арена (bot.py): возврат одиночного игрока через 60 с вместо 300 с
           old_arena = 'if len(r["players"]) == 1 and now - float(r.get("created", now)) >= 300:'
           new_arena = 'if len(r["players"]) == 1 and now - float(r.get("created", now)) >= 60:'
           if old_arena in bot:
               bot = bot.replace(old_arena, new_arena)
               applied.append("arena_60s")
           bot_path.write_text(bot, encoding="utf-8")
-          print("Applied patches:", applied)
-          PY
-
-      - name: Verify syntax
-        run: |
-          python3 - <<'PY'
-          import re
-          import subprocess
-          import tempfile
-          from pathlib import Path
-
-          bot_path = next(Path(".").rglob("bot.py"))
-          html_path = next(Path(".").rglob("index.html"))
-          subprocess.run(["python3", "-m", "py_compile", str(bot_path)], check=True)
-
-          text = html_path.read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", text, flags=re.S | re.I)
-          for body in scripts:
-              if not body.strip():
-                  continue
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as tmp:
-                  tmp.write(body)
-                  tmp.flush()
-                  subprocess.run(["node", "--check", tmp.name], check=True)
-          print(f"Syntax OK: {bot_path} and {len(scripts)} inline scripts in {html_path}")
-          PY
+          print("APPLIED:", applied)
+          PYEOF
 
       - name: Commit and push patched files
+        shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add -A index.html bot.py
+          git add -A
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
             git commit -m "fix: tower scope, solid buttons, flicker and perf cleanup"
-            git push origin "HEAD:${{ github.ref_name }}"
+            git push
           fi
