@@ -26,68 +26,121 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Keep star icon inside upgrade balance pill
+      - name: Stop infinite needle re-trigger loop in upgrade
         shell: python
         run: |
           from pathlib import Path
+          import re
 
-          STAR_SVG = (
-              '<svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true">'
-              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 '
-              '6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" '
-              'stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>'
-              '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 '
-              '8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/>'
-              "</svg>"
-          )
+          START_MARK = "<!-- @GHA_UPG_SPIN_FIX:START -->"
+          END_MARK = "<!-- @GHA_UPG_SPIN_FIX:END -->"
 
-          old_v990 = (
-              "    ['v827-bal'].forEach((id) => {\n"
-              "      const el = document.getElementById(id);\n"
-              "      if (el) el.textContent = balStar;\n"
-              "    });"
-          )
-          new_v990 = (
-              "    ['v827-bal'].forEach((id) => {\n"
-              "      const el = document.getElementById(id);\n"
-              "      if (!el) return;\n"
-              "      const key = c.hideBal ? '•••' : String(rawStars);\n"
-              "      if (el.dataset.ghaBal === key && el.querySelector('svg')) return;\n"
-              "      el.dataset.ghaBal = key;\n"
-              f"      el.innerHTML = key + ' {STAR_SVG}';\n"
-              "    });"
-          )
+          BLOCK = f"""{START_MARK}
+          <style id="gha-upg-spin-fix">
+          #v827-needle-wrap {{
+            pointer-events: none !important;
+            transform-origin: 50% 50% !important;
+          }}
+          </style>
+          <script id="gha-upg-spin-js">
+          (() => {{
+            "use strict";
+            if (window.__ghaNeedleRafFix) return;
+            window.__ghaNeedleRafFix = 1;
 
-          old_v992 = (
-              "      ['v827-bal'].forEach((id) => {\n"
-              "        const el = document.getElementById(id);\n"
-              "        const v = hideBal ? '••• ' : (stars + ' ');\n"
-              "        if (el && el.textContent !== v) el.textContent = v;\n"
-              "      });"
-          )
-          new_v992 = (
-              "      ['v827-bal'].forEach((id) => {\n"
-              "        const el = document.getElementById(id);\n"
-              "        if (!el) return;\n"
-              "        const key = hideBal ? '•••' : String(stars);\n"
-              "        if (el.dataset.ghaBal === key && el.querySelector('svg')) return;\n"
-              "        el.dataset.ghaBal = key;\n"
-              f"        el.innerHTML = key + ' {STAR_SVG}';\n"
-              "      });"
-          )
+            let rafId = 0;
+            let selfWrite = false;
+            let lastTarget = "";
+
+            function paintDeg(cur) {{
+              const degEl = document.getElementById("w48-deg");
+              if (!degEl) return;
+              const chEl = document.getElementById("v827-chance");
+              const pct = Math.min(75, Math.max(0, parseFloat(String((chEl && chEl.textContent) || "0").replace(",", ".")) || 0));
+              const norm = (((cur % 360) + 360) % 360).toFixed(0);
+              degEl.textContent = norm + "° · до " + Math.round((pct / 100) * 360) + "°";
+            }}
+
+            function animateNeedleTo(nw, targetDeg, durMs) {{
+              cancelAnimationFrame(rafId);
+              const t0 = performance.now();
+              selfWrite = true;
+              nw.style.transition = "none";
+              nw.style.transform = "rotate(0deg)";
+              selfWrite = false;
+
+              const step = (now) => {{
+                const p = Math.min(1, (now - t0) / durMs);
+                const ease = 1 - Math.pow(1 - p, 3.2);
+                const cur = targetDeg * ease;
+                selfWrite = true;
+                nw.style.transform = "rotate(" + cur.toFixed(2) + "deg)";
+                selfWrite = false;
+                paintDeg(cur);
+                if (p < 1) {{
+                  rafId = requestAnimationFrame(step);
+                }} else {{
+                  selfWrite = true;
+                  nw.style.transform = "rotate(" + targetDeg.toFixed(2) + "deg)";
+                  selfWrite = false;
+                  paintDeg(targetDeg);
+                  rafId = 0;
+                }}
+              }};
+              rafId = requestAnimationFrame(step);
+            }}
+
+            function bindNeedle() {{
+              const nw = document.getElementById("v827-needle-wrap");
+              if (!nw || nw.dataset.ghaBound === "1") return;
+              nw.dataset.ghaBound = "1";
+              new MutationObserver(() => {{
+                if (selfWrite) return;
+                const tr = String(nw.style.transform || "");
+                const m = tr.match(/rotate\\(([0-9.\\-]+)deg\\)/);
+                if (!m) return;
+                const deg = parseFloat(m[1]);
+                if (!Number.isFinite(deg) || deg < 1440 || tr === lastTarget) return;
+                lastTarget = tr;
+                const turboChk = document.getElementById("v828-turbo");
+                const dur = turboChk && turboChk.checked ? 1050 : 3800;
+                animateNeedleTo(nw, deg, dur);
+              }}).observe(nw, {{ attributes: true, attributeFilter: ["style"] }});
+            }}
+
+            const prevOpen = window.openUpgrade;
+            if (typeof prevOpen === "function") {{
+              window.openUpgrade = function () {{
+                const out = prevOpen.apply(this, arguments);
+                bindNeedle();
+                return out;
+              }};
+              window.openUpgrade500 = window.openUpgrade;
+              window.openUpgradeV6 = window.openUpgrade;
+              window.openUpgradeV7 = window.openUpgrade;
+            }}
+            bindNeedle();
+          }})();
+          </script>
+          {END_MARK}"""
 
           targets = sorted(Path(".").rglob("index.html"))
           if not targets:
               raise SystemExit("index.html not found in repository")
 
+          block_re = re.compile(
+              re.escape(START_MARK) + r".*?" + re.escape(END_MARK),
+              flags=re.DOTALL,
+          )
+
           for target in targets:
               text = target.read_text(encoding="utf-8")
-              if old_v990 in text:
-                  text = text.replace(old_v990, new_v900 if False else new_v990, 1)
-              if old_v992 in text:
-                  text = text.replace(old_v992, new_v992, 1)
+              if block_re.search(text):
+                  text = block_re.sub(BLOCK, text, count=1)
+              elif "</body>" in text:
+                  text = text.replace("</body>", BLOCK + "\n</body>", 1)
               target.write_text(text, encoding="utf-8")
-              print(f"Patched upgrade balance star in {target}")
+              print(f"Updated needle animation guard in {target}")
 
       - name: Commit and push changes
         run: |
@@ -98,5 +151,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: preserve SVG star icon in upgrade balance pill [skip ci]"
+          git commit -m "fix: guard upgrade needle observer against self-retriggering [skip ci]"
           git push
