@@ -1,4 +1,4 @@
-name: Mishka V935 Clean HUD & Fix Recording Glitches
+name: Mishka V936 Eliminate Layout Jumps in Pass & Arena
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v935-${{ github.ref }}
+  group: mishka-v936-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v935 fixes from screen recordings
+      - name: Apply v936 fix layout jumps in Pass and Arena
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -42,93 +42,56 @@ jobs:
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
           for pat in (
-              r'\n?<style id="v935-polish-css">.*?</style>\n?',
-              r'\n?<script id="v935-polish-js">.*?</script>\n?',
+              r'\n?<style id="v936-jumpfix-css">.*?</style>\n?',
+              r'\n?<script id="v936-jumpfix-js">.*?</script>\n?',
           ):
               html = re.sub(pat, "\n", html, flags=re.S)
 
-          css_v935 = r"""<style id="v935-polish-css">
-          /* 1. Убираем лишние ряды кнопок палитры/яркости, тема управляется глобально через v933 */
-          #m28-tools,
-          #p26-tools,
-          #d27-tools {
+          css_v936 = r"""<style id="v936-jumpfix-css">
+          /* 1. Mishka Pass: убираем запоздало вставляемый #p26-hud, чтобы вкладки не прыгали вниз через 35 мс */
+          #v7-pass #p26-hud {
             display: none !important;
           }
-
-          /* 2. Арена: непрозрачные сектора поверх #ar-empty и отступ снизу под хэш */
-          #arena-screen {
-            padding-bottom: calc(36px + env(safe-area-inset-bottom)) !important;
-          }
-          #arena-screen #ar-panel .ar-seg {
-            position: relative !important;
-            z-index: 5 !important;
-          }
-          #arena-screen #ar-hash {
-            padding-bottom: 10px !important;
-            font-size: 11px !important;
+          #v7-pass-body .p26-lvl {
+            animation: none !important;
           }
 
-          /* 3. Подарки: мягкое неоновое свечение карточек по редкости */
-          #gifts-shop .g32-card.r-rare {
-            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), 0 0 14px rgba(56, 232, 255, 0.22) !important;
-          }
-          #gifts-shop .g32-card.r-epic {
-            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), 0 0 16px rgba(192, 132, 252, 0.26) !important;
-          }
-          #gifts-shop .g32-card.r-leg {
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), 0 0 18px rgba(253, 224, 71, 0.28) !important;
-          }
-
-          /* 4. Задания дня: прячем плашку «Нет ответа от сервера», когда карточки уже показаны */
-          #v6-quests-body:has(.q30-card) .q30-note {
+          /* 2. Арена: убираем лишний ряд #ar22-quick и гарантируем отсутствие просвета #ar-empty под секторами */
+          #arena-screen #ar22-quick {
             display: none !important;
           }
-
-          /* 5. Промокод: чёткая неоновая рамка на кнопке в состоянии ожидания ввода */
-          #promo .pr54-cta:disabled {
-            opacity: 0.92 !important;
-            color: #e2e8f0 !important;
-            background: rgba(16, 24, 48, 0.94) !important;
-            border: 1.5px solid rgba(244, 114, 182, 0.45) !important;
+          #arena-screen #ar-panel:has(.ar-seg) #ar-empty {
+            display: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+          }
+          #arena-screen #ar-panel:not(:has(.ar-seg)) #ar-center {
+            display: none !important;
           }
           </style>
           """
-          html = html.replace("</head>", css_v935 + "\n</head>", 1)
+          html = html.replace("</head>", css_v936 + "\n</head>", 1)
 
-          js_v935 = r"""<script id="v935-polish-js">
+          js_v936 = r"""<script id="v936-jumpfix-js">
           (() => {
             "use strict";
-            if (window.__v935Polish) return;
-            window.__v935Polish = 1;
+            if (window.__v936Jumpfix) return;
+            window.__v936Jumpfix = 1;
 
-            /* В Mishka Pass считаем верхний HUD по уровню пропуска, чтобы не сбрасывался в 0 на вкладке Royal */
-            function syncPassHud() {
-              const body = document.getElementById("v7-pass-body");
-              if (!body) return;
-              const titleEl = body.querySelector(".v6-box .v6-between > b");
-              const m = titleEl ? String(titleEl.textContent || "").match(/Уровень\s+(\d+)\s+из\s+(\d+)/i) : null;
-              if (!m) return;
-              const cur = Number(m[1]) || 0;
-              const tot = Math.max(1, Number(m[2]) || 15);
-              const cl = document.getElementById("p26-claimed");
-              const pct = document.getElementById("p26-pct");
-              if (cl) cl.textContent = cur + " / " + tot;
-              if (pct) pct.textContent = Math.round((cur / tot) * 100) + "%";
+            function cleanPassHud() {
+              const hud = document.getElementById("p26-hud");
+              if (hud) hud.remove();
             }
 
             const passBody = document.getElementById("v7-pass-body");
             if (passBody && typeof MutationObserver !== "undefined") {
-              new MutationObserver(syncPassHud).observe(passBody, { childList: true });
+              new MutationObserver(cleanPassHud).observe(passBody, { childList: true });
             }
-            document.addEventListener("click", (e) => {
-              if (e.target && e.target.closest && e.target.closest("#v7-pass button")) {
-                setTimeout(syncPassHud, 30);
-              }
-            });
+            cleanPassHud();
           })();
           </script>
           """
-          html = html.replace("</body>", js_v935 + "\n</body>", 1)
+          html = html.replace("</body>", js_v936 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -145,7 +108,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v935 applied polish fixes")
+          print("[OK] v936 removed layout jumps in Pass and Arena")
           PY
 
       - name: Push changes
@@ -156,7 +119,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v935 clean HUD and fix recording glitches [skip ci]"
+            git commit -m "chore: apply v936 remove layout jumps in pass and arena [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
