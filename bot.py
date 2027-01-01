@@ -224,20 +224,20 @@ def _upg_stats_norm(player_rec):
     return out
 
 UPG_MIN = 1
-UPG_MAX = 90
+UPG_MAX = 1000000
 UPG_EDGE = 0.92
 UPGRADE_GIFTS = {
-    "5170233102089322756": {"name": "Мишка 🧸",      "price": 18,  "emoji": "🧸"},
-    "5170145012310081615": {"name": "Сердечко 💝",   "price": 18,  "emoji": "💝"},
-    "5168103777563050263": {"name": "Роза 🌹",       "price": 30,  "emoji": "🌹"},
-    "5170250947678437525": {"name": "Подарок 🎁",    "price": 30,  "emoji": "🎁"},
-    "5170144170496491616": {"name": "Торт 🎂",       "price": 60,  "emoji": "🎂"},
-    "6028601630662853006": {"name": "Шампанское 🍾", "price": 60,  "emoji": "🍾"},
-    "5170314324215857265": {"name": "Букет 💐",      "price": 60,  "emoji": "💐"},
-    "5170564780938756245": {"name": "Ракета 🚀",     "price": 60,  "emoji": "🚀"},
-    "5170690322832818290": {"name": "Кольцо 💍",     "price": 120, "emoji": "💍"},
-    "5168043875654172773": {"name": "Кубок 🏆",      "price": 120, "emoji": "🏆"},
-    "5170521118301225164": {"name": "Бриллиант 💎",  "price": 120, "emoji": "💎"},
+    "5170233102089322756": {"name": "Мишка 🧸",      "price": 15,  "emoji": "🧸"},
+    "5170145012310081615": {"name": "Сердечко 💝",   "price": 15,  "emoji": "💝"},
+    "5168103777563050263": {"name": "Роза 🌹",       "price": 25,  "emoji": "🌹"},
+    "5170250947678437525": {"name": "Подарок 🎁",    "price": 25,  "emoji": "🎁"},
+    "5170144170496491616": {"name": "Торт 🎂",       "price": 50,  "emoji": "🎂"},
+    "6028601630662853006": {"name": "Шампанское 🍾", "price": 50,  "emoji": "🍾"},
+    "5170314324215857265": {"name": "Букет 💐",      "price": 50,  "emoji": "💐"},
+    "5170564780938756245": {"name": "Ракета 🚀",     "price": 50,  "emoji": "🚀"},
+    "5170690322832818290": {"name": "Кольцо 💍",     "price": 100, "emoji": "💍"},
+    "5168043875654172773": {"name": "Кубок 🏆",      "price": 100, "emoji": "🏆"},
+    "5170521118301225164": {"name": "Бриллиант 💎",  "price": 100, "emoji": "💎"},
 }
 GIFT_CATALOG = {
     "tg15": {"name": "Мишка", "price": 15},
@@ -3615,6 +3615,12 @@ class ApiHandler(BaseHTTPRequestHandler):
                             _mp["caseLastByReq"] = _cmap
                             save_players(immediate=True)
                 self._reply(200, json.dumps(_c_resp, ensure_ascii=False).encode("utf-8"))
+            elif self.path.startswith("/api/upgrade/nft_targets"):
+                slug = str(data.get("slug") or "astralshard").strip().lower()
+                gid_in = str(data.get("gift_id") or "").strip()
+                page_res = _gha_fetch_resale_page(gid_in, slug=slug, offset="", sort_asc=True)
+                self._reply(200, json.dumps({"ok": True, "items": page_res.get("items", [])[:24], "err": page_res.get("err", "")}, ensure_ascii=False).encode("utf-8"))
+                return
             elif self.path.startswith("/api/upgrade/catalog"):
                 self._reply(200, json.dumps({"ok": True, "version": "v833", "min": UPG_MIN, "max": UPG_MAX, "maxRatio": 0.75, "edge": UPG_EDGE, "houseEdge": round(1.0 - UPG_EDGE, 4), "gifts": UPGRADE_GIFTS, "serverTime": int(time.time() * 1000)}, ensure_ascii=False).encode("utf-8"))
             elif self.path.startswith("/api/upgrade/reset_seed"):
@@ -3711,10 +3717,24 @@ class ApiHandler(BaseHTTPRequestHandler):
                 gid = str(data.get("gift_id") or data.get("gid") or "")
                 use_uid = "".join(ch for ch in str(data.get("use_item_uid") or "").strip() if ch.isprintable())[:64]
                 g = UPGRADE_GIFTS.get(gid)
+                is_nft_target = False
+                if not g and "-" in gid:
+                    _sp, _np = gid.rsplit("-", 1)
+                    if _np.isdigit():
+                        _meta = _gha_enrich_nft_meta(_sp, int(_np), int(data.get("target_price") or 0))
+                        if _meta and int(_meta.get("price") or 0) > 0:
+                            is_nft_target = True
+                            g = {
+                                "name": str(data.get("target_name") or _sp)[:42] + f" #{_meta['num']}",
+                                "price": int(_meta["price"]),
+                                "emoji": "💎",
+                                "backdrop": _meta.get("backdrop") or "",
+                                "model": _meta.get("model") or "",
+                            }
                 if not g:
-                    self._reply(200, b'{"ok": false, "error": "gift"}')
+                    self._reply(200, json.dumps({"ok": False, "error": "gift", "message": "Цель не найдена"}, ensure_ascii=False).encode("utf-8"))
                     return
-                cap_price = min(UPG_MAX, max(1, (max(0, int(g["price"])) * 3) // 4))
+                cap_price = max(1, int(math.floor((int(g["price"]) * 0.75) / UPG_EDGE)))
                 with LOCK:
                     me = PLAYERS.get(uid)
                     if not me:
@@ -3756,7 +3776,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     try:
                         if src_item:
                             _inv_pop_item(me, item_uid=use_uid, gid=src_item["gid"])
-                        chance = min(0.75, max(0.01, (total_stake / float(max(1, cap_price))) * 0.75))
+                        chance = min(0.75, max(0.01, (total_stake / float(max(1, int(g["price"])))) * UPG_EDGE))
                         seed, ghash = _upg_next_seed(me)
                         me["upgPendingSeed"] = secrets.token_hex(16)
                         next_commit = hashlib.sha256(me["upgPendingSeed"].encode()).hexdigest()
@@ -3769,7 +3789,23 @@ class ApiHandler(BaseHTTPRequestHandler):
                         mult_val = round(g["price"] / float(total_stake), 2)
                         me["stars"] = _snap_stars - extra_stars
                         _sync_ledger_balance(uid, me["stars"], reason="upgrade_roll", req_id=data.get("reqId"))
-                        won_item = _inv_add_item(me, gid) if win else None
+                        won_item = None
+                        if win:
+                            if is_nft_target:
+                                _inv_n = _inv_norm_list(me.get("inv", []))
+                                won_item = {
+                                    "uid": f"nft_{int(time.time() * 1000)}_{secrets.token_hex(3)}",
+                                    "gid": gid,
+                                    "name": g["name"],
+                                    "emoji": "💎",
+                                    "price": int(g["price"]),
+                                    "backdrop": g.get("backdrop") or "",
+                                    "model": g.get("model") or "",
+                                }
+                                _inv_n.append(won_item)
+                                me["inv"] = _inv_n
+                            else:
+                                won_item = _inv_add_item(me, gid)
                         me["inv"] = _inv_norm_list(me.get("inv", []))
                         inv_out = list(me["inv"])
                         st_u = _upg_stats_norm(me)
