@@ -398,14 +398,19 @@ def _gha_download_tg_file(fid):
         return b""
 
 def _gha_stars_from_resell(gift_obj):
+    if bool(getattr(gift_obj, "resell_ton_only", False)):
+        return 0
     amounts = getattr(gift_obj, "resell_amount", None) or []
+    stars_val = 0
     for amt in amounts:
         cls_name = amt.__class__.__name__
+        if "Ton" in cls_name and int(getattr(amt, "amount", 0) or 0) > 0:
+            return 0
         if "Stars" in cls_name:
             val = int(getattr(amt, "amount", 0) or 0)
             if val > 0:
-                return val
-    return 0
+                stars_val = val
+    return stars_val
 
 def _gha_map_unique_gift(g, fallback_slug=""):
     slug = str(getattr(g, "slug", "") or "").strip().lower()
@@ -492,7 +497,7 @@ def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
     cache_key = f"{gid_int}:{off_str}:{1 if sort_asc else 0}"
     now = time.time()
     cached = _GHA_NFT_LIST_CACHE.get(cache_key)
-    if cached and now - cached["ts"] < 8.0:
+    if cached and now - cached["ts"] < 30.0:
         return cached["payload"]
     loop, client = _gha_ensure_mtproto()
     if not (loop and client and gid_int > 0):
@@ -500,13 +505,23 @@ def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
     from telethon import functions
 
     async def _call():
-        return await client(functions.payments.GetResaleStarGiftsRequest(
-            gift_id=gid_int,
-            offset=off_str,
-            sort_by_price=bool(sort_asc),
-            attributes_hash=0,
-            limit=50,
-        ))
+        try:
+            return await client(functions.payments.GetResaleStarGiftsRequest(
+                gift_id=gid_int,
+                offset=off_str,
+                sort_by_price=bool(sort_asc),
+                stars_only=True,
+                attributes_hash=0,
+                limit=24,
+            ))
+        except TypeError:
+            return await client(functions.payments.GetResaleStarGiftsRequest(
+                gift_id=gid_int,
+                offset=off_str,
+                sort_by_price=bool(sort_asc),
+                attributes_hash=0,
+                limit=24,
+            ))
 
     try:
         fut = _gha_aio.run_coroutine_threadsafe(_call(), loop)

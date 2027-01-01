@@ -23055,6 +23055,14 @@ button[data-mode="stats"],
   content-visibility: auto;
   contain-intrinsic-size: 112px 138px;
 }
+
+#gha-gmodal-card, #gifts-shop {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+#gha-gm-grid, #gha-gm-lots {
+  transform: translateZ(0);
+}
 .gha-gm-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -23085,6 +23093,7 @@ button[data-mode="stats"],
   let activeCollection = null;
   let livePollTimer = 0;
   const lottieJsonCache = new Map();
+  const colMemCache = new Map();
 
   function webpFor(id) {
     return CDN_BASE + "/webp/by_id/" + encodeURIComponent(String(id)) + ".webp";
@@ -23338,10 +23347,11 @@ button[data-mode="stats"],
     let modelFlt = "";
     let backFlt = "";
     let symFlt = "";
-    let cachedLots = [];
-    let loadingLots = true;
-    let nextOff = "";
-    let totalAvail = 0;
+    const memHit = colMemCache.get(slug);
+    let cachedLots = memHit ? memHit.items.slice() : [];
+    let loadingLots = !memHit;
+    let nextOff = memHit ? memHit.nextOff : "";
+    let totalAvail = memHit ? memHit.count : 0;
     let lastErr = "";
 
     const drawLots = () => {
@@ -23401,6 +23411,7 @@ button[data-mode="stats"],
         return;
       }
 
+      const lotFrag = document.createDocumentFragment();
       filtered.forEach((lot) => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -23465,8 +23476,9 @@ button[data-mode="stats"],
             },
           });
         };
-        host.appendChild(btn);
+        lotFrag.appendChild(btn);
       });
+      host.appendChild(lotFrag);
       if (nextOff) {
         const more = document.createElement("button");
         more.type = "button";
@@ -23496,6 +23508,7 @@ button[data-mode="stats"],
           totalAvail = Number(d.count || cachedLots.length);
           lastErr = String(d.err || "");
           loadingLots = false;
+          colMemCache.set(slug, { items: cachedLots.slice(), nextOff, count: totalAvail });
           if (appendMode === true || prevSig !== nextSig) drawLots();
         }
       } catch (_) {}
@@ -23609,6 +23622,7 @@ button[data-mode="stats"],
     const grid = document.getElementById("gha-gm-grid");
     if (!grid) return;
     const base = typeof API !== "undefined" ? API : "";
+    const catFrag = document.createDocumentFragment();
     filtered.forEach((item) => {
       const card = document.createElement("button");
       card.type = "button";
@@ -23654,8 +23668,9 @@ button[data-mode="stats"],
           });
         }
       };
-      grid.appendChild(card);
+      catFrag.appendChild(card);
     });
+    grid.appendChild(catFrag);
   }
 
   window.renderGifts = function () {
