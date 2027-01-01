@@ -1,4 +1,4 @@
-name: Mishka V934 Fix Video UI Glitches & Duplicates
+name: Mishka V935 Clean HUD & Fix Recording Glitches
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mishka-v934-${{ github.ref }}
+  group: mishka-v935-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Apply v934 fixes for all glitches seen in screen recording
+      - name: Apply v935 fixes from screen recordings
         run: |
           python3 - <<'PY'
           import re, subprocess, tempfile
@@ -42,146 +42,93 @@ jobs:
           html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
 
           for pat in (
-              r'\n?<style id="v934-bugfix-css">.*?</style>\n?',
-              r'\n?<script id="v934-bugfix-js">.*?</script>\n?',
+              r'\n?<style id="v935-polish-css">.*?</style>\n?',
+              r'\n?<script id="v935-polish-js">.*?</script>\n?',
           ):
               html = re.sub(pat, "\n", html, flags=re.S)
 
-          css_v934 = r"""<style id="v934-bugfix-css">
-          /* 1. Подарки: убираем дублирующую верхнюю панель g31 поверх g32 */
-          #gifts-shop #g31-wrap,
-          #gifts-shop #g31-empty,
-          #gifts-shop .g31-rar {
+          css_v935 = r"""<style id="v935-polish-css">
+          /* 1. Убираем лишние ряды кнопок палитры/яркости, тема управляется глобально через v933 */
+          #m28-tools,
+          #p26-tools,
+          #d27-tools {
             display: none !important;
           }
-          #gifts-shop .g32-card {
-            border-left: 1.5px solid transparent !important;
-            animation: none !important;
-          }
 
-          /* 2. Арена: разводим #ar-empty / #ar-center / #ar-hash без наложений */
+          /* 2. Арена: непрозрачные сектора поверх #ar-empty и отступ снизу под хэш */
           #arena-screen {
-            padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
-            gap: 6px !important;
+            padding-bottom: calc(36px + env(safe-area-inset-bottom)) !important;
           }
-          #arena-screen #ar-panel {
-            min-height: 156px !important;
-            max-height: 29vh !important;
-          }
-          #arena-screen #ar-empty {
-            padding: 12px 16px !important;
-            font-size: 14px !important;
-            line-height: 1.28 !important;
-            text-align: center !important;
-            z-index: 4 !important;
-          }
-          #arena-screen #ar-center {
-            top: 42% !important;
-            z-index: 6 !important;
+          #arena-screen #ar-panel .ar-seg {
+            position: relative !important;
+            z-index: 5 !important;
           }
           #arena-screen #ar-hash {
-            margin: 4px 0 8px !important;
-            position: relative !important;
-            z-index: 4 !important;
+            padding-bottom: 10px !important;
+            font-size: 11px !important;
           }
 
-          /* 3. Башня: безопасный верхний отступ при скролле */
-          #tower-screen {
-            padding-top: calc(68px + var(--v999-top, env(safe-area-inset-top, 0px))) !important;
-            padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
-            scroll-padding-top: calc(74px + var(--v999-top, env(safe-area-inset-top, 0px))) !important;
+          /* 3. Подарки: мягкое неоновое свечение карточек по редкости */
+          #gifts-shop .g32-card.r-rare {
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), 0 0 14px rgba(56, 232, 255, 0.22) !important;
+          }
+          #gifts-shop .g32-card.r-epic {
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), 0 0 16px rgba(192, 132, 252, 0.26) !important;
+          }
+          #gifts-shop .g32-card.r-leg {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), 0 0 18px rgba(253, 224, 71, 0.28) !important;
           }
 
-          /* 4. Апгрейд: убираем наложение градусной подписи и внешних меток на обод */
-          #v827-wheel {
-            margin: 8px auto 34px !important;
-          }
-          #w48-deg {
-            bottom: -26px !important;
-            font-size: 9.5px !important;
-            background: rgba(6, 10, 24, 0.85);
-            padding: 1px 7px;
-            border-radius: 999px;
-          }
-          #w46-labels .w46-lbl[data-pct="0"] {
-            opacity: 0.75;
-            font-size: 6.8px !important;
-          }
-
-          /* 5. Кейсы и Кости: убираем дублирование переключателей количества и турбо */
-          #c23-tools #c23-cnt,
-          #c23-tools #c23-turbo {
+          /* 4. Задания дня: прячем плашку «Нет ответа от сервера», когда карточки уже показаны */
+          #v6-quests-body:has(.q30-card) .q30-note {
             display: none !important;
           }
-          #c23-tools {
-            grid-template-columns: repeat(3, 1fr) !important;
-          }
-          #d27-tools #d27-turbo {
-            display: none !important;
-          }
-          #d27-tools {
-            grid-template-columns: repeat(4, 1fr) !important;
-          }
 
-          /* 6. Промокод: чёткий контраст кнопки и поля без провалов */
-          #promo .pr54-cta {
-            opacity: 1 !important;
-            color: #050a14 !important;
-            background: linear-gradient(120deg, #f472b6, #a855f7, #38e8ff, #34f5b5) !important;
-          }
+          /* 5. Промокод: чёткая неоновая рамка на кнопке в состоянии ожидания ввода */
           #promo .pr54-cta:disabled {
-            opacity: 0.68 !important;
+            opacity: 0.92 !important;
             color: #e2e8f0 !important;
-            background: rgba(30, 41, 68, 0.92) !important;
-            border: 1px solid rgba(148, 184, 255, 0.3) !important;
-          }
-
-          /* 7. Рефералы: оставляем одну кнопку копирования внутри карточки */
-          #v7-ref #s30-copy-ref {
-            display: none !important;
-          }
-
-          /* 8. Задания дня: без двойного отступа и рывков анимации */
-          #v6-quests-body .q30-card {
-            animation: none !important;
+            background: rgba(16, 24, 48, 0.94) !important;
+            border: 1.5px solid rgba(244, 114, 182, 0.45) !important;
           }
           </style>
           """
-          html = html.replace("</head>", css_v934 + "\n</head>", 1)
+          html = html.replace("</head>", css_v935 + "\n</head>", 1)
 
-          js_v934 = r"""<script id="v934-bugfix-js">
+          js_v935 = r"""<script id="v935-polish-js">
           (() => {
             "use strict";
-            if (window.__v934Bugfix) return;
-            window.__v934Bugfix = 1;
+            if (window.__v935Polish) return;
+            window.__v935Polish = 1;
 
-            /* Прячем #ar-empty мгновенно, как только в раунде есть хотя бы 1 игрок */
-            function fixArenaOverlay() {
-              const empty = document.getElementById("ar-empty");
-              const panel = document.getElementById("ar-panel");
-              if (!empty || !panel) return;
-              const hasSeg = panel.querySelectorAll(".ar-seg").length > 0;
-              if (hasSeg) empty.style.display = "none";
+            /* В Mishka Pass считаем верхний HUD по уровню пропуска, чтобы не сбрасывался в 0 на вкладке Royal */
+            function syncPassHud() {
+              const body = document.getElementById("v7-pass-body");
+              if (!body) return;
+              const titleEl = body.querySelector(".v6-box .v6-between > b");
+              const m = titleEl ? String(titleEl.textContent || "").match(/Уровень\s+(\d+)\s+из\s+(\d+)/i) : null;
+              if (!m) return;
+              const cur = Number(m[1]) || 0;
+              const tot = Math.max(1, Number(m[2]) || 15);
+              const cl = document.getElementById("p26-claimed");
+              const pct = document.getElementById("p26-pct");
+              if (cl) cl.textContent = cur + " / " + tot;
+              if (pct) pct.textContent = Math.round((cur / tot) * 100) + "%";
             }
 
-            /* Убираем дубль панели #g31-wrap если успела смонтироваться */
-            function dropDupGiftWrap() {
-              const g31 = document.getElementById("g31-wrap");
-              if (g31) g31.remove();
+            const passBody = document.getElementById("v7-pass-body");
+            if (passBody && typeof MutationObserver !== "undefined") {
+              new MutationObserver(syncPassHud).observe(passBody, { childList: true });
             }
-
-            const arPanel = document.getElementById("ar-panel");
-            if (arPanel && typeof MutationObserver !== "undefined") {
-              new MutationObserver(fixArenaOverlay).observe(arPanel, { childList: true });
-            }
-            const gShop = document.getElementById("gifts-shop");
-            if (gShop && typeof MutationObserver !== "undefined") {
-              new MutationObserver(dropDupGiftWrap).observe(gShop, { childList: true, attributes: true, attributeFilter: ["style"] });
-            }
+            document.addEventListener("click", (e) => {
+              if (e.target && e.target.closest && e.target.closest("#v7-pass button")) {
+                setTimeout(syncPassHud, 30);
+              }
+            });
           })();
           </script>
           """
-          html = html.replace("</body>", js_v934 + "\n</body>", 1)
+          html = html.replace("</body>", js_v935 + "\n</body>", 1)
 
           for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
               if "src=" in (attrs or "").lower() or not code.strip():
@@ -198,7 +145,7 @@ jobs:
                   Path(tmp).unlink(missing_ok=True)
 
           idx.write_text(html, encoding="utf-8")
-          print("[OK] v934 fixed video glitches and duplicate controls")
+          print("[OK] v935 applied polish fixes")
           PY
 
       - name: Push changes
@@ -209,7 +156,7 @@ jobs:
           rm -rf __pycache__
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m "chore: apply v934 fix UI glitches and duplicate controls [skip ci]"
+            git commit -m "chore: apply v935 clean HUD and fix recording glitches [skip ci]"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No repository changes to commit"
