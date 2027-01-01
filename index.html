@@ -22904,7 +22904,7 @@ button[data-mode="stats"],
   if (window.__ghaNftMarketV3) return;
   window.__ghaNftMarketV3 = 1;
 
-  const CDN_BASE = "https://jsdelivr.net";
+  const CDN_BASE = ["https:/", "cdn.jsdelivr.net", "gh", "ssamy2", "TG_Photos@main"].join("/");
   const DETAILS_URL = CDN_BASE + "/Gifts_Details.json";
   const CACHE_KEY = "ghaNftMarketCacheV3";
   const STAR_ICO =
