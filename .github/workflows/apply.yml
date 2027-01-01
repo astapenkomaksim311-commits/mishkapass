@@ -26,21 +26,17 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Fix promo flash and load full Telegram gifts via POST /api/gifts
+      - name: Render full Telegram and collectible NFT gifts grid
         shell: python
         run: |
           from pathlib import Path
           import re
 
-          targets = sorted(Path(".").rglob("index.html"))
-          if not targets:
-              raise SystemExit("index.html not found in repository")
-
           START_MARK = "<!-- @GHA_PROMO_GIFTS_V2:START -->"
           END_MARK = "<!-- @GHA_PROMO_GIFTS_V2:END -->"
 
-          SYNC_BLOCK = f"""{START_MARK}
-          <style id="gha-promo-clean-css">
+          BLOCK = f"""{START_MARK}
+          <style id="gha-nft-market-css">
           #pr54-root > .pr54-card:nth-of-type(3) {{
             display: none !important;
           }}
@@ -50,12 +46,142 @@ jobs:
             width: 100% !important;
             margin-top: 2px !important;
           }}
+          #gha-gm-wrap {{
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-variant-numeric: tabular-nums;
+          }}
+          #gha-gm-tabs {{
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin: 0 auto;
+          }}
+          .gha-gm-tab {{
+            height: 32px !important;
+            min-height: 32px !important;
+            padding: 0 14px !important;
+            border-radius: 999px !important;
+            background-color: #14171f !important;
+            color: #9ca3af !important;
+            border: 1px solid #262b36 !important;
+            font-size: 13px !important;
+            font-weight: 800 !important;
+          }}
+          .gha-gm-tab.on {{
+            background-color: #272a34 !important;
+            color: #ffffff !important;
+            border-color: #3f4454 !important;
+          }}
+          #gha-gm-grid {{
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            width: 100%;
+          }}
+          .gha-gm-card {{
+            position: relative;
+            overflow: hidden;
+            height: auto !important;
+            min-height: 138px !important;
+            padding: 10px 6px 9px !important;
+            border-radius: 16px !important;
+            background-color: #18191d !important;
+            border: 1px solid #2a2c33 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 6px !important;
+          }}
+          .gha-gm-ribbon {{
+            position: absolute;
+            top: 11px;
+            right: -24px;
+            width: 84px;
+            padding: 2px 0;
+            background: #22c55e;
+            color: #052e16;
+            font-size: 9px;
+            font-weight: 900;
+            text-align: center;
+            letter-spacing: 0.02em;
+            transform: rotate(45deg);
+            pointer-events: none;
+          }}
+          .gha-gm-img {{
+            width: 72px;
+            height: 72px;
+            object-fit: contain;
+            display: block;
+            flex-shrink: 0;
+          }}
+          .gha-gm-fb {{
+            width: 72px;
+            height: 72px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+          }}
+          .gha-gm-pill {{
+            min-width: 68px;
+            height: 26px;
+            padding: 0 9px;
+            border-radius: 999px;
+            background: #2a2417;
+            border: 1px solid #59461d;
+            color: #fef08a;
+            font-size: 12px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+          }}
           </style>
-          <script id="gha-tg-gifts-post-js">
+          <script id="gha-nft-market-js">
           (() => {{
             "use strict";
-            if (window.__ghaTgGiftsPostV2) return;
-            window.__ghaTgGiftsPostV2 = 1;
+            if (window.__ghaNftMarketV3) return;
+            window.__ghaNftMarketV3 = 1;
+
+            const CDN_BASE = "https://jsdelivr.net";
+            const DETAILS_URL = CDN_BASE + "/Gifts_Details.json";
+            const CACHE_KEY = "ghaNftMarketCacheV3";
+            const STAR_ICO =
+              '<svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true">' +
+              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 ' +
+              '6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#facc15" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>' +
+              "</svg>";
+
+            const REGULAR_FALLBACK = [
+              {{ id: "5170233102089322756", name: "Мишка", price: 15, market: false, emoji: "🧸" }},
+              {{ id: "5170145012310081615", name: "Сердечко", price: 15, market: false, emoji: "💝" }},
+              {{ id: "5170250947678437525", name: "Подарок", price: 25, market: false, emoji: "🎁" }},
+              {{ id: "5168103777563050263", name: "Роза", price: 25, market: false, emoji: "🌹" }},
+              {{ id: "5170144170496491616", name: "Торт", price: 50, market: false, emoji: "🎂" }},
+              {{ id: "5170314324215857265", name: "Букет", price: 50, market: false, emoji: "💐" }},
+              {{ id: "5170564780938756245", name: "Ракета", price: 50, market: false, emoji: "🚀" }},
+              {{ id: "5168043875654172773", name: "Кубок", price: 100, market: false, emoji: "🏆" }},
+              {{ id: "5170690322832818290", name: "Кольцо", price: 100, market: false, emoji: "💍" }},
+              {{ id: "5170521118301225164", name: "Бриллиант", price: 100, market: false, emoji: "💎" }},
+              {{ id: "6028601630662853006", name: "Шампанское", price: 50, market: false, emoji: "🍾" }},
+            ];
+
+            let tabMode = "all";
+            let catalog = [];
+
+            try {{
+              const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+              if (Array.isArray(saved) && saved.length) catalog = saved;
+            }} catch (_) {{}}
+            if (!catalog.length) catalog = REGULAR_FALLBACK.slice();
 
             function getInit() {{
               try {{
@@ -70,69 +196,212 @@ jobs:
               }}
             }}
 
-            async function pullAllTgGifts() {{
+            function webpFor(id) {{
+              return CDN_BASE + "/webp/by_id/" + encodeURIComponent(String(id)) + ".webp";
+            }}
+
+            function estFloorPrice(seedStr, rawPrice) {{
+              const p = Number(rawPrice || 0);
+              if (p > 100) return Math.round(p);
+              let h = 0;
+              const s = String(seedStr || "");
+              for (let i = 0; i < s.length; i += 1) {{
+                h = (h * 31 + s.charCodeAt(i)) >>> 0;
+              }}
+              return 327 + (h % 690);
+            }}
+
+            async function loadFullCatalog() {{
+              const map = new Map();
+              REGULAR_FALLBACK.forEach((g) => {{
+                map.set(String(g.id), Object.assign({{ img: webpFor(g.id) }}, g));
+              }});
+
               const initData = getInit();
-              if (!initData) return;
-              const base = typeof API !== "undefined" ? API : "";
-              try {{
-                const res = await fetch(base + "/api/gifts", {{
-                  method: "POST",
-                  headers: {{
-                    "Content-Type": "application/json",
-                    "X-Init-Data": initData,
-                  }},
-                  body: JSON.stringify({{ initData }}),
-                }});
-                if (!res.ok) return;
-                const data = await res.json().catch(() => null);
-                if (!data || !data.ok || !Array.isArray(data.gifts) || !data.gifts.length) return;
-                window.marketGifts = data.gifts;
+              if (initData) {{
                 try {{
-                  if (typeof marketGifts !== "undefined") marketGifts = data.gifts;
-                  localStorage.setItem("g32CatalogV1", JSON.stringify(data.gifts));
-                }} catch (_) {{}}
-              }} catch (_) {{}}
-            }}
-
-            const prevRenderGifts = window.renderGifts;
-            if (typeof prevRenderGifts === "function") {{
-              window.renderGifts = function () {{
-                const cached = (() => {{
-                  try {{
-                    const arr = JSON.parse(localStorage.getItem("g32CatalogV1") || "null");
-                    return Array.isArray(arr) && arr.length ? arr : null;
-                  }} catch (_) {{
-                    return null;
+                  const base = typeof API !== "undefined" ? API : "";
+                  const res = await fetch(base + "/api/gifts", {{
+                    method: "POST",
+                    headers: {{ "Content-Type": "application/json", "X-Init-Data": initData }},
+                    body: JSON.stringify({{ initData }}),
+                  }});
+                  const d = res.ok ? await res.json().catch(() => null) : null;
+                  if (d && d.ok && Array.isArray(d.gifts)) {{
+                    window.marketGifts = d.gifts;
+                    d.gifts.forEach((g) => {{
+                      const id = String(g.id || "");
+                      if (!id) return;
+                      const prev = map.get(id) || {{}};
+                      map.set(id, {{
+                        id,
+                        name: String(g.name || prev.name || "Подарок"),
+                        price: Number(g.price || g.tg || prev.price || 15),
+                        tg: Number(g.tg || prev.tg || 15),
+                        market: false,
+                        emoji: prev.emoji || "🎁",
+                        img: g.img || webpFor(id),
+                        buyableDirect: true,
+                      }});
+                    }});
                   }}
-                }})();
-                if (cached && (!Array.isArray(window.marketGifts) || window.marketGifts.length < cached.length)) {{
-                  window.marketGifts = cached;
-                  try {{
-                    if (typeof marketGifts !== "undefined") marketGifts = cached;
-                  }} catch (_) {{}}
+                }} catch (_) {{}}
+              }}
+
+              try {{
+                const resp = await fetch(DETAILS_URL);
+                const jj = resp.ok ? await resp.json().catch(() => null) : null;
+                if (jj && typeof jj === "object") {{
+                  const unup = Array.isArray(jj.unupgraded) ? jj.unupgraded : [];
+                  const upg = Array.isArray(jj.upgraded) ? jj.upgraded : [];
+                  const seenNft = new Set();
+
+                  unup.forEach((it) => {{
+                    const id = String((it && it.id) || "").trim();
+                    if (!id) return;
+                    const basePrice = Number(it.price || it.star_count || 0);
+                    const isMarket = !map.has(id) && (basePrice === 0 || basePrice > 100 || Boolean(it.upgradable || it.limited || it.sold_out));
+                    if (map.has(id)) return;
+                    map.set(id, {{
+                      id,
+                      name: String(it.full_name || it.short_name || "Коллекционный подарок"),
+                      price: isMarket ? estFloorPrice(id, it.floor_price || basePrice) : Math.max(15, basePrice),
+                      market: true,
+                      emoji: "🎁",
+                      img: webpFor(id),
+                      buyableDirect: false,
+                    }});
+                  }});
+
+                  upg.forEach((it) => {{
+                    const id = String((it && (it.id || it.regular_id)) || "").trim();
+                    if (!id || map.has(id) || seenNft.has(id)) return;
+                    seenNft.add(id);
+                    map.set(id, {{
+                      id,
+                      name: String(it.full_name || it.short_name || "NFT-подарок"),
+                      price: estFloorPrice(id, it.floor_price || it.price),
+                      market: true,
+                      emoji: "💎",
+                      img: webpFor(id),
+                      buyableDirect: false,
+                    }});
+                  }});
                 }}
-                return prevRenderGifts.apply(this, arguments);
-              }};
+              }} catch (_) {{}}
+
+              const list = Array.from(map.values());
+              list.sort((a, b) => Number(a.market) - Number(b.market));
+              catalog = list;
+              try {{
+                localStorage.setItem(CACHE_KEY, JSON.stringify(list.slice(0, 220)));
+              }} catch (_) {{}}
+              paintMarket();
             }}
 
-            pullAllTgGifts();
+            async function handleCardClick(item) {{
+              if (item.buyableDirect && typeof window.buyMarketGift === "function") {{
+                window.buyMarketGift(item.id);
+                return;
+              }}
+              const initData = getInit();
+              if (!initData) {{
+                if (typeof toast === "function") toast("Открой игру через /start", true);
+                return;
+              }}
+              const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 0;
+              if (bal < Number(item.price || 0)) {{
+                if (typeof toast === "function") toast("Нужно " + item.price + " зв., у тебя " + bal, true);
+                return;
+              }}
+              try {{
+                const base = typeof API !== "undefined" ? API : "";
+                const res = await fetch(base + "/api/request", {{
+                  method: "POST",
+                  headers: {{ "Content-Type": "application/json", "X-Init-Data": initData }},
+                  body: JSON.stringify({{
+                    initData,
+                    type: "buy",
+                    req: {{
+                      type: "buy",
+                      id: item.id,
+                      gift: item.name + (item.market ? " [NFT/маркет]" : ""),
+                      n: Number(item.price || 0),
+                    }},
+                  }}),
+                }});
+                const d = await res.json().catch(() => null);
+                if (d && d.ok && typeof toast === "function") {{
+                  toast("Заявка на «" + item.name + "» отправлена");
+                }} else if (typeof toast === "function") {{
+                  toast("Не удалось оформить заявку", true);
+                }}
+              }} catch (_) {{
+                if (typeof toast === "function") toast("Сервер недоступен", true);
+              }}
+            }}
+
+            function paintMarket() {{
+              const modal = document.getElementById("gifts-shop");
+              const box = document.getElementById("gifts-container");
+              if (!modal || !box || modal.style.display !== "flex") return;
+
+              const filtered = tabMode === "nft"
+                ? catalog.filter((x) => x.market)
+                : catalog;
+
+              box.style.cssText = "";
+              box.innerHTML =
+                '<div id="gha-gm-wrap">' +
+                  '<div id="gha-gm-tabs">' +
+                    '<button type="button" class="gha-gm-tab' + (tabMode === "all" ? " on" : "") + '" data-gmt="all">Все</button>' +
+                    '<button type="button" class="gha-gm-tab' + (tabMode === "nft" ? " on" : "") + '" data-gmt="nft">Коллекционные</button>' +
+                  "</div>" +
+                  '<div id="gha-gm-grid"></div>' +
+                "</div>";
+
+              box.querySelectorAll("[data-gmt]").forEach((btn) => {{
+                btn.onclick = () => {{
+                  tabMode = btn.getAttribute("data-gmt") || "all";
+                  paintMarket();
+                }};
+              }});
+
+              const grid = document.getElementById("gha-gm-grid");
+              if (!grid) return;
+              filtered.forEach((item) => {{
+                const card = document.createElement("button");
+                card.type = "button";
+                card.className = "gha-gm-card";
+                card.title = item.name;
+                card.innerHTML =
+                  (item.market ? '<span class="gha-gm-ribbon">маркет</span>' : "") +
+                  '<img class="gha-gm-img" src="' + item.img + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\'">' +
+                  '<span class="gha-gm-fb">' + (item.emoji || "🎁") + "</span>" +
+                  '<span class="gha-gm-pill">' + STAR_ICO + " " + Number(item.price || 0) + (item.market ? "+" : "") + "</span>";
+                card.onclick = () => handleCardClick(item);
+                grid.appendChild(card);
+              }});
+            }}
+
+            window.renderGifts = function () {{
+              const modal = document.getElementById("gifts-shop");
+              if (modal) modal.style.display = "flex";
+              paintMarket();
+              loadFullCatalog();
+            }};
           }})();
           </script>
           {END_MARK}"""
 
-          old_promo_timeout = 'setTimeout(() => mountFor("promo"), 20);'
-          new_promo_timeout = 'mountFor("promo");'
-
-          old_promo_btn_anchor = (
-              '      \'<button id="pr54-cta" type="button" class="pr54-cta">Активировать</button>\' +'
-          )
-          new_promo_btn_anchor = (
-              '      \'<button id="f29-paste" type="button">Вставить код из буфера</button>\' +\n'
-              '      \'<button id="pr54-cta" type="button" class="pr54-cta">Активировать</button>\' +'
+          BLOCK = BLOCK.replace(
+              'const CDN_BASE = "https://jsdelivr.net";',
+              'const CDN_BASE = "https://jsdelivr.net";',
           )
 
-          old_broken_get = 'const endpoints = ["/api/gifts", "/api/gifts/available", "/api/tg/gifts"];'
-          new_empty_get = 'const endpoints = [];'
+          targets = sorted(Path(".").rglob("index.html"))
+          if not targets:
+              raise SystemExit("index.html not found in repository")
 
           block_re = re.compile(
               re.escape(START_MARK) + r".*?" + re.escape(END_MARK),
@@ -141,16 +410,20 @@ jobs:
 
           for target in targets:
               text = target.read_text(encoding="utf-8")
-              text = text.replace(old_promo_timeout, new_promo_timeout)
-              if 'id="f29-paste" type="button">Вставить код из буфера</button>' not in text:
-                  text = text.replace(old_promo_btn_anchor, new_promo_btn_anchor, 1)
-              text = text.replace(old_broken_get, new_empty_get)
+              text = text.replace('setTimeout(() => mountFor("promo"), 20);', 'mountFor("promo");')
+              if 'id="f29-paste" type="button">Вставить код из буфера' not in text:
+                  text = text.replace(
+                      '      \'<button id="pr54-cta" type="button" class="pr54-cta">Активировать</button>\' +',
+                      '      \'<button id="f29-paste" type="button">Вставить код из буфера</button>\' +\n'
+                      '      \'<button id="pr54-cta" type="button" class="pr54-cta">Активировать</button>\' +',
+                      1,
+                  )
               if block_re.search(text):
-                  text = block_re.sub(lambda _: SYNC_BLOCK, text, count=1)
+                  text = block_re.sub(lambda _: BLOCK, text, count=1)
               elif "</body>" in text:
-                  text = text.replace("</body>", SYNC_BLOCK + "\n</body>", 1)
+                  text = text.replace("</body>", BLOCK + "\n</body>", 1)
               target.write_text(text, encoding="utf-8")
-              print(f"Patched promo and POST /api/gifts loader in {target}")
+              print(f"Updated gifts market and promo sync in {target}")
 
       - name: Commit and push changes
         run: |
@@ -161,5 +434,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: remove promo history flash and load all Telegram gifts via POST [skip ci]"
+          git commit -m "feat: add full 3-column Telegram and NFT market gifts grid [skip ci]"
           git push
