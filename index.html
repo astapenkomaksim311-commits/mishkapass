@@ -23129,10 +23129,18 @@ button[data-mode="stats"],
       card.title = item.name;
       card.innerHTML =
         (item.market ? '<span class="gha-gm-ribbon">маркет</span>' : "") +
-        '<img class="gha-gm-img" src="' + item.img + '" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'">' +
-        '<span class="gha-gm-fb">' + (item.emoji || "🎁") + "</span>" +
+        '<img class="gha-gm-img" src="' + item.img + '" alt="">' +
+                  '<span class="gha-gm-fb">' + (item.emoji || "🎁") + "</span>" +
         '<span class="gha-gm-pill">' + STAR_ICO + " " + Number(item.price || 0) + (item.market ? "+" : "") + "</span>";
-      card.onclick = () => handleCardClick(item);
+      const imgEl = card.querySelector("img.gha-gm-img");
+                const fbEl = card.querySelector(".gha-gm-fb");
+                if (imgEl && fbEl) {
+                  imgEl.addEventListener("error", () => {
+                    imgEl.style.display = "none";
+                    fbEl.style.display = "inline-flex";
+                  });
+                }
+                card.onclick = () => handleCardClick(item);
       grid.appendChild(card);
     });
   }
