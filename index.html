@@ -5478,6 +5478,13 @@ button::after,
 }
 </style>
 <!-- @GHA_PATCH:END -->
+<!-- @GHA_CRASH_FIX:START -->
+<style id="gha-crash-fix">
+#crash-screen > .close-modal {
+  display: none !important;
+}
+</style>
+<!-- @GHA_CRASH_FIX:END -->
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -8879,9 +8886,16 @@ maskAllBalancesNow();
   function paintTopBalance() {
     const el = document.getElementById("c8-bal-val");
     if (!el) return;
-    if (streamerMode) { el.textContent = "•••"; } else if (window.__setSmoothNumber) { window.__setSmoothNumber(el, Math.floor(Number((state && state.stars) || 0)), { dec: 0, dur: 260 }); } else { el.textContent = String(Math.floor(Number((state && state.stars) || 0))); }
+    let hiddenNow = streamerMode;
+    try {
+      const p7 = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
+      hiddenNow = p7.hideBal != null ? Boolean(p7.hideBal) : (localStorage.getItem("m260HideBal") === "1");
+    } catch (_) {}
+    streamerMode = hiddenNow;
+    if (hiddenNow) { el.dataset.ghaMask = "1"; el.textContent = "•••"; }
+    else { delete el.dataset.ghaMask; el.textContent = String(Math.floor(Number((state && state.stars) || 0))); }
     const strBtn = document.getElementById("c8-btn-str");
-    if (strBtn) strBtn.classList.toggle("on", streamerMode);
+    if (strBtn) strBtn.classList.toggle("on", hiddenNow);
   }
 
   function renderStrip() {
@@ -9187,7 +9201,7 @@ maskAllBalancesNow();
         crashedAtLocal = performance.now();
         crashedRoundIdx = roundIdx;
         const found = histItems.find((x) => Number(x.idx) === roundIdx);
-        crashDisplayMult = found ? Number(found.mult) : (rLastServerMult > 1 ? rLastServerMult : liveMult);
+        crashDisplayMult = found ? Number(found.mult) : liveMult;
         if (isPlaced && !isCashed) {
           saveMyBet({ idx: roundIdx, status: "loss", mult: crashDisplayMult, win: 0 });
         }
@@ -9996,6 +10010,16 @@ maskAllBalancesNow();
   const rollState = new WeakMap();
   function setSmoothNumber(el, target, opts) {
     if (!el) return;
+    try {
+      const p7 = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
+      const isHid = p7.hideBal != null ? Boolean(p7.hideBal) : (localStorage.getItem("m260HideBal") === "1");
+      if (isHid) {
+        const prev = rollState.get(el);
+        if (prev && prev.raf) { cancelAnimationFrame(prev.raf); prev.raf = 0; }
+        el.textContent = "•••";
+        return;
+      }
+    } catch (_) {}
     const o = opts || {};
     const dec = o.dec || 0;
     const prefix = o.prefix || "";
