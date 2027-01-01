@@ -26,48 +26,108 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Remove needle observer duplicates and restore native spin
+      - name: Render Mishka Pass GIFT badge synchronously without frame blink
         shell: python
         run: |
           from pathlib import Path
           import re
 
+          START_MARK = "<!-- @GHA_PASS_GIFT_FIX:START -->"
+          END_MARK = "<!-- @GHA_PASS_GIFT_FIX:END -->"
+
+          BLOCK = f"""{START_MARK}
+          <style id="gha-pass-gift-fix">
+          #v7-pass-body .gha-gift-pill {{
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            vertical-align: middle !important;
+            margin-left: 6px !important;
+            padding: 1px 6px !important;
+            border-radius: 6px !important;
+            background-color: #d97706 !important;
+            color: #111827 !important;
+            font-size: 9.5px !important;
+            font-weight: 900 !important;
+            line-height: 1.3 !important;
+            letter-spacing: 0.03em !important;
+            animation: none !important;
+            transition: none !important;
+          }}
+          </style>
+          <script id="gha-pass-gift-js">
+          (() => {{
+            "use strict";
+            if (window.__ghaPassGiftSync) return;
+            window.__ghaPassGiftSync = 1;
+
+            const GIFT_LEVEL_RE = /^Уровень\\s+(5|10|15)\\b/;
+            let applying = false;
+
+            function syncGiftBadges() {{
+              if (applying) return;
+              const root = document.getElementById("v7-pass-body");
+              if (!root) return;
+              applying = true;
+              try {{
+                const nodes = root.querySelectorAll("b, strong, .v6-lvl, .p5-lvl, div, span");
+                for (let i = 0; i < nodes.length; i += 1) {{
+                  const el = nodes[i];
+                  if (el.children.length > 0) continue;
+                  const txt = String(el.textContent || "").trim();
+                  if (!GIFT_LEVEL_RE.test(txt)) continue;
+                  if (txt.includes("GIFT")) continue;
+                  const parent = el.parentElement;
+                  if (parent && /\\bGIFT\\b/.test(String(parent.textContent || ""))) continue;
+                  const badge = document.createElement("span");
+                  badge.className = "gha-gift-pill";
+                  badge.textContent = "GIFT";
+                  el.insertAdjacentElement("afterend", badge);
+                }}
+              }} finally {{
+                applying = false;
+              }}
+            }}
+
+            function attachObserver() {{
+              const root = document.getElementById("v7-pass-body");
+              if (!root || root.dataset.ghaGiftObs === "1") {{
+                syncGiftBadges();
+                return;
+              }}
+              root.dataset.ghaGiftObs = "1";
+              syncGiftBadges();
+              new MutationObserver(() => {{
+                syncGiftBadges();
+              }}).observe(root, {{ childList: true, subtree: true }});
+            }}
+
+            if (document.readyState === "loading") {{
+              document.addEventListener("DOMContentLoaded", attachObserver, {{ once: true }});
+            }} else {{
+              attachObserver();
+            }}
+          }})();
+          </script>
+          {END_MARK}"""
+
           targets = sorted(Path(".").rglob("index.html"))
           if not targets:
               raise SystemExit("index.html not found in repository")
 
-          spin_fix_re = re.compile(
-              r"\s*<!-- @GHA_UPG_SPIN_FIX:START -->.*?<!-- @GHA_UPG_SPIN_FIX:END -->\s*",
+          block_re = re.compile(
+              re.escape(START_MARK) + r".*?" + re.escape(END_MARK),
               flags=re.DOTALL,
-          )
-          restore_marker = "/* @GHA_NATIVE_NEEDLE */"
-          restore_css = (
-              f"\n{restore_marker}\n"
-              "#v827-needle-wrap {\n"
-              "  pointer-events: none !important;\n"
-              "  transform-origin: 50% 50% !important;\n"
-              "}\n"
           )
 
           for target in targets:
               text = target.read_text(encoding="utf-8")
-              text = spin_fix_re.sub("\n", text)
-              text = re.sub(
-                  r'\s*<script id="gha-upg-spin-js">.*?</script>\s*',
-                  "\n",
-                  text,
-                  flags=re.DOTALL,
-              )
-              text = re.sub(
-                  r'\s*<style id="gha-upg-spin-fix">.*?</style>\s*',
-                  "\n",
-                  text,
-                  flags=re.DOTALL,
-              )
-              if restore_marker not in text and "</head>" in text:
-                  text = text.replace("</head>", f"<style>{restore_css}</style>\n</head>", 1)
+              if block_re.search(text):
+                  text = block_re.sub(BLOCK, text, count=1)
+              elif "</body>" in text:
+                  text = text.replace("</body>", BLOCK + "\n</body>", 1)
               target.write_text(text, encoding="utf-8")
-              print(f"Restored native needle spin in {target}")
+              print(f"Patched Mishka Pass GIFT badge sync in {target}")
 
       - name: Commit and push changes
         run: |
@@ -78,5 +138,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: remove custom needle loop and restore native CSS spin [skip ci]"
+          git commit -m "fix: render Mishka Pass GIFT badge before first paint [skip ci]"
           git push
