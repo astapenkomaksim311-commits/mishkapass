@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Fix upgrade open layout shift and header badges
+      - name: Fix upgrade header overflow and button jump on click
         shell: python
         run: |
           from pathlib import Path
@@ -37,30 +37,73 @@ jobs:
 
           BLOCK = f"""{START_MARK}
           <style id="gha-upg-open-fix">
-          #u18-glow-btn,
-          #u18-streak {{
-            white-space: nowrap !important;
-            flex-shrink: 0 !important;
+          #v827-top {{
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 8px !important;
+            max-width: 100% !important;
+            overflow: hidden !important;
+            box-sizing: border-box !important;
           }}
           #v827-title {{
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+          }}
+          #v827-right {{
+            flex: 0 0 auto !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+          }}
+          #u18-glow-btn,
+          #u18-streak {{
+            display: none !important;
+          }}
+          #v827-bal,
+          #v827-close {{
+            flex: 0 0 auto !important;
             white-space: nowrap !important;
           }}
           </style>
           {END_MARK}"""
 
-          sync_replacements = [
-              ("setTimeout(syncWheelPalette, 10);", "syncWheelPalette();"),
-              ("setTimeout(mountLiquid, 15);", "mountLiquid();"),
-              (
-                  "setTimeout(() => {\n        layoutUpgradeCompact();\n        ensureWaterAudio();\n      }, 25);",
-                  "layoutUpgradeCompact();\n      ensureWaterAudio();",
-              ),
-              ("setTimeout(mountWheel25, 30);", "mountWheel25();"),
-              ("setTimeout(paintDial, 25);", "paintDial();"),
-              ("setTimeout(mountW15, 45);", "mountW15();"),
-              ("setTimeout(mount, 40);", "mount();"),
-              ("setTimeout(mountV19, 65);", "mountV19();"),
-          ]
+          old_layout = (
+              "  function layoutUpgradeCompact() {\n"
+              '    const pane = document.getElementById("v827-pane");\n'
+              '    const meta = document.getElementById("v827-meta");\n'
+              '    const rollBtn = document.getElementById("v827-roll");\n'
+              '    const status = document.getElementById("v827-status");\n'
+              "    if (!pane || !meta || !rollBtn) return;\n"
+              "    if (meta.nextElementSibling !== rollBtn) {\n"
+              '      meta.insertAdjacentElement("afterend", rollBtn);\n'
+              "    }\n"
+              "    if (status && rollBtn.nextElementSibling !== status) {\n"
+              '      rollBtn.insertAdjacentElement("afterend", status);\n'
+              "    }\n"
+              "  }"
+          )
+
+          new_layout = (
+              "  function layoutUpgradeCompact() {\n"
+              '    const pane = document.getElementById("v827-pane");\n'
+              '    const meta = document.getElementById("v827-meta");\n'
+              '    const bar = document.getElementById("u19-bar");\n'
+              '    const anchor = bar || meta;\n'
+              '    const rollBtn = document.getElementById("v827-roll");\n'
+              '    const status = document.getElementById("v827-status");\n'
+              "    if (!pane || !anchor || !rollBtn) return;\n"
+              "    if (anchor.nextElementSibling !== rollBtn) {\n"
+              '      anchor.insertAdjacentElement("afterend", rollBtn);\n'
+              "    }\n"
+              "    if (status && rollBtn.nextElementSibling !== status) {\n"
+              '      rollBtn.insertAdjacentElement("afterend", status);\n'
+              "    }\n"
+              "  }"
+          )
 
           targets = sorted(Path(".").rglob("index.html"))
           if not targets:
@@ -73,14 +116,14 @@ jobs:
 
           for target in targets:
               text = target.read_text(encoding="utf-8")
-              for old, new in sync_replacements:
-                  text = text.replace(old, new)
+              if old_layout in text:
+                  text = text.replace(old_layout, new_layout, 1)
               if block_re.search(text):
                   text = block_re.sub(BLOCK, text, count=1)
               elif "</head>" in text:
                   text = text.replace("</head>", BLOCK + "\n</head>", 1)
               target.write_text(text, encoding="utf-8")
-              print(f"Patched upgrade open sequence in {target}")
+              print(f"Patched upgrade header and layout in {target}")
 
       - name: Commit and push changes
         run: |
@@ -91,5 +134,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: mount upgrade UI synchronously without layout shift [skip ci]"
+          git commit -m "fix: keep upgrade roll button anchored and prevent header overflow [skip ci]"
           git push
