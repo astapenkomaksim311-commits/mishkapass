@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Eliminate Mishka Pass frame flash via pre-DOM innerHTML intercept
+      - name: Remove duplicate GIFT injector and fix Mishka Pass layout
         shell: python
         run: |
           from pathlib import Path
@@ -35,154 +35,22 @@ jobs:
           START_MARK = "<!-- @GHA_PASS_GIFT_FIX:START -->"
           END_MARK = "<!-- @GHA_PASS_GIFT_FIX:END -->"
 
-          BLOCK = f"""{START_MARK}
+          CLEAN_BLOCK = f"""{START_MARK}
           <style id="gha-pass-gift-fix">
           #v7-pass-body,
           #v7-pass-body * {{
             animation: none !important;
             transition: none !important;
           }}
-          #v7-pass-body .gha-pass-star {{
-            display: inline-block !important;
-            width: 14px !important;
-            height: 14px !important;
-            vertical-align: -2px !important;
-            margin-left: 3px !important;
-            flex-shrink: 0 !important;
-          }}
           #v7-pass-body .gha-gift-pill {{
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            vertical-align: middle !important;
-            margin-left: 6px !important;
-            padding: 1px 6px !important;
-            border-radius: 6px !important;
-            background-color: #d97706 !important;
-            color: #111827 !important;
-            font-size: 9.5px !important;
-            font-weight: 900 !important;
-            line-height: 1.3 !important;
-            letter-spacing: 0.03em !important;
+            display: none !important;
           }}
-          #v7-pass-body .gha-gift-row {{
-            border-color: #d97706 !important;
+          #v7-pass .v6-sub,
+          #v7-pass p {{
+            padding-right: 48px !important;
+            box-sizing: border-box !important;
           }}
           </style>
-          <script id="gha-pass-gift-js">
-          (() => {{
-            "use strict";
-            if (window.__ghaPassPreDomLock) return;
-            window.__ghaPassPreDomLock = 1;
-
-            const STAR_SVG =
-              '<svg class="v864-i xs cs86-st gha-pass-star" viewBox="0 0 24 24" aria-hidden="true">' +
-              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 ' +
-              '6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" ' +
-              'stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>' +
-              '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 ' +
-              '8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/>' +
-              "</svg>";
-
-            const GIFT_PILL = '<span class="gha-gift-pill">GIFT</span>';
-            let lastRealHtml = "";
-
-            function transformPassHtml(raw) {{
-              const html = String(raw || "");
-              if (html.includes("Загружаю пропуск") && lastRealHtml) {{
-                return lastRealHtml;
-              }}
-              const tpl = document.createElement("template");
-              tpl.innerHTML = html;
-              const root = tpl.content;
-
-              const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-              const textNodes = [];
-              let n = walker.nextNode();
-              while (n) {{
-                if (n.nodeValue && /[★⭐]/.test(n.nodeValue)) {{
-                  const p = n.parentElement;
-                  if (!p || (p.tagName !== "SCRIPT" && p.tagName !== "STYLE" && p.tagName !== "SVG")) {{
-                    textNodes.push(n);
-                  }}
-                }}
-                n = walker.nextNode();
-              }}
-              for (let i = 0; i < textNodes.length; i += 1) {{
-                const tn = textNodes[i];
-                const parts = String(tn.nodeValue || "").split(/[★⭐]/);
-                if (parts.length < 2) continue;
-                const frag = document.createDocumentFragment();
-                for (let j = 0; j < parts.length; j += 1) {{
-                  if (parts[j]) frag.appendChild(document.createTextNode(parts[j]));
-                  if (j < parts.length - 1) {{
-                    const box = document.createElement("span");
-                    box.innerHTML = STAR_SVG;
-                    frag.appendChild(box.firstChild);
-                  }}
-                }}
-                if (tn.parentNode) tn.parentNode.replaceChild(frag, tn);
-              }}
-
-              const lvlRe = /^Уровень\\s+(5|10|15)\\b/;
-              const items = root.querySelectorAll("b, strong, .v6-lvl, .p5-lvl, div, span");
-              for (let i = 0; i < items.length; i += 1) {{
-                const el = items[i];
-                if (el.children.length > 0) continue;
-                const txt = String(el.textContent || "").trim();
-                if (!lvlRe.test(txt)) continue;
-                const parent = el.parentElement;
-                if (!parent || !/\\bGIFT\\b/.test(String(parent.textContent || ""))) {{
-                  el.insertAdjacentHTML("afterend", GIFT_PILL);
-                }}
-                let card = el.parentElement;
-                while (card && card.parentElement && card.parentElement !== root) {{
-                  if (card.children.length >= 2 && card.offsetHeight >= 0) {{
-                    card.classList.add("gha-gift-row");
-                  }}
-                  card = card.parentElement;
-                }}
-                if (card && card !== root) card.classList.add("gha-gift-row");
-              }}
-
-              const out = tpl.innerHTML;
-              if (out.includes("Уровень 1")) {{
-                lastRealHtml = out;
-              }}
-              return out;
-            }}
-
-            function lockPassElement() {{
-              const el = document.getElementById("v7-pass-body");
-              if (!el || el.dataset.ghaLocked === "1") return;
-              el.dataset.ghaLocked = "1";
-              const proto = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
-              if (!proto || !proto.set || !proto.get) return;
-
-              const current = proto.get.call(el);
-              if (current) {{
-                proto.set.call(el, transformPassHtml(current));
-              }}
-
-              Object.defineProperty(el, "innerHTML", {{
-                configurable: true,
-                get() {{
-                  return proto.get.call(this);
-                }},
-                set(val) {{
-                  return proto.set.call(this, transformPassHtml(val));
-                }},
-              }});
-            }}
-
-            if (document.readyState === "loading") {{
-              document.addEventListener("DOMContentLoaded", lockPassElement, {{ once: true }});
-            }} else {{
-              lockPassElement();
-            }}
-            document.addEventListener("click", lockPassElement, true);
-          }})();
-          </script>
           {END_MARK}"""
 
           targets = sorted(Path(".").rglob("index.html"))
@@ -193,19 +61,23 @@ jobs:
               re.escape(START_MARK) + r".*?" + re.escape(END_MARK),
               flags=re.DOTALL,
           )
-          pass_timeout_re = re.compile(
-              r"setTimeout\(\s*([A-Za-z0-9_]*[Pp]ass[A-Za-z0-9_]*)\s*,\s*\d+\s*\)\s*;"
+          pass_fn_timeout_re = re.compile(
+              r"setTimeout\(\s*([A-Za-z0-9_$]*(?:pass|Pass|gift|Gift|p5|P5)[A-Za-z0-9_$]*)\s*,\s*\d+\s*\)"
+          )
+          pass_arrow_timeout_re = re.compile(
+              r"setTimeout\(\s*\(\)\s*=>\s*\{\s*([A-Za-z0-9_$]*(?:pass|Pass|gift|Gift|p5|P5)[A-Za-z0-9_$]*\(\s*\)\s*;?)\s*\}\s*,\s*\d+\s*\)"
           )
 
           for target in targets:
               text = target.read_text(encoding="utf-8")
-              text = pass_timeout_re.sub(r"\1();", text)
+              text = pass_fn_timeout_re.sub(r"\1()", text)
+              text = pass_arrow_timeout_re.sub(r"\1", text)
               if block_re.search(text):
-                  text = block_re.sub(lambda _: BLOCK, text, count=1)
-              elif "</body>" in text:
-                  text = text.replace("</body>", BLOCK + "\n</body>", 1)
+                  text = block_re.sub(lambda _: CLEAN_BLOCK, text, count=1)
+              elif "</head>" in text:
+                  text = text.replace("</head>", CLEAN_BLOCK + "\n</head>", 1)
               target.write_text(text, encoding="utf-8")
-              print(f"Locked Mishka Pass innerHTML in {target}")
+              print(f"Cleaned Mishka Pass GIFT patch in {target}")
 
       - name: Commit and push changes
         run: |
@@ -216,5 +88,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: pre-transform Mishka Pass HTML before DOM paint [skip ci]"
+          git commit -m "fix: remove duplicate GIFT badge and sync native pass decorator [skip ci]"
           git push
