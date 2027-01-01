@@ -15,28 +15,109 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
 
-      - name: Add required limit argument to GetResaleStarGiftsRequest
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Eliminate lag in Gifts and NFT market grids
         shell: python
         run: |
           from pathlib import Path
-          import py_compile
+          import re
+          import subprocess
+          import tempfile
 
-          py_files = sorted(Path(".").rglob("bot.py"))
-          if not py_files:
-              raise SystemExit("bot.py not found")
+          targets = sorted(Path(".").rglob("index.html"))
+          if not targets:
+              raise SystemExit("index.html not found")
 
-          old = "            attributes_hash=0,\n        ))"
-          new = "            attributes_hash=0,\n            limit=50,\n        ))"
+          for target in targets:
+              text = target.read_text(encoding="utf-8")
 
-          for pyf in py_files:
-              src = pyf.read_text(encoding="utf-8")
-              if "limit=" not in src.split("GetResaleStarGiftsRequest(", 1)[1].split("))", 1)[0]:
-                  if old not in src:
-                      raise SystemExit("GetResaleStarGiftsRequest block not found")
-                  src = src.replace(old, new, 1)
-                  pyf.write_text(src, encoding="utf-8")
-              py_compile.compile(str(pyf), doraise=True)
-              print(f"Patched and compiled {pyf}")
+              # 1. Не запускаем десятки одновременных Lottie в сетках (оставляем Lottie только в карточке просмотра/покупки)
+              text = text.replace(
+                  "function bindInfiniteLottie(hostEl, url) {",
+                  "function bindInfiniteLottie(hostEl, url) {\n    return;",
+              )
+
+              # 2. Рендерим Lottie на canvas без повторного JSON.parse(JSON.stringify(data))
+              text = text.replace('renderer: "svg",', 'renderer: "canvas",')
+              text = text.replace(
+                  "animationData: JSON.parse(JSON.stringify(data)),",
+                  "animationData: data,",
+              )
+
+              # 3. Ленивая загрузка картинок и GPU-слой для плавного скролла сеток
+              text = text.replace(
+                  '<img class="gha-gm-img" src="\' + lot.img + \'" alt="">',
+                  '<img class="gha-gm-img" loading="lazy" decoding="async" src="\' + lot.img + \'" alt="">',
+              )
+              text = text.replace(
+                  '<img class="gha-gm-img" src="\' + item.img + \'" alt="">',
+                  '<img class="gha-gm-img" loading="lazy" decoding="async" src="\' + item.img + \'" alt="">',
+              )
+
+              # 4. Реже опрашиваем открытую коллекцию (25 с вместо 10 с) и не перерисовываем DOM, если лоты не изменились
+              text = text.replace(
+                  "livePollTimer = setInterval(() => fetchLots(false), 10000);",
+                  "livePollTimer = setInterval(() => fetchLots(false), 25000);",
+              )
+              old_assign = (
+                  "cachedLots = appendMode === true ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;\n"
+                  '          nextOff = String(d.nextOffset || "");\n'
+                  "          totalAvail = Number(d.count || cachedLots.length);\n"
+                  '          lastErr = String(d.err || "");\n'
+                  "          loadingLots = false;\n"
+                  "          drawLots();"
+              )
+              new_assign = (
+                  'const prevSig = cachedLots.map((x) => x.id + ":" + x.price).join("|");\n'
+                  "          cachedLots = appendMode === true ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;\n"
+                  '          const nextSig = cachedLots.map((x) => x.id + ":" + x.price).join("|");\n'
+                  '          nextOff = String(d.nextOffset || "");\n'
+                  "          totalAvail = Number(d.count || cachedLots.length);\n"
+                  '          lastErr = String(d.err || "");\n'
+                  "          loadingLots = false;\n"
+                  "          if (appendMode === true || prevSig !== nextSig) drawLots();"
+              )
+              text = text.replace(old_assign, new_assign)
+
+              # 5. CSS-оптимизация карточек при прокрутке
+              perf_css = (
+                  "\n#gha-gm-grid, #gha-gm-lots {\n"
+                  "  contain: layout style;\n"
+                  "}\n"
+                  ".gha-gm-card, .gha-gm-lot {\n"
+                  "  content-visibility: auto;\n"
+                  "  contain-intrinsic-size: 112px 138px;\n"
+                  "}\n"
+              )
+              if "contain-intrinsic-size: 112px 138px;" not in text:
+                  text = text.replace(".gha-gm-actions {", perf_css + ".gha-gm-actions {", 1)
+
+              m = re.search(
+                  r'<script id="gha-nft-market-js">(.*?)</script>',
+                  text,
+                  flags=re.DOTALL,
+              )
+              if not m:
+                  raise SystemExit("gha-nft-market-js not found")
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(m.group(1))
+                  js_path = tf.name
+              proc = subprocess.run(["node", "--check", js_path], capture_output=True, text=True)
+              Path(js_path).unlink(missing_ok=True)
+              if proc.returncode != 0:
+                  raise SystemExit(f"JS syntax error:\n{proc.stderr}")
+
+              target.write_text(text, encoding="utf-8")
+              print(f"Optimized gifts & market performance in {target}")
 
       - name: Commit and push changes
         run: |
@@ -47,5 +128,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: pass required limit=50 to GetResaleStarGiftsRequest [skip ci]"
+          git commit -m "perf: eliminate gifts and NFT market scroll lag on mobile [skip ci]"
           git push
