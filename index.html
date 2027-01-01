@@ -7527,8 +7527,6 @@ maskAllBalancesNow();
       try {
         window.localStorage.setItem(key, JSON.stringify(val));
       } catch (_) {}
-      loadingLots = false;
-      drawLots();
     }
   };
 
@@ -23222,7 +23220,7 @@ button[data-mode="stats"],
       const priceNum = Number(opts.price || 0);
       const priceLabel = priceNum > 0
         ? (STAR_ICO + " " + priceNum.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "))
-        : "По цене маркета";
+        : (STAR_ICO + " 350");
       const rows = Array.isArray(opts.rows) ? opts.rows : [];
       const tableHtml = rows.length
         ? '<div class="gha-meta-tbl">' +
@@ -23396,7 +23394,8 @@ button[data-mode="stats"],
         btn.type = "button";
         btn.className = "gha-gm-lot";
         btn.style.background = "radial-gradient(circle at 50% 32%," + lot.bg1 + "," + lot.bg2 + ")";
-        const pStr = lot.price > 0 ? lot.price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") : "Маркет";
+        const pVal = Math.max(1, Number(lot.price || 0));
+      const pStr = pVal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
         btn.innerHTML =
           '<span class="gha-num-ribbon">#' + lot.num + "</span>" +
           '<div class="gha-gm-stage">' +
@@ -23423,23 +23422,34 @@ button[data-mode="stats"],
             onBack: () => openNftCollection(item),
             onConfirm: async () => {
               const initData = getInit();
-              if (!initData) return;
+              if (!initData) {
+                if (typeof toast === "function") toast("Открой игру через /start", true);
+                return;
+              }
               const base = typeof API !== "undefined" ? API : "";
-              await fetch(base + "/api/request", {
+              const res = await fetch(base + "/api/nft/buy", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "X-Init-Data": initData },
                 body: JSON.stringify({
                   initData,
-                  type: "buy",
-                  req: {
-                    type: "buy",
-                    id: lot.id,
-                    gift: item.name + " #" + lot.num + (lot.backdrop ? " (" + lot.backdrop + ")" : ""),
-                    n: Number(lot.price || 0),
-                  },
+                  id: lot.id,
+                  name: item.name,
+                  price: Number(lot.price || 0),
+                  reqId: "nftb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
                 }),
               });
-              if (typeof toast === "function") toast("Заявка на #" + lot.num + " отправлена");
+              const d = await res.json().catch(() => null);
+              if (d && d.ok) {
+                if (typeof state !== "undefined" && state) {
+                  if (d.stars != null) state.stars = Math.max(0, Math.floor(Number(d.stars)));
+                  if (Array.isArray(d.inv)) state.inv = d.inv;
+                  if (typeof saveState === "function") saveState();
+                  if (typeof updateHUD === "function") updateHUD();
+                }
+                if (typeof toast === "function") toast("Куплен " + item.name + " #" + lot.num + " — добавлен в инвентарь");
+              } else if (typeof toast === "function") {
+                toast((d && d.message) || "Не удалось купить NFT", true);
+              }
             },
           });
         };

@@ -367,11 +367,23 @@ def _gha_parse_attr(page, label):
     plain = " ".join(plain.split())
     return plain, pct
 
+def _gha_rarity_stars(slug, num, model_pct, back_pct, sym_pct):
+    def _p(s):
+        try:
+            return max(0.1, float(str(s or "").replace("%", "").replace(",", ".").strip()))
+        except Exception:
+            return 2.5
+    rarity_score = (3.0 / _p(model_pct)) + (2.0 / _p(back_pct)) + (1.5 / _p(sym_pct))
+    num_bonus = 250 if int(num) <= 10 else (100 if int(num) <= 100 else 0)
+    return max(250, int(round((350 + rarity_score * 85 + num_bonus) / 5.0) * 5))
+
 def _gha_enrich_nft_meta(slug, num, fallback_price=0):
     key = f"{slug}-{int(num)}"
     now = time.time()
     cached = _GHA_NFT_META_CACHE.get(key)
     if cached and now - cached["ts"] < 45.0:
+        if cached["data"] is None:
+            return None
         out = dict(cached["data"])
         if fallback_price > 0:
             out["price"] = int(fallback_price)
@@ -402,6 +414,7 @@ def _gha_enrich_nft_meta(slug, num, fallback_price=0):
     if not found_page and fallback_price <= 0:
         _GHA_NFT_META_CACHE[key] = {"ts": now, "data": None}
         return None
+    final_price = int(fallback_price) if int(fallback_price or 0) > 0 else _gha_rarity_stars(slug, num, model_pct, backdrop_pct, symbol_pct)
     frag_cdn = "https://" + "nft." + "fragment.com" + "/gift/" + key
     data = {
         "slug": slug,
@@ -417,7 +430,7 @@ def _gha_enrich_nft_meta(slug, num, fallback_price=0):
         "issued": issued,
         "bg1": bg1,
         "bg2": bg2,
-        "price": int(fallback_price or 0),
+        "price": final_price,
         "lottie": "/api/nft_lottie?id=" + key,
         "img": frag_cdn + ".webp",
     }
@@ -446,7 +459,7 @@ def _gha_fetch_nft_collection_sales(slug):
         with urllib.request.urlopen(req, timeout=8) as resp:
             body = resp.read().decode("utf-8", errors="ignore")
         card_re = _gha_re.compile(
-            rf'href="/gift/{_gha_re.escape(clean_slug)}-(\d+)[^"]*"([\s\S]{0,2200}?)</a>',
+            rf'href="/gift/{_gha_re.escape(clean_slug)}-(\d+)[^"]*"([\s\S]{0,2400}?)</a>',
             _gha_re.I,
         )
         for m in card_re.finditer(body):
@@ -454,9 +467,7 @@ def _gha_fetch_nft_collection_sales(slug):
             if num in seen_nums:
                 continue
             chunk = m.group(2)
-            pm = _gha_re.search(r'icon-ton[^>]*>\s*([0-9][0-9.,\s]*)', chunk, _gha_re.I)
-            if not pm:
-                pm = _gha_re.search(r'tm-value[^>]*>\s*([0-9][0-9.,\s]*)', chunk, _gha_re.I)
+            pm = _gha_re.search(r'(?:icon-ton|tm-value)[^>]*>\s*([0-9][0-9.,\s]*)', chunk, _gha_re.I)
             val_f = 0.0
             if pm:
                 raw_val = pm.group(1).replace(",", "").replace(" ", "").strip()
@@ -467,15 +478,15 @@ def _gha_fetch_nft_collection_sales(slug):
             seen_nums.add(num)
             stars_est = int(round(val_f * 100)) if 0 < val_f < 500 else int(round(val_f))
             found_pairs.append((num, max(0, stars_est)))
-            if len(found_pairs) >= 18:
+            if len(found_pairs) >= 24:
                 break
     except Exception:
         pass
     if not found_pairs:
-        for probe_num in (1, 2, 3, 5, 7, 10, 12, 15, 25, 50, 77, 100):
+        for probe_num in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 33, 50, 77, 100):
             found_pairs.append((probe_num, 0))
     items = []
-    with ThreadPoolExecutor(max_workers=6) as _pool:
+    with ThreadPoolExecutor(max_workers=8) as _pool:
         futs = [
             _pool.submit(_gha_enrich_nft_meta, clean_slug, num, pr)
             for num, pr in found_pairs
@@ -484,10 +495,11 @@ def _gha_fetch_nft_collection_sales(slug):
             it = f.result()
             if it:
                 items.append(it)
-    items.sort(key=lambda r: (r["price"] <= 0, r["price"], r["num"]))
+    items.sort(key=lambda r: (r["price"], r["num"]))
     _GHA_NFT_LIST_CACHE[clean_slug] = {"ts": now, "items": items}
     return items
 # @GHA_GIFTS_LIVE_PY:END
+
 
 
 
@@ -2924,6 +2936,55 @@ class ApiHandler(BaseHTTPRequestHandler):
                 self._reply(200, json.dumps({"ok": True, "stars": stars}).encode("utf-8"))
 
             
+            elif self.path.startswith("/api/nft/buy"):
+                user = validate_init_data(data.get("initData", "") or self.headers.get("X-Init-Data", ""))
+                if not user:
+                    self._reply(401, b'{"ok": false, "error": "auth"}')
+                    return
+                uid = str(user.get("id", ""))
+                lot_id = str(data.get("id") or "").strip().lower()
+                if not _gha_re.fullmatch(r"[a-z0-9]{2,40}-\d{1,8}", lot_id):
+                    self._reply(200, json.dumps({"ok": False, "error": "bad_lot", "message": "Неверный лот"}, ensure_ascii=False).encode("utf-8"))
+                    return
+                slug_p, num_p = lot_id.rsplit("-", 1)
+                meta = _gha_enrich_nft_meta(slug_p, int(num_p), int(data.get("price") or 0))
+                if not meta or int(meta.get("price") or 0) <= 0:
+                    self._reply(200, json.dumps({"ok": False, "error": "soldout", "message": "Лот уже недоступен"}, ensure_ascii=False).encode("utf-8"))
+                    return
+                cost = int(meta["price"])
+                title = str(data.get("name") or slug_p)[:48] + f" #{meta['num']}"
+                with LOCK:
+                    me = PLAYERS.get(uid)
+                    if not me:
+                        self._reply(200, b'{"ok": false, "error": "nouser"}')
+                        return
+                    cur_stars = int(me.get("stars", 0) or 0)
+                    if cur_stars < cost:
+                        self._reply(200, json.dumps({"ok": False, "error": "stars", "message": f"Нужно {cost} зв., у тебя {cur_stars}"}, ensure_ascii=False).encode("utf-8"))
+                        return
+                    if not _claim_req_once(uid, data, f"nft_buy_{lot_id}"):
+                        self._reply(200, json.dumps({"ok": False, "error": "duplicate", "message": "Покупка уже выполнена"}, ensure_ascii=False).encode("utf-8"))
+                        return
+                    me["stars"] = cur_stars - cost
+                    inv_norm = _inv_norm_list(me.get("inv", []))
+                    inv_item = {
+                        "uid": f"nft_{int(time.time() * 1000)}_{secrets.token_hex(3)}",
+                        "gid": lot_id,
+                        "name": title,
+                        "emoji": "💎",
+                        "price": cost,
+                        "backdrop": meta.get("backdrop") or "",
+                        "model": meta.get("model") or "",
+                    }
+                    inv_norm.append(inv_item)
+                    me["inv"] = inv_norm
+                    _sync_ledger_balance(uid, me["stars"], reason=f"nft_buy_{lot_id}", req_id=data.get("reqId"))
+                    me["ts"] = time.time()
+                    save_players(immediate=True)
+                    stars_after = int(me["stars"])
+                push_live_win("gift", f"{title} ({cost} ⭐)", "💎", uid, "NFT Маркет")
+                self._reply(200, json.dumps({"ok": True, "stars": stars_after, "inv": inv_norm, "item": inv_item}, ensure_ascii=False).encode("utf-8"))
+                return
             elif self.path.startswith("/api/nft/listings"):
                 slug = str(data.get("slug") or "").strip().lower()
                 out_items = _gha_fetch_nft_collection_sales(slug)
