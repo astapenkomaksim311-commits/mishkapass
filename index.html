@@ -5138,27 +5138,6 @@ body.v980-reduce #v6-quests button.v6-act:not(:disabled)::after {
 }
 </style>
 
-<style id="v937-solid-clean-css">
-.v960-hero,.v960-hero::after,.v960-title,.v960-pass,.v960-pass::after,#ar-panel,#ar-total,#ar-action::after,#v850-top::after,#v850-cases .v850-box-stage,#v850-open::after,#tw-tower,#tw-start::after,#tw-cash::after,#v840-wheel .modal-header,#w25-halo,#w842-hub,#v840-w-btn::after,#v7-pass .modal-header,#v7-pass-body>.v6-box:first-child,#v7-pass-body .v6-act::after,#v900-top::after,#v900-top>b,#v900-arena,#v900-go::after,#topup .modal-header,#withdraw .modal-header,#promo .modal-header,.tu52-hero,.wd53-hero,.pr54-hero,.tu52-pay,.tu52-pay::after,.wd53-cta::after,.pr54-cta::after,.g32-hero,.g32-card,.g32-buy::after,.g32-pop-card,.q30-hero,.q30-card,.q30-bar>i,.q30-bar-all>i,.q30-go::after,.q30-fin,#c8-shell .c8-stage,#c8-shell #c8-cta,.v1024-pbar,#v827-roll::after{animation:none!important}
-.v960-hero,.v960-pass,#ar-panel,#v850-cases .v850-box-stage,#tw-tower,#v7-pass-body>.v6-box:first-child,#v900-arena,.tu52-hero,.wd53-hero,.pr54-hero,.g32-hero,.g32-card,.g32-pop-card,.q30-hero,.q30-card,.q30-fin,#c8-shell .c8-stage{background:#101933!important;border:1.5px solid rgba(142,182,255,.28)!important}
-#v827-roll,#v840-w-btn:not(:disabled),#tw-cash:not(:disabled),.q30-go{background:#10b981!important;color:#041510!important;border:none!important}
-#c8-cta:not(.wait):not(.queued):not(.cash),#ar-action:not(.cancel):not(.cool),#v900-go:not(:disabled),.g32-buy:not(.lack):not(.arm){background:#0ea5e9!important;color:#04131f!important;border:none!important}
-#c8-cta.cash,.tu52-pay:not(:disabled),.g32-buy.arm,.wd53-cta.arm{background:#facc15!important;color:#1c1202!important;border:none!important}
-#v850-open:not(.low),#tw-start:not(:disabled){background:#7c3aed!important;color:#f8fafc!important;border:none!important}
-.wd53-cta:not(.lack):not(.arm),#ar-action.cancel,#c8-cta.queued{background:#e11d48!important;color:#fff1f2!important;border:none!important}
-#promo .pr54-cta:not(:disabled){background:#ec4899!important;color:#190511!important;border:none!important}
-#promo .pr54-cta:disabled,#v850-open.low,.g32-buy.lack,.wd53-cta.lack,#c8-cta.wait,#ar-action.cool,#v840-w-btn:disabled{background:#1b2542!important;color:#8fa3c7!important;border:1px solid rgba(142,182,255,.22)!important;opacity:.72!important}
-#c8-cta{white-space:normal!important;line-height:1.2!important;min-height:46px!important;padding:10px 12px!important;flex-wrap:wrap!important}
-#crash-screen{padding-top:calc(58px + var(--v999-top,env(safe-area-inset-top,0px)))!important}
-.v900-presets{gap:6px!important}.v900-presets .v900-btn{height:36px!important;padding:0 4px!important;font-size:11.5px!important}
-.g32-grid.cols3 .g32-buy{height:34px!important;font-size:11px!important;padding:0 6px!important}
-#tw-betline{display:grid!important;grid-template-columns:84px repeat(3,1fr)!important;gap:6px!important;width:100%!important;max-width:340px!important;margin:0 auto 8px!important}
-#tw-betline #tw-bet{width:100%!important;height:38px!important;padding:4px!important}
-#tw-betline .tw-chip{height:38px!important;padding:0 4px!important;font-size:11.5px!important}
-#tw-betline #tw-start{grid-column:1/-1!important;width:100%!important;height:44px!important}
-#tw-tower .tw-door{height:38px!important}
-.u19-btn,.c23-tbtn,.t24-tbtn,.w25-tbtn,.q32-tbtn,.f29-tbtn,.s30-tbtn{height:34px!important;font-size:10.5px!important;padding:0 4px!important}
-</style>
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -6153,7 +6132,6 @@ const cw=$('tw-cash');
 if(cw){if(twGame.floor>0){cw.disabled=false;cw.style.display='';cw.innerHTML=`Забрать ${twMoney(Math.floor(twGame.bet*mult))} <svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".78"/></svg>`}else{cw.disabled=true;cw.style.display='none'}}
 const st=$('tw-start');if(st){st.disabled=true;st.innerText='Раунд идёт...'}
 const info=$('tw-info');if(info)info.innerText=twGame.floor>0?`Этаж ${twGame.floor}/9 пройден · след. x${TOWER_MULTS[twGame.floor].toFixed(2)}`:'Выбери дверь на 1-м этаже'}
-}
 function renderTowerHist(){const h=$('tw-hist');if(!h)return;
 const arr=state.twHist||[];
 if(!arr.length){h.innerHTML='<div class="tw-hchip dim">Пока пусто — поднимись по башне </div>';return}
