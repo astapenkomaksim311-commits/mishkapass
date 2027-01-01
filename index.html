@@ -5890,12 +5890,35 @@ button::after,
 <!-- @GHA_CASES_FIX:END -->
 <!-- @GHA_UPG_OPEN_FIX:START -->
 <style id="gha-upg-open-fix">
-#u18-glow-btn,
-#u18-streak {
-  white-space: nowrap !important;
-  flex-shrink: 0 !important;
+#v827-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
 }
 #v827-title {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#v827-right {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+#u18-glow-btn,
+#u18-streak {
+  display: none !important;
+}
+#v827-bal,
+#v827-close {
+  flex: 0 0 auto !important;
   white-space: nowrap !important;
 }
 </style>
@@ -15974,11 +15997,13 @@ else ctx.lineTo(x, y);
   function layoutUpgradeCompact() {
     const pane = document.getElementById("v827-pane");
     const meta = document.getElementById("v827-meta");
+    const bar = document.getElementById("u19-bar");
+    const anchor = bar || meta;
     const rollBtn = document.getElementById("v827-roll");
     const status = document.getElementById("v827-status");
-    if (!pane || !meta || !rollBtn) return;
-    if (meta.nextElementSibling !== rollBtn) {
-      meta.insertAdjacentElement("afterend", rollBtn);
+    if (!pane || !anchor || !rollBtn) return;
+    if (anchor.nextElementSibling !== rollBtn) {
+      anchor.insertAdjacentElement("afterend", rollBtn);
     }
     if (status && rollBtn.nextElementSibling !== status) {
       rollBtn.insertAdjacentElement("afterend", status);
