@@ -23333,6 +23333,7 @@ button[data-mode="stats"],
     let loadingLots = true;
     let nextOff = "";
     let totalAvail = 0;
+    let lastErr = "";
 
     const drawLots = () => {
       if (!activeCollection || activeCollection.id !== item.id) return;
@@ -23387,7 +23388,7 @@ button[data-mode="stats"],
       const host = document.getElementById("gha-gm-lots");
       if (!filtered.length) {
         host.style.gridTemplateColumns = "1fr";
-        host.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px">' + (loadingLots ? "Загружаю предложения…" : "Свободных лотов по этому фильтру сейчас нет") + "</div>";
+        host.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px">' + (loadingLots ? "Загружаю предложения…" : (lastErr ? ("Ошибка: " + lastErr) : "Свободных лотов по этому фильтру сейчас нет")) + "</div>";
         return;
       }
 
@@ -23457,6 +23458,15 @@ button[data-mode="stats"],
         };
         host.appendChild(btn);
       });
+      if (nextOff) {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "btn-dark2";
+        more.style.cssText = "grid-column:1/-1;width:100%;margin-top:4px";
+        more.textContent = "Показать ещё (" + cachedLots.length + " / " + (totalAvail || cachedLots.length) + ")";
+        more.onclick = () => fetchLots(true);
+        host.appendChild(more);
+      }
     };
 
     const fetchLots = async (appendMode) => {
@@ -23466,13 +23476,14 @@ button[data-mode="stats"],
         const res = await fetch(base + "/api/nft/listings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ slug, gift_id: item.id, offset: nextOff, sortAsc }),
+          body: JSON.stringify({ slug, gift_id: item.id, offset: appendMode === true ? nextOff : "", sortAsc }),
         });
         const d = res.ok ? await res.json().catch(() => null) : null;
         if (d && d.ok && Array.isArray(d.items)) {
-          cachedLots = appendMode ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;
+          cachedLots = appendMode === true ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;
           nextOff = String(d.nextOffset || "");
           totalAvail = Number(d.count || cachedLots.length);
+          lastErr = String(d.err || "");
           loadingLots = false;
           drawLots();
         }
@@ -23482,7 +23493,7 @@ button[data-mode="stats"],
     drawLots();
     await fetchLots();
     clearInterval(livePollTimer);
-    livePollTimer = setInterval(fetchLots, 10000);
+    livePollTimer = setInterval(() => fetchLots(false), 10000);
   }
 
   async function loadFullCatalog() {
@@ -23532,7 +23543,7 @@ button[data-mode="stats"],
       if (jj && typeof jj === "object") {
         const upg = Array.isArray(jj.upgraded) ? jj.upgraded : [];
         upg.forEach((it) => {
-          const id = String((it && (it.id || it.regular_id)) || "").trim();
+          const id = String((it && (it.regular_id || it.id)) || "").trim();
           if (!id || map.has(id)) return;
           const fullName = String(it.full_name || it.short_name || "").trim();
           const slug = String(it.short_name || slugifyName(fullName)).toLowerCase().replace(/[^a-z0-9]/g, "");

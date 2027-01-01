@@ -460,11 +460,34 @@ def _gha_map_unique_gift(g, fallback_slug=""):
     _GHA_NFT_META_CACHE[slug] = {"ts": time.time(), "data": item}
     return item
 
-def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
+_GHA_SLUG_TO_GID = {}
+
+def _gha_resolve_gid_by_slug(slug):
+    clean = "".join(ch for ch in str(slug or "").lower() if ch.isalnum())
+    if not clean:
+        return 0
+    if _GHA_SLUG_TO_GID:
+        return int(_GHA_SLUG_TO_GID.get(clean, 0) or 0)
     try:
-        gid_int = int(str(gift_id or "0").strip())
-    except Exception:
-        gid_int = 0
+        url = "https://" + "cdn.jsdelivr.net" + "/gh/ssamy2/TG_Photos@main/Gifts_Details.json"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            jj = json.loads(resp.read().decode("utf-8"))
+        for bucket in ("upgraded", "unupgraded"):
+            for it in (jj.get(bucket) or []):
+                sn = "".join(ch for ch in str(it.get("short_name") or it.get("full_name") or "").lower() if ch.isalnum())
+                raw_id = str(it.get("regular_id") or it.get("id") or "").strip()
+                if sn and raw_id.isdigit():
+                    _GHA_SLUG_TO_GID[sn] = int(raw_id)
+    except Exception as exc:
+        print("slug map error:", exc)
+    return int(_GHA_SLUG_TO_GID.get(clean, 0) or 0)
+
+def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
+    raw_gid = str(gift_id or "").strip()
+    gid_int = int(raw_gid) if raw_gid.isdigit() else 0
+    if gid_int <= 0 and slug:
+        gid_int = _gha_resolve_gid_by_slug(slug)
     off_str = str(offset or "")
     cache_key = f"{gid_int}:{off_str}:{1 if sort_asc else 0}"
     now = time.time()
@@ -473,7 +496,7 @@ def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
         return cached["payload"]
     loop, client = _gha_ensure_mtproto()
     if not (loop and client and gid_int > 0):
-        return {"items": [], "nextOffset": "", "count": 0, "needSession": True}
+        return {"items": [], "nextOffset": "", "count": 0, "needSession": True, "err": f"no_mtproto_or_gid:{gid_int}"}
     from telethon import functions
 
     async def _call():
@@ -502,7 +525,7 @@ def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
         return payload
     except Exception as exc:
         print("resale fetch error:", exc)
-        return {"items": [], "nextOffset": "", "count": 0, "needSession": False}
+        return {"items": [], "nextOffset": "", "count": 0, "needSession": False, "err": str(exc)[:140]}
 
 def _gha_enrich_nft_meta(slug, num, fallback_price=0):
     key = f"{slug}-{int(num)}"
@@ -3013,6 +3036,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     "nextOffset": page_res["nextOffset"],
                     "count": page_res["count"],
                     "needSession": page_res["needSession"],
+                    "err": page_res.get("err", ""),
                 }, ensure_ascii=False).encode("utf-8"))
                 return
             elif self.path.startswith("/api/gifts"):
