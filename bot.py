@@ -505,6 +505,7 @@ def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
             offset=off_str,
             sort_by_price=bool(sort_asc),
             attributes_hash=0,
+            limit=50,
         ))
 
     try:
