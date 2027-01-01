@@ -31,7 +31,7 @@ jobs:
 
           html_new, n1 = re.subn(
               r"(const info=\$\('tw-info'\);if\(info\)info\.innerText=twGame\.floor>0\?[^\n]+\})\n(function renderTowerHist\(\)\{)",
-              r"\1\n}\n\2",
+              lambda m: m.group(1) + "\n}\n" + m.group(2),
               html,
               count=1,
           )
@@ -45,9 +45,19 @@ jobs:
               html = html.replace(old_crash, new_crash)
               applied.append("crash_mult")
 
+          new_lock = (
+              "function lockUpgradeBal(){\n"
+              "  const el=document.getElementById('v827-bal');\n"
+              "  if(!el)return;\n"
+              "  const clean=String(el.textContent||'').replace(/[^\\d•]/g,'')||'0';\n"
+              "  if(el.dataset.v902Val===clean&&el.querySelectorAll('svg').length===1)return;\n"
+              "  el.dataset.v902Val=clean;\n"
+              "  el.innerHTML=clean+' '+STAR;\n"
+              "}"
+          )
           html_new, n3 = re.subn(
               r"function lockUpgradeBal\(\)\{.*?\n\}",
-              "function lockUpgradeBal(){\n  const el=document.getElementById('v827-bal');\n  if(!el)return;\n  const clean=String(el.textContent||'').replace(/[^\\d•]/g,'')||'0';\n  if(el.dataset.v902Val===clean&&el.querySelectorAll('svg').length===1)return;\n  el.dataset.v902Val=clean;\n  el.innerHTML=clean+' '+STAR;\n}",
+              lambda _m: new_lock,
               html,
               count=1,
               flags=re.S,
@@ -102,7 +112,7 @@ jobs:
               ".u19-btn,.c23-tbtn,.t24-tbtn,.w25-tbtn,.q32-tbtn,.f29-tbtn,.s30-tbtn{height:34px!important;font-size:10.5px!important;padding:0 4px!important}",
           ]
           style_block = '<style id="v937-solid-clean-css">\n' + "\n".join(css_rules) + "\n</style>"
-          html = re.sub(r'<style id="v937-solid-clean-css">.*?</style>\s*', "", html, flags=re.S)
+          html = re.sub(r'<style id="v937-solid-clean-css">.*?</style>\s*', lambda _m: "", html, flags=re.S)
           html = html.replace("</head>", style_block + "\n</head>", 1)
           applied.append("solid_css")
           html_path.write_text(html, encoding="utf-8")
