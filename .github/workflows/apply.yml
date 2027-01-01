@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Patch bot.py for exact TG prices, native thumbnails, TGS stickers, and live Fragment NFT sale listings
+      - name: Patch bot.py for buyable TG gifts, TGS Lottie cache, and live Fragment NFT lots
         shell: python
         run: |
           from pathlib import Path
@@ -65,12 +65,24 @@ jobs:
                   finfo = bot.get_file(clean)
                   raw = bot.download_file(finfo.file_path)
                   if raw:
-                      if len(_GHA_TG_FILE_CACHE) > 120:
+                      if len(_GHA_TG_FILE_CACHE) > 160:
                           _GHA_TG_FILE_CACHE.clear()
                       _GHA_TG_FILE_CACHE[clean] = raw
                   return raw or b""
               except Exception:
                   return b""
+
+          def _gha_parse_attr(page, label):
+              m = _gha_re.search(rf"{{label}}</th>\\s*<td[^>]*>([\\s\\S]*?)</td>", page, _gha_re.I)
+              if not m:
+                  return "", ""
+              cell = m.group(1)
+              pct_m = _gha_re.search(r"<mark[^>]*>([^<]+)</mark>", cell, _gha_re.I)
+              pct = html.unescape(pct_m.group(1).strip()) if pct_m else ""
+              plain = _gha_re.sub(r"<mark[^>]*>[\\s\\S]*?</mark>", "", cell, flags=_gha_re.I)
+              plain = html.unescape(_gha_re.sub(r"<[^>]+>", " ", plain))
+              plain = " ".join(plain.split())
+              return plain, pct
 
           def _gha_enrich_nft_meta(slug, num, fallback_price=0):
               key = f"{{slug}}-{{int(num)}}"
@@ -81,41 +93,44 @@ jobs:
                   if fallback_price > 0:
                       out["price"] = int(fallback_price)
                   return out
-              bg1, bg2 = "#1e293b", "#0f172a"
-              model, backdrop, symbol = "", "", ""
+              bg1, bg2 = "#1e3a5f", "#0f172a"
+              model, model_pct = "", ""
+              backdrop, backdrop_pct = "", ""
+              symbol, symbol_pct = "", ""
+              owner, issued = "", ""
               try:
-                  req = urllib.request.Request(
-                      f"https://t.me{{key}}",
-                      headers={{"User-Agent": "Mozilla/5.0"}},
-                  )
-                  with urllib.request.urlopen(req, timeout=4) as resp:
+                  tme_url = "https://" + "t.me" + "/nft/" + key
+                  req = urllib.request.Request(tme_url, headers={{"User-Agent": "Mozilla/5.0"}})
+                  with urllib.request.urlopen(req, timeout=5) as resp:
                       page = resp.read().decode("utf-8", errors="ignore")
                   stops = _gha_re.findall(r'stop-color="([^"]+)"', page)[:2]
                   if len(stops) >= 2:
                       bg1, bg2 = stops[0], stops[1]
-                  mm = _gha_re.search(r"Model</th>\\s*<td[^>]*>([^<]+)", page)
-                  mb = _gha_re.search(r"Backdrop</th>\\s*<td[^>]*>([^<]+)", page)
-                  ms = _gha_re.search(r"Symbol</th>\\s*<td[^>]*>([^<]+)", page)
-                  if mm:
-                      model = html.unescape(mm.group(1).strip())
-                  if mb:
-                      backdrop = html.unescape(mb.group(1).strip())
-                  if ms:
-                      symbol = html.unescape(ms.group(1).strip())
+                  model, model_pct = _gha_parse_attr(page, "Model")
+                  backdrop, backdrop_pct = _gha_parse_attr(page, "Backdrop")
+                  symbol, symbol_pct = _gha_parse_attr(page, "Symbol")
+                  owner, _ = _gha_parse_attr(page, "Owner")
+                  issued, _ = _gha_parse_attr(page, "Quantity")
               except Exception:
                   pass
+              frag_cdn = "https://" + "https://fragment.com" + "/gift/" + key
               data = {{
                   "slug": slug,
                   "num": int(num),
                   "id": key,
+                  "owner": owner,
                   "model": model,
+                  "modelPct": model_pct,
                   "backdrop": backdrop,
+                  "backdropPct": backdrop_pct,
                   "symbol": symbol,
+                  "symbolPct": symbol_pct,
+                  "issued": issued,
                   "bg1": bg1,
                   "bg2": bg2,
                   "price": int(fallback_price or 0),
-                  "lottie": f"https://fragment.com{{key}}.lottie.json",
-                  "img": f"https://fragment.com{{key}}.webp",
+                  "lottie": frag_cdn + ".lottie.json",
+                  "img": frag_cdn + ".webp",
               }}
               _GHA_NFT_META_CACHE[key] = {{"ts": now, "data": data}}
               return data
@@ -130,18 +145,18 @@ jobs:
                   return cached["items"]
               found_pairs = []
               try:
-                  url = f"https://fragment.com{{clean_slug}}?sort=price_asc&filter=sale"
+                  frag_url = "https://" + "fragment.com" + "/gifts/" + clean_slug + "?sort=price_asc&filter=sale"
                   req = urllib.request.Request(
-                      url,
+                      frag_url,
                       headers={{
                           "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
                           "Accept": "text/html,application/xhtml+xml",
                       }},
                   )
-                  with urllib.request.urlopen(req, timeout=7) as resp:
+                  with urllib.request.urlopen(req, timeout=8) as resp:
                       body = resp.read().decode("utf-8", errors="ignore")
                   pattern = _gha_re.compile(
-                      rf'/gift/{{_gha_re.escape(clean_slug)}}-(\\d+)(?:\\?[^"\\s]*)?"[\\s\\S]{{0,1400}}?([0-9][0-9.,\\s]*)\\s*(?:<[^>]+>\\s*)*(?:TON|Stars|XTR)',
+                      rf'/gift/{{_gha_re.escape(clean_slug)}}-(\\d+)(?:\\?[^"\\s]*)?"[\\s\\S]{{0,1600}}?([0-9][0-9.,\\s]*)\\s*(?:<[^>]+>\\s*)*(?:TON|Stars|XTR)',
                       _gha_re.I,
                   )
                   seen_nums = set()
@@ -157,7 +172,7 @@ jobs:
                           val_f = 0.0
                       stars_est = int(round(val_f * 100)) if 0 < val_f < 250 else int(round(val_f))
                       found_pairs.append((num, max(0, stars_est)))
-                      if len(found_pairs) >= 12:
+                      if len(found_pairs) >= 18:
                           break
               except Exception:
                   found_pairs = []
@@ -178,26 +193,6 @@ jobs:
           {MARK_END}
           """
 
-          THUMB_GET_SNIPPET = (
-              '            elif self.path.startswith("/api/gift_thumb"):\n'
-              '                try:\n'
-              '                    fid = dict(parse_qsl(self.path.split("?", 1)[1])).get("fid", "").strip() if "?" in self.path else ""\n'
-              '                except Exception:\n'
-              '                    fid = ""\n'
-              '                raw_th = _gha_download_tg_file(fid)\n'
-              '                if not raw_th:\n'
-              '                    self._reply(404, b"")\n'
-              '                    return\n'
-              '                self.send_response(200)\n'
-              '                self.send_header("Content-Type", _v910_detect_ctype(raw_th))\n'
-              '                self.send_header("Content-Length", str(len(raw_th)))\n'
-              '                self.send_header("Cache-Control", "public, max-age=86400")\n'
-              '                self.send_header("Connection", "close")\n'
-              '                self.end_headers()\n'
-              '                self.wfile.write(raw_th)\n'
-              '                return\n'
-          )
-
           TGS_GET_SNIPPET = (
               '            elif self.path.startswith("/api/gift_tgs"):\n'
               '                try:\n'
@@ -216,57 +211,42 @@ jobs:
               '                return\n'
           )
 
-          NFT_POST_SNIPPET = (
-              '            elif self.path.startswith("/api/nft/listings"):\n'
-              '                slug = str(data.get("slug") or "").strip().lower()\n'
-              '                out_items = _gha_fetch_nft_collection_sales(slug)\n'
-              '                self._reply(200, json.dumps({"ok": True, "ts": int(time.time() * 1000), "items": out_items}, ensure_ascii=False).encode("utf-8"))\n'
-              '                return\n'
-          )
-
           for pyf in py_files:
               src = pyf.read_text(encoding="utf-8")
               src = re.sub(r"GIFT_MARKUP\s*=\s*[0-9.]+", "GIFT_MARKUP = 1.0", src)
               if MARK_START in src and MARK_END in src:
-                  pre = src.split(MARK_START)[0]
-                  post = src.split(MARK_END, 1)[1]
-                  src = pre + HELPER_CODE + post
+                  src = src.split(MARK_START)[0] + HELPER_CODE + src.split(MARK_END, 1)[1]
               else:
                   anchor = "def refresh_gift_market("
                   if anchor in src:
                       src = src.replace(anchor, HELPER_CODE + "\n" + anchor, 1)
 
-              src = src.replace('f"https://t.me{key}"', 'f"https://t.me{key}"')
-              src = src.replace('f"https://fragment.com{key}.lottie.json"', 'f"https://fragment.com{key}.lottie.json"')
-              src = src.replace('f"https://fragment.com{key}.webp"', 'f"https://fragment.com{key}.webp"')
-              src = src.replace('f"https://fragment.com{clean_slug}?sort=price_asc&filter=sale"', 'f"https://fragment.com{clean_slug}?sort=price_asc&filter=sale"')
-
-              if 'self.path.startswith("/api/gift_thumb")' not in src:
-                  get_anchor = '            elif self.path.startswith("/api/giftimg"):'
-                  if get_anchor in src:
-                      src = src.replace(get_anchor, THUMB_GET_SNIPPET + get_anchor, 1)
-
-              if 'self.path.startswith("/api/gift_tgs")' not in src:
-                  get_anchor = '            elif self.path.startswith("/api/giftimg"):'
-                  if get_anchor in src:
-                      src = src.replace(get_anchor, TGS_GET_SNIPPET + get_anchor, 1)
-
-              nft_re = re.compile(
-                  r'            elif self\.path\.startswith\("/api/nft/listings"\):.*?                return\n',
+              tgs_re = re.compile(
+                  r'            elif self\.path\.startswith\("/api/gift_tgs"\):.*?                return\n',
                   flags=re.DOTALL,
               )
-              if nft_re.search(src):
-                  src = nft_re.sub(lambda _: NFT_POST_SNIPPET, src, count=1)
-              else:
-                  post_anchor = '            elif self.path.startswith("/api/gifts"):'
-                  if post_anchor in src:
-                      src = src.replace(post_anchor, NFT_POST_SNIPPET + post_anchor, 1)
+              if tgs_re.search(src):
+                  src = tgs_re.sub(lambda _: TGS_GET_SNIPPET, src, count=1)
+
+              src = src.replace(
+                  '                    lst.append({\n                        "id": str(g.get("id")),',
+                  '                    _tot_g = int(g.get("total_count", 0) or 0)\n'
+                  '                    _rem_g = int(g.get("remaining_count", 0) or 0)\n'
+                  '                    if _tot_g > 0 and _rem_g <= 0:\n'
+                  '                        continue\n'
+                  '                    lst.append({\n                        "id": str(g.get("id")),',
+              )
+
+              src = src.replace(
+                  'frag_cdn = "https://" + "https://fragment.com" + "/gift/" + key',
+                  'frag_cdn = "https://" + "nft." + "fragment.com" + "/gift/" + key',
+              )
 
               pyf.write_text(src, encoding="utf-8")
               py_compile.compile(str(pyf), doraise=True)
               print(f"Patched and compiled {pyf}")
 
-      - name: Patch index.html for exact TG prices, native gift thumbs, real sfid Lottie animations, and live NFT sales
+      - name: Patch index.html with exact Telegram gifts, collection filters, NFT detail card, and infinite Lottie animations
         shell: python
         run: |
           from pathlib import Path
@@ -278,61 +258,852 @@ jobs:
           if not targets:
               raise SystemExit("index.html not found in repository")
 
-          cdnjs_host = "cdnjs." + "cloudflare.com"
+          START_MARK = "<!-- @GHA_PROMO_GIFTS_V2:START -->"
+          END_MARK = "<!-- @GHA_PROMO_GIFTS_V2:END -->"
+
+          BLOCK = f"""{START_MARK}
+          <style id="gha-nft-market-css">
+          #pr54-root > .pr54-card:nth-of-type(3) {{
+            display: none !important;
+          }}
+          #f29-paste {{
+            height: 32px !important;
+            min-height: 32px !important;
+            width: 100% !important;
+            margin-top: 2px !important;
+          }}
+          #gha-gm-wrap {{
+            width: 100%;
+            max-width: 404px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-variant-numeric: tabular-nums;
+          }}
+          #gha-gm-tabs {{
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin: 0 auto;
+          }}
+          .gha-gm-tab {{
+            height: 32px !important;
+            min-height: 32px !important;
+            padding: 0 14px !important;
+            border-radius: 999px !important;
+            background-color: #14171f !important;
+            color: #9ca3af !important;
+            border: 1px solid #262b36 !important;
+            font-size: 13px !important;
+            font-weight: 800 !important;
+          }}
+          .gha-gm-tab.on {{
+            background-color: #272a34 !important;
+            color: #ffffff !important;
+            border-color: #3f4454 !important;
+          }}
+          #gha-gm-grid {{
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            width: 100%;
+          }}
+          .gha-gm-card {{
+            position: relative;
+            overflow: hidden;
+            height: auto !important;
+            min-height: 138px !important;
+            padding: 10px 6px 9px !important;
+            border-radius: 16px !important;
+            background-color: #18191d !important;
+            border: 1px solid #2a2c33 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 5px !important;
+          }}
+          .gha-gm-ribbon {{
+            position: absolute;
+            top: 11px;
+            right: -24px;
+            width: 84px;
+            padding: 2px 0;
+            background: #22c55e;
+            color: #052e16;
+            font-size: 9px;
+            font-weight: 900;
+            text-align: center;
+            transform: rotate(45deg);
+            pointer-events: none;
+            z-index: 3;
+          }}
+          .gha-gm-stage {{
+            position: relative;
+            width: 72px;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            overflow: hidden;
+            flex-shrink: 0;
+          }}
+          .gha-gm-img {{
+            width: 72px;
+            height: 72px;
+            object-fit: contain;
+            display: block;
+          }}
+          .gha-gm-lottie {{
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+          }}
+          .gha-gm-fb {{
+            width: 72px;
+            height: 72px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+          }}
+          .gha-gm-pill {{
+            min-width: 66px;
+            height: 26px;
+            padding: 0 9px;
+            border-radius: 999px;
+            background: #2a2417;
+            border: 1px solid #59461d;
+            color: #fef08a;
+            font-size: 12px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+          }}
+          #gha-gmodal {{
+            position: fixed;
+            inset: 0;
+            z-index: 10020;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            background: rgba(4, 7, 16, 0.84);
+            padding: 10px 8px calc(12px + env(safe-area-inset-bottom));
+          }}
+          #gha-gmodal.open {{
+            display: flex;
+          }}
+          #gha-gmodal-card {{
+            width: 100%;
+            max-width: 416px;
+            max-height: 88vh;
+            overflow-y: auto;
+            touch-action: pan-y;
+            border-radius: 22px;
+            padding: 14px;
+            background: #0d1322;
+            border: 1px solid #263452;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-variant-numeric: tabular-nums;
+          }}
+          .gha-col-filters {{
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            overflow-x: auto;
+            scrollbar-width: none;
+          }}
+          .gha-col-filters::-webkit-scrollbar {{
+            display: none;
+          }}
+          .gha-cf-btn {{
+            flex: 0 0 auto;
+            height: 30px !important;
+            min-height: 30px !important;
+            padding: 0 10px !important;
+            border-radius: 999px !important;
+            background-color: #161f33 !important;
+            color: #e2e8f0 !important;
+            border: 1px solid #2a3958 !important;
+            font-size: 11px !important;
+            font-weight: 800 !important;
+            white-space: nowrap;
+          }}
+          .gha-gm-lotgrid {{
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 7px;
+          }}
+          .gha-gm-lot {{
+            position: relative;
+            overflow: hidden;
+            height: auto !important;
+            min-height: 132px !important;
+            padding: 8px 4px 7px !important;
+            border-radius: 15px !important;
+            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 4px !important;
+            color: #ffffff !important;
+          }}
+          .gha-num-ribbon {{
+            position: absolute;
+            top: 9px;
+            right: -24px;
+            width: 82px;
+            padding: 2px 0;
+            background: rgba(15, 23, 42, 0.72);
+            color: #e2e8f0;
+            font-size: 8.5px;
+            font-weight: 900;
+            text-align: center;
+            transform: rotate(45deg);
+            pointer-events: none;
+            z-index: 3;
+          }}
+          .gha-meta-tbl {{
+            width: 100%;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid #222f4a;
+            background: #121a2d;
+          }}
+          .gha-meta-row {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 11px;
+            border-top: 1px solid #1d2840;
+            font-size: 12px;
+          }}
+          .gha-meta-row:first-child {{
+            border-top: 0;
+          }}
+          .gha-meta-row span {{
+            color: #94a3b8;
+            font-weight: 700;
+          }}
+          .gha-meta-row b {{
+            color: #f8fafc;
+            font-weight: 800;
+            text-align: right;
+          }}
+          .gha-meta-pct {{
+            display: inline-block;
+            margin-left: 5px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.18);
+            color: #7dd3fc;
+            font-size: 10px;
+            font-weight: 900;
+          }}
+          .gha-gm-actions {{
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+          }}
+          </style>
+          <script id="gha-nft-market-js">
+          (() => {{
+            "use strict";
+            if (window.__ghaNftMarketV5) return;
+            window.__ghaNftMarketV5 = 1;
+
+            const CDN_BASE = ["https:/", "cdn.jsdelivr.net", "gh", "ssamy2", "TG_Photos@main"].join("/");
+            const DETAILS_URL = CDN_BASE + "/Gifts_Details.json";
+            const LOTTIE_CDNS = [
+              ["https:/", "cdnjs." + "cloudflare.com", "ajax", "libs", "lottie-web", "5.12.2", "lottie.min.js"].join("/"),
+              ["https:/", "cdn.jsdelivr.net", "npm", "lottie-web@5.12.2", "build", "player", "lottie.min.js"].join("/"),
+            ];
+            const STAR_ICO =
+              '<svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true">' +
+              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 ' +
+              '6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#facc15" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>' +
+              "</svg>";
+
+            let tabMode = "all";
+            let catalog = [];
+            let activeCollection = null;
+            let livePollTimer = 0;
+            const lottieJsonCache = new Map();
+
+            function webpFor(id) {{
+              return CDN_BASE + "/webp/by_id/" + encodeURIComponent(String(id)) + ".webp";
+            }}
+
+            function slugifyName(name) {{
+              return String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+            }}
+
+            function getInit() {{
+              try {{
+                return (
+                  (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
+                  (window.tg && window.tg.initData) ||
+                  new URLSearchParams((location.hash || "").replace(/^#/, "")).get("tgWebAppData") ||
+                  ""
+                );
+              }} catch (_) {{
+                return "";
+              }}
+            }}
+
+            function ensureLottie(cb) {{
+              if (window.lottie && typeof window.lottie.loadAnimation === "function") {{
+                cb();
+                return;
+              }}
+              let idx = 0;
+              const next = () => {{
+                if (idx >= LOTTIE_CDNS.length) return;
+                const sc = document.createElement("script");
+                sc.src = LOTTIE_CDNS[idx];
+                idx += 1;
+                sc.onload = () => {{
+                  if (window.lottie) cb();
+                  else next();
+                }};
+                sc.onerror = next;
+                document.head.appendChild(sc);
+              }};
+              next();
+            }}
+
+            function stripSquareBg(data) {{
+              if (!data || typeof data !== "object") return data;
+              const copy = JSON.parse(JSON.stringify(data));
+              const cw = Number(copy.w || 512);
+              const ch = Number(copy.h || 512);
+              if (Array.isArray(copy.layers)) {{
+                copy.layers.forEach((ly) => {{
+                  const nm = String((ly && ly.nm) || "").toLowerCase();
+                  if (nm.includes("backdrop") || nm.includes("background") || nm.includes("pattern") || nm === "bg") {{
+                    ly.hd = true;
+                  }} else if (ly && ly.ty === 1 && Number(ly.sw || 0) >= cw * 0.85 && Number(ly.sh || 0) >= ch * 0.85) {{
+                    ly.hd = true;
+                  }}
+                }});
+              }}
+              return copy;
+            }}
+
+            async function playLottieIn(hostEl, url) {{
+              if (!hostEl || !url || hostEl.dataset.ghaLotUrl === url) return;
+              hostEl.dataset.ghaLotUrl = url;
+              try {{
+                let data = lottieJsonCache.get(url);
+                if (!data) {{
+                  const res = await fetch(url);
+                  if (!res.ok) return;
+                  const raw = await res.json();
+                  if (!raw || !Array.isArray(raw.layers)) return;
+                  data = stripSquareBg(raw);
+                  lottieJsonCache.set(url, data);
+                }}
+                ensureLottie(() => {{
+                  if (!hostEl.isConnected) return;
+                  hostEl.innerHTML = "";
+                  window.lottie.loadAnimation({{
+                    container: hostEl,
+                    renderer: "svg",
+                    loop: true,
+                    autoplay: true,
+                    animationData: JSON.parse(JSON.stringify(data)),
+                    rendererSettings: {{ preserveAspectRatio: "xMidYMid meet", clearCanvas: true }},
+                  }});
+                  const prevImg = hostEl.parentElement && hostEl.parentElement.querySelector("img");
+                  if (prevImg) prevImg.style.opacity = "0";
+                }});
+              }} catch (_) {{}}
+            }}
+
+            const lotObserver = typeof IntersectionObserver !== "undefined"
+              ? new IntersectionObserver((entries) => {{
+                  entries.forEach((en) => {{
+                    if (!en.isIntersecting) return;
+                    const el = en.target;
+                    const u = el.dataset.lotSrc || "";
+                    if (u) playLottieIn(el, u);
+                  }});
+                }}, {{ rootMargin: "120px" }})
+              : null;
+
+            function bindInfiniteLottie(hostEl, url) {{
+              if (!hostEl || !url) return;
+              hostEl.dataset.lotSrc = url;
+              if (lotObserver) lotObserver.observe(hostEl);
+              else playLottieIn(hostEl, url);
+            }}
+
+            function ensureModal() {{
+              let wrap = document.getElementById("gha-gmodal");
+              if (!wrap) {{
+                wrap = document.createElement("div");
+                wrap.id = "gha-gmodal";
+                wrap.innerHTML = '<div id="gha-gmodal-card"></div>';
+                wrap.addEventListener("click", (e) => {{
+                  if (e.target === wrap) closeGiftModal();
+                }});
+                document.body.appendChild(wrap);
+              }}
+              return wrap;
+            }}
+
+            function closeGiftModal() {{
+              clearInterval(livePollTimer);
+              livePollTimer = 0;
+              activeCollection = null;
+              const wrap = document.getElementById("gha-gmodal");
+              if (wrap) wrap.classList.remove("open");
+            }}
+
+            function openConfirmDialog(opts) {{
+              const wrap = ensureModal();
+              const card = document.getElementById("gha-gmodal-card");
+              let step = 1;
+
+              const draw = () => {{
+                const bgStyle = opts.bg1 && opts.bg2
+                  ? "background:radial-gradient(circle at 50% 35%," + opts.bg1 + "," + opts.bg2 + ");"
+                  : "background:#141b30;";
+                const priceNum = Number(opts.price || 0);
+                const priceLabel = priceNum > 0
+                  ? (STAR_ICO + " " + priceNum.toString().replace(/\B(?=(\d{{3}})+(?!\d))/g, " "))
+                  : "По цене маркета";
+                const rows = Array.isArray(opts.rows) ? opts.rows : [];
+                const tableHtml = rows.length
+                  ? '<div class="gha-meta-tbl">' +
+                      rows.map((rw) =>
+                        '<div class="gha-meta-row"><span>' + rw.k + "</span><b>" + rw.v +
+                        (rw.pct ? '<em class="gha-meta-pct">' + rw.pct + "</em>" : "") +
+                        "</b></div>"
+                      ).join("") +
+                    "</div>"
+                  : "";
+
+                card.innerHTML =
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+                    '<b style="font-size:15px">' + (step === 1 ? opts.title : "Точно купить?") + "</b>" +
+                    '<button id="gha-gm-x" type="button" style="width:36px!important;height:36px!important;min-height:36px!important;padding:0!important">✕</button>' +
+                  "</div>" +
+                  '<div style="position:relative;width:120px;height:120px;margin:0 auto;border-radius:18px;display:flex;align-items:center;justify-content:center;overflow:hidden;' + bgStyle + '">' +
+                    '<img src="' + (opts.img || "") + '" style="width:104px;height:104px;object-fit:contain" alt="">' +
+                    '<div id="gha-gm-conf-lot" class="gha-gm-lottie"></div>' +
+                  "</div>" +
+                  tableHtml +
+                  (step === 2
+                    ? '<div style="text-align:center;font-size:13px;font-weight:800;color:#fde047">Точно подтвердить покупку за ' + priceLabel + "?</div>"
+                    : "") +
+                  (step === 1
+                    ? '<button id="gha-gm-ok" type="button" class="btn" style="width:100%">Купить за ' + priceLabel + "</button>" +
+                      '<button id="gha-gm-cancel" type="button" class="btn-dark2" style="width:100%">Отменить</button>'
+                    : '<div class="gha-gm-actions">' +
+                        '<button id="gha-gm-cancel" type="button" class="btn-dark2">Отменить</button>' +
+                        '<button id="gha-gm-ok" type="button" class="btn-green">Точно купить</button>' +
+                      "</div>");
+
+                const lotEl = document.getElementById("gha-gm-conf-lot");
+                if (opts.lottieUrl) playLottieIn(lotEl, opts.lottieUrl);
+
+                document.getElementById("gha-gm-x").onclick = () => {{
+                  if (opts.onBack) opts.onBack();
+                  else closeGiftModal();
+                }};
+                document.getElementById("gha-gm-cancel").onclick = () => {{
+                  if (step === 2) {{
+                    step = 1;
+                    draw();
+                    return;
+                  }}
+                  if (opts.onBack) opts.onBack();
+                  else closeGiftModal();
+                }};
+                document.getElementById("gha-gm-ok").onclick = async () => {{
+                  if (step === 1) {{
+                    step = 2;
+                    draw();
+                    return;
+                  }}
+                  closeGiftModal();
+                  await opts.onConfirm();
+                }};
+              }};
+
+              wrap.classList.add("open");
+              draw();
+            }}
+
+            async function buyRegularConfirmed(item) {{
+              const initData = getInit();
+              if (!initData) {{
+                if (typeof toast === "function") toast("Открой игру через /start", true);
+                return;
+              }}
+              const bal = typeof state !== "undefined" && state ? Math.floor(Number(state.stars) || 0) : 0;
+              if (bal < Number(item.price || 0)) {{
+                if (typeof toast === "function") toast("Нужно " + item.price + " зв., у тебя " + bal, true);
+                return;
+              }}
+              try {{
+                const base = typeof API !== "undefined" ? API : "";
+                const res = await fetch(base + "/api/buygift", {{
+                  method: "POST",
+                  headers: {{ "Content-Type": "application/json", "X-Init-Data": initData }},
+                  body: JSON.stringify({{ initData, gift: "tg_" + item.id }}),
+                }});
+                const d = await res.json().catch(() => null);
+                if (d && d.ok) {{
+                  if (typeof state !== "undefined" && state && d.stars != null) {{
+                    state.stars = Math.max(0, Math.floor(Number(d.stars)));
+                    if (typeof saveState === "function") saveState();
+                    if (typeof updateHUD === "function") updateHUD();
+                  }}
+                  if (typeof toast === "function") toast("Подарок «" + item.name + "» куплен");
+                }} else if (typeof toast === "function") {{
+                  toast((d && d.message) || "Не удалось купить подарок", true);
+                }}
+              }} catch (_) {{
+                if (typeof toast === "function") toast("Сервер недоступен", true);
+              }}
+            }}
+
+            async function openNftCollection(item) {{
+              const wrap = ensureModal();
+              const card = document.getElementById("gha-gmodal-card");
+              activeCollection = item;
+              wrap.classList.add("open");
+
+              const slug = item.slug || slugifyName(item.name);
+              let sortAsc = true;
+              let modelFlt = "";
+              let backFlt = "";
+              let symFlt = "";
+              let cachedLots = [];
+
+              const drawLots = () => {{
+                if (!activeCollection || activeCollection.id !== item.id) return;
+                const models = Array.from(new Set(cachedLots.map((x) => x.model).filter(Boolean)));
+                const backs = Array.from(new Set(cachedLots.map((x) => x.backdrop).filter(Boolean)));
+                const syms = Array.from(new Set(cachedLots.map((x) => x.symbol).filter(Boolean)));
+
+                const filtered = cachedLots.filter((lot) => {{
+                  if (modelFlt && lot.model !== modelFlt) return false;
+                  if (backFlt && lot.backdrop !== backFlt) return false;
+                  if (symFlt && lot.symbol !== symFlt) return false;
+                  return true;
+                }});
+                filtered.sort((a, b) => sortAsc ? (a.price - b.price || a.num - b.num) : (b.price - a.price || a.num - b.num));
+
+                card.innerHTML =
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+                    '<button id="gha-col-back" type="button" style="width:36px!important;height:36px!important;min-height:36px!important;padding:0!important">‹</button>' +
+                    '<div style="flex:1;min-width:0;text-align:center">' +
+                      '<b style="font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + item.name + "</b>" +
+                      '<span style="font-size:11px;color:#94a3b8">' + filtered.length + " предложений</span>" +
+                    "</div>" +
+                    '<button id="gha-gm-x" type="button" style="width:36px!important;height:36px!important;min-height:36px!important;padding:0!important">✕</button>' +
+                  "</div>" +
+                  '<div class="gha-col-filters">' +
+                    '<button id="gha-cf-price" type="button" class="gha-cf-btn">Цена ' + (sortAsc ? "↑" : "↓") + "</button>" +
+                    '<button id="gha-cf-model" type="button" class="gha-cf-btn">Модель' + (modelFlt ? ": " + modelFlt : " ⌄") + "</button>" +
+                    '<button id="gha-cf-back" type="button" class="gha-cf-btn">Фон' + (backFlt ? ": " + backFlt : " ⌄") + "</button>" +
+                    '<button id="gha-cf-sym" type="button" class="gha-cf-btn">Узор' + (symFlt ? ": " + symFlt : " ⌄") + "</button>" +
+                  "</div>" +
+                  '<div id="gha-gm-lots" class="gha-gm-lotgrid"></div>';
+
+                document.getElementById("gha-gm-x").onclick = closeGiftModal;
+                document.getElementById("gha-col-back").onclick = closeGiftModal;
+                document.getElementById("gha-cf-price").onclick = () => {{ sortAsc = !sortAsc; drawLots(); }};
+                document.getElementById("gha-cf-model").onclick = () => {{
+                  const i = models.indexOf(modelFlt);
+                  modelFlt = i + 1 < models.length ? models[i + 1] : "";
+                  drawLots();
+                }};
+                document.getElementById("gha-cf-back").onclick = () => {{
+                  const i = backs.indexOf(backFlt);
+                  backFlt = i + 1 < backs.length ? backs[i + 1] : "";
+                  drawLots();
+                }};
+                document.getElementById("gha-cf-sym").onclick = () => {{
+                  const i = syms.indexOf(symFlt);
+                  symFlt = i + 1 < syms.length ? syms[i + 1] : "";
+                  drawLots();
+                }};
+
+                const host = document.getElementById("gha-gm-lots");
+                if (!filtered.length) {{
+                  host.style.gridTemplateColumns = "1fr";
+                  host.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px">Свободных лотов по этому фильтру сейчас нет</div>';
+                  return;
+                }}
+
+                filtered.forEach((lot) => {{
+                  const btn = document.createElement("button");
+                  btn.type = "button";
+                  btn.className = "gha-gm-lot";
+                  btn.style.background = "radial-gradient(circle at 50% 32%," + lot.bg1 + "," + lot.bg2 + ")";
+                  const pStr = lot.price > 0 ? lot.price.toString().replace(/\B(?=(\d{{3}})+(?!\d))/g, " ") : "Маркет";
+                  btn.innerHTML =
+                    '<span class="gha-num-ribbon">#' + lot.num + "</span>" +
+                    '<div class="gha-gm-stage">' +
+                      '<img class="gha-gm-img" src="' + lot.img + '" alt="">' +
+                      '<div class="gha-gm-lottie"></div>' +
+                    "</div>" +
+                    '<span class="gha-gm-pill">' + STAR_ICO + " " + pStr + "</span>";
+                  bindInfiniteLottie(btn.querySelector(".gha-gm-lottie"), lot.lottie);
+                  btn.onclick = () => {{
+                    const rows = [];
+                    if (lot.owner) rows.push({{ k: "Владелец", v: lot.owner }});
+                    if (lot.model) rows.push({{ k: "Модель", v: lot.model, pct: lot.modelPct || "" }});
+                    if (lot.symbol) rows.push({{ k: "Узор", v: lot.symbol, pct: lot.symbolPct || "" }});
+                    if (lot.backdrop) rows.push({{ k: "Фон", v: lot.backdrop, pct: lot.backdropPct || "" }});
+                    if (lot.issued) rows.push({{ k: "Наличие", v: lot.issued }});
+                    openConfirmDialog({{
+                      title: item.name + " #" + lot.num,
+                      price: lot.price,
+                      bg1: lot.bg1,
+                      bg2: lot.bg2,
+                      img: lot.img,
+                      lottieUrl: lot.lottie,
+                      rows,
+                      onBack: () => openNftCollection(item),
+                      onConfirm: async () => {{
+                        const initData = getInit();
+                        if (!initData) return;
+                        const base = typeof API !== "undefined" ? API : "";
+                        await fetch(base + "/api/request", {{
+                          method: "POST",
+                          headers: {{ "Content-Type": "application/json", "X-Init-Data": initData }},
+                          body: JSON.stringify({{
+                            initData,
+                            type: "buy",
+                            req: {{
+                              type: "buy",
+                              id: lot.id,
+                              gift: item.name + " #" + lot.num + (lot.backdrop ? " (" + lot.backdrop + ")" : ""),
+                              n: Number(lot.price || 0),
+                            }},
+                          }}),
+                        }});
+                        if (typeof toast === "function") toast("Заявка на #" + lot.num + " отправлена");
+                      }},
+                    }});
+                  }};
+                  host.appendChild(btn);
+                }});
+              }};
+
+              const fetchLots = async () => {{
+                if (!activeCollection || activeCollection.id !== item.id) return;
+                const base = typeof API !== "undefined" ? API : "";
+                try {{
+                  const res = await fetch(base + "/api/nft/listings", {{
+                    method: "POST",
+                    headers: {{ "Content-Type": "application/json" }},
+                    body: JSON.stringify({{ slug }}),
+                  }});
+                  const d = res.ok ? await res.json().catch(() => null) : null;
+                  if (d && d.ok && Array.isArray(d.items)) {{
+                    cachedLots = d.items;
+                    drawLots();
+                  }}
+                }} catch (_) {{}}
+              }};
+
+              drawLots();
+              await fetchLots();
+              clearInterval(livePollTimer);
+              livePollTimer = setInterval(fetchLots, 10000);
+            }}
+
+            async function loadFullCatalog() {{
+              const map = new Map();
+              const base = typeof API !== "undefined" ? API : "";
+              const initData = getInit();
+
+              if (initData) {{
+                try {{
+                  const res = await fetch(base + "/api/gifts", {{
+                    method: "POST",
+                    headers: {{ "Content-Type": "application/json", "X-Init-Data": initData }},
+                    body: JSON.stringify({{ initData }}),
+                  }});
+                  const d = res.ok ? await res.json().catch(() => null) : null;
+                  if (d && d.ok && Array.isArray(d.gifts)) {{
+                    window.marketGifts = d.gifts;
+                    d.gifts.forEach((g) => {{
+                      const id = String(g.id || "");
+                      if (!id) return;
+                      const tot = Number(g.total || 0);
+                      const rem = Number(g.left || 0);
+                      if (tot > 0 && rem <= 0) return;
+                      const exactTg = Number(g.tg || g.star_count || 0);
+                      if (exactTg <= 0) return;
+                      const nm = String(g.name || "Подарок Telegram");
+                      map.set(id, {{
+                        id,
+                        name: nm,
+                        slug: slugifyName(nm),
+                        tg: exactTg,
+                        price: exactTg,
+                        tfid: String(g.tfid || ""),
+                        sfid: String(g.sfid || ""),
+                        market: false,
+                        emoji: "🎁",
+                        img: g.tfid ? (base + "/api/gift_thumb?fid=" + encodeURIComponent(String(g.tfid))) : webpFor(id),
+                      }});
+                    }});
+                  }}
+                }} catch (_) {{}}
+              }}
+
+              try {{
+                const resp = await fetch(DETAILS_URL);
+                const jj = resp.ok ? await resp.json().catch(() => null) : null;
+                if (jj && typeof jj === "object") {{
+                  const upg = Array.isArray(jj.upgraded) ? jj.upgraded : [];
+                  upg.forEach((it) => {{
+                    const id = String((it && (it.id || it.regular_id)) || "").trim();
+                    if (!id || map.has(id)) return;
+                    const fullName = String(it.full_name || it.short_name || "").trim();
+                    const slug = String(it.short_name || slugifyName(fullName)).toLowerCase().replace(/[^a-z0-9]/g, "");
+                    const floorVal = Number(it.floor_price || it.price || 0);
+                    if (!slug) return;
+                    map.set(id, {{
+                      id,
+                      name: fullName || slug,
+                      slug,
+                      tg: floorVal,
+                      price: floorVal,
+                      market: true,
+                      emoji: "💎",
+                      img: webpFor(id),
+                    }});
+                  }});
+                }}
+              }} catch (_) {{}}
+
+              const list = Array.from(map.values());
+              list.sort((a, b) => Number(a.market) - Number(b.market) || Number(a.price || 0) - Number(b.price || 0));
+              catalog = list;
+              paintMarket();
+            }}
+
+            function paintMarket() {{
+              const modal = document.getElementById("gifts-shop");
+              const box = document.getElementById("gifts-container");
+              if (!modal || !box || modal.style.display !== "flex") return;
+
+              const filtered = tabMode === "nft"
+                ? catalog.filter((x) => x.market)
+                : catalog;
+
+              box.style.cssText = "";
+              box.innerHTML =
+                '<div id="gha-gm-wrap">' +
+                  '<div id="gha-gm-tabs">' +
+                    '<button type="button" class="gha-gm-tab' + (tabMode === "all" ? " on" : "") + '" data-gmt="all">Все</button>' +
+                    '<button type="button" class="gha-gm-tab' + (tabMode === "nft" ? " on" : "") + '" data-gmt="nft">Коллекционные</button>' +
+                  "</div>" +
+                  '<div id="gha-gm-grid"></div>' +
+                "</div>";
+
+              box.querySelectorAll("[data-gmt]").forEach((btn) => {{
+                btn.onclick = () => {{
+                  tabMode = btn.getAttribute("data-gmt") || "all";
+                  paintMarket();
+                }};
+              }});
+
+              const grid = document.getElementById("gha-gm-grid");
+              if (!grid) return;
+              const base = typeof API !== "undefined" ? API : "";
+              filtered.forEach((item) => {{
+                const card = document.createElement("button");
+                card.type = "button";
+                card.className = "gha-gm-card";
+                card.title = item.name;
+                const priceTxt = Number(item.price || 0) > 0
+                  ? (Number(item.price).toString().replace(/\B(?=(\d{{3}})+(?!\d))/g, " ") + (item.market ? "+" : ""))
+                  : "Посмотреть";
+                card.innerHTML =
+                  (item.market ? '<span class="gha-gm-ribbon">маркет</span>' : "") +
+                  '<div class="gha-gm-stage">' +
+                    '<img class="gha-gm-img" src="' + item.img + '" alt="">' +
+                    '<div class="gha-gm-lottie"></div>' +
+                    '<span class="gha-gm-fb">' + (item.emoji || "🎁") + "</span>" +
+                  "</div>" +
+                  '<span class="gha-gm-pill">' + (Number(item.price || 0) > 0 ? STAR_ICO + " " : "") + priceTxt + "</span>";
+                const imgEl = card.querySelector("img.gha-gm-img");
+                const fbEl = card.querySelector(".gha-gm-fb");
+                if (imgEl && fbEl) {{
+                  imgEl.addEventListener("error", () => {{
+                    imgEl.style.display = "none";
+                    fbEl.style.display = "inline-flex";
+                  }});
+                }}
+                const animFid = item.sfid || item.tfid;
+                if (animFid) {{
+                  bindInfiniteLottie(
+                    card.querySelector(".gha-gm-lottie"),
+                    base + "/api/gift_tgs?fid=" + encodeURIComponent(animFid)
+                  );
+                }}
+                card.onclick = () => {{
+                  if (item.market) {{
+                    openNftCollection(item);
+                  }} else {{
+                    openConfirmDialog({{
+                      title: item.name,
+                      price: item.price,
+                      img: item.img,
+                      lottieUrl: animFid ? (base + "/api/gift_tgs?fid=" + encodeURIComponent(animFid)) : "",
+                      rows: [{{ k: "Цена в Telegram", v: item.tg + " зв." }}],
+                      onConfirm: () => buyRegularConfirmed(item),
+                    }});
+                  }}
+                }};
+                grid.appendChild(card);
+              }});
+            }}
+
+            window.renderGifts = function () {{
+              const modal = document.getElementById("gifts-shop");
+              if (modal) modal.style.display = "flex";
+              paintMarket();
+              loadFullCatalog();
+            }};
+          }})();
+          </script>
+          {END_MARK}"""
+
+          block_re = re.compile(
+              re.escape(START_MARK) + r".*?" + re.escape(END_MARK),
+              flags=re.DOTALL,
+          )
 
           for target in targets:
               text = target.read_text(encoding="utf-8")
-
-              text = text.replace('"https://cloudflare.com"', f'"{cdnjs_host}"')
-
-              text = text.replace(
-                  '              {{ id: "5992502615223568003", name: "Новогодний мишка", tg: 50, price: 50, market: false, emoji: "🧸" }},\n',
-                  "",
-              )
-              text = text.replace(
-                  '              { id: "5992502615223568003", name: "Новогодний мишка", tg: 50, price: 50, market: false, emoji: "🧸" },\n',
-                  "",
-              )
-
-              text = text.replace(
-                  "const exactPrice = Number(g.price || exactTg || prev.price || 0);",
-                  "const exactPrice = exactTg > 0 ? exactTg : Number(g.price || prev.price || 0);",
-              )
-
-              text = text.replace(
-                  'tfid: String(g.tfid || g.sfid || ""),',
-                  'tfid: String(g.tfid || ""),\n                        sfid: String(g.sfid || ""),',
-              )
-
-              text = text.replace(
-                  "img: g.img || webpFor(id),",
-                  'img: g.tfid ? (base + "/api/gift_thumb?fid=" + encodeURIComponent(String(g.tfid))) : (g.img || webpFor(id)),',
-              )
-
-              text = text.replace(
-                  'item.tfid ? (base + "/api/gift_tgs?fid=" + encodeURIComponent(item.tfid))',
-                  '(item.sfid || item.tfid) ? (base + "/api/gift_tgs?fid=" + encodeURIComponent(item.sfid || item.tfid))',
-              )
-              text = text.replace(
-                  "if (idx < 18 && item.tfid) {",
-                  "if (idx < 24 && (item.sfid || item.tfid)) {",
-              )
-              text = text.replace(
-                  'playLottieIn(card.querySelector(".gha-gm-lottie"), base + "/api/gift_tgs?fid=" + encodeURIComponent(item.tfid));',
-                  'playLottieIn(card.querySelector(".gha-gm-lottie"), base + "/api/gift_tgs?fid=" + encodeURIComponent(item.sfid || item.tfid));',
-              )
-
-              text = re.sub(
-                  r"              if \(Array\.isArray\(copy\.assets\)\) \{\s*const gAsset = copy\.assets\.find.*?copy\.assets = copy\.assets\.filter\(\(a\) => a !== gAsset\);\s*\}\s*\}",
-                  "",
-                  text,
-                  flags=re.DOTALL,
-              )
-
-              text = text.replace(
-                  "livePollTimer = setInterval(fetchAndDraw, 12000);",
-                  "livePollTimer = setInterval(fetchAndDraw, 10000);",
-              )
+              if block_re.search(text):
+                  text = block_re.sub(lambda _: BLOCK, text, count=1)
+              elif "</body>" in text:
+                  text = text.replace("</body>", BLOCK + "\n</body>", 1)
 
               m = re.search(
                   r'<script id="gha-nft-market-js">(.*?)</script>',
@@ -340,7 +1111,7 @@ jobs:
                   flags=re.DOTALL,
               )
               if not m:
-                  raise SystemExit("gha-nft-market-js not found")
+                  raise SystemExit("gha-nft-market-js not found after patch")
               with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
                   tf.write(m.group(1))
                   js_path = tf.name
@@ -361,5 +1132,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: exact Telegram gift prices, native thumbnails, real TGS Lottie, and live Fragment NFT listings [skip ci]"
+          git commit -m "feat: match Telegram gifts UI, live Fragment NFT lots, filters, and infinite Lottie [skip ci]"
           git push
