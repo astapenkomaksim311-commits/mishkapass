@@ -26,53 +26,41 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Fix cases tier buttons clipping and mount jump
+      - name: Fix upgrade open layout shift and header badges
         shell: python
         run: |
           from pathlib import Path
           import re
 
-          START_MARK = "<!-- @GHA_CASES_FIX:START -->"
-          END_MARK = "<!-- @GHA_CASES_FIX:END -->"
+          START_MARK = "<!-- @GHA_UPG_OPEN_FIX:START -->"
+          END_MARK = "<!-- @GHA_UPG_OPEN_FIX:END -->"
 
           BLOCK = f"""{START_MARK}
-          <style id="gha-cases-fix">
-          #v850-cases .v850-tiers {{
-            display: grid !important;
-            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-            gap: 8px !important;
-            align-items: stretch !important;
+          <style id="gha-upg-open-fix">
+          #u18-glow-btn,
+          #u18-streak {{
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
           }}
-          #v850-cases .v850-tier {{
-            height: auto !important;
-            min-height: 84px !important;
-            padding: 10px 6px !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 4px !important;
-            overflow: visible !important;
-            line-height: 1.2 !important;
-          }}
-          #v850-cases .v850-tier > span,
-          #v850-cases .v850-tier > b,
-          #v850-cases .v850-tier > small {{
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            margin: 0 !important;
-            line-height: 1.2 !important;
-            overflow: visible !important;
-          }}
-          #v850-cases .v850-tier > span {{
-            height: 22px !important;
-          }}
-          #v850-cases .v850-tier > small {{
-            font-size: 11.5px !important;
-            gap: 3px !important;
+          #v827-title {{
+            white-space: nowrap !important;
           }}
           </style>
           {END_MARK}"""
+
+          sync_replacements = [
+              ("setTimeout(syncWheelPalette, 10);", "syncWheelPalette();"),
+              ("setTimeout(mountLiquid, 15);", "mountLiquid();"),
+              (
+                  "setTimeout(() => {\n        layoutUpgradeCompact();\n        ensureWaterAudio();\n      }, 25);",
+                  "layoutUpgradeCompact();\n      ensureWaterAudio();",
+              ),
+              ("setTimeout(mountWheel25, 30);", "mountWheel25();"),
+              ("setTimeout(paintDial, 25);", "paintDial();"),
+              ("setTimeout(mountW15, 45);", "mountW15();"),
+              ("setTimeout(mount, 40);", "mount();"),
+              ("setTimeout(mountV19, 65);", "mountV19();"),
+          ]
 
           targets = sorted(Path(".").rglob("index.html"))
           if not targets:
@@ -85,16 +73,14 @@ jobs:
 
           for target in targets:
               text = target.read_text(encoding="utf-8")
-              text = text.replace(
-                  "setTimeout(mountCases23, 25);",
-                  "mountCases23();",
-              )
+              for old, new in sync_replacements:
+                  text = text.replace(old, new)
               if block_re.search(text):
                   text = block_re.sub(BLOCK, text, count=1)
               elif "</head>" in text:
                   text = text.replace("</head>", BLOCK + "\n</head>", 1)
               target.write_text(text, encoding="utf-8")
-              print(f"Patched cases layout in {target}")
+              print(f"Patched upgrade open sequence in {target}")
 
       - name: Commit and push changes
         run: |
@@ -105,5 +91,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: prevent cases tier clipping and layout shift on open [skip ci]"
+          git commit -m "fix: mount upgrade UI synchronously without layout shift [skip ci]"
           git push
