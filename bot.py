@@ -329,6 +329,68 @@ except Exception:
 
 
 
+# @GHA_GIFTS_LIVE_PY:START
+import gzip as _gha_gzip
+import re as _gha_re
+
+_GHA_NFT_CACHE = {}
+
+def _gha_fetch_nft_item(slug, num):
+    clean_slug = "".join(ch for ch in str(slug or "").lower() if ch.isalnum())
+    num_int = int(num)
+    if not clean_slug or num_int <= 0:
+        return None
+    key = f"{clean_slug}-{num_int}"
+    now = time.time()
+    cached = _GHA_NFT_CACHE.get(key)
+    if cached and now - cached["ts"] < 10.0:
+        return cached["data"]
+    url = f"https://t.me/nft/{key}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            page = resp.read().decode("utf-8", errors="ignore")
+        if "tgme_gift_model" not in page and "og:title" not in page:
+            _GHA_NFT_CACHE[key] = {"ts": now, "data": None}
+            return None
+        sold_out = bool(_gha_re.search(r"Sold\s+Out|Не\s+продаётся|Not\s+for\s+sale", page, _gha_re.I))
+        if sold_out:
+            _GHA_NFT_CACHE[key] = {"ts": now, "data": None}
+            return None
+        stops = _gha_re.findall(r'stop-color="([^"]+)"', page)[:2]
+        bg1 = stops[0] if len(stops) > 0 else "#1e293b"
+        bg2 = stops[1] if len(stops) > 1 else "#0f172a"
+        m_model = _gha_re.search(r"Model</th>\s*<td[^>]*>([^<]+)", page)
+        m_back = _gha_re.search(r"Backdrop</th>\s*<td[^>]*>([^<]+)", page)
+        m_sym = _gha_re.search(r"Symbol</th>\s*<td[^>]*>([^<]+)", page)
+        m_price = _gha_re.search(r"([0-9][0-9\s.,]*)\s*(?:Stars|зв|XTR)", page, _gha_re.I)
+        price_val = 0
+        if m_price:
+            raw_p = m_price.group(1).replace(" ", "").replace(",", ".")
+            try:
+                price_val = max(1, int(math.ceil(float(raw_p))))
+            except Exception:
+                price_val = 0
+        item = {
+            "slug": clean_slug,
+            "num": num_int,
+            "id": key,
+            "model": html.unescape(m_model.group(1).strip()) if m_model else "",
+            "backdrop": html.unescape(m_back.group(1).strip()) if m_back else "",
+            "symbol": html.unescape(m_sym.group(1).strip()) if m_sym else "",
+            "bg1": bg1,
+            "bg2": bg2,
+            "price": price_val,
+            "lottie": f"https://nft.fragment.com/gift/{key}.lottie.json",
+            "img": f"https://nft.fragment.com/gift/{key}.webp",
+        }
+        _GHA_NFT_CACHE[key] = {"ts": now, "data": item}
+        return item
+    except Exception:
+        _GHA_NFT_CACHE[key] = {"ts": now, "data": None}
+        return None
+# @GHA_GIFTS_LIVE_PY:END
+
 def refresh_gift_market(force=False):
     try:
         with GIFT_MARKET_LOCK:
@@ -2370,6 +2432,22 @@ class ApiHandler(BaseHTTPRequestHandler):
                 else:
                     self._reply(404, b"")
                 return
+            elif self.path.startswith("/api/gift_tgs"):
+                try:
+                    fid = dict(parse_qsl(self.path.split("?", 1)[1])).get("fid", "").strip() if "?" in self.path else ""
+                except Exception:
+                    fid = ""
+                if not fid or len(fid) > 160:
+                    self._reply(404, b"{\"ok\": false}")
+                    return
+                try:
+                    finfo = bot.get_file(fid)
+                    raw_tgs = bot.download_file(finfo.file_path)
+                    raw_json = _gha_gzip.decompress(raw_tgs) if raw_tgs[:2] == b"\x1f\x8b" else raw_tgs
+                    self._reply(200, raw_json, "application/json; charset=utf-8")
+                except Exception:
+                    self._reply(404, b"{\"ok\": false}")
+                return
             elif self.path.startswith("/api/giftimg"):
                 try:
                     u = dict(parse_qsl(self.path.split("?", 1)[1])).get("u", "")
@@ -2721,6 +2799,29 @@ class ApiHandler(BaseHTTPRequestHandler):
                 self._reply(200, json.dumps({"ok": True, "stars": stars}).encode("utf-8"))
 
             
+            elif self.path.startswith("/api/nft/listings"):
+                slug = str(data.get("slug") or "").strip().lower()
+                raw_nums = data.get("nums") if isinstance(data.get("nums"), list) else []
+                nums = []
+                for x in raw_nums[:18]:
+                    try:
+                        nx = int(x)
+                        if nx > 0:
+                            nums.append(nx)
+                    except Exception:
+                        continue
+                if not nums:
+                    nums = [1, 2, 3, 5, 7, 10, 15, 25, 50, 77, 100, 125]
+                out_items = []
+                with ThreadPoolExecutor(max_workers=6) as _pool:
+                    futs = [_pool.submit(_gha_fetch_nft_item, slug, n) for n in nums]
+                    for f in as_completed(futs):
+                        res_it = f.result()
+                        if res_it:
+                            out_items.append(res_it)
+                out_items.sort(key=lambda r: r["num"])
+                self._reply(200, json.dumps({"ok": True, "ts": int(time.time() * 1000), "items": out_items}, ensure_ascii=False).encode("utf-8"))
+                return
             elif self.path.startswith("/api/gifts"):
                 if not validate_init_data(data.get("initData", "") or self.headers.get("X-Init-Data", "")):
                     self._reply(401, b'{"ok": false, "error": "auth"}')
