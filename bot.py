@@ -401,14 +401,13 @@ def _gha_stars_from_resell(gift_obj):
     if bool(getattr(gift_obj, "resell_ton_only", False)):
         return 0
     amounts = getattr(gift_obj, "resell_amount", None) or []
-    stars_val = 0
     for amt in amounts:
         cls_name = amt.__class__.__name__
-        if "Stars" in cls_name:
+        if cls_name == "StarsAmount":
             val = int(getattr(amt, "amount", 0) or 0)
             if val > 0:
-                stars_val = val
-    return stars_val
+                return val
+    return 0
 
 def _gha_map_unique_gift(g, fallback_slug=""):
     slug = str(getattr(g, "slug", "") or "").strip().lower()
@@ -429,14 +428,14 @@ def _gha_map_unique_gift(g, fallback_slug=""):
         nm = str(getattr(attr, "name", "") or "")
         pm = getattr(attr, "rarity_permille", None)
         pct = f"{pm / 10:.1f}%" if pm is not None else ""
-        if "Model" in kind:
-            model, model_pct = nm, pct
-        elif "Backdrop" in kind:
+        if hasattr(attr, "center_color") or "Backdrop" in kind:
             backdrop, backdrop_pct = nm, pct
             bg1 = _gha_hex_color(getattr(attr, "center_color", None), bg1)
             bg2 = _gha_hex_color(getattr(attr, "edge_color", None), bg2)
         elif "Pattern" in kind or "Symbol" in kind:
             symbol, symbol_pct = nm, pct
+        elif "Model" in kind:
+            model, model_pct = nm, pct
     avail = int(getattr(g, "availability_issued", 0) or 0)
     total = int(getattr(g, "availability_total", 0) or 0)
     issued = f"{avail} / {total}" if total > 0 else ""
@@ -458,7 +457,7 @@ def _gha_map_unique_gift(g, fallback_slug=""):
         "bg2": bg2,
         "price": price,
         "lottie": "/api/nft_lottie?id=" + slug,
-        "img": frag_cdn + ".webp",
+        "img": "/api/nft_img?id=" + slug,
     }
     _GHA_NFT_META_CACHE[slug] = {"ts": time.time(), "data": item}
     return item
@@ -492,7 +491,7 @@ def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
     if gid_int <= 0 and slug:
         gid_int = _gha_resolve_gid_by_slug(slug)
     off_str = str(offset or "")
-    cache_key = f"{gid_int}:{off_str}:{1 if sort_asc else 0}"
+    cache_key = f"v2:{gid_int}:{off_str}:{1 if sort_asc else 0}"
     now = time.time()
     cached = _GHA_NFT_LIST_CACHE.get(cache_key)
     if cached and now - cached["ts"] < 30.0:
@@ -2548,6 +2547,47 @@ class ApiHandler(BaseHTTPRequestHandler):
                 with LOCK:
                     items = list(LIVE_WINS[-20:])
                 self._reply(200, json.dumps({"ok": True, "items": items}, ensure_ascii=False).encode("utf-8"))
+            elif self.path.startswith("/api/nft_img"):
+                try:
+                    gid = dict(parse_qsl(self.path.split("?", 1)[1])).get("id", "").strip().lower()
+                except Exception:
+                    gid = ""
+                if not _gha_re.fullmatch(r"[a-z0-9]{2,40}-\d{1,8}", gid):
+                    self._reply(404, b"")
+                    return
+                os.makedirs(GIFT_IMG_DIR, exist_ok=True)
+                cpath = os.path.join(GIFT_IMG_DIR, gid + ".webp")
+                raw_im = b""
+                if os.path.exists(cpath) and os.path.getsize(cpath) > 120:
+                    with open(cpath, "rb") as f:
+                        raw_im = f.read()
+                else:
+                    for cand_u in (
+                        "https://" + "nft." + "fragment.com" + "/gift/" + gid + ".medium.jpg",
+                        "https://" + "nft." + "fragment.com" + "/gift/" + gid + ".webp",
+                    ):
+                        try:
+                            req = urllib.request.Request(cand_u, headers={"User-Agent": "Mozilla/5.0"})
+                            with urllib.request.urlopen(req, timeout=6) as resp:
+                                got = resp.read()
+                            if got and len(got) > 120:
+                                raw_im = got
+                                with open(cpath, "wb") as f:
+                                    f.write(got)
+                                break
+                        except Exception:
+                            continue
+                if raw_im:
+                    self.send_response(200)
+                    self.send_header("Content-Type", _v910_detect_ctype(raw_im))
+                    self.send_header("Content-Length", str(len(raw_im)))
+                    self.send_header("Cache-Control", "public, max-age=86400")
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.wfile.write(raw_im)
+                else:
+                    self._reply(404, b"")
+                return
             elif self.path.startswith("/api/nft_lottie"):
                 try:
                     gid = dict(parse_qsl(self.path.split("?", 1)[1])).get("id", "").strip().lower()

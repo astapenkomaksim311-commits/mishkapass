@@ -23081,6 +23081,7 @@ button[data-mode="stats"],
   let livePollTimer = 0;
   const lottieJsonCache = new Map();
   const colMemCache = new Map();
+  try { localStorage.removeItem('ghaNftMarketCacheV4'); } catch (_) {}
 
   function webpFor(id) {
     return CDN_BASE + "/webp/by_id/" + encodeURIComponent(String(id)) + ".webp";
@@ -23403,7 +23404,7 @@ button[data-mode="stats"],
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "gha-gm-lot";
-        btn.style.background = "radial-gradient(circle at 50% 32%," + lot.bg1 + "," + lot.bg2 + ")";
+        btn.style.setProperty("background", "radial-gradient(circle at 50% 32%," + (lot.bg1 || "#1e3a5f") + "," + (lot.bg2 || "#0f172a") + ")", "important");
         const pVal = Math.max(1, Number(lot.price || 0));
       const pStr = pVal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
         btn.innerHTML =
@@ -23413,7 +23414,8 @@ button[data-mode="stats"],
             '<div class="gha-gm-lottie"></div>' +
           "</div>" +
           '<span class="gha-gm-pill">' + STAR_ICO + " " + pStr + "</span>";
-        bindInfiniteLottie(btn.querySelector(".gha-gm-lottie"), lot.lottie);
+        const li = btn.querySelector("img.gha-gm-img");
+        if (li) li.addEventListener("error", () => { if (li.dataset.fb !== "1") { li.dataset.fb = "1"; li.src = item.img; } });
         btn.onclick = () => {
           const rows = [];
           if (lot.owner) rows.push({ k: "Владелец", v: lot.owner });
