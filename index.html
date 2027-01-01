@@ -22801,7 +22801,7 @@ button[data-mode="stats"],
 }
 #gha-gm-wrap {
   width: 100%;
-  max-width: 400px;
+  max-width: 404px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -22840,7 +22840,7 @@ button[data-mode="stats"],
   position: relative;
   overflow: hidden;
   height: auto !important;
-  min-height: 142px !important;
+  min-height: 138px !important;
   padding: 10px 6px 9px !important;
   border-radius: 16px !important;
   background-color: #18191d !important;
@@ -22899,7 +22899,7 @@ button[data-mode="stats"],
   font-size: 40px;
 }
 .gha-gm-pill {
-  min-width: 68px;
+  min-width: 66px;
   height: 26px;
   padding: 0 9px;
   border-radius: 999px;
@@ -22921,46 +22921,123 @@ button[data-mode="stats"],
   display: none;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(4, 7, 16, 0.82);
-  padding: 12px 10px calc(14px + env(safe-area-inset-bottom));
+  background: rgba(4, 7, 16, 0.84);
+  padding: 10px 8px calc(12px + env(safe-area-inset-bottom));
 }
 #gha-gmodal.open {
   display: flex;
 }
 #gha-gmodal-card {
   width: 100%;
-  max-width: 404px;
-  max-height: 82vh;
+  max-width: 416px;
+  max-height: 88vh;
   overflow-y: auto;
   touch-action: pan-y;
-  border-radius: 20px;
+  border-radius: 22px;
   padding: 14px;
-  background: #0f1629;
-  border: 1px solid #2b3c63;
+  background: #0d1322;
+  border: 1px solid #263452;
   color: #f8fafc;
   display: flex;
   flex-direction: column;
   gap: 10px;
   font-variant-numeric: tabular-nums;
 }
+.gha-col-filters {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.gha-col-filters::-webkit-scrollbar {
+  display: none;
+}
+.gha-cf-btn {
+  flex: 0 0 auto;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  background-color: #161f33 !important;
+  color: #e2e8f0 !important;
+  border: 1px solid #2a3958 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+}
 .gha-gm-lotgrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
 }
 .gha-gm-lot {
+  position: relative;
+  overflow: hidden;
   height: auto !important;
-  min-height: 146px !important;
-  padding: 9px 7px !important;
-  border-radius: 14px !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  min-height: 132px !important;
+  padding: 8px 4px 7px !important;
+  border-radius: 15px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 5px !important;
+  gap: 4px !important;
   color: #ffffff !important;
-  text-align: center !important;
+}
+.gha-num-ribbon {
+  position: absolute;
+  top: 9px;
+  right: -24px;
+  width: 82px;
+  padding: 2px 0;
+  background: rgba(15, 23, 42, 0.72);
+  color: #e2e8f0;
+  font-size: 8.5px;
+  font-weight: 900;
+  text-align: center;
+  transform: rotate(45deg);
+  pointer-events: none;
+  z-index: 3;
+}
+.gha-meta-tbl {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #222f4a;
+  background: #121a2d;
+}
+.gha-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-top: 1px solid #1d2840;
+  font-size: 12px;
+}
+.gha-meta-row:first-child {
+  border-top: 0;
+}
+.gha-meta-row span {
+  color: #94a3b8;
+  font-weight: 700;
+}
+.gha-meta-row b {
+  color: #f8fafc;
+  font-weight: 800;
+  text-align: right;
+}
+.gha-meta-pct {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  font-size: 10px;
+  font-weight: 900;
 }
 .gha-gm-actions {
   display: grid;
@@ -22972,39 +23049,23 @@ button[data-mode="stats"],
 <script id="gha-nft-market-js">
 (() => {
   "use strict";
-  if (window.__ghaNftMarketV4) return;
-  window.__ghaNftMarketV4 = 1;
+  if (window.__ghaNftMarketV5) return;
+  window.__ghaNftMarketV5 = 1;
 
   const CDN_BASE = ["https:/", "cdn.jsdelivr.net", "gh", "ssamy2", "TG_Photos@main"].join("/");
   const DETAILS_URL = CDN_BASE + "/Gifts_Details.json";
   const LOTTIE_CDNS = [
-    ["https:/", "cdnjs.cloudflare.com", "ajax", "libs", "lottie-web", "5.12.2", "lottie.min.js"].join("/"),
+    ["https:/", "cdnjs." + "cloudflare.com", "ajax", "libs", "lottie-web", "5.12.2", "lottie.min.js"].join("/"),
     ["https:/", "cdn.jsdelivr.net", "npm", "lottie-web@5.12.2", "build", "player", "lottie.min.js"].join("/"),
   ];
-  const CACHE_KEY = "ghaNftMarketCacheV4";
   const STAR_ICO =
     '<svg class="v864-i xs cs86-st" viewBox="0 0 24 24" aria-hidden="true">' +
     '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 ' +
     '6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#facc15" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>' +
     "</svg>";
 
-  const REGULAR_BASE = [
-    { id: "5992502615223568003", name: "Новогодний мишка", tg: 50, price: 50, market: false, emoji: "🧸" },
-    { id: "5170233102089322756", name: "Мишка", tg: 15, price: 15, market: false, emoji: "🧸" },
-    { id: "5170145012310081615", name: "Сердечко", tg: 15, price: 15, market: false, emoji: "💝" },
-    { id: "5170250947678437525", name: "Подарок", tg: 25, price: 25, market: false, emoji: "🎁" },
-    { id: "5168103777563050263", name: "Роза", tg: 25, price: 25, market: false, emoji: "🌹" },
-    { id: "5170144170496491616", name: "Торт", tg: 50, price: 50, market: false, emoji: "🎂" },
-    { id: "5170314324215857265", name: "Букет", tg: 50, price: 50, market: false, emoji: "💐" },
-    { id: "5170564780938756245", name: "Ракета", tg: 50, price: 50, market: false, emoji: "🚀" },
-    { id: "6028601630662853006", name: "Шампанское", tg: 50, price: 50, market: false, emoji: "🍾" },
-    { id: "5168043875654172773", name: "Кубок", tg: 100, price: 100, market: false, emoji: "🏆" },
-    { id: "5170690322832818290", name: "Кольцо", tg: 100, price: 100, market: false, emoji: "💍" },
-    { id: "5170521118301225164", name: "Бриллиант", tg: 100, price: 100, market: false, emoji: "💎" },
-  ];
-
   let tabMode = "all";
-  let catalog = REGULAR_BASE.map((g) => Object.assign({ img: webpFor(g.id), slug: slugifyName(g.name) }, g));
+  let catalog = [];
   let activeCollection = null;
   let livePollTimer = 0;
   const lottieJsonCache = new Map();
@@ -23054,17 +23115,14 @@ button[data-mode="stats"],
   function stripSquareBg(data) {
     if (!data || typeof data !== "object") return data;
     const copy = JSON.parse(JSON.stringify(data));
-    if (Array.isArray(copy.assets)) {
-      const gAsset = copy.assets.find((a) => a && a.id === "G" && Array.isArray(a.layers));
-      if (gAsset) {
-        copy.layers = gAsset.layers;
-        copy.assets = copy.assets.filter((a) => a !== gAsset);
-      }
-    }
+    const cw = Number(copy.w || 512);
+    const ch = Number(copy.h || 512);
     if (Array.isArray(copy.layers)) {
       copy.layers.forEach((ly) => {
         const nm = String((ly && ly.nm) || "").toLowerCase();
-        if (nm.includes("backdrop") || nm.includes("background") || nm.includes("pattern")) {
+        if (nm.includes("backdrop") || nm.includes("background") || nm.includes("pattern") || nm === "bg") {
+          ly.hd = true;
+        } else if (ly && ly.ty === 1 && Number(ly.sw || 0) >= cw * 0.85 && Number(ly.sh || 0) >= ch * 0.85) {
           ly.hd = true;
         }
       });
@@ -23073,7 +23131,8 @@ button[data-mode="stats"],
   }
 
   async function playLottieIn(hostEl, url) {
-    if (!hostEl || !url) return;
+    if (!hostEl || !url || hostEl.dataset.ghaLotUrl === url) return;
+    hostEl.dataset.ghaLotUrl = url;
     try {
       let data = lottieJsonCache.get(url);
       if (!data) {
@@ -23099,6 +23158,24 @@ button[data-mode="stats"],
         if (prevImg) prevImg.style.opacity = "0";
       });
     } catch (_) {}
+  }
+
+  const lotObserver = typeof IntersectionObserver !== "undefined"
+    ? new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (!en.isIntersecting) return;
+          const el = en.target;
+          const u = el.dataset.lotSrc || "";
+          if (u) playLottieIn(el, u);
+        });
+      }, { rootMargin: "120px" })
+    : null;
+
+  function bindInfiniteLottie(hostEl, url) {
+    if (!hostEl || !url) return;
+    hostEl.dataset.lotSrc = url;
+    if (lotObserver) lotObserver.observe(hostEl);
+    else playLottieIn(hostEl, url);
   }
 
   function ensureModal() {
@@ -23132,32 +23209,58 @@ button[data-mode="stats"],
       const bgStyle = opts.bg1 && opts.bg2
         ? "background:radial-gradient(circle at 50% 35%," + opts.bg1 + "," + opts.bg2 + ");"
         : "background:#141b30;";
-      const priceLabel = Number(opts.price || 0) > 0
-        ? (Number(opts.price) + " " + STAR_ICO)
-        : "По рыночной цене";
+      const priceNum = Number(opts.price || 0);
+      const priceLabel = priceNum > 0
+        ? (STAR_ICO + " " + priceNum.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "))
+        : "По цене маркета";
+      const rows = Array.isArray(opts.rows) ? opts.rows : [];
+      const tableHtml = rows.length
+        ? '<div class="gha-meta-tbl">' +
+            rows.map((rw) =>
+              '<div class="gha-meta-row"><span>' + rw.k + "</span><b>" + rw.v +
+              (rw.pct ? '<em class="gha-meta-pct">' + rw.pct + "</em>" : "") +
+              "</b></div>"
+            ).join("") +
+          "</div>"
+        : "";
+
       card.innerHTML =
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-          "<b>" + (step === 1 ? opts.title : "Точно купить?") + "</b>" +
+          '<b style="font-size:15px">' + (step === 1 ? opts.title : "Точно купить?") + "</b>" +
           '<button id="gha-gm-x" type="button" style="width:36px!important;height:36px!important;min-height:36px!important;padding:0!important">✕</button>' +
         "</div>" +
-        '<div style="width:100%;height:126px;border-radius:14px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;' + bgStyle + '">' +
-          '<img src="' + (opts.img || "") + '" style="width:96px;height:96px;object-fit:contain" alt="">' +
+        '<div style="position:relative;width:120px;height:120px;margin:0 auto;border-radius:18px;display:flex;align-items:center;justify-content:center;overflow:hidden;' + bgStyle + '">' +
+          '<img src="' + (opts.img || "") + '" style="width:104px;height:104px;object-fit:contain" alt="">' +
           '<div id="gha-gm-conf-lot" class="gha-gm-lottie"></div>' +
         "</div>" +
-        (opts.meta ? '<div style="font-size:12px;color:#cbd5e1;text-align:center">' + opts.meta + "</div>" : "") +
-        '<div style="font-size:13px;font-weight:800;text-align:center;color:#fde047">' +
-          (step === 1 ? ("Цена: " + priceLabel) : ("Спишется " + priceLabel + " — подтвердить покупку?")) +
-        "</div>" +
-        '<div class="gha-gm-actions">' +
-          '<button id="gha-gm-cancel" type="button" class="btn-dark2">Отменить</button>' +
-          '<button id="gha-gm-ok" type="button" class="btn-green">' + (step === 1 ? "Купить" : "Точно купить") + "</button>" +
-        "</div>";
+        tableHtml +
+        (step === 2
+          ? '<div style="text-align:center;font-size:13px;font-weight:800;color:#fde047">Точно подтвердить покупку за ' + priceLabel + "?</div>"
+          : "") +
+        (step === 1
+          ? '<button id="gha-gm-ok" type="button" class="btn" style="width:100%">Купить за ' + priceLabel + "</button>" +
+            '<button id="gha-gm-cancel" type="button" class="btn-dark2" style="width:100%">Отменить</button>'
+          : '<div class="gha-gm-actions">' +
+              '<button id="gha-gm-cancel" type="button" class="btn-dark2">Отменить</button>' +
+              '<button id="gha-gm-ok" type="button" class="btn-green">Точно купить</button>' +
+            "</div>");
 
       const lotEl = document.getElementById("gha-gm-conf-lot");
       if (opts.lottieUrl) playLottieIn(lotEl, opts.lottieUrl);
 
-      document.getElementById("gha-gm-x").onclick = closeGiftModal;
-      document.getElementById("gha-gm-cancel").onclick = closeGiftModal;
+      document.getElementById("gha-gm-x").onclick = () => {
+        if (opts.onBack) opts.onBack();
+        else closeGiftModal();
+      };
+      document.getElementById("gha-gm-cancel").onclick = () => {
+        if (step === 2) {
+          step = 1;
+          draw();
+          return;
+        }
+        if (opts.onBack) opts.onBack();
+        else closeGiftModal();
+      };
       document.getElementById("gha-gm-ok").onclick = async () => {
         if (step === 1) {
           step = 2;
@@ -23214,67 +23317,103 @@ button[data-mode="stats"],
     wrap.classList.add("open");
 
     const slug = item.slug || slugifyName(item.name);
+    let sortAsc = true;
+    let modelFlt = "";
+    let backFlt = "";
+    let symFlt = "";
+    let cachedLots = [];
 
-    const fetchAndDraw = async () => {
+    const drawLots = () => {
       if (!activeCollection || activeCollection.id !== item.id) return;
-      const base = typeof API !== "undefined" ? API : "";
-      let lots = [];
-      try {
-        const res = await fetch(base + "/api/nft/listings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ slug }),
-        });
-        const d = res.ok ? await res.json().catch(() => null) : null;
-        if (d && d.ok && Array.isArray(d.items)) lots = d.items;
-      } catch (_) {}
+      const models = Array.from(new Set(cachedLots.map((x) => x.model).filter(Boolean)));
+      const backs = Array.from(new Set(cachedLots.map((x) => x.backdrop).filter(Boolean)));
+      const syms = Array.from(new Set(cachedLots.map((x) => x.symbol).filter(Boolean)));
 
-      if (!activeCollection || activeCollection.id !== item.id) return;
+      const filtered = cachedLots.filter((lot) => {
+        if (modelFlt && lot.model !== modelFlt) return false;
+        if (backFlt && lot.backdrop !== backFlt) return false;
+        if (symFlt && lot.symbol !== symFlt) return false;
+        return true;
+      });
+      filtered.sort((a, b) => sortAsc ? (a.price - b.price || a.num - b.num) : (b.price - a.price || a.num - b.num));
+
       card.innerHTML =
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-          "<b>" + item.name + " · в наличии (" + lots.length + ")</b>" +
+          '<button id="gha-col-back" type="button" style="width:36px!important;height:36px!important;min-height:36px!important;padding:0!important">‹</button>' +
+          '<div style="flex:1;min-width:0;text-align:center">' +
+            '<b style="font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + item.name + "</b>" +
+            '<span style="font-size:11px;color:#94a3b8">' + filtered.length + " предложений</span>" +
+          "</div>" +
           '<button id="gha-gm-x" type="button" style="width:36px!important;height:36px!important;min-height:36px!important;padding:0!important">✕</button>' +
         "</div>" +
-        '<div id="gha-gm-lots" class="gha-gm-lotgrid"></div>' +
-        '<button id="gha-gm-back" type="button" class="btn-dark2" style="width:100%">Отменить</button>';
+        '<div class="gha-col-filters">' +
+          '<button id="gha-cf-price" type="button" class="gha-cf-btn">Цена ' + (sortAsc ? "↑" : "↓") + "</button>" +
+          '<button id="gha-cf-model" type="button" class="gha-cf-btn">Модель' + (modelFlt ? ": " + modelFlt : " ⌄") + "</button>" +
+          '<button id="gha-cf-back" type="button" class="gha-cf-btn">Фон' + (backFlt ? ": " + backFlt : " ⌄") + "</button>" +
+          '<button id="gha-cf-sym" type="button" class="gha-cf-btn">Узор' + (symFlt ? ": " + symFlt : " ⌄") + "</button>" +
+        "</div>" +
+        '<div id="gha-gm-lots" class="gha-gm-lotgrid"></div>';
 
       document.getElementById("gha-gm-x").onclick = closeGiftModal;
-      document.getElementById("gha-gm-back").onclick = closeGiftModal;
+      document.getElementById("gha-col-back").onclick = closeGiftModal;
+      document.getElementById("gha-cf-price").onclick = () => { sortAsc = !sortAsc; drawLots(); };
+      document.getElementById("gha-cf-model").onclick = () => {
+        const i = models.indexOf(modelFlt);
+        modelFlt = i + 1 < models.length ? models[i + 1] : "";
+        drawLots();
+      };
+      document.getElementById("gha-cf-back").onclick = () => {
+        const i = backs.indexOf(backFlt);
+        backFlt = i + 1 < backs.length ? backs[i + 1] : "";
+        drawLots();
+      };
+      document.getElementById("gha-cf-sym").onclick = () => {
+        const i = syms.indexOf(symFlt);
+        symFlt = i + 1 < syms.length ? syms[i + 1] : "";
+        drawLots();
+      };
 
       const host = document.getElementById("gha-gm-lots");
-      if (!lots.length) {
+      if (!filtered.length) {
         host.style.gridTemplateColumns = "1fr";
-        host.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:16px">Свободных экземпляров сейчас нет (выкуплены в Telegram)</div>';
+        host.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px">Свободных лотов по этому фильтру сейчас нет</div>';
         return;
       }
 
-      lots.forEach((lot) => {
+      filtered.forEach((lot) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "gha-gm-lot";
-        btn.style.background = "radial-gradient(circle at 50% 30%," + lot.bg1 + "," + lot.bg2 + ")";
-        const metaLine = [lot.backdrop, lot.model, lot.symbol].filter(Boolean).join(" · ");
+        btn.style.background = "radial-gradient(circle at 50% 32%," + lot.bg1 + "," + lot.bg2 + ")";
+        const pStr = lot.price > 0 ? lot.price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") : "Маркет";
         btn.innerHTML =
-          '<span style="font-size:11px;font-weight:900">#' + lot.num + "</span>" +
+          '<span class="gha-num-ribbon">#' + lot.num + "</span>" +
           '<div class="gha-gm-stage">' +
             '<img class="gha-gm-img" src="' + lot.img + '" alt="">' +
             '<div class="gha-gm-lottie"></div>' +
           "</div>" +
-          '<span style="font-size:10px;opacity:0.9;line-height:1.2">' + (metaLine || slug) + "</span>" +
-          '<span class="gha-gm-pill">' + STAR_ICO + " " + (lot.price > 0 ? lot.price : "Маркет") + "</span>";
-        playLottieIn(btn.querySelector(".gha-gm-lottie"), lot.lottie);
+          '<span class="gha-gm-pill">' + STAR_ICO + " " + pStr + "</span>";
+        bindInfiniteLottie(btn.querySelector(".gha-gm-lottie"), lot.lottie);
         btn.onclick = () => {
+          const rows = [];
+          if (lot.owner) rows.push({ k: "Владелец", v: lot.owner });
+          if (lot.model) rows.push({ k: "Модель", v: lot.model, pct: lot.modelPct || "" });
+          if (lot.symbol) rows.push({ k: "Узор", v: lot.symbol, pct: lot.symbolPct || "" });
+          if (lot.backdrop) rows.push({ k: "Фон", v: lot.backdrop, pct: lot.backdropPct || "" });
+          if (lot.issued) rows.push({ k: "Наличие", v: lot.issued });
           openConfirmDialog({
             title: item.name + " #" + lot.num,
-            meta: metaLine || ("Номер #" + lot.num),
             price: lot.price,
             bg1: lot.bg1,
             bg2: lot.bg2,
             img: lot.img,
             lottieUrl: lot.lottie,
+            rows,
+            onBack: () => openNftCollection(item),
             onConfirm: async () => {
               const initData = getInit();
               if (!initData) return;
+              const base = typeof API !== "undefined" ? API : "";
               await fetch(base + "/api/request", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "X-Init-Data": initData },
@@ -23297,21 +23436,36 @@ button[data-mode="stats"],
       });
     };
 
-    await fetchAndDraw();
+    const fetchLots = async () => {
+      if (!activeCollection || activeCollection.id !== item.id) return;
+      const base = typeof API !== "undefined" ? API : "";
+      try {
+        const res = await fetch(base + "/api/nft/listings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug }),
+        });
+        const d = res.ok ? await res.json().catch(() => null) : null;
+        if (d && d.ok && Array.isArray(d.items)) {
+          cachedLots = d.items;
+          drawLots();
+        }
+      } catch (_) {}
+    };
+
+    drawLots();
+    await fetchLots();
     clearInterval(livePollTimer);
-    livePollTimer = setInterval(fetchAndDraw, 10000);
+    livePollTimer = setInterval(fetchLots, 10000);
   }
 
   async function loadFullCatalog() {
     const map = new Map();
-    REGULAR_BASE.forEach((g) => {
-      map.set(String(g.id), Object.assign({ img: webpFor(g.id), slug: slugifyName(g.name) }, g));
-    });
-
+    const base = typeof API !== "undefined" ? API : "";
     const initData = getInit();
+
     if (initData) {
       try {
-        const base = typeof API !== "undefined" ? API : "";
         const res = await fetch(base + "/api/gifts", {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Init-Data": initData },
@@ -23323,21 +23477,23 @@ button[data-mode="stats"],
           d.gifts.forEach((g) => {
             const id = String(g.id || "");
             if (!id) return;
-            const prev = map.get(id) || {};
-            const exactTg = Number(g.tg || g.star_count || prev.tg || 0);
-            const exactPrice = exactTg > 0 ? exactTg : Number(g.price || prev.price || 0);
-            const nm = String(g.name || prev.name || (exactTg === 50 ? "Новогодний мишка" : "Подарок"));
+            const tot = Number(g.total || 0);
+            const rem = Number(g.left || 0);
+            if (tot > 0 && rem <= 0) return;
+            const exactTg = Number(g.tg || g.star_count || 0);
+            if (exactTg <= 0) return;
+            const nm = String(g.name || "Подарок Telegram");
             map.set(id, {
               id,
               name: nm,
               slug: slugifyName(nm),
               tg: exactTg,
-              price: exactPrice,
+              price: exactTg,
               tfid: String(g.tfid || ""),
-                        sfid: String(g.sfid || ""),
+              sfid: String(g.sfid || ""),
               market: false,
-              emoji: prev.emoji || "🎁",
-              img: g.tfid ? (base + "/api/gift_thumb?fid=" + encodeURIComponent(String(g.tfid))) : (g.img || webpFor(id)),
+              emoji: "🎁",
+              img: g.tfid ? (base + "/api/gift_thumb?fid=" + encodeURIComponent(String(g.tfid))) : webpFor(id),
             });
           });
         }
@@ -23348,28 +23504,20 @@ button[data-mode="stats"],
       const resp = await fetch(DETAILS_URL);
       const jj = resp.ok ? await resp.json().catch(() => null) : null;
       if (jj && typeof jj === "object") {
-        const allDetails = []
-          .concat(Array.isArray(jj.unupgraded) ? jj.unupgraded : [])
-          .concat(Array.isArray(jj.upgraded) ? jj.upgraded : []);
-        allDetails.forEach((it) => {
+        const upg = Array.isArray(jj.upgraded) ? jj.upgraded : [];
+        upg.forEach((it) => {
           const id = String((it && (it.id || it.regular_id)) || "").trim();
-          if (!id) return;
+          if (!id || map.has(id)) return;
           const fullName = String(it.full_name || it.short_name || "").trim();
           const slug = String(it.short_name || slugifyName(fullName)).toLowerCase().replace(/[^a-z0-9]/g, "");
-          const realPrice = Number(it.floor_price || it.price || it.star_count || 0);
-          if (map.has(id)) {
-            const ex = map.get(id);
-            if (fullName && ex.name === "Подарок") ex.name = fullName;
-            if (slug && !ex.slug) ex.slug = slug;
-            if (realPrice > 0 && !ex.price) ex.price = realPrice;
-            return;
-          }
+          const floorVal = Number(it.floor_price || it.price || 0);
+          if (!slug) return;
           map.set(id, {
             id,
-            name: fullName || "Коллекционный подарок",
+            name: fullName || slug,
             slug,
-            tg: realPrice,
-            price: realPrice,
+            tg: floorVal,
+            price: floorVal,
             market: true,
             emoji: "💎",
             img: webpFor(id),
@@ -23381,9 +23529,6 @@ button[data-mode="stats"],
     const list = Array.from(map.values());
     list.sort((a, b) => Number(a.market) - Number(b.market) || Number(a.price || 0) - Number(b.price || 0));
     catalog = list;
-    try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(list.slice(0, 220)));
-    } catch (_) {}
     paintMarket();
   }
 
@@ -23416,14 +23561,14 @@ button[data-mode="stats"],
     const grid = document.getElementById("gha-gm-grid");
     if (!grid) return;
     const base = typeof API !== "undefined" ? API : "";
-    filtered.forEach((item, idx) => {
+    filtered.forEach((item) => {
       const card = document.createElement("button");
       card.type = "button";
       card.className = "gha-gm-card";
       card.title = item.name;
       const priceTxt = Number(item.price || 0) > 0
-        ? (Number(item.price) + (item.market ? "+" : ""))
-        : "NFT";
+        ? (Number(item.price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (item.market ? "+" : ""))
+        : "Посмотреть";
       card.innerHTML =
         (item.market ? '<span class="gha-gm-ribbon">маркет</span>' : "") +
         '<div class="gha-gm-stage">' +
@@ -23431,7 +23576,7 @@ button[data-mode="stats"],
           '<div class="gha-gm-lottie"></div>' +
           '<span class="gha-gm-fb">' + (item.emoji || "🎁") + "</span>" +
         "</div>" +
-        '<span class="gha-gm-pill">' + STAR_ICO + " " + priceTxt + "</span>";
+        '<span class="gha-gm-pill">' + (Number(item.price || 0) > 0 ? STAR_ICO + " " : "") + priceTxt + "</span>";
       const imgEl = card.querySelector("img.gha-gm-img");
       const fbEl = card.querySelector(".gha-gm-fb");
       if (imgEl && fbEl) {
@@ -23440,8 +23585,12 @@ button[data-mode="stats"],
           fbEl.style.display = "inline-flex";
         });
       }
-      if (idx < 24 && (item.sfid || item.tfid)) {
-        playLottieIn(card.querySelector(".gha-gm-lottie"), base + "/api/gift_tgs?fid=" + encodeURIComponent(item.sfid || item.tfid));
+      const animFid = item.sfid || item.tfid;
+      if (animFid) {
+        bindInfiniteLottie(
+          card.querySelector(".gha-gm-lottie"),
+          base + "/api/gift_tgs?fid=" + encodeURIComponent(animFid)
+        );
       }
       card.onclick = () => {
         if (item.market) {
@@ -23449,10 +23598,10 @@ button[data-mode="stats"],
         } else {
           openConfirmDialog({
             title: item.name,
-            meta: "Подарок Telegram (TG " + (item.tg || item.price) + " зв.)",
             price: item.price,
             img: item.img,
-            lottieUrl: (item.sfid || item.tfid) ? (base + "/api/gift_tgs?fid=" + encodeURIComponent(item.sfid || item.tfid)) : "",
+            lottieUrl: animFid ? (base + "/api/gift_tgs?fid=" + encodeURIComponent(animFid)) : "",
+            rows: [{ k: "Цена в Telegram", v: item.tg + " зв." }],
             onConfirm: () => buyRegularConfirmed(item),
           });
         }

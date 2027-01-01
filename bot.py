@@ -348,12 +348,24 @@ def _gha_download_tg_file(fid):
         finfo = bot.get_file(clean)
         raw = bot.download_file(finfo.file_path)
         if raw:
-            if len(_GHA_TG_FILE_CACHE) > 120:
+            if len(_GHA_TG_FILE_CACHE) > 160:
                 _GHA_TG_FILE_CACHE.clear()
             _GHA_TG_FILE_CACHE[clean] = raw
         return raw or b""
     except Exception:
         return b""
+
+def _gha_parse_attr(page, label):
+    m = _gha_re.search(rf"{label}</th>\s*<td[^>]*>([\s\S]*?)</td>", page, _gha_re.I)
+    if not m:
+        return "", ""
+    cell = m.group(1)
+    pct_m = _gha_re.search(r"<mark[^>]*>([^<]+)</mark>", cell, _gha_re.I)
+    pct = html.unescape(pct_m.group(1).strip()) if pct_m else ""
+    plain = _gha_re.sub(r"<mark[^>]*>[\s\S]*?</mark>", "", cell, flags=_gha_re.I)
+    plain = html.unescape(_gha_re.sub(r"<[^>]+>", " ", plain))
+    plain = " ".join(plain.split())
+    return plain, pct
 
 def _gha_enrich_nft_meta(slug, num, fallback_price=0):
     key = f"{slug}-{int(num)}"
@@ -364,41 +376,44 @@ def _gha_enrich_nft_meta(slug, num, fallback_price=0):
         if fallback_price > 0:
             out["price"] = int(fallback_price)
         return out
-    bg1, bg2 = "#1e293b", "#0f172a"
-    model, backdrop, symbol = "", "", ""
+    bg1, bg2 = "#1e3a5f", "#0f172a"
+    model, model_pct = "", ""
+    backdrop, backdrop_pct = "", ""
+    symbol, symbol_pct = "", ""
+    owner, issued = "", ""
     try:
-        req = urllib.request.Request(
-            f"https://t.me{key}",
-            headers={"User-Agent": "Mozilla/5.0"},
-        )
-        with urllib.request.urlopen(req, timeout=4) as resp:
+        tme_url = "https://" + "t.me" + "/nft/" + key
+        req = urllib.request.Request(tme_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
             page = resp.read().decode("utf-8", errors="ignore")
         stops = _gha_re.findall(r'stop-color="([^"]+)"', page)[:2]
         if len(stops) >= 2:
             bg1, bg2 = stops[0], stops[1]
-        mm = _gha_re.search(r"Model</th>\s*<td[^>]*>([^<]+)", page)
-        mb = _gha_re.search(r"Backdrop</th>\s*<td[^>]*>([^<]+)", page)
-        ms = _gha_re.search(r"Symbol</th>\s*<td[^>]*>([^<]+)", page)
-        if mm:
-            model = html.unescape(mm.group(1).strip())
-        if mb:
-            backdrop = html.unescape(mb.group(1).strip())
-        if ms:
-            symbol = html.unescape(ms.group(1).strip())
+        model, model_pct = _gha_parse_attr(page, "Model")
+        backdrop, backdrop_pct = _gha_parse_attr(page, "Backdrop")
+        symbol, symbol_pct = _gha_parse_attr(page, "Symbol")
+        owner, _ = _gha_parse_attr(page, "Owner")
+        issued, _ = _gha_parse_attr(page, "Quantity")
     except Exception:
         pass
+    frag_cdn = "https://" + "nft." + "fragment.com" + "/gift/" + key
     data = {
         "slug": slug,
         "num": int(num),
         "id": key,
+        "owner": owner,
         "model": model,
+        "modelPct": model_pct,
         "backdrop": backdrop,
+        "backdropPct": backdrop_pct,
         "symbol": symbol,
+        "symbolPct": symbol_pct,
+        "issued": issued,
         "bg1": bg1,
         "bg2": bg2,
         "price": int(fallback_price or 0),
-        "lottie": f"https://fragment.com{key}.lottie.json",
-        "img": f"https://fragment.com{key}.webp",
+        "lottie": frag_cdn + ".lottie.json",
+        "img": frag_cdn + ".webp",
     }
     _GHA_NFT_META_CACHE[key] = {"ts": now, "data": data}
     return data
@@ -413,18 +428,18 @@ def _gha_fetch_nft_collection_sales(slug):
         return cached["items"]
     found_pairs = []
     try:
-        url = f"https://fragment.com{clean_slug}?sort=price_asc&filter=sale"
+        frag_url = "https://" + "fragment.com" + "/gifts/" + clean_slug + "?sort=price_asc&filter=sale"
         req = urllib.request.Request(
-            url,
+            frag_url,
             headers={
                 "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
                 "Accept": "text/html,application/xhtml+xml",
             },
         )
-        with urllib.request.urlopen(req, timeout=7) as resp:
+        with urllib.request.urlopen(req, timeout=8) as resp:
             body = resp.read().decode("utf-8", errors="ignore")
         pattern = _gha_re.compile(
-            rf'/gift/{_gha_re.escape(clean_slug)}-(\d+)(?:\?[^"\s]*)?"[\s\S]{0,1400}?([0-9][0-9.,\s]*)\s*(?:<[^>]+>\s*)*(?:TON|Stars|XTR)',
+            rf'/gift/{_gha_re.escape(clean_slug)}-(\d+)(?:\?[^"\s]*)?"[\s\S]{0,1600}?([0-9][0-9.,\s]*)\s*(?:<[^>]+>\s*)*(?:TON|Stars|XTR)',
             _gha_re.I,
         )
         seen_nums = set()
@@ -440,7 +455,7 @@ def _gha_fetch_nft_collection_sales(slug):
                 val_f = 0.0
             stars_est = int(round(val_f * 100)) if 0 < val_f < 250 else int(round(val_f))
             found_pairs.append((num, max(0, stars_est)))
-            if len(found_pairs) >= 12:
+            if len(found_pairs) >= 18:
                 break
     except Exception:
         found_pairs = []
@@ -461,6 +476,7 @@ def _gha_fetch_nft_collection_sales(slug):
 # @GHA_GIFTS_LIVE_PY:END
 
 
+
 def refresh_gift_market(force=False):
     try:
         with GIFT_MARKET_LOCK:
@@ -475,6 +491,10 @@ def refresh_gift_market(force=False):
                 try:
                     st = g.get("sticker") or {}
                     th = st.get("thumbnail") or {}
+                    _tot_g = int(g.get("total_count", 0) or 0)
+                    _rem_g = int(g.get("remaining_count", 0) or 0)
+                    if _tot_g > 0 and _rem_g <= 0:
+                        continue
                     lst.append({
                         "id": str(g.get("id")),
                         "tg": int(g.get("star_count", 0)),
@@ -2507,9 +2527,16 @@ class ApiHandler(BaseHTTPRequestHandler):
                     fid = dict(parse_qsl(self.path.split("?", 1)[1])).get("fid", "").strip() if "?" in self.path else ""
                 except Exception:
                     fid = ""
-                if not fid or len(fid) > 160:
+                raw_tgs = _gha_download_tg_file(fid)
+                if not raw_tgs:
                     self._reply(404, b"{\"ok\": false}")
                     return
+                try:
+                    raw_json = _gha_gzip.decompress(raw_tgs) if raw_tgs[:2] == b"\x1f\x8b" else raw_tgs
+                    self._reply(200, raw_json, "application/json; charset=utf-8")
+                except Exception:
+                    self._reply(404, b"{\"ok\": false}")
+                return
                 try:
                     finfo = bot.get_file(fid)
                     raw_tgs = bot.download_file(finfo.file_path)
