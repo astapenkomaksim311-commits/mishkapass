@@ -1,372 +1,347 @@
-name: Mishka V937 Neon Mines Compact
+name: Fix all UI & game issues
 
 on:
-  push:
-    paths:
-      - ".github/workflows/apply.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  apply:
+  patch:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - name: Install Neon Mines 3x3 5x5 7x7 with Provably Fair
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Apply fixes to index.html and bot.py
         run: |
           python3 - <<'PY'
-          import py_compile, re, subprocess, tempfile
+          import re
           from pathlib import Path
 
-          bot = next(p for p in Path(".").glob("*.py") if "ARENA_MAXP" in p.read_text(encoding="utf-8", errors="ignore"))
-          py = bot.read_text(encoding="utf-8").replace("\r\n", "\n")
-          py = re.sub(r"\n?# @V937:MINES:START.*?# @V937:MINES:END\n?", "\n", py, flags=re.S)
-          py = re.sub(r"\n?\s*# @V937:MINES:ROUTES:START.*?# @V937:MINES:ROUTES:END\n?", "\n", py, flags=re.S)
+          html_path = Path("index.html")
+          bot_path = Path("bot.py")
 
-          helpers = (
-              "# @V937:MINES:START\n"
-              "MINES_MIN, MINES_MAX, MINES_EDGE, MINES_CAP = 1, 250, 0.92, 25000\n"
-              "MINES_BOARDS = {3: (1, 7), 5: (1, 20), 7: (3, 40)}\n"
-              "MINES_FILE = '/data/mines_state.json'\n"
-              "MINES_GAMES = load_json(MINES_FILE, {}) if isinstance(load_json(MINES_FILE, {}), dict) else {}\n"
-              "def _mn_save():\n"
-              "    with LOCK:\n"
-              "        save_json(MINES_FILE, {u: dict(g) for u, g in MINES_GAMES.items()})\n"
-              "def _mn_seed(p):\n"
-              "    s = str(p.get('mnSeed') or '')\n"
-              "    if len(s) != 32:\n"
-              "        s = secrets.token_hex(16)\n"
-              "        p['mnSeed'] = s\n"
-              "    return s, hashlib.sha256(s.encode()).hexdigest()\n"
-              "def _mn_bombs(seed, canon, sz, cnt):\n"
-              "    n = sz * sz\n"
-              "    a = list(range(n))\n"
-              "    for i in range(n - 1, 0, -1):\n"
-              "        d = hmac.new(seed.encode(), f'{canon}:{i}'.encode(), hashlib.sha256).hexdigest()\n"
-              "        j = int(d[:12], 16) % (i + 1)\n"
-              "        a[i], a[j] = a[j], a[i]\n"
-              "    return sorted(a[:cnt])\n"
-              "def _mn_mult(sz, cnt, k):\n"
-              "    n, s = sz * sz, sz * sz - cnt\n"
-              "    if k <= 0: return 1.0\n"
-              "    f = 1.0\n"
-              "    for i in range(min(k, s)): f *= (n - i) / (s - i)\n"
-              "    return round(max(1.01, min(500.0, f * MINES_EDGE)), 2)\n"
-              "# @V937:MINES:END\n"
+          html = html_path.read_text(encoding="utf-8")
+          bot = bot_path.read_text(encoding="utf-8")
+
+          # 1. Башня: закрываем renderTowerActive() перед function renderTowerHist()
+          target_tower = (
+              "const info=$('tw-info');if(info)info.innerText=twGame.floor>0?"
+              "`Этаж ${twGame.floor}/9 пройден · след. x${TOWER_MULTS[twGame.floor].toFixed(2)}`:"
+              "'Выбери дверь на 1-м этаже'}\n"
+              "function renderTowerHist(){"
           )
-          py = py.replace("DICE_MIN = 1", helpers + "DICE_MIN = 1", 1)
-
-          routes = (
-              "            # @V937:MINES:ROUTES:START\n"
-              "            elif self.path.startswith('/api/mines/'):\n"
-              "                u = validate_init_data(data.get('initData', '') or self.headers.get('X-Init-Data', ''))\n"
-              "                if not u:\n"
-              "                    self._reply(401, b'{\"ok\":false,\"error\":\"auth\"}'); return\n"
-              "                uid, act = str(u.get('id', '')), self.path.split('/api/mines/', 1)[1].split('?')[0]\n"
-              "                with LOCK:\n"
-              "                    me = PLAYERS.get(uid)\n"
-              "                    if not me:\n"
-              "                        self._reply(200, b'{\"ok\":false,\"error\":\"nouser\"}'); return\n"
-              "                    if act == 'state':\n"
-              "                        _, cm = _mn_seed(me)\n"
-              "                        g = MINES_GAMES.get(uid)\n"
-              "                        ag = {'size': g['size'], 'mines': g['mines'], 'bet': g['bet'], 'opened': g['opened'], 'mult': _mn_mult(g['size'], g['mines'], len(g['opened'])), 'nextMult': _mn_mult(g['size'], g['mines'], len(g['opened']) + 1), 'hash': g['hash'], 'nonce': g['nonce'], 'canonical': g['canonical']} if g else None\n"
-              "                        self._reply(200, json.dumps({'ok': True, 'stars': int(me.get('stars', 0) or 0), 'commit': cm, 'nonce': int(me.get('mnNonce', 0) or 0), 'game': ag}).encode()); return\n"
-              "                    if act == 'start':\n"
-              "                        sz = int(data.get('size') or 5)\n"
-              "                        if sz not in MINES_BOARDS:\n"
-              "                            self._reply(200, b'{\"ok\":false,\"message\":\"Поле 3x3, 5x5 или 7x7\"}'); return\n"
-              "                        lo, hi = MINES_BOARDS[sz]\n"
-              "                        bm = max(lo, min(hi, int(data.get('mines') or lo)))\n"
-              "                        bet = int(data.get('bet') or 0)\n"
-              "                        if uid in MINES_GAMES or bet < MINES_MIN or bet > MINES_MAX or int(me.get('stars', 0) or 0) < bet:\n"
-              "                            self._reply(200, json.dumps({'ok': False, 'message': f'Ставка {MINES_MIN}-{MINES_MAX} зв. / проверь баланс'}).encode()); return\n"
-              "                        sd, gh = _mn_seed(me)\n"
-              "                        me['mnSeed'] = secrets.token_hex(16)\n"
-              "                        nc = hashlib.sha256(me['mnSeed'].encode()).hexdigest()\n"
-              "                        nn = int(me.get('mnNonce', 0) or 0) + 1\n"
-              "                        me['mnNonce'] = nn\n"
-              "                        cs = ''.join(c for c in str(data.get('client_seed') or '') if c.isalnum() or c in '-_')[:32] or 'm937'\n"
-              "                        cn = f'mines_v937:{uid}:{sz}:{bm}:{nn}:{cs}'\n"
-              "                        bs = _mn_bombs(sd, cn, sz, bm)\n"
-              "                        me['stars'] = int(me.get('stars', 0) or 0) - bet\n"
-              "                        _sync_ledger_balance(uid, me['stars'], reason='mines_start', req_id=data.get('reqId'))\n"
-              "                        MINES_GAMES[uid] = {'size': sz, 'mines': bm, 'bet': bet, 'seed': sd, 'hash': gh, 'nonce': nn, 'canonical': cn, 'bombs': bs, 'opened': []}\n"
-              "                        save_players(immediate=True); _mn_save()\n"
-              "                        self._reply(200, json.dumps({'ok': True, 'stars': int(me['stars']), 'nextCommit': nc, 'game': {'size': sz, 'mines': bm, 'bet': bet, 'opened': [], 'mult': 1.0, 'nextMult': _mn_mult(sz, bm, 1), 'hash': gh, 'nonce': nn, 'canonical': cn}}).encode()); return\n"
-              "                    g = MINES_GAMES.get(uid)\n"
-              "                    if not g:\n"
-              "                        self._reply(200, b'{\"ok\":false,\"error\":\"nogame\"}'); return\n"
-              "                    sz, bm, bet, op, bs = g['size'], g['mines'], g['bet'], g['opened'], g['bombs']\n"
-              "                    pf = {'seed': g['seed'], 'hash': g['hash'], 'canonical': g['canonical'], 'nonce': g['nonce'], 'size': sz, 'mines': bm, 'bombs': bs}\n"
-              "                    if act == 'pick':\n"
-              "                        cell = int(data.get('cell', -1))\n"
-              "                        if cell < 0 or cell >= sz * sz or cell in op:\n"
-              "                            self._reply(200, json.dumps({'ok': True, 'opened': op, 'mult': _mn_mult(sz, bm, len(op))}).encode()); return\n"
-              "                        if cell in bs:\n"
-              "                            MINES_GAMES.pop(uid, None); _mn_save()\n"
-              "                            self._reply(200, json.dumps({'ok': True, 'boom': True, 'bombs': bs, 'stars': int(me.get('stars', 0) or 0), 'proof': pf}).encode()); return\n"
-              "                        op.append(cell)\n"
-              "                        mx = _mn_mult(sz, bm, len(op))\n"
-              "                        if len(op) < sz * sz - bm:\n"
-              "                            _mn_save()\n"
-              "                            self._reply(200, json.dumps({'ok': True, 'opened': op, 'mult': mx, 'nextMult': _mn_mult(sz, bm, len(op) + 1)}).encode()); return\n"
-              "                    elif act == 'cashout' and op:\n"
-              "                        mx = _mn_mult(sz, bm, len(op))\n"
-              "                    else:\n"
-              "                        self._reply(200, b'{\"ok\":false}'); return\n"
-              "                    win = min(MINES_CAP, _money_mul(bet, mx))\n"
-              "                    MINES_GAMES.pop(uid, None); _mn_save()\n"
-              "                    me['stars'] = int(me.get('stars', 0) or 0) + win\n"
-              "                    _sync_ledger_balance(uid, me['stars'], reason='mines_win', req_id=data.get('reqId'))\n"
-              "                    save_players(immediate=True)\n"
-              "                    push_live_win('mines', f'+{win} ⭐', '💣', uid, f'Мины {sz}×{sz}')\n"
-              "                    self._reply(200, json.dumps({'ok': True, 'cleared': act == 'pick', 'win': win, 'mult': mx, 'stars': int(me['stars']), 'bombs': bs, 'opened': op, 'proof': pf}).encode()); return\n"
-              "            # @V937:MINES:ROUTES:END\n"
+          fixed_tower = (
+              "const info=$('tw-info');if(info)info.innerText=twGame.floor>0?"
+              "`Этаж ${twGame.floor}/9 пройден · след. x${TOWER_MULTS[twGame.floor].toFixed(2)}`:"
+              "'Выбери дверь на 1-м этаже'}\n"
+              "}\n"
+              "function renderTowerHist(){"
           )
-          py = py.replace('            elif self.path.startswith("/api/tower/state"):', routes + '            elif self.path.startswith("/api/tower/state"):', 1)
-          bot.write_text(py, encoding="utf-8")
-          py_compile.compile(str(bot), doraise=True)
+          if target_tower in html:
+              html = html.replace(target_tower, fixed_tower, 1)
 
-          idx = Path("index.html")
-          html = idx.read_text(encoding="utf-8").replace("\r\n", "\n")
-          html = re.sub(r'\n?<style id="v937-mines-css">.*?</style>\n?', "\n", html, flags=re.S)
-          html = re.sub(r'\n?<script id="v937-mines-js">.*?</script>\n?', "\n", html, flags=re.S)
+          # 2. Краш: учитываем rLastServerMult при переходе FLYING -> CRASHED
+          html = html.replace(
+              "crashDisplayMult = found ? Number(found.mult) : liveMult;",
+              "crashDisplayMult = found ? Number(found.mult) : (rLastServerMult > 1 ? rLastServerMult : liveMult);",
+          )
 
-          css = """<style id="v937-mines-css">
-          #v937-mines{--m1:#38e8ff;--m2:#34f5b5;position:fixed;inset:0;z-index:9997;display:none;flex-direction:column;background:radial-gradient(circle at 50% 6%,color-mix(in srgb,var(--m1) 22%,transparent),transparent 46%),#050814;color:#f8fafc;font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
-          #v937-mines[data-mn37-pal="cyber"]{--m1:#00f5d4;--m2:#b5179e}
-          #v937-mines[data-mn37-pal="sunset"]{--m1:#ff4d6d;--m2:#ffb703}
-          #mn-top{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + var(--v999-top,env(safe-area-inset-top,0px))) 14px 10px;border-bottom:1px solid color-mix(in srgb,var(--m1) 36%,transparent)}
-          #mn-body{flex:1;overflow-y:auto;padding:10px 12px 26px;max-width:416px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:8px}
-          #mn-hud,#mn-sz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-          .mn-k{padding:6px;border-radius:10px;background:#0b1228;border:1px solid color-mix(in srgb,var(--m1) 32%,transparent);text-align:center;font-size:11px}
-          .mn-k b{display:block;font-size:13px}
-          .mn-row{display:flex;align-items:center;gap:5px}
-          .mn-b{height:32px;border-radius:9px;border:1px solid color-mix(in srgb,var(--m1) 34%,transparent);background:#101a38;color:#e2e8f0;font-weight:900;font-size:11px;padding:0 8px}
-          .mn-b.on{border-color:var(--m1);background:color-mix(in srgb,var(--m1) 24%,#0a142c);color:#fff}
-          #mn-bet{flex:1;min-width:56px;height:32px;border-radius:9px;border:1px solid var(--m1);background:#060b1c;color:#fff;font-weight:900;text-align:center}
-          #mn-grid{display:grid;gap:5px;padding:8px;border-radius:14px;border:1.5px solid var(--m1);background:#070c1e}
-          .mn-c{aspect-ratio:1/1;border-radius:8px;border:1px solid color-mix(in srgb,var(--m1) 35%,transparent);background:#152147;color:#fff;font-size:15px;padding:0}
-          .mn-c.ok{border-color:#34f5b5;background:#064e3b;box-shadow:0 0 10px rgba(52,245,181,.45)}
-          .mn-c.bm{border-color:#fb7185;background:#881337;box-shadow:0 0 14px rgba(251,113,133,.65)}
-          .mn-c.rv{border-color:rgba(251,113,133,.45);background:#4c1428}
-          #mn-cta{height:44px;border:0;border-radius:13px;background:linear-gradient(120deg,var(--m1),var(--m2),#fde047);color:#061018;font-weight:900;font-size:14px}
-          #mn-msg{min-height:18px;text-align:center;font-size:12px;font-weight:800;color:#6ee7b7}
-          #mn-fair{padding:7px 9px;border-radius:10px;background:#080e20;border:1px solid color-mix(in srgb,var(--m1) 30%,transparent);font-size:10px;color:#93a8cf;word-break:break-all}
-          </style>"""
-
-          js = r"""<script id="v937-mines-js">
-          (() => {
-            if (window.__v937Mines) return;
-            window.__v937Mines = 1;
-            const LIM = { 3: Array.of(1, 7), 5: Array.of(1, 20), 7: Array.of(3, 40) };
-            let sz = 5, bm = 3, bet = 10, g = null, rev = Array.of(), boom = -1, cm = "", nn = 0, busy = false, msg = "";
-            let cs = localStorage.getItem("mn37Cs") || ("m_" + Math.random().toString(36).slice(2, 9));
-            try { localStorage.setItem("mn37Cs", cs); } catch (_) {}
-            const idt = () => (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || (typeof tg !== "undefined" && tg.initData) || "";
-            const api = (p, b) => fetch((typeof API !== "undefined" ? API : "") + "/api/mines/" + p, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "X-Init-Data": idt() },
-              body: JSON.stringify(Object.assign({ initData: idt() }, b || {}))
-            }).then((r) => r.json()).catch(() => null);
-            async function checkPf(pf) {
-              const el = document.getElementById("mn-fair");
-              if (!el || !pf || !window.crypto || !crypto.subtle) return;
-              const enc = new TextEncoder();
-              const sh = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(pf.seed)))).map((x) => x.toString(16).padStart(2, "0")).join("");
-              const key = await crypto.subtle.importKey("raw", enc.encode(pf.seed), { name: "HMAC", hash: "SHA-256" }, false, Array.of("sign"));
-              const n = pf.size * pf.size, arr = Array.from({ length: n }, (_, i) => i);
-              for (let i = n - 1; i > 0; i--) {
-                const hx = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(pf.canonical + ":" + i)))).map((x) => x.toString(16).padStart(2, "0")).join("");
-                const j = parseInt(hx.slice(0, 12), 16) % (i + 1), t = arr[i];
-                arr[i] = arr[j];
-                arr[j] = t;
-              }
-              const ok = sh === pf.hash && JSON.stringify(arr.slice(0, pf.mines).sort((a, b) => a - b)) === JSON.stringify(pf.bombs.slice().sort((a, b) => a - b));
-              el.textContent = "#" + pf.nonce + (ok ? " · SHA-256 + HMAC ✓" : " · Хэш") + " | Seed: " + pf.seed + " | Мины: " + pf.bombs.join(",");
-            }
-            function mount() {
-              let m = document.getElementById("v937-mines");
-              if (m) return m;
-              m = document.createElement("div");
-              m.id = "v937-mines";
-              m.setAttribute("data-mn37-pal", localStorage.getItem("g33Pal") || "auto");
-              m.innerHTML =
-                '<div id="mn-top"><b>💎 Мины</b><div class="mn-row"><span id="mn-bal">0 зв.</span><button id="mn-x" class="mn-b" type="button">✕</button></div></div>' +
-                '<div id="mn-body">' +
-                  '<div id="mn-hud"><div class="mn-k"><b id="mn-c">×1.00</b>Икс</div><div class="mn-k"><b id="mn-n">×1.05</b>След.</div><div class="mn-k"><b id="mn-w">0 зв.</b>Банк</div></div>' +
-                  '<div id="mn-sz"><button class="mn-b" type="button" data-s="3">3×3</button><button class="mn-b on" type="button" data-s="5">5×5</button><button class="mn-b" type="button" data-s="7">7×7</button></div>' +
-                  '<div id="mn-grid"></div>' +
-                  '<div class="mn-row"><button id="mn-mm" class="mn-b" type="button">− мина</button><b id="mn-ml" style="flex:1;text-align:center;font-size:12px">Мин: 3</b><button id="mn-mp" class="mn-b" type="button">+ мина</button><button id="mn-sd" class="mn-b" type="button">Сид ↻</button></div>' +
-                  '<div class="mn-row"><button class="mn-b" type="button" data-b="1">1</button><button class="mn-b" type="button" data-b="10">10</button><input id="mn-bet" type="number" min="1" max="250" value="10"><button class="mn-b" type="button" data-b="50">50</button><button class="mn-b" type="button" data-b="250">250</button></div>' +
-                  '<button id="mn-cta" type="button">Начать</button>' +
-                  '<div id="mn-msg"></div>' +
-                  '<div id="mn-fair"></div>' +
-                '</div>';
-              document.body.appendChild(m);
-              m.querySelector("#mn-x").onclick = () => { m.style.display = "none"; };
-              m.querySelectorAll("[data-s]").forEach((b) => {
-                b.onclick = () => {
-                  if (g || busy) return;
-                  sz = Number(b.dataset.s);
-                  const lm = LIM[sz] || Array.of(1, 20);
-                  bm = Math.max(lm.at(0), Math.min(lm.at(1), bm));
-                  rev = Array.of();
-                  boom = -1;
-                  paint();
-                };
-              });
-              m.querySelector("#mn-mm").onclick = () => { if (g || busy) return; bm = Math.max((LIM[sz] || Array.of(1, 20)).at(0), bm - 1); paint(); };
-              m.querySelector("#mn-mp").onclick = () => { if (g || busy) return; bm = Math.min((LIM[sz] || Array.of(1, 20)).at(1), bm + 1); paint(); };
-              m.querySelector("#mn-sd").onclick = () => { cs = "m_" + Math.random().toString(36).slice(2, 9); try { localStorage.setItem("mn37Cs", cs); } catch (_) {} msg = "Сид: " + cs; paint(); };
-              m.querySelector("#mn-bet").oninput = (e) => { if (!g) { bet = Math.max(1, Math.min(250, parseInt(e.target.value || "10", 10) || 1)); paint(); } };
-              m.querySelectorAll("[data-b]").forEach((b) => { b.onclick = () => { if (g || busy) return; bet = Number(b.dataset.b); m.querySelector("#mn-bet").value = String(bet); paint(); }; });
-              m.querySelector("#mn-cta").onclick = async () => {
-                if (busy) return;
-                busy = true;
-                if (!g) {
-                  rev = Array.of();
-                  boom = -1;
-                  const d = await api("start", { size: sz, mines: bm, bet, client_seed: cs, reqId: "mn_" + Date.now() });
-                  if (d && d.ok) {
-                    g = d.game;
-                    cm = d.nextCommit || cm;
-                    if (typeof state !== "undefined" && d.stars != null) { state.stars = d.stars; saveState(); updateHUD(); }
-                    msg = "Выбирай клетку";
-                  } else {
-                    msg = (d && d.message) || "Ошибка старта";
-                  }
-                } else {
-                  const d = await api("cashout", { reqId: "mnc_" + Date.now() });
-                  if (d && d.ok) {
-                    rev = d.bombs || Array.of();
-                    g = null;
-                    if (typeof state !== "undefined" && d.stars != null) { state.stars = d.stars; saveState(); updateHUD(); }
-                    msg = "Забрано +" + d.win + " зв.";
-                    checkPf(d.proof);
-                  }
-                }
-                busy = false;
-                paint();
-              };
-              return m;
-            }
-            function paint() {
-              const m = mount(), cSz = g ? g.size : sz, cBm = g ? g.mines : bm, cBet = g ? g.bet : bet, op = g ? g.opened : Array.of();
-              const mx = g ? g.mult : 1, nx = g ? g.nextMult : 1, win = Math.min(25000, Math.floor(cBet * mx));
-              m.querySelector("#mn-bal").textContent = (typeof state !== "undefined" ? Math.floor(state.stars || 0) : 0) + " зв.";
-              m.querySelector("#mn-c").textContent = "×" + Number(mx).toFixed(2);
-              m.querySelector("#mn-n").textContent = "×" + Number(nx).toFixed(2);
-              m.querySelector("#mn-w").textContent = (op.length ? win : 0) + " зв.";
-              m.querySelector("#mn-ml").textContent = "Мин: " + cBm + " / " + (cSz * cSz);
-              m.querySelectorAll("[data-s]").forEach((b) => b.classList.toggle("on", Number(b.dataset.s) === cSz));
-              const gr = m.querySelector("#mn-grid");
-              gr.style.gridTemplateColumns = "repeat(" + cSz + ",minmax(0,1fr))";
-              gr.innerHTML = "";
-              for (let i = 0; i < cSz * cSz; i++) {
-                const c = document.createElement("button");
-                c.type = "button";
-                c.className = "mn-c" + (op.includes(i) ? " ok" : (i === boom ? " bm" : (rev.includes(i) ? " rv" : "")));
-                c.textContent = op.includes(i) ? "💎" : (i === boom ? "💥" : (rev.includes(i) ? "💣" : ""));
-                c.onclick = async () => {
-                  if (!g || busy || op.includes(i)) return;
-                  busy = true;
-                  const d = await api("pick", { cell: i });
-                  if (d && d.ok) {
-                    if (d.boom) {
-                      boom = i;
-                      rev = d.bombs || Array.of();
-                      g = null;
-                      msg = "Мина!";
-                      checkPf(d.proof);
-                    } else if (d.cleared) {
-                      rev = d.bombs || Array.of();
-                      g = null;
-                      if (typeof state !== "undefined" && d.stars != null) { state.stars = d.stars; saveState(); updateHUD(); }
-                      msg = "Победа +" + d.win + " зв.";
-                      checkPf(d.proof);
-                    } else {
-                      g.opened = d.opened;
-                      g.mult = d.mult;
-                      g.nextMult = d.nextMult;
-                      msg = "×" + Number(d.mult).toFixed(2);
-                    }
-                  }
-                  busy = false;
-                  paint();
-                };
-                gr.appendChild(c);
-              }
-              const cta = m.querySelector("#mn-cta");
-              cta.disabled = busy || (Boolean(g) && !op.length);
-              cta.textContent = g ? (op.length ? ("Забрать " + win + " зв.") : "Открой клетку") : ("Начать · " + cBet + " зв.");
-              m.querySelector("#mn-msg").textContent = msg;
-              if (g && g.hash) m.querySelector("#mn-fair").textContent = "Commit SHA-256: " + g.hash + " | Сид: " + cs;
-              else if (cm && !m.querySelector("#mn-fair").textContent.includes("Seed:")) m.querySelector("#mn-fair").textContent = "След. Commit: " + cm + " | Сид: " + cs;
-            }
-            window.openMinesV937 = async () => {
-              const m = mount();
-              m.style.display = "flex";
-              paint();
-              const d = await api("state");
-              if (d && d.ok) {
-                cm = d.commit || "";
-                nn = d.nonce || 0;
-                g = d.game || null;
-                if (typeof state !== "undefined" && d.stars != null) { state.stars = d.stars; saveState(); updateHUD(); }
-                paint();
-              }
+          # 3. Убираем переопределение textContent/innerText на #v827-bal и частый интервал 120 мс
+          old_lock_fn = """function lockUpgradeBal(){
+            const el=document.getElementById('v827-bal');
+            if(!el||el.dataset.v902Lock)return;
+            el.dataset.v902Lock='1';
+            const desc=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');
+            const paint=(val)=>{
+              const clean=String(val==null?'':val).replace(/[^\\d•]/g,'')||'0';
+              el.innerHTML=clean+' '+STAR;
             };
-            const addTile = () => {
-              const gr = document.querySelector('#v6-menu-root [data-group="grid"]');
-              if (!gr || document.getElementById("mn37-tile")) return;
-              const b = document.createElement("button");
-              b.id = "mn37-tile";
-              b.type = "button";
-              b.className = "v960-tile c-cyan";
-              b.setAttribute("data-mode", "mines");
-              b.innerHTML = '<span class="ti">💣</span><span class="tn">Мины</span><span class="ts">3×3 · 5×5 · 7×7</span>';
-              b.onclick = () => window.openMinesV937();
-              gr.insertBefore(b, gr.firstChild);
-            };
-            const oh = window.updateHUD;
-            window.updateHUD = function () {
-              const r = typeof oh === "function" ? oh.apply(this, arguments) : undefined;
-              setTimeout(addTile, 25);
-              return r;
-            };
-            setTimeout(addTile, 60);
-          })();
-          </script>"""
+            paint(el.textContent);
+            Object.defineProperty(el,'textContent',{configurable:true,get(){return desc.get.call(el);},set(v){paint(v);}});
+            Object.defineProperty(el,'innerText',{configurable:true,get(){return desc.get.call(el);},set(v){paint(v);}});
+          }"""
+          new_lock_fn = """function lockUpgradeBal(){
+            const el=document.getElementById('v827-bal');
+            if(!el)return;
+            const clean=String(el.textContent||'').replace(/[^\\d•]/g,'')||'0';
+            if(el.dataset.v902Val===clean && el.querySelectorAll('svg').length===1)return;
+            el.dataset.v902Val=clean;
+            el.innerHTML=clean+' '+STAR;
+          }"""
+          if old_lock_fn in html:
+              html = html.replace(old_lock_fn, new_lock_fn, 1)
+          html = html.replace("setInterval(run,120);", "setInterval(run,1000);")
 
-          html = html.replace("</head>", css + "\n</head>", 1).replace("</body>", js + "\n</body>", 1)
-          for attrs, code in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S | re.I):
-              if "src=" in (attrs or "").lower() or not code.strip():
-                  continue
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                  tf.write(code)
-                  tmp = tf.name
-              res = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
-              Path(tmp).unlink(missing_ok=True)
-              if res.returncode != 0:
-                  raise SystemExit(res.stderr)
-          idx.write_text(html, encoding="utf-8")
-          print("[OK] v937 compact installed")
+          # 4. Отключаем конфликтующий скрипт v931 поверх v1032 в Подарках
+          html = html.replace(
+              'if (window.__v931GiftsNeon) return;',
+              'return; if (window.__v931GiftsNeon) return;',
+              1,
+          )
+
+          # 5. Чистим двойные пробелы в строках, оставшиеся после удаления эмодзи звёзд
+          replacements = [
+              ("От 1 до 500  за раз", "От 1 до 500 ★ за раз"),
+              ("Можно от 1 до 500  за раз", "Можно от 1 до 500 ★ за раз"),
+              ("Крутить за 1 </button>", "Крутить за 1 ★</button>"),
+              ("Введите от 1 до 90  —", "Введите от 1 до 90 ★ —"),
+              ("Оплатить </button>", "Оплатить ★</button>"),
+              ("Поставить 10 </button>", "Поставить 10 ★</button>"),
+          ]
+          for src, dst in replacements:
+              html = html.replace(src, dst)
+
+          # 6. Финальный слой CSS: ровные цвета кнопок, без мерцающих бликов и кривых размеров
+          clean_css = """
+          <style id="v937-solid-clean-css">
+          /* Отключаем тяжёлые переливы градиентов и диагональные блики */
+          .v960-hero,
+          .v960-hero::after,
+          .v960-title,
+          .v960-pass,
+          .v960-pass::after,
+          #ar-panel,
+          #ar-total,
+          #ar-action::after,
+          #v850-top::after,
+          #v850-cases .v850-box-stage,
+          #v850-open::after,
+          #tw-tower,
+          #tw-start::after,
+          #tw-cash::after,
+          #v840-wheel .modal-header,
+          #w25-halo,
+          #w842-hub,
+          #v840-w-btn::after,
+          #v7-pass .modal-header,
+          #v7-pass-body > .v6-box:first-child,
+          #v7-pass-body .v6-act::after,
+          #v900-top::after,
+          #v900-top > b,
+          #v900-arena,
+          #v900-go::after,
+          #topup .modal-header,
+          #withdraw .modal-header,
+          #promo .modal-header,
+          .tu52-hero,
+          .wd53-hero,
+          .pr54-hero,
+          .tu52-pay,
+          .tu52-pay::after,
+          .wd53-cta::after,
+          .pr54-cta::after,
+          .g32-hero,
+          .g32-card,
+          .g32-buy::after,
+          .g32-pop-card,
+          .q30-hero,
+          .q30-card,
+          .q30-bar > i,
+          .q30-bar-all > i,
+          .q30-go::after,
+          .q30-fin,
+          #c8-shell .c8-stage,
+          #c8-shell #c8-cta,
+          .v1024-pbar,
+          #v827-roll::after {
+            animation: none !important;
+          }
+
+          /* Ровные рамки вместо двойного padding-box / border-box */
+          .v960-hero,
+          .v960-pass,
+          #ar-panel,
+          #v850-cases .v850-box-stage,
+          #tw-tower,
+          #v7-pass-body > .v6-box:first-child,
+          #v900-arena,
+          .tu52-hero,
+          .wd53-hero,
+          .pr54-hero,
+          .g32-hero,
+          .g32-card,
+          .g32-pop-card,
+          .q30-hero,
+          .q30-card,
+          .q30-fin,
+          #c8-shell .c8-stage {
+            background: #101933 !important;
+            border: 1.5px solid rgba(142, 182, 255, 0.28) !important;
+          }
+
+          /* Ровная однотонная заливка основных кнопок и высокий контраст текста */
+          #v827-roll,
+          #v840-w-btn:not(:disabled),
+          #tw-cash:not(:disabled),
+          .q30-go {
+            background: #10b981 !important;
+            color: #041510 !important;
+            border: none !important;
+          }
+          #c8-cta:not(.wait):not(.queued):not(.cash),
+          #ar-action:not(.cancel):not(.cool),
+          #v900-go:not(:disabled),
+          .g32-buy:not(.lack):not(.arm) {
+            background: #0ea5e9 !important;
+            color: #04131f !important;
+            border: none !important;
+          }
+          #c8-cta.cash,
+          .tu52-pay:not(:disabled),
+          .g32-buy.arm,
+          .wd53-cta.arm {
+            background: #facc15 !important;
+            color: #1c1202 !important;
+            border: none !important;
+          }
+          #v850-open:not(.low),
+          #tw-start:not(:disabled) {
+            background: #7c3aed !important;
+            color: #f8fafc !important;
+            border: none !important;
+          }
+          .wd53-cta:not(.lack):not(.arm),
+          #ar-action.cancel,
+          #c8-cta.queued {
+            background: #e11d48 !important;
+            color: #fff1f2 !important;
+            border: none !important;
+          }
+          #promo .pr54-cta:not(:disabled) {
+            background: #ec4899 !important;
+            color: #190511 !important;
+            border: none !important;
+          }
+
+          /* Чёткое состояние неактивных кнопок */
+          #promo .pr54-cta:disabled,
+          #v850-open.low,
+          .g32-buy.lack,
+          .wd53-cta.lack,
+          #c8-cta.wait,
+          #ar-action.cool,
+          #v840-w-btn:disabled {
+            background: #1b2542 !important;
+            color: #8fa3c7 !important;
+            border: 1px solid rgba(142, 182, 255, 0.22) !important;
+            opacity: 0.72 !important;
+          }
+
+          /* Ровные размеры кнопок и отсутствие обрезанного текста */
+          #c8-cta {
+            white-space: normal !important;
+            line-height: 1.2 !important;
+            min-height: 46px !important;
+            padding: 10px 12px !important;
+            flex-wrap: wrap !important;
+          }
+          #crash-screen {
+            padding-top: calc(58px + var(--v999-top, env(safe-area-inset-top, 0px))) !important;
+          }
+          .v900-presets {
+            gap: 6px !important;
+          }
+          .v900-presets .v900-btn {
+            height: 36px !important;
+            padding: 0 4px !important;
+            font-size: 11.5px !important;
+          }
+          .g32-grid.cols3 .g32-buy {
+            height: 34px !important;
+            font-size: 11px !important;
+            padding: 0 6px !important;
+          }
+          #tw-betline {
+            display: grid !important;
+            grid-template-columns: 84px repeat(3, 1fr) !important;
+            gap: 6px !important;
+            width: 100% !important;
+            max-width: 340px !important;
+            margin: 0 auto 8px !important;
+          }
+          #tw-betline #tw-bet {
+            width: 100% !important;
+            height: 38px !important;
+            padding: 4px !important;
+          }
+          #tw-betline .tw-chip {
+            height: 38px !important;
+            padding: 0 4px !important;
+            font-size: 11.5px !important;
+          }
+          #tw-betline #tw-start {
+            grid-column: 1 / -1 !important;
+            width: 100% !important;
+            height: 44px !important;
+          }
+          #tw-tower .tw-door {
+            height: 38px !important;
+          }
+          .u19-btn,
+          .c23-tbtn,
+          .t24-tbtn,
+          .w25-tbtn,
+          .q32-tbtn,
+          .f29-tbtn,
+          .s30-tbtn {
+            height: 34px !important;
+            font-size: 10.5px !important;
+            padding: 0 4px !important;
+          }
+          </style>
+          """
+          html = re.sub(
+              r'<style id="v937-solid-clean-css">.*?</style>\s*',
+              "",
+              html,
+              flags=re.S,
+          )
+          html = html.replace("</head>", clean_css + "\n</head>", 1)
+          html_path.write_text(html, encoding="utf-8")
+
+          # 7. Арена (bot.py): сокращаем ожидание одиночного игрока до возврата с 300 с до 60 с
+          bot = bot.replace(
+              'if len(r["players"]) == 1 and now - float(r.get("created", now)) >= 300:',
+              'if len(r["players"]) == 1 and now - float(r.get("created", now)) >= 60:',
+          )
+          bot_path.write_text(bot, encoding="utf-8")
           PY
-      - name: Push changes
+
+      - name: Verify syntax of bot.py and inline scripts in index.html
+        run: |
+          python3 -m py_compile bot.py
+          python3 - <<'PY'
+          import re
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          text = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(
+              r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>",
+              text,
+              flags=re.S | re.I,
+          )
+          for idx, body in enumerate(scripts, 1):
+              if not body.strip():
+                  continue
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as tmp:
+                  tmp.write(body)
+                  tmp.flush()
+                  subprocess.run(["node", "--check", tmp.name], check=True)
+          print(f"Checked {len(scripts)} inline script blocks successfully")
+          PY
+
+      - name: Commit and push patched files
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
-          git rm -r --cached --ignore-unmatch __pycache__
-          rm -rf __pycache__
-          git add -A
-          git diff --cached --quiet || (git commit -m "feat: add compact v937 neon mines 3x3 5x5 7x7 [skip ci]" && git push origin "HEAD:${GITHUB_REF_NAME}")
+          git config user.email "41898282+github-actions[bot]@github.com"
+          git add index.html bot.py
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "fix: tower scope, solid buttons, flicker and perf cleanup"
+            git push
+          fi
