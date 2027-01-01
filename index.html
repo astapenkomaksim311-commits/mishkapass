@@ -22765,20 +22765,7 @@ button[data-mode="stats"],
     patchGiftCards();
   }
 
-  const mo = new MutationObserver(() => {
-    runAll();
-  });
-  mo.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-  });
 
-  document.addEventListener("click", () => {
-    requestAnimationFrame(runAll);
-    setTimeout(ensureQuestIcons, 80);
-    setTimeout(ensureQuestIcons, 220);
-  }, true);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", runAll, { once: true });
@@ -23493,13 +23480,18 @@ button[data-mode="stats"],
     const fetchLots = async (appendMode) => {
       if (!activeCollection || activeCollection.id !== item.id) return;
       const base = typeof API !== "undefined" ? API : "";
+      const wasLoading = loadingLots;
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 9000) : 0;
       try {
         const res = await fetch(base + "/api/nft/listings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ slug, gift_id: item.id, offset: appendMode === true ? nextOff : "", sortAsc }),
+          signal: ctrl ? ctrl.signal : undefined,
         });
         const d = res.ok ? await res.json().catch(() => null) : null;
+        loadingLots = false;
         if (d && d.ok && Array.isArray(d.items)) {
           const prevSig = cachedLots.map((x) => x.id + ":" + x.price).join("|");
           cachedLots = appendMode === true ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;
@@ -23507,11 +23499,19 @@ button[data-mode="stats"],
           nextOff = String(d.nextOffset || "");
           totalAvail = Number(d.count || cachedLots.length);
           lastErr = String(d.err || "");
-          loadingLots = false;
-          colMemCache.set(slug, { items: cachedLots.slice(), nextOff, count: totalAvail });
-          if (appendMode === true || prevSig !== nextSig) drawLots();
+          if (cachedLots.length) colMemCache.set(slug, { items: cachedLots.slice(), nextOff, count: totalAvail });
+          if (wasLoading || appendMode === true || prevSig !== nextSig) drawLots();
+        } else {
+          lastErr = (d && d.err) ? String(d.err) : (res.ok ? "" : ("HTTP " + res.status));
+          if (wasLoading) drawLots();
         }
-      } catch (_) {}
+      } catch (_) {
+        loadingLots = false;
+        lastErr = "Таймаут загрузки";
+        if (wasLoading) drawLots();
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
     };
 
     drawLots();

@@ -525,7 +525,7 @@ def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
 
     try:
         fut = _gha_aio.run_coroutine_threadsafe(_call(), loop)
-        res = fut.result(timeout=12.0)
+        res = fut.result(timeout=7.0)
         items = []
         for g in (getattr(res, "gifts", None) or []):
             mapped = _gha_map_unique_gift(g, fallback_slug=slug)
@@ -5814,6 +5814,7 @@ if __name__ == "__main__":
         threading.Thread(target=tg_restore_backup, daemon=True).start()
     threading.Thread(target=_backup_loop, daemon=True).start()
     threading.Thread(target=_ensure_fonts, daemon=True).start()
+    threading.Thread(target=_gha_ensure_mtproto, daemon=True).start()
     threading.Thread(target=refresh_gift_market, args=(True,), daemon=True).start()
     threading.Thread(target=crash_auto_loop, daemon=True).start()
     threading.Thread(target=arena_loop, daemon=True).start()
