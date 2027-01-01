@@ -26,82 +26,410 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Apply crash flicker fixes to index.html
+      - name: Patch eye button flicker and crash round history
         shell: python
         run: |
           from pathlib import Path
           import re
 
-          START_MARK = "<!-- @GHA_CRASH_FIX:START -->"
-          END_MARK = "<!-- @GHA_CRASH_FIX:END -->"
+          START_MARK = "<!-- @GHA_HIST_FIX:START -->"
+          END_MARK = "<!-- @GHA_HIST_FIX:END -->"
 
-          STYLE_BLOCK = f"""{START_MARK}
-          <style id="gha-crash-fix">
-          #crash-screen > .close-modal {{
-            display: none !important;
+          BLOCK = f"""{START_MARK}
+          <style id="gha-hist-style">
+          #c8-btn-str,
+          #c8-btn-str svg {{
+            transition: none !important;
+            animation: none !important;
           }}
+          #gha-strip-wrap {{
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+          }}
+          #gha-strip-wrap #c8-strip {{
+            flex: 1 1 auto;
+            min-width: 0;
+            height: 36px !important;
+            min-height: 36px !important;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding: 2px 0 !important;
+          }}
+          #gha-strip-wrap #c8-strip::-webkit-scrollbar {{
+            display: none;
+          }}
+          #c8-shell .c8-pill,
+          #c8-shell .c8-pill.pop {{
+            animation: none !important;
+            transition: none !important;
+            min-width: 58px !important;
+            height: 30px !important;
+            min-height: 30px !important;
+            padding: 0 9px !important;
+            border-radius: 10px !important;
+            font-size: 11.5px !important;
+            font-weight: 800 !important;
+            font-variant-numeric: tabular-nums !important;
+            box-shadow: none !important;
+          }}
+          #gha-hist-open {{
+            flex: 0 0 36px !important;
+            width: 36px !important;
+            height: 30px !important;
+            min-height: 30px !important;
+            padding: 0 !important;
+            border-radius: 10px !important;
+            background-color: #1e293b !important;
+            color: #e2e8f0 !important;
+            border: 1px solid #334155 !important;
+            font-size: 14px !important;
+            font-weight: 900 !important;
+          }}
+          #gha-hist-sheet {{
+            position: fixed;
+            inset: 0;
+            z-index: 99988;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            background: rgba(4, 7, 16, 0.78);
+            padding: 12px 10px calc(12px + env(safe-area-inset-bottom));
+          }}
+          #gha-hist-sheet.open {{
+            display: flex;
+          }}
+          #gha-hist-card {{
+            width: 100%;
+            max-width: 420px;
+            max-height: 76vh;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px;
+            border-radius: 18px;
+            background: #0d152b;
+            border: 1px solid #263559;
+            color: #f8fafc;
+            font-variant-numeric: tabular-nums;
+          }}
+          .gha-h-top {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }}
+          .gha-h-kpis {{
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+          }}
+          .gha-h-kpi {{
+            padding: 8px 6px;
+            border-radius: 10px;
+            background: #080e1f;
+            border: 1px solid #1e2c4d;
+            text-align: center;
+          }}
+          .gha-h-kpi b {{
+            display: block;
+            font-size: 13px;
+            color: #f8fafc;
+          }}
+          .gha-h-kpi span {{
+            display: block;
+            font-size: 10px;
+            color: #94a3b8;
+            margin-top: 2px;
+          }}
+          .gha-h-filters {{
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+          }}
+          .gha-h-flt {{
+            height: 34px !important;
+            min-height: 34px !important;
+            padding: 0 6px !important;
+            border-radius: 9px !important;
+            background-color: #16213e !important;
+            color: #cbd5e1 !important;
+            border: 1px solid #273659 !important;
+            font-size: 11px !important;
+            font-weight: 800 !important;
+          }}
+          .gha-h-flt.on {{
+            background-color: #2563eb !important;
+            color: #ffffff !important;
+            border-color: #3b82f6 !important;
+          }}
+          #gha-hist-rows {{
+            overflow-y: auto;
+            touch-action: pan-y;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-right: 2px;
+          }}
+          .gha-h-row {{
+            width: 100%;
+            height: 40px !important;
+            min-height: 40px !important;
+            padding: 0 11px !important;
+            border-radius: 10px !important;
+            background-color: #091024 !important;
+            border: 1px solid #1e2c4d !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            color: #e2e8f0 !important;
+            font-size: 12px !important;
+            font-weight: 800 !important;
+          }}
+          .gha-h-badge {{
+            padding: 3px 8px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 900;
+          }}
+          .gha-h-badge.t1 {{ background: #1e293b; color: #94a3b8; }}
+          .gha-h-badge.t2 {{ background: #0c4a6e; color: #7dd3fc; }}
+          .gha-h-badge.t3 {{ background: #3b0764; color: #d8b4fe; }}
+          .gha-h-badge.t4 {{ background: #78350f; color: #fde68a; }}
           </style>
+          <script id="gha-hist-script">
+          (() => {{
+            "use strict";
+            if (window.__ghaHistReady) return;
+            window.__ghaHistReady = 1;
+
+            let filterKey = "all";
+            let roundsCache = [];
+
+            function readHidden() {{
+              try {{
+                const p7 = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{{}}") || {{}};
+                return p7.hideBal != null ? Boolean(p7.hideBal) : (localStorage.getItem("m260HideBal") === "1");
+              }} catch (_) {{
+                return false;
+              }}
+            }}
+
+            function syncEyeStable() {{
+              const btn = document.getElementById("c8-btn-str");
+              if (!btn) return;
+              const hid = readHidden();
+              const flag = hid ? "1" : "0";
+              if (btn.dataset.ghaEye !== flag) {{
+                btn.dataset.ghaEye = flag;
+                btn.classList.toggle("on", hid);
+                btn.style.opacity = hid ? "0.55" : "1";
+                btn.setAttribute("aria-pressed", hid ? "true" : "false");
+              }}
+            }}
+
+            function tierOf(mult) {{
+              const v = Number(mult) || 1;
+              if (v < 1.5) return "t1";
+              if (v < 3.0) return "t2";
+              if (v < 10.0) return "t3";
+              return "t4";
+            }}
+
+            function parseRoundsFromDom() {{
+              const pills = Array.from(document.querySelectorAll("#c8-strip .c8-pill"));
+              if (!pills.length) return roundsCache;
+              return pills.map((p, i) => {{
+                const num = parseFloat(String(p.textContent || "1").replace(",", ".")) || 1.01;
+                const cached = roundsCache[i];
+                if (cached && Math.abs(cached.mult - num) < 0.005) return cached;
+                return {{ idx: null, mult: num, commit: "", proof: "" }};
+              }});
+            }}
+
+            function renderSheet() {{
+              const rowsEl = document.getElementById("gha-hist-rows");
+              const avgEl = document.getElementById("gha-h-avg");
+              const maxEl = document.getElementById("gha-h-max");
+              const hiEl = document.getElementById("gha-h-hi");
+              if (!rowsEl) return;
+
+              const list = roundsCache.length ? roundsCache : parseRoundsFromDom();
+              const avg = list.length ? list.reduce((s, x) => s + Number(x.mult || 1), 0) / list.length : 0;
+              const max = list.length ? Math.max(...list.map((x) => Number(x.mult || 1))) : 0;
+              const hi = list.filter((x) => Number(x.mult) >= 2).length;
+              if (avgEl) avgEl.textContent = avg ? avg.toFixed(2) + "×" : "—";
+              if (maxEl) maxEl.textContent = max ? max.toFixed(2) + "×" : "—";
+              if (hiEl) hiEl.textContent = hi + " / " + list.length;
+
+              const filtered = list.filter((it) => {{
+                const m = Number(it.mult || 1);
+                if (filterKey === "low") return m < 2;
+                if (filterKey === "mid") return m >= 2;
+                if (filterKey === "hi") return m >= 10;
+                return true;
+              }});
+
+              rowsEl.innerHTML = "";
+              if (!filtered.length) {{
+                rowsEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:16px">Нет раундов под этот фильтр</div>';
+                return;
+              }}
+
+              filtered.forEach((it, i) => {{
+                const row = document.createElement("button");
+                row.type = "button";
+                row.className = "gha-h-row";
+                const idLabel = it.idx != null ? ("Раунд #" + it.idx) : ("Раунд −" + (i + 1));
+                const mTxt = Number(it.mult || 1).toFixed(2) + "×";
+                const origIdx = list.indexOf(it);
+                row.innerHTML =
+                  "<span>" + idLabel + "</span>" +
+                  '<span class="gha-h-badge ' + tierOf(it.mult) + '">' + mTxt + "</span>";
+                row.onclick = () => {{
+                  const sheet = document.getElementById("gha-hist-sheet");
+                  if (sheet) sheet.classList.remove("open");
+                  const pill = document.querySelector('#c8-strip .c8-pill[data-hidx="' + origIdx + '"]');
+                  if (pill) pill.click();
+                }};
+                rowsEl.appendChild(row);
+              }});
+            }}
+
+            function mountHistoryUi() {{
+              const strip = document.getElementById("c8-strip");
+              if (strip && !document.getElementById("gha-strip-wrap")) {{
+                const wrap = document.createElement("div");
+                wrap.id = "gha-strip-wrap";
+                strip.parentNode.insertBefore(wrap, strip);
+                wrap.appendChild(strip);
+
+                const openBtn = document.createElement("button");
+                openBtn.id = "gha-hist-open";
+                openBtn.type = "button";
+                openBtn.setAttribute("aria-label", "История раундов");
+                openBtn.textContent = "≡";
+                openBtn.onclick = () => {{
+                  const sheet = document.getElementById("gha-hist-sheet");
+                  if (sheet) {{
+                    sheet.classList.add("open");
+                    renderSheet();
+                  }}
+                }};
+                wrap.appendChild(openBtn);
+              }}
+
+              if (!document.getElementById("gha-hist-sheet")) {{
+                const sheet = document.createElement("div");
+                sheet.id = "gha-hist-sheet";
+                sheet.innerHTML =
+                  '<div id="gha-hist-card">' +
+                    '<div class="gha-h-top">' +
+                      "<b>История раундов</b>" +
+                      '<button id="gha-hist-close" type="button" aria-label="Закрыть">✕</button>' +
+                    "</div>" +
+                    '<div class="gha-h-kpis">' +
+                      '<div class="gha-h-kpi"><b id="gha-h-avg">—</b><span>Средний</span></div>' +
+                      '<div class="gha-h-kpi"><b id="gha-h-max">—</b><span>Максимум</span></div>' +
+                      '<div class="gha-h-kpi"><b id="gha-h-hi">0 / 0</b><span>От 2.00×</span></div>' +
+                    "</div>" +
+                    '<div class="gha-h-filters">' +
+                      '<button class="gha-h-flt on" type="button" data-gf="all">Все</button>' +
+                      '<button class="gha-h-flt" type="button" data-gf="low">&lt; 2×</button>' +
+                      '<button class="gha-h-flt" type="button" data-gf="mid">2×+</button>' +
+                      '<button class="gha-h-flt" type="button" data-gf="hi">10×+</button>' +
+                    "</div>" +
+                    '<div id="gha-hist-rows"></div>' +
+                  "</div>";
+                document.body.appendChild(sheet);
+
+                sheet.addEventListener("click", (e) => {{
+                  if (e.target === sheet || e.target.id === "gha-hist-close") {{
+                    sheet.classList.remove("open");
+                  }}
+                }});
+                sheet.querySelectorAll("[data-gf]").forEach((btn) => {{
+                  btn.onclick = () => {{
+                    filterKey = btn.dataset.gf || "all";
+                    sheet.querySelectorAll("[data-gf]").forEach((x) => x.classList.toggle("on", x === btn));
+                    renderSheet();
+                  }};
+                }});
+              }}
+
+              syncEyeStable();
+            }}
+
+            if (typeof window.fetch === "function" && !window.__ghaCrashHistFetch) {{
+              window.__ghaCrashHistFetch = 1;
+              const origFetch = window.fetch.bind(window);
+              window.fetch = function (url, init) {{
+                const u = typeof url === "string" ? url : ((url && url.url) || "");
+                const pr = origFetch(url, init);
+                if (u.includes("/api/crash/state")) {{
+                  pr.then((res) => res.clone().json()).then((d) => {{
+                    if (d && Array.isArray(d.historyItems)) {{
+                      roundsCache = d.historyItems.slice(0, 20);
+                      const sheet = document.getElementById("gha-hist-sheet");
+                      if (sheet && sheet.classList.contains("open")) renderSheet();
+                    }}
+                  }}).catch(() => {{}});
+                }}
+                return pr;
+              }};
+            }}
+
+            const prevOpen = window.openCrash;
+            if (typeof prevOpen === "function") {{
+              window.openCrash = function () {{
+                const out = prevOpen.apply(this, arguments);
+                setTimeout(mountHistoryUi, 20);
+                return out;
+              }};
+            }}
+            document.addEventListener("click", (e) => {{
+              if (e.target && e.target.closest && e.target.closest("#c8-btn-str")) {{
+                setTimeout(syncEyeStable, 20);
+              }}
+            }});
+            setTimeout(mountHistoryUi, 60);
+          }})();
+          </script>
           {END_MARK}"""
 
           targets = sorted(Path(".").rglob("index.html"))
           if not targets:
               raise SystemExit("index.html not found in repository")
 
-          old_paint_bal = (
-              "  function paintTopBalance() {\n"
-              '    const el = document.getElementById("c8-bal-val");\n'
-              "    if (!el) return;\n"
-              '    if (streamerMode) { el.textContent = "•••"; } '
-              'else if (window.__setSmoothNumber) { window.__setSmoothNumber(el, Math.floor(Number((state && state.stars) || 0)), { dec: 0, dur: 260 }); } '
-              'else { el.textContent = String(Math.floor(Number((state && state.stars) || 0))); }\n'
-              '    const strBtn = document.getElementById("c8-btn-str");\n'
-              '    if (strBtn) strBtn.classList.toggle("on", streamerMode);\n'
-              "  }"
+          old_eye_v864 = (
+              'const c8st = document.getElementById("c8-btn-str");\n'
+              "    if (c8st) {\n"
+              '      if (!c8st.querySelector("svg")) c8st.innerHTML = svg("eye");\n'
+              '      c8st.style.opacity = c8st.classList.contains("on") ? "0.55" : "1";\n'
+              "    }"
+          )
+          new_eye_v864 = (
+              'const c8st = document.getElementById("c8-btn-str");\n'
+              "    if (c8st) {\n"
+              '      if (!c8st.querySelector("svg")) c8st.innerHTML = svg("eye");\n'
+              "    }"
           )
 
-          new_paint_bal = (
-              "  function paintTopBalance() {\n"
-              '    const el = document.getElementById("c8-bal-val");\n'
-              "    if (!el) return;\n"
-              "    let hiddenNow = streamerMode;\n"
-              "    try {\n"
-              '      const p7 = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};\n'
-              '      hiddenNow = p7.hideBal != null ? Boolean(p7.hideBal) : (localStorage.getItem("m260HideBal") === "1");\n'
-              "    } catch (_) {}\n"
-              "    streamerMode = hiddenNow;\n"
-              '    if (hiddenNow) { el.dataset.ghaMask = "1"; el.textContent = "•••"; }\n'
-              '    else { delete el.dataset.ghaMask; el.textContent = String(Math.floor(Number((state && state.stars) || 0))); }\n'
-              '    const strBtn = document.getElementById("c8-btn-str");\n'
-              '    if (strBtn) strBtn.classList.toggle("on", hiddenNow);\n'
-              "  }"
+          old_eye_v990 = (
+              "const c8Str = document.getElementById('c8-btn-str');\n"
+              "    if (c8Str) c8Str.classList.toggle('on', c.hideNick || c.hideBal);"
           )
-
-          old_smooth_head = (
-              "  function setSmoothNumber(el, target, opts) {\n"
-              "    if (!el) return;"
-          )
-          new_smooth_head = (
-              "  function setSmoothNumber(el, target, opts) {\n"
-              "    if (!el) return;\n"
-              "    try {\n"
-              '      const p7 = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};\n'
-              '      const isHid = p7.hideBal != null ? Boolean(p7.hideBal) : (localStorage.getItem("m260HideBal") === "1");\n'
-              "      if (isHid) {\n"
-              "        const prev = rollState.get(el);\n"
-              "        if (prev && prev.raf) { cancelAnimationFrame(prev.raf); prev.raf = 0; }\n"
-              '        el.textContent = "•••";\n'
-              "        return;\n"
-              "      }\n"
-              "    } catch (_) {}"
-          )
-
-          old_crash_mult = (
-              "const found = histItems.find((x) => Number(x.idx) === roundIdx);\n"
-              "        crashDisplayMult = found ? Number(found.mult) : (rLastServerMult > 1 ? rLastServerMult : liveMult);"
-          )
-          new_crash_mult = (
-              "const found = histItems.find((x) => Number(x.idx) === roundIdx);\n"
-              "        crashDisplayMult = found ? Number(found.mult) : liveMult;"
+          new_eye_v990 = (
+              "const c8Str = document.getElementById('c8-btn-str');\n"
+              "    if (c8Str && c8Str.dataset.ghaEye !== (c.hideBal ? '1' : '0')) {\n"
+              "      c8Str.dataset.ghaEye = c.hideBal ? '1' : '0';\n"
+              "      c8Str.classList.toggle('on', Boolean(c.hideBal));\n"
+              "      c8Str.style.opacity = c.hideBal ? '0.55' : '1';\n"
+              "    }"
           )
 
           block_re = re.compile(
@@ -111,18 +439,16 @@ jobs:
 
           for target in targets:
               text = target.read_text(encoding="utf-8")
-              if old_paint_bal in text:
-                  text = text.replace(old_paint_bal, new_paint_bal, 1)
-              if old_smooth_head in text and "el.textContent = \"•••\";\n        return;" not in text:
-                  text = text.replace(old_smooth_head, new_smooth_head, 1)
-              if old_crash_mult in text:
-                  text = text.replace(old_crash_mult, new_crash_mult, 1)
+              if old_eye_v864 in text:
+                  text = text.replace(old_eye_v864, new_eye_v864, 1)
+              if old_eye_v990 in text:
+                  text = text.replace(old_eye_v990, new_eye_v990, 1)
               if block_re.search(text):
-                  text = block_re.sub(STYLE_BLOCK, text, count=1)
+                  text = block_re.sub(BLOCK, text, count=1)
               elif "</head>" in text:
-                  text = text.replace("</head>", STYLE_BLOCK + "\n</head>", 1)
+                  text = text.replace("</head>", BLOCK + "\n</head>", 1)
               target.write_text(text, encoding="utf-8")
-              print(f"Patched crash flicker fixes in {target}")
+              print(f"Updated {target}")
 
       - name: Commit and push changes
         run: |
@@ -133,5 +459,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: eliminate crash balance and multiplier flicker [skip ci]"
+          git commit -m "fix: stop eye button flicker and add crash round history sheet [skip ci]"
           git push
