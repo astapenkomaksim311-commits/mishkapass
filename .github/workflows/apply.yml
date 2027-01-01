@@ -26,83 +26,127 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Fix upgrade header overflow and button jump on click
+      - name: Fix upgrade needle rotation and single-count W/L counter
         shell: python
         run: |
           from pathlib import Path
           import re
 
-          START_MARK = "<!-- @GHA_UPG_OPEN_FIX:START -->"
-          END_MARK = "<!-- @GHA_UPG_OPEN_FIX:END -->"
+          START_MARK = "<!-- @GHA_UPG_SPIN_FIX:START -->"
+          END_MARK = "<!-- @GHA_UPG_SPIN_FIX:END -->"
 
           BLOCK = f"""{START_MARK}
-          <style id="gha-upg-open-fix">
-          #v827-top {{
-            display: flex !important;
-            align-items: center !important;
-            justify-content: space-between !important;
-            gap: 8px !important;
-            max-width: 100% !important;
-            overflow: hidden !important;
-            box-sizing: border-box !important;
-          }}
-          #v827-title {{
-            flex: 1 1 auto !important;
-            min-width: 0 !important;
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-          }}
-          #v827-right {{
-            flex: 0 0 auto !important;
-            display: flex !important;
-            align-items: center !important;
-            gap: 6px !important;
-          }}
-          #u18-glow-btn,
-          #u18-streak {{
-            display: none !important;
-          }}
-          #v827-bal,
-          #v827-close {{
-            flex: 0 0 auto !important;
-            white-space: nowrap !important;
+          <style id="gha-upg-spin-fix">
+          #v827-needle-wrap {{
+            pointer-events: none !important;
+            transform-origin: 50% 50% !important;
           }}
           </style>
+          <script id="gha-upg-spin-js">
+          (() => {{
+            "use strict";
+            if (window.__ghaNeedleRafFix) return;
+            window.__ghaNeedleRafFix = 1;
+
+            let rafId = 0;
+            let lastTarget = "";
+
+            function animateNeedleTo(nw, targetDeg, durMs) {{
+              cancelAnimationFrame(rafId);
+              const t0 = performance.now();
+              const startDeg = 0;
+              nw.style.transition = "none";
+              const step = (now) => {{
+                const p = Math.min(1, (now - t0) / durMs);
+                const ease = 1 - Math.pow(1 - p, 3.2);
+                const cur = startDeg + (targetDeg - startDeg) * ease;
+                nw.style.transform = "rotate(" + cur.toFixed(2) + "deg)";
+                const degEl = document.getElementById("w48-deg");
+                if (degEl) {{
+                  const chEl = document.getElementById("v827-chance");
+                  const pct = Math.min(75, Math.max(0, parseFloat(String((chEl && chEl.textContent) || "0").replace(",", ".")) || 0));
+                  const norm = (((cur % 360) + 360) % 360).toFixed(0);
+                  degEl.textContent = norm + "° · до " + Math.round((pct / 100) * 360) + "°";
+                }}
+                if (p < 1) {{
+                  rafId = requestAnimationFrame(step);
+                }} else {{
+                  rafId = 0;
+                }}
+              }};
+              rafId = requestAnimationFrame(step);
+            }}
+
+            function bindNeedle() {{
+              const nw = document.getElementById("v827-needle-wrap");
+              if (!nw || nw.dataset.ghaBound === "1") return;
+              nw.dataset.ghaBound = "1";
+              new MutationObserver(() => {{
+                const tr = String(nw.style.transform || "");
+                const m = tr.match(/rotate\\(([0-9.\\-]+)deg\\)/);
+                if (!m) return;
+                const deg = parseFloat(m[1]);
+                if (!Number.isFinite(deg) || deg < 720 || tr === lastTarget) return;
+                lastTarget = tr;
+                const turboChk = document.getElementById("v828-turbo");
+                const dur = turboChk && turboChk.checked ? 1050 : 3800;
+                animateNeedleTo(nw, deg, dur);
+              }}).observe(nw, {{ attributes: true, attributeFilter: ["style"] }});
+            }}
+
+            const prevOpen = window.openUpgrade;
+            if (typeof prevOpen === "function") {{
+              window.openUpgrade = function () {{
+                const out = prevOpen.apply(this, arguments);
+                bindNeedle();
+                return out;
+              }};
+              window.openUpgrade500 = window.openUpgrade;
+              window.openUpgradeV6 = window.openUpgrade;
+              window.openUpgradeV7 = window.openUpgrade;
+            }}
+            bindNeedle();
+          }})();
+          </script>
           {END_MARK}"""
 
-          old_layout = (
-              "  function layoutUpgradeCompact() {\n"
-              '    const pane = document.getElementById("v827-pane");\n'
-              '    const meta = document.getElementById("v827-meta");\n'
-              '    const rollBtn = document.getElementById("v827-roll");\n'
-              '    const status = document.getElementById("v827-status");\n'
-              "    if (!pane || !meta || !rollBtn) return;\n"
-              "    if (meta.nextElementSibling !== rollBtn) {\n"
-              '      meta.insertAdjacentElement("afterend", rollBtn);\n'
-              "    }\n"
-              "    if (status && rollBtn.nextElementSibling !== status) {\n"
-              '      rollBtn.insertAdjacentElement("afterend", status);\n'
-              "    }\n"
-              "  }"
+          old_obs = (
+              "    if (wheel.dataset.u19Obs !== \"1\") {\n"
+              "      wheel.dataset.u19Obs = \"1\";\n"
+              "      new MutationObserver(() => {\n"
+              "        if (wheel.classList.contains(\"flash-win\")) {\n"
+              "          wins += 1;\n"
+              "          tape.unshift(\"W\");\n"
+              "          if (tape.length > 6) tape.length = 6;\n"
+              "          renderTape();\n"
+              "        } else if (wheel.classList.contains(\"flash-miss\")) {\n"
+              "          losses += 1;\n"
+              "          tape.unshift(\"L\");\n"
+              "          if (tape.length > 6) tape.length = 6;\n"
+              "          renderTape();\n"
+              "        }\n"
+              "      }).observe(wheel, { attributes: true, attributeFilter: [\"class\"] });\n"
+              "    }"
           )
 
-          new_layout = (
-              "  function layoutUpgradeCompact() {\n"
-              '    const pane = document.getElementById("v827-pane");\n'
-              '    const meta = document.getElementById("v827-meta");\n'
-              '    const bar = document.getElementById("u19-bar");\n'
-              '    const anchor = bar || meta;\n'
-              '    const rollBtn = document.getElementById("v827-roll");\n'
-              '    const status = document.getElementById("v827-status");\n'
-              "    if (!pane || !anchor || !rollBtn) return;\n"
-              "    if (anchor.nextElementSibling !== rollBtn) {\n"
-              '      anchor.insertAdjacentElement("afterend", rollBtn);\n'
-              "    }\n"
-              "    if (status && rollBtn.nextElementSibling !== status) {\n"
-              '      rollBtn.insertAdjacentElement("afterend", status);\n'
-              "    }\n"
-              "  }"
+          new_obs = (
+              "    if (wheel.dataset.u19Obs !== \"1\") {\n"
+              "      wheel.dataset.u19Obs = \"1\";\n"
+              "      let prevFlash = \"\";\n"
+              "      new MutationObserver(() => {\n"
+              "        const curFlash = wheel.classList.contains(\"flash-win\")\n"
+              "          ? \"W\"\n"
+              "          : (wheel.classList.contains(\"flash-miss\") ? \"L\" : \"\");\n"
+              "        if (curFlash && curFlash !== prevFlash) {\n"
+              "          if (curFlash === \"W\") wins += 1;\n"
+              "          else losses += 1;\n"
+              "          tape.unshift(curFlash);\n"
+              "          if (tape.length > 6) tape.length = 6;\n"
+              "          renderTape();\n"
+              "        }\n"
+              "        prevFlash = curFlash;\n"
+              "      }).observe(wheel, { attributes: true, attributeFilter: [\"class\"] });\n"
+              "    }"
           )
 
           targets = sorted(Path(".").rglob("index.html"))
@@ -116,14 +160,14 @@ jobs:
 
           for target in targets:
               text = target.read_text(encoding="utf-8")
-              if old_layout in text:
-                  text = text.replace(old_layout, new_layout, 1)
+              if old_obs in text:
+                  text = text.replace(old_obs, new_obs, 1)
               if block_re.search(text):
                   text = block_re.sub(BLOCK, text, count=1)
-              elif "</head>" in text:
-                  text = text.replace("</head>", BLOCK + "\n</head>", 1)
+              elif "</body>" in text:
+                  text = text.replace("</body>", BLOCK + "\n</body>", 1)
               target.write_text(text, encoding="utf-8")
-              print(f"Patched upgrade header and layout in {target}")
+              print(f"Patched upgrade needle and W/L counter in {target}")
 
       - name: Commit and push changes
         run: |
@@ -134,5 +178,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: keep upgrade roll button anchored and prevent header overflow [skip ci]"
+          git commit -m "fix: animate upgrade needle via rAF and deduplicate W/L counter [skip ci]"
           git push
