@@ -5069,6 +5069,52 @@ body.v980-reduce #v6-quests button.v6-act:not(:disabled)::after {
 }
 </style>
 
+<style id="v935-polish-css">
+/* 1. Убираем лишние ряды кнопок палитры/яркости, тема управляется глобально через v933 */
+#m28-tools,
+#p26-tools,
+#d27-tools {
+  display: none !important;
+}
+
+/* 2. Арена: непрозрачные сектора поверх #ar-empty и отступ снизу под хэш */
+#arena-screen {
+  padding-bottom: calc(36px + env(safe-area-inset-bottom)) !important;
+}
+#arena-screen #ar-panel .ar-seg {
+  position: relative !important;
+  z-index: 5 !important;
+}
+#arena-screen #ar-hash {
+  padding-bottom: 10px !important;
+  font-size: 11px !important;
+}
+
+/* 3. Подарки: мягкое неоновое свечение карточек по редкости */
+#gifts-shop .g32-card.r-rare {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), 0 0 14px rgba(56, 232, 255, 0.22) !important;
+}
+#gifts-shop .g32-card.r-epic {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), 0 0 16px rgba(192, 132, 252, 0.26) !important;
+}
+#gifts-shop .g32-card.r-leg {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), 0 0 18px rgba(253, 224, 71, 0.28) !important;
+}
+
+/* 4. Задания дня: прячем плашку «Нет ответа от сервера», когда карточки уже показаны */
+#v6-quests-body:has(.q30-card) .q30-note {
+  display: none !important;
+}
+
+/* 5. Промокод: чёткая неоновая рамка на кнопке в состоянии ожидания ввода */
+#promo .pr54-cta:disabled {
+  opacity: 0.92 !important;
+  color: #e2e8f0 !important;
+  background: rgba(16, 24, 48, 0.94) !important;
+  border: 1.5px solid rgba(244, 114, 182, 0.45) !important;
+}
+</style>
+
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -21480,6 +21526,39 @@ setInterval(run,120);
   if (gShop && typeof MutationObserver !== "undefined") {
     new MutationObserver(dropDupGiftWrap).observe(gShop, { childList: true, attributes: true, attributeFilter: ["style"] });
   }
+})();
+</script>
+
+<script id="v935-polish-js">
+(() => {
+  "use strict";
+  if (window.__v935Polish) return;
+  window.__v935Polish = 1;
+
+  /* В Mishka Pass считаем верхний HUD по уровню пропуска, чтобы не сбрасывался в 0 на вкладке Royal */
+  function syncPassHud() {
+    const body = document.getElementById("v7-pass-body");
+    if (!body) return;
+    const titleEl = body.querySelector(".v6-box .v6-between > b");
+    const m = titleEl ? String(titleEl.textContent || "").match(/Уровень\s+(\d+)\s+из\s+(\d+)/i) : null;
+    if (!m) return;
+    const cur = Number(m[1]) || 0;
+    const tot = Math.max(1, Number(m[2]) || 15);
+    const cl = document.getElementById("p26-claimed");
+    const pct = document.getElementById("p26-pct");
+    if (cl) cl.textContent = cur + " / " + tot;
+    if (pct) pct.textContent = Math.round((cur / tot) * 100) + "%";
+  }
+
+  const passBody = document.getElementById("v7-pass-body");
+  if (passBody && typeof MutationObserver !== "undefined") {
+    new MutationObserver(syncPassHud).observe(passBody, { childList: true });
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#v7-pass button")) {
+      setTimeout(syncPassHud, 30);
+    }
+  });
 })();
 </script>
 
