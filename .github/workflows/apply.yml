@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Filter Stars-only NFT gifts and speed up MTProto resale cache in bot.py
+      - name: Warm MTProto on startup and cap resale timeout in bot.py
         shell: python
         run: |
           from pathlib import Path
@@ -35,80 +35,18 @@ jobs:
           if not py_files:
               raise SystemExit("bot.py not found")
 
-          old_stars_fn = (
-              "def _gha_stars_from_resell(gift_obj):\n"
-              '    amounts = getattr(gift_obj, "resell_amount", None) or []\n'
-              "    for amt in amounts:\n"
-              "        cls_name = amt.__class__.__name__\n"
-              '        if "Stars" in cls_name:\n'
-              '            val = int(getattr(amt, "amount", 0) or 0)\n'
-              "            if val > 0:\n"
-              "                return val\n"
-              "    return 0"
-          )
-          new_stars_fn = (
-              "def _gha_stars_from_resell(gift_obj):\n"
-              '    if bool(getattr(gift_obj, "resell_ton_only", False)):\n'
-              "        return 0\n"
-              '    amounts = getattr(gift_obj, "resell_amount", None) or []\n'
-              "    stars_val = 0\n"
-              "    for amt in amounts:\n"
-              "        cls_name = amt.__class__.__name__\n"
-              '        if "Ton" in cls_name and int(getattr(amt, "amount", 0) or 0) > 0:\n'
-              "            return 0\n"
-              '        if "Stars" in cls_name:\n'
-              '            val = int(getattr(amt, "amount", 0) or 0)\n'
-              "            if val > 0:\n"
-              "                stars_val = val\n"
-              "    return stars_val"
-          )
-
-          old_call = (
-              "    async def _call():\n"
-              "        return await client(functions.payments.GetResaleStarGiftsRequest(\n"
-              "            gift_id=gid_int,\n"
-              "            offset=off_str,\n"
-              "            sort_by_price=bool(sort_asc),\n"
-              "            attributes_hash=0,\n"
-              "            limit=50,\n"
-              "        ))"
-          )
-          new_call = (
-              "    async def _call():\n"
-              "        try:\n"
-              "            return await client(functions.payments.GetResaleStarGiftsRequest(\n"
-              "                gift_id=gid_int,\n"
-              "                offset=off_str,\n"
-              "                sort_by_price=bool(sort_asc),\n"
-              "                stars_only=True,\n"
-              "                attributes_hash=0,\n"
-              "                limit=24,\n"
-              "            ))\n"
-              "        except TypeError:\n"
-              "            return await client(functions.payments.GetResaleStarGiftsRequest(\n"
-              "                gift_id=gid_int,\n"
-              "                offset=off_str,\n"
-              "                sort_by_price=bool(sort_asc),\n"
-              "                attributes_hash=0,\n"
-              "                limit=24,\n"
-              "            ))"
-          )
-
           for pyf in py_files:
               src = pyf.read_text(encoding="utf-8")
-              if old_stars_fn in src:
-                  src = src.replace(old_stars_fn, new_stars_fn, 1)
-              if old_call in src:
-                  src = src.replace(old_call, new_call, 1)
-              src = src.replace(
-                  'if cached and now - cached["ts"] < 8.0:',
-                  'if cached and now - cached["ts"] < 30.0:',
-              )
+              src = src.replace("res = fut.result(timeout=12.0)", "res = fut.result(timeout=7.0)")
+              warm_line = "    threading.Thread(target=_gha_ensure_mtproto, daemon=True).start()\n"
+              anchor = "    threading.Thread(target=refresh_gift_market, args=(True,), daemon=True).start()\n"
+              if "_gha_ensure_mtproto, daemon=True" not in src and anchor in src:
+                  src = src.replace(anchor, warm_line + anchor, 1)
               pyf.write_text(src, encoding="utf-8")
               py_compile.compile(str(pyf), doraise=True)
               print(f"Patched and compiled {pyf}")
 
-      - name: Add instant collection cache, DocumentFragment batching, and smooth scroll in index.html
+      - name: Fix stuck NFT loading state and remove layout-thrashing global observer in index.html
         shell: python
         run: |
           from pathlib import Path
@@ -120,66 +58,90 @@ jobs:
           if not targets:
               raise SystemExit("index.html not found")
 
-          smooth_css = (
-              "\n#gha-gmodal-card, #gifts-shop {\n"
-              "  -webkit-overflow-scrolling: touch;\n"
-              "  overscroll-behavior: contain;\n"
-              "}\n"
-              "#gha-gm-grid, #gha-gm-lots {\n"
-              "  transform: translateZ(0);\n"
-              "}\n"
-          )
+          old_fetch_lots = """    const fetchLots = async (appendMode) => {
+      if (!activeCollection || activeCollection.id !== item.id) return;
+      const base = typeof API !== "undefined" ? API : "";
+      try {
+        const res = await fetch(base + "/api/nft/listings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug, gift_id: item.id, offset: appendMode === true ? nextOff : "", sortAsc }),
+        });
+        const d = res.ok ? await res.json().catch(() => null) : null;
+        if (d && d.ok && Array.isArray(d.items)) {
+          const prevSig = cachedLots.map((x) => x.id + ":" + x.price).join("|");
+          cachedLots = appendMode === true ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;
+          const nextSig = cachedLots.map((x) => x.id + ":" + x.price).join("|");
+          nextOff = String(d.nextOffset || "");
+          totalAvail = Number(d.count || cachedLots.length);
+          lastErr = String(d.err || "");
+          loadingLots = false;
+          colMemCache.set(slug, { items: cachedLots.slice(), nextOff, count: totalAvail });
+          if (appendMode === true || prevSig !== nextSig) drawLots();
+        }
+      } catch (_) {}
+    };"""
+
+          new_fetch_lots = """    const fetchLots = async (appendMode) => {
+      if (!activeCollection || activeCollection.id !== item.id) return;
+      const base = typeof API !== "undefined" ? API : "";
+      const wasLoading = loadingLots;
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 9000) : 0;
+      try {
+        const res = await fetch(base + "/api/nft/listings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug, gift_id: item.id, offset: appendMode === true ? nextOff : "", sortAsc }),
+          signal: ctrl ? ctrl.signal : undefined,
+        });
+        const d = res.ok ? await res.json().catch(() => null) : null;
+        loadingLots = false;
+        if (d && d.ok && Array.isArray(d.items)) {
+          const prevSig = cachedLots.map((x) => x.id + ":" + x.price).join("|");
+          cachedLots = appendMode === true ? cachedLots.concat(d.items.filter((x) => !cachedLots.some((c) => c.id === x.id))) : d.items;
+          const nextSig = cachedLots.map((x) => x.id + ":" + x.price).join("|");
+          nextOff = String(d.nextOffset || "");
+          totalAvail = Number(d.count || cachedLots.length);
+          lastErr = String(d.err || "");
+          if (cachedLots.length) {
+            colMemCache.set(slug, { items: cachedLots.slice(), nextOff, count: totalAvail });
+          }
+          if (wasLoading || appendMode === true || prevSig !== nextSig) drawLots();
+        } else {
+          lastErr = (d && d.err) ? String(d.err) : (res.ok ? "" : ("HTTP " + res.status));
+          if (wasLoading) drawLots();
+        }
+      } catch (_) {
+        loadingLots = false;
+        lastErr = "Таймаут загрузки";
+        if (wasLoading) drawLots();
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    };"""
+
+          old_global_mo = """  const mo = new MutationObserver(() => {
+    runAll();
+  });
+  mo.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
+
+  document.addEventListener("click", () => {
+    requestAnimationFrame(runAll);
+    setTimeout(ensureQuestIcons, 80);
+    setTimeout(ensureQuestIcons, 220);
+  }, true);"""
 
           for target in targets:
               text = target.read_text(encoding="utf-8")
-
-              if "-webkit-overflow-scrolling: touch;\n  overscroll-behavior: contain;" not in text:
-                  text = text.replace(".gha-gm-actions {", smooth_css + ".gha-gm-actions {", 1)
-
-              text = text.replace(
-                  "const lottieJsonCache = new Map();",
-                  "const lottieJsonCache = new Map();\n  const colMemCache = new Map();",
-                  1,
-              )
-
-              text = text.replace(
-                  "let cachedLots = [];\n    let loadingLots = true;\n    let nextOff = \"\";\n    let totalAvail = 0;",
-                  'const memHit = colMemCache.get(slug);\n'
-                  '    let cachedLots = memHit ? memHit.items.slice() : [];\n'
-                  '    let loadingLots = !memHit;\n'
-                  '    let nextOff = memHit ? memHit.nextOff : "";\n'
-                  '    let totalAvail = memHit ? memHit.count : 0;',
-                  1,
-              )
-
-              text = text.replace(
-                  "if (appendMode === true || prevSig !== nextSig) drawLots();",
-                  'colMemCache.set(slug, { items: cachedLots.slice(), nextOff, count: totalAvail });\n'
-                  '          if (appendMode === true || prevSig !== nextSig) drawLots();',
-                  1,
-              )
-
-              text = text.replace(
-                  "filtered.forEach((lot) => {",
-                  "const lotFrag = document.createDocumentFragment();\n      filtered.forEach((lot) => {",
-                  1,
-              )
-              text = text.replace(
-                  "host.appendChild(btn);\n      });",
-                  "lotFrag.appendChild(btn);\n      });\n      host.appendChild(lotFrag);",
-                  1,
-              )
-
-              text = text.replace(
-                  "filtered.forEach((item) => {",
-                  "const catFrag = document.createDocumentFragment();\n    filtered.forEach((item) => {",
-                  1,
-              )
-              text = text.replace(
-                  "grid.appendChild(card);\n    });",
-                  "catFrag.appendChild(card);\n    });\n    grid.appendChild(catFrag);",
-                  1,
-              )
+              if old_fetch_lots not in text:
+                  raise SystemExit("fetchLots block not found in index.html")
+              text = text.replace(old_fetch_lots, new_fetch_lots, 1)
+              text = text.replace(old_global_mo, "", 1)
 
               m = re.search(
                   r'<script id="gha-nft-market-js">(.*?)</script>',
@@ -208,5 +170,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "perf: filter Stars-only NFT gifts, cache resale pages, and batch DOM renders [skip ci]"
+          git commit -m "perf: unblock empty NFT resale state, warm MTProto, and drop global DOM observer [skip ci]"
           git push
