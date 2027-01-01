@@ -26,26 +26,75 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Fix CDN_BASE path for TG_Photos gifts and WebP images
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fix quotes inside gha-nft-market-js and validate script syntax
         shell: python
         run: |
           from pathlib import Path
           import re
+          import subprocess
+          import tempfile
 
           targets = sorted(Path(".").rglob("index.html"))
           if not targets:
               raise SystemExit("index.html not found in repository")
 
-          new_line = 'const CDN_BASE = ["https:/", "cdn.jsdelivr.net", "gh", "ssamy2", "TG_Photos@main"].join("/");'
-          cdn_re = re.compile(r"const\s+CDN_BASE\s*=\s*[^;]+;")
+          img_tag_re = re.compile(
+              r"""'<img class="gha-gm-img" src="' \+ item\.img \+ '" alt="" onerror="[^"]*">' \+\s*'<span class="gha-gm-fb">' \+ \(item\.emoji \|\| "🎁"\) \+ "</span>" \+""",
+              flags=re.DOTALL,
+          )
+          safe_markup = (
+              '\'<img class="gha-gm-img" src="\' + item.img + \'" alt="">\' +\n'
+              '                  \'<span class="gha-gm-fb">\' + (item.emoji || "🎁") + "</span>" +'
+          )
 
           for target in targets:
               text = target.read_text(encoding="utf-8")
-              if not cdn_re.search(text):
-                  raise SystemExit(f"CDN_BASE not found in {target}")
-              updated = cdn_re.sub(lambda _: new_line, text)
-              target.write_text(updated, encoding="utf-8")
-              print(f"Updated CDN_BASE in {target}")
+              text = img_tag_re.sub(lambda _: safe_markup, text)
+              text = text.replace(
+                  "onerror=\"this.style.display='none';this.nextElementSibling.style.display='inline-flex'\"",
+                  "",
+              )
+              text = text.replace(
+                  "onerror=\"this.style.display='none';this.nextElementSibling.style.display='flex'\"",
+                  "",
+              )
+              anchor = "card.onclick = () => handleCardClick(item);"
+              bind_err = (
+                  'const imgEl = card.querySelector("img.gha-gm-img");\n'
+                  '                const fbEl = card.querySelector(".gha-gm-fb");\n'
+                  '                if (imgEl && fbEl) {\n'
+                  '                  imgEl.addEventListener("error", () => {\n'
+                  '                    imgEl.style.display = "none";\n'
+                  '                    fbEl.style.display = "inline-flex";\n'
+                  '                  });\n'
+                  '                }\n'
+                  '                ' + anchor
+              )
+              if 'imgEl.addEventListener("error"' not in text and anchor in text:
+                  text = text.replace(anchor, bind_err, 1)
+
+              m = re.search(
+                  r'<script id="gha-nft-market-js">(.*?)</script>',
+                  text,
+                  flags=re.DOTALL,
+              )
+              if not m:
+                  raise SystemExit("gha-nft-market-js not found")
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(m.group(1))
+                  js_path = tf.name
+              proc = subprocess.run(["node", "--check", js_path], capture_output=True, text=True)
+              Path(js_path).unlink(missing_ok=True)
+              if proc.returncode != 0:
+                  raise SystemExit(f"JS syntax error in gha-nft-market-js:\n{proc.stderr}")
+
+              target.write_text(text, encoding="utf-8")
+              print(f"Fixed and syntax-checked {target}")
 
       - name: Commit and push changes
         run: |
@@ -56,5 +105,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: restore full jsDelivr path for TG_Photos gifts catalog [skip ci]"
+          git commit -m "fix: remove unescaped quotes in gifts market img error handler [skip ci]"
           git push
