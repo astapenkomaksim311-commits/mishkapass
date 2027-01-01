@@ -5115,6 +5115,29 @@ body.v980-reduce #v6-quests button.v6-act:not(:disabled)::after {
 }
 </style>
 
+<style id="v936-jumpfix-css">
+/* 1. Mishka Pass: убираем запоздало вставляемый #p26-hud, чтобы вкладки не прыгали вниз через 35 мс */
+#v7-pass #p26-hud {
+  display: none !important;
+}
+#v7-pass-body .p26-lvl {
+  animation: none !important;
+}
+
+/* 2. Арена: убираем лишний ряд #ar22-quick и гарантируем отсутствие просвета #ar-empty под секторами */
+#arena-screen #ar22-quick {
+  display: none !important;
+}
+#arena-screen #ar-panel:has(.ar-seg) #ar-empty {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+#arena-screen #ar-panel:not(:has(.ar-seg)) #ar-center {
+  display: none !important;
+}
+</style>
+
 </head>
 <body>
 <div id="mishka-boot" style="position:fixed;inset:0;z-index:999999;background:#070d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .28s ease">
@@ -21559,6 +21582,25 @@ setInterval(run,120);
       setTimeout(syncPassHud, 30);
     }
   });
+})();
+</script>
+
+<script id="v936-jumpfix-js">
+(() => {
+  "use strict";
+  if (window.__v936Jumpfix) return;
+  window.__v936Jumpfix = 1;
+
+  function cleanPassHud() {
+    const hud = document.getElementById("p26-hud");
+    if (hud) hud.remove();
+  }
+
+  const passBody = document.getElementById("v7-pass-body");
+  if (passBody && typeof MutationObserver !== "undefined") {
+    new MutationObserver(cleanPassHud).observe(passBody, { childList: true });
+  }
+  cleanPassHud();
 })();
 </script>
 
