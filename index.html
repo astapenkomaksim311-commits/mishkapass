@@ -25045,7 +25045,7 @@ button[data-mode="stats"],
   }
 
   function fmtStars(n) {
-    return Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u2009");
   }
 
   function fastToggleBalanceMask() {
