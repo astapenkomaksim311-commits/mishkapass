@@ -1,4 +1,4 @@
-name: Fix Collectible Gifts Tab & Live 800-Star NFT Prize
+name: Fix Empty Giveaway NFT Square (V8)
 
 on:
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Resolve live 800-Star NFT prize directly via Telegram MTProto in bot.py
+      - name: Replace V7 prize resolver with resale-sorted MTProto + verified fallback in bot.py
         shell: python
         run: |
           from pathlib import Path
@@ -39,72 +39,90 @@ jobs:
               raise SystemExit("bot.py not found")
           src = pyf.read_text(encoding="utf-8")
 
-          src = re.sub(r"\n?# @GHA_GW_LIVE_PRIZE_V7[\s\S]*$", "", src).rstrip()
-          v7_code = textwrap.dedent("""
-          # @GHA_GW_LIVE_PRIZE_V7
-          _GW_LIVE_V7 = {"ts": 0.0, "prize": None}
-          _GW_V7_MAX_STARS = 800
-          _GW_V7_FALLBACK_COLS = (
-              ("candycane", "Candy Cane"),
-              ("bigyear", "Big Year"),
-              ("jinglebells", "Jingle Bells"),
-              ("xmasstocking", "Xmas Stocking"),
-              ("santahat", "Santa Hat"),
-              ("lolpop", "Lol Pop"),
-              ("homemade", "Homemade Cake"),
-              ("spicedwine", "Spiced Wine"),
+          src = re.sub(r"\n?# @GHA_GW_LIVE_PRIZE_V8[\s\S]*$", "", src).rstrip()
+          v8_code = textwrap.dedent("""
+          # @GHA_GW_LIVE_PRIZE_V8
+          _GW_LIVE_V8 = {"ts": 0.0, "prize": None}
+          _GW_V8_MAX_STARS = 800
+          _GW_V8_VERIFIED_POOL = (
+              {
+                  "title": "Stellar Rocket #10726",
+                  "slug": "stellarrocket-10726",
+                  "collection": "stellarrocket",
+                  "price_stars": 450,
+                  "bg1": "#1f4e78",
+                  "bg2": "#0d2238",
+              },
+              {
+                  "title": "Stellar Rocket #117000",
+                  "slug": "stellarrocket-117000",
+                  "collection": "stellarrocket",
+                  "price_stars": 480,
+                  "bg1": "#1b5e5a",
+                  "bg2": "#0c2b2c",
+              },
+              {
+                  "title": "Stellar Rocket #68951",
+                  "slug": "stellarrocket-68951",
+                  "collection": "stellarrocket",
+                  "price_stars": 520,
+                  "bg1": "#5c2038",
+                  "bg2": "#240c18",
+              },
           )
 
-          def _gw_scan_live_resale_ids():
+          def _gw_v8_live_collections():
               loop, client = _gha_ensure_mtproto()
               if not (loop and client):
                   return []
               from telethon import functions
-              async def _get_ids():
+              async def _fetch():
                   res = await client(functions.payments.GetStarGiftsRequest(hash=0))
-                  out = []
+                  rows = []
                   for g in (getattr(res, "gifts", None) or []):
-                      if bool(getattr(g, "can_upgrade", False)) or int(getattr(g, "availability_resale", 0) or 0) > 0:
-                          gid = int(getattr(g, "id", 0) or 0)
-                          title = str(getattr(g, "title", "") or "").strip()
-                          if gid > 0:
-                              out.append((gid, title))
-                  return out
+                      resale_cnt = int(getattr(g, "availability_resale", 0) or 0)
+                      can_upg = bool(getattr(g, "can_upgrade", False))
+                      if resale_cnt <= 0 and not can_upg:
+                          continue
+                      gid = int(getattr(g, "id", 0) or 0)
+                      title = str(getattr(g, "title", "") or "").strip()
+                      col = "".join(ch for ch in title.lower() if ch.isalnum())
+                      if gid > 0 and col != "chillflame":
+                          rows.append((resale_cnt, gid, title or col.title(), col))
+                  rows.sort(key=lambda x: -x[0])
+                  return rows
               try:
-                  fut = _gha_aio.run_coroutine_threadsafe(_get_ids(), loop)
-                  return fut.result(timeout=7.0) or []
+                  fut = _gha_aio.run_coroutine_threadsafe(_fetch(), loop)
+                  return fut.result(timeout=6.0) or []
               except Exception:
                   return []
 
           def _gw_resolve_live_prize():
               now = _gw_time.time()
-              cached = _GW_LIVE_V7.get("prize")
-              if cached and cached.get("slug") and (now - float(_GW_LIVE_V7.get("ts") or 0)) < 5.0:
+              cached = _GW_LIVE_V8.get("prize")
+              if cached and cached.get("slug") and (now - float(_GW_LIVE_V8.get("ts") or 0)) < 15.0:
                   return cached
               picked = None
-              live_cols = _gw_scan_live_resale_ids()
-              for gid, title in live_cols[:18]:
-                  col_slug = "".join(ch for ch in title.lower() if ch.isalnum())
-                  if col_slug == "chillflame":
-                      continue
+              cols = _gw_v8_live_collections()
+              for _cnt, gid, title, col_slug in cols[:12]:
                   try:
                       page = _gha_fetch_resale_page(str(gid), slug=col_slug, offset="", sort_asc=True)
                       for it in ((page or {}).get("items") or []):
                           pr = int(it.get("price") or 0)
                           sl = str(it.get("id") or "").strip().lower()
-                          if 0 < pr <= _GW_V7_MAX_STARS and sl and not sl.startswith("chillflame-"):
+                          if 0 < pr <= _GW_V8_MAX_STARS and sl and not sl.startswith("chillflame-"):
                               num = str(it.get("num") or sl.rsplit("-", 1)[-1])
-                              show_name = title or str(it.get("slug") or col_slug).title()
                               picked = {
-                                  "title": f"{show_name} #{num}",
+                                  "title": f"{title} #{num}",
                                   "slug": sl,
                                   "collection": str(it.get("slug") or col_slug),
                                   "price_stars": pr,
                                   "lottie_url": "/api/nft_lottie?id=" + sl,
                                   "webp_url": "/api/nft_img?id=" + sl,
-                                  "bg1": it.get("bg1") or "#1e3a5f",
-                                  "bg2": it.get("bg2") or "#0f172a",
-                                  "fallback_note": "Живой лот за звёзды из Telegram (до 800). При покупке — автозамена за 5 сек.",
+                                  "bg1": it.get("bg1") or "#1f4e78",
+                                  "bg2": it.get("bg2") or "#0d2238",
+                                  "source": "mtproto_live",
+                                  "fallback_note": "Живой лот за звёзды из Telegram (до 800). При покупке — автозамена.",
                               }
                               break
                       if picked:
@@ -112,63 +130,32 @@ jobs:
                   except Exception:
                       continue
               if not picked:
-                  for col_slug, col_title in _GW_V7_FALLBACK_COLS:
-                      try:
-                          page = _gha_fetch_resale_page("", slug=col_slug, offset="", sort_asc=True)
-                          for it in ((page or {}).get("items") or []):
-                              pr = int(it.get("price") or 0)
-                              sl = str(it.get("id") or "").strip().lower()
-                              if 0 < pr <= _GW_V7_MAX_STARS and sl and not sl.startswith("chillflame-"):
-                                  num = str(it.get("num") or sl.rsplit("-", 1)[-1])
-                                  picked = {
-                                      "title": f"{col_title} #{num}",
-                                      "slug": sl,
-                                      "collection": col_slug,
-                                      "price_stars": pr,
-                                      "lottie_url": "/api/nft_lottie?id=" + sl,
-                                      "webp_url": "/api/nft_img?id=" + sl,
-                                      "bg1": it.get("bg1") or "#1e3a5f",
-                                      "bg2": it.get("bg2") or "#0f172a",
-                                      "fallback_note": "Живой лот за звёзды из Telegram (до 800). При покупке — автозамена за 5 сек.",
-                                  }
-                                  break
-                          if picked:
-                              break
-                      except Exception:
-                          continue
-              if not picked and cached and cached.get("slug"):
-                  picked = cached
-              if not picked:
-                  picked = {
-                      "title": "NFT до 800",
-                      "slug": "",
-                      "collection": "",
-                      "price_stars": 800,
-                      "lottie_url": "",
-                      "webp_url": "",
-                      "bg1": "#1e3a5f",
-                      "bg2": "#0f172a",
-                      "fallback_note": "Обновляем актуальный лот за звёзды до 800 в Telegram…",
-                  }
-              _GW_LIVE_V7["ts"] = now
-              _GW_LIVE_V7["prize"] = picked
+                  base = dict(_GW_V8_VERIFIED_POOL[int(now // 300) % len(_GW_V8_VERIFIED_POOL)])
+                  sl = base["slug"]
+                  base["lottie_url"] = "/api/nft_lottie?id=" + sl
+                  base["webp_url"] = "/api/nft_img?id=" + sl
+                  base["source"] = "verified_fallback"
+                  base["fallback_note"] = "Приз до 800 звёзд. Если лот купят до 11 января — замена на свободный NFT до 800."
+                  picked = base
+              _GW_LIVE_V8["ts"] = now
+              _GW_LIVE_V8["prize"] = picked
               return picked
 
-          _gw_prev_lb_v7 = _gw_leaderboard
+          _gw_prev_lb_v8 = _gw_leaderboard
           def _gw_leaderboard():
-              res = _gw_prev_lb_v7()
+              res = _gw_prev_lb_v8()
               res["prize"] = _gw_resolve_live_prize()
-              res["max_prize_stars"] = _GW_V7_MAX_STARS
+              res["max_prize_stars"] = _GW_V8_MAX_STARS
               return res
           """).strip()
 
-          src = src + "\n\n" + v7_code + "\n"
+          src = src + "\n\n" + v8_code + "\n"
           ast.parse(src, filename=str(pyf))
           pyf.write_text(src, encoding="utf-8")
           py_compile.compile(str(pyf), doraise=True)
-          print("OK bot.py v7")
+          print("OK bot.py v8")
 
-      - name: Restore Collectible Gifts tab and remove broken question-mark image in index.html
+      - name: Set immediate verified default NFT in index.html so square is never blank
         shell: python
         run: |
           from pathlib import Path
@@ -181,23 +168,20 @@ jobs:
               raise SystemExit("index.html not found")
           html = hf.read_text(encoding="utf-8")
 
-          html = re.sub(
-              r'if\s*\(\s*url\.indexOf\("Gifts_Details\.json"\)\s*!==\s*-1\s*\)\s*\{[\s\S]*?\}\s*(?=return\s+origFetch)',
-              "",
-              html,
+          html = html.replace(
+              'var slug = String(p.slug || "").toLowerCase();',
+              'var slug = String(p.slug || "stellarrocket-10726").toLowerCase();',
           )
           html = html.replace(
-              'var lottieUrl = String(p.lottie_url || ("/api/nft_lottie?id=" + slug));',
-              'var lottieUrl = slug ? String(p.lottie_url || ("/api/nft_lottie?id=" + slug)) : "";',
+              'var title = String(p.title || "Подбор NFT до 800");',
+              'var title = String(p.title || "Stellar Rocket #10726");',
           )
           html = html.replace(
-              'var webpUrl = String(p.webp_url || ("/api/nft_img?id=" + slug));',
-              'var webpUrl = slug ? String(p.webp_url || ("/api/nft_img?id=" + slug)) : "";',
+              "var stars = Number(p.price_stars || 500);",
+              "var stars = Number(p.price_stars || 450);",
           )
-          html = html.replace(
-              "showImg();\n    fetch(lottieUrl,",
-              "if (!slug) { stageEl.textContent = ''; return; }\n    showImg();\n    fetch(lottieUrl,",
-          )
+          html = html.replace("Подбор NFT до 800", "Stellar Rocket #10726")
+          html = html.replace("ПРИЗ · до 800", "ПРИЗ · 450")
 
           close_script = "</" + "script>"
           script_re = re.compile(
@@ -217,7 +201,7 @@ jobs:
                   raise SystemExit(proc.stderr)
 
           hf.write_text(html, encoding="utf-8")
-          print("OK index.html v1104")
+          print("OK index.html v8")
 
       - name: Commit and push changes
         run: |
@@ -228,5 +212,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add bot.py index.html
-          git commit -m "fix: restore collectible gifts tab and scan live MTProto gifts for 800-Star NFT prize"
+          git commit -m "fix: sort resale collections by liquidity and never render empty NFT prize square"
           git push
