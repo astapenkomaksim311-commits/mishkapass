@@ -1,4 +1,4 @@
-name: Patch NFT Patterns & 60 FPS
+name: Patch Menu Referral Giveaway
 
 on:
   workflow_dispatch:
@@ -25,7 +25,155 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Replace old NFT patch with zero-lag pattern-safe version
+      - name: Patch bot.py with strict referral giveaway tracker
+        shell: python
+        run: |
+          from pathlib import Path
+          import ast
+          import py_compile
+
+          py_files = sorted(Path(".").rglob("bot.py"))
+          if not py_files:
+              raise SystemExit("bot.py not found")
+
+          marker = "# @GHA_REF_GIVEAWAY_V1"
+          helper = '''
+          # @GHA_REF_GIVEAWAY_V1
+          import json as _gw_json
+          import os as _gw_os
+          import threading as _gw_threading
+          import time as _gw_time
+          from datetime import datetime as _gw_dt, timezone as _gw_tz, timedelta as _gw_td
+
+          _GW_TZ = _gw_tz(_gw_td(hours=3))
+          _GW_START_TS = int(_gw_dt(2027, 1, 4, 20, 0, 0, tzinfo=_GW_TZ).timestamp())
+          _GW_END_TS = int(_gw_dt(2027, 1, 11, 20, 0, 0, tzinfo=_GW_TZ).timestamp())
+          _GW_PATH = "/data/ref_giveaway.json" if _gw_os.path.isdir("/data") else "ref_giveaway.json"
+          _GW_LOCK = _gw_threading.Lock()
+
+          def _gw_load():
+              if _gw_os.path.exists(_GW_PATH):
+                  try:
+                      with open(_GW_PATH, "r", encoding="utf-8") as _f:
+                          d = _gw_json.load(_f)
+                          if isinstance(d, dict):
+                              d.setdefault("known_users", [])
+                              d.setdefault("invited_by", {})
+                              d.setdefault("events", [])
+                              d.setdefault("profiles", {})
+                              d.setdefault("winner", None)
+                              return d
+                  except Exception:
+                      pass
+              return {
+                  "known_users": [],
+                  "invited_by": {},
+                  "events": [],
+                  "profiles": {},
+                  "winner": None,
+              }
+
+          def _gw_save(d):
+              tmp = _GW_PATH + ".tmp"
+              with open(tmp, "w", encoding="utf-8") as _f:
+                  _gw_json.dump(d, _f, ensure_ascii=False, indent=2)
+              _gw_os.replace(tmp, _GW_PATH)
+
+          def _gw_record_start(user_id, username="", first_name="", ref_raw="", now_ts=None):
+              uid = str(user_id or "").strip()
+              if not uid:
+                  return False
+              ts = int(now_ts if now_ts is not None else _gw_time.time())
+              with _GW_LOCK:
+                  d = _gw_load()
+                  d["profiles"][uid] = {
+                      "id": uid,
+                      "username": str(username or "").lstrip("@"),
+                      "name": str(first_name or "").strip() or ("ID " + uid),
+                  }
+                  is_brand_new = uid not in d["known_users"]
+                  if is_brand_new:
+                      d["known_users"].append(uid)
+                  ref_clean = str(ref_raw or "").strip()
+                  for pref in ("ref_", "ref-", "ref", "r_"):
+                      if ref_clean.lower().startswith(pref):
+                          ref_clean = ref_clean[len(pref):].strip()
+                          break
+                  counted = False
+                  if (
+                      is_brand_new
+                      and ref_clean.isdigit()
+                      and ref_clean != uid
+                      and uid not in d["invited_by"]
+                      and _GW_START_TS <= ts <= _GW_END_TS
+                  ):
+                      d["invited_by"][uid] = ref_clean
+                      d["events"].append({"inviter": ref_clean, "invitee": uid, "ts": ts})
+                      counted = True
+                  _gw_save(d)
+                  return counted
+
+          def _gw_leaderboard():
+              with _GW_LOCK:
+                  d = _gw_load()
+                  counts = {}
+                  for ev in d.get("events", []):
+                      ts = int(ev.get("ts") or 0)
+                      if _GW_START_TS <= ts <= _GW_END_TS:
+                          inv = str(ev.get("inviter") or "")
+                          if inv:
+                              counts[inv] = counts.get(inv, 0) + 1
+                  rows = []
+                  profs = d.get("profiles", {})
+                  for inv, cnt in counts.items():
+                      p = profs.get(inv) or {}
+                      rows.append({
+                          "user_id": inv,
+                          "username": p.get("username", ""),
+                          "name": p.get("name") or ("Игрок " + inv[-4:]),
+                          "count": cnt,
+                      })
+                  rows.sort(key=lambda x: (-x["count"], x["user_id"]))
+                  return {
+                      "ok": True,
+                      "start_ts": _GW_START_TS,
+                      "end_ts": _GW_END_TS,
+                      "now_ts": int(_gw_time.time()),
+                      "winner": d.get("winner"),
+                      "leaders": rows[:100],
+                  }
+
+          def _gw_set_winner(query):
+              q = str(query or "").strip().lstrip("@").lower()
+              board = _gw_leaderboard()
+              chosen = None
+              for r in board["leaders"]:
+                  if q and (r["user_id"].lower() == q or r["username"].lower() == q):
+                      chosen = r
+                      break
+              if not chosen and not q and board["leaders"]:
+                  chosen = board["leaders"][0]
+              if not chosen and q:
+                  chosen = {"user_id": q, "username": q if not q.isdigit() else "", "name": "@" + q if not q.isdigit() else "ID " + q, "count": 0}
+              with _GW_LOCK:
+                  d = _gw_load()
+                  d["winner"] = chosen
+                  _gw_save(d)
+              return chosen
+          '''
+          lines = helper.splitlines()
+          clean_helper = "\n".join(ln[10:] if ln.startswith("          ") else ln for ln in lines)
+
+          for pyf in py_files:
+              src = pyf.read_text(encoding="utf-8")
+              if marker not in src:
+                  src = src.rstrip() + "\n\n" + clean_helper.strip() + "\n"
+              ast.parse(src, filename=str(pyf))
+              pyf.write_text(src, encoding="utf-8")
+              py_compile.compile(str(pyf), doraise=True)
+              print("OK", pyf)
+
+      - name: Patch index.html with Menu tab and NFT referral giveaway leaderboard
         shell: python
         run: |
           from pathlib import Path
@@ -37,295 +185,243 @@ jobs:
           if not targets:
               raise SystemExit("index.html not found")
 
-          old_block_re = re.compile(
-              r"\n?<!-- @GHA_GIFTS_NFT_LOOP:START -->.*?<!-- @GHA_GIFTS_NFT_LOOP:END -->\n?",
-              flags=re.DOTALL,
-          )
-          new_block_re = re.compile(
-              r"\n?<!-- @GHA_NFT_PATTERNS_60FPS:START -->.*?<!-- @GHA_NFT_PATTERNS_60FPS:END -->\n?",
+          block_re = re.compile(
+              r"\n?<!-- @GHA_REF_GIVEAWAY_UI:START -->.*?<!-- @GHA_REF_GIVEAWAY_UI:END -->\n?",
               flags=re.DOTALL,
           )
 
-          patch_block = """<!-- @GHA_NFT_PATTERNS_60FPS:START -->
-          <style id="mishka-nft-60fps-css">
-          .mishka-nft-layer {
-            position: absolute;
-            inset: 6%;
-            width: 88%;
-            height: 88%;
-            z-index: 3;
+          ui_block = """<!-- @GHA_REF_GIVEAWAY_UI:START -->
+          <style id="mishka-gw-css">
+          #mishka-gw-fab {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            z-index: 99980;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 999px;
+            padding: 7px 14px;
+            font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #fff;
+            background: linear-gradient(135deg, #22d3ee 0%, #6366f1 100%);
+            box-shadow: 0 8px 24px rgba(34, 211, 238, 0.32);
+            cursor: pointer;
+          }
+          #mishka-gw-panel {
+            position: fixed;
+            inset: 0;
+            z-index: 99990;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            background: rgba(6, 10, 22, 0.72);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+          }
+          #mishka-gw-panel.open {
+            display: flex;
+          }
+          .mishka-gw-card {
+            width: 100%;
+            max-width: 520px;
+            max-height: 86vh;
+            overflow-y: auto;
+            border-radius: 24px 24px 0 0;
+            padding: 18px 16px 26px;
+            color: #f8fafc;
+            background: linear-gradient(180deg, #10182b 0%, #090e1a 100%);
+            border-top: 1px solid rgba(148, 163, 184, 0.25);
+            box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.45);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          }
+          .mishka-gw-head {
             display: flex;
             align-items: center;
-            justify-content: center;
-            pointer-events: none;
-            transform: translate3d(0, 0, 0);
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
           }
-          .mishka-nft-layer > canvas,
-          .mishka-nft-layer > svg,
-          .mishka-nft-layer > img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
+          .mishka-gw-title {
+            font-size: 18px;
+            font-weight: 700;
           }
-          .nft-preview > svg:not(.mishka-pattern-svg),
-          .gift-preview > svg:not(.mishka-pattern-svg),
-          .nft-stage > svg:not(.mishka-pattern-svg),
-          .nft-preview > canvas,
-          .gift-preview > canvas,
-          .nft-stage > canvas,
-          .nft-preview > img,
-          .gift-preview > img,
-          .nft-stage > img {
-            position: relative;
-            z-index: 2;
+          .mishka-gw-close {
+            border: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            color: #cbd5e1;
+            background: rgba(255, 255, 255, 0.08);
+            font-size: 18px;
+            cursor: pointer;
+          }
+          .mishka-gw-timer {
+            padding: 10px 12px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: #bae6fd;
+            background: rgba(14, 165, 233, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+          }
+          .mishka-gw-winner {
+            padding: 10px 12px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: #fef08a;
+            background: rgba(250, 204, 21, 0.14);
+            border: 1px solid rgba(250, 204, 21, 0.35);
+          }
+          .mishka-gw-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+          }
+          .mishka-gw-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+          }
+          .mishka-gw-rank {
+            font-weight: 700;
+            width: 28px;
+            color: #38bdf8;
+          }
+          .mishka-gw-user {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 14px;
+          }
+          .mishka-gw-count {
+            font-weight: 700;
+            font-size: 14px;
+            color: #34d399;
           }
           </style>
-          <script id="mishka-nft-60fps-js">
+          <button id="mishka-gw-fab" type="button">Меню · NFT</button>
+          <div id="mishka-gw-panel" role="dialog" aria-modal="true">
+            <div class="mishka-gw-card">
+              <div class="mishka-gw-head">
+                <div class="mishka-gw-title">Меню · Розыгрыш NFT</div>
+                <button id="mishka-gw-close" class="mishka-gw-close" type="button">×</button>
+              </div>
+              <div id="mishka-gw-timer" class="mishka-gw-timer">4 января 20:00 — 11 января 20:00 (МСК/Минск)</div>
+              <div id="mishka-gw-winner" class="mishka-gw-winner" style="display:none"></div>
+              <div id="mishka-gw-list" class="mishka-gw-list"></div>
+            </div>
+          </div>
+          <script id="mishka-gw-js">
           (function () {
             "use strict";
-            var animMap = new Map();
-            var jsonCache = new Map();
-            var baseUrl = "https://fragment.com" + "/gift/";
-            var liveSet = null;
-            var modalSlug = "";
-            var timerId = 0;
+            var START_TS = Math.floor(Date.parse("2027-01-04T20:00:00+03:00") / 1000);
+            var END_TS = Math.floor(Date.parse("2027-01-11T20:00:00+03:00") / 1000);
+            var fab = document.getElementById("mishka-gw-fab");
+            var panel = document.getElementById("mishka-gw-panel");
+            var closeBtn = document.getElementById("mishka-gw-close");
+            var timerEl = document.getElementById("mishka-gw-timer");
+            var winnerEl = document.getElementById("mishka-gw-winner");
+            var listEl = document.getElementById("mishka-gw-list");
 
-            function parseSlug(raw) {
-              if (!raw || raw.length > 140) return "";
-              var s = String(raw).trim();
-              var m1 = s.match(/nft\\/([a-zA-Z0-9_-]+)/i);
-              if (m1) return m1[1].toLowerCase();
-              var m2 = s.match(/([A-Za-z][A-Za-z0-9\\s'’-]{1,40}?)\\s*#\\s*(\\d+)/);
-              if (m2) return m2[1].toLowerCase().replace(/[^a-z0-9]+/g, "") + "-" + m2[2];
-              if (/^[a-z0-9]+-\\d+$/i.test(s)) return s.toLowerCase();
-              return "";
+            function fmtLeft(sec) {
+              var s = Math.max(0, Math.floor(sec));
+              var d = Math.floor(s / 86400);
+              var h = Math.floor((s % 86400) / 3600);
+              var m = Math.floor((s % 3600) / 60);
+              return d + " дн. " + h + " ч. " + m + " мин.";
             }
 
-            var observer = ("IntersectionObserver" in window)
-              ? new IntersectionObserver(function (entries) {
-                  for (var i = 0; i < entries.length; i++) {
-                    var en = entries[i];
-                    var a = animMap.get(en.target);
-                    if (!a) continue;
-                    try {
-                      if (en.isIntersecting) {
-                        a.loop = true;
-                        a.play();
-                      } else {
-                        a.pause();
-                      }
-                    } catch (_) {}
-                  }
-                }, { rootMargin: "180px 0px", threshold: 0.01 })
-              : null;
-
-            function keepLooping(anim, host) {
-              if (!anim) return anim;
-              try {
-                anim.loop = true;
-                anim.autoplay = true;
-                if (typeof anim.setSubframe === "function") anim.setSubframe(false);
-                if (typeof anim.addEventListener === "function" && !anim.__m60) {
-                  anim.__m60 = true;
-                  anim.addEventListener("complete", function () {
-                    try {
-                      anim.loop = true;
-                      anim.goToAndPlay(0, true);
-                    } catch (_) {}
-                  });
-                }
-                if (host && host.nodeType === 1) {
-                  animMap.set(host, anim);
-                  if (observer) observer.observe(host);
-                }
-              } catch (_) {}
-              return anim;
+            function updateTimer() {
+              var now = Math.floor(Date.now() / 1000);
+              if (now < START_TS) {
+                timerEl.textContent = "Старт 4 января в 20:00 (до начала: " + fmtLeft(START_TS - now) + "). Засчитываются только новые игроки по ссылке.";
+              } else if (now <= END_TS) {
+                timerEl.textContent = "Идёт розыгрыш до 11 января 20:00 (осталось: " + fmtLeft(END_TS - now) + "). Только новые игроки.";
+              } else {
+                timerEl.textContent = "Розыгрыш завершён 11 января в 20:00 — ожидание выбора победителя.";
+              }
             }
 
-            function hookLottie(lib) {
-              if (!lib || typeof lib.loadAnimation !== "function" || lib.__m60Hooked) return;
-              var orig = lib.loadAnimation.bind(lib);
-              lib.loadAnimation = function (cfg) {
-                var next = Object.assign({}, cfg || {}, {
-                  loop: true,
-                  autoplay: true
-                });
-                return keepLooping(orig(next), next.container || next.wrapper);
-              };
-              lib.__m60Hooked = true;
-            }
-
-            function loadGiftJson(slug) {
-              if (jsonCache.has(slug)) return jsonCache.get(slug);
-              var p = fetch(baseUrl + encodeURIComponent(slug) + ".lottie.json", {
-                mode: "cors",
-                credentials: "omit"
-              }).then(function (r) {
-                if (!r.ok) throw new Error(String(r.status));
-                return r.json();
-              }).catch(function (e) {
-                jsonCache.delete(slug);
-                throw e;
-              });
-              jsonCache.set(slug, p);
-              return p;
-            }
-
-            function ensureModel(stage, slug) {
-              if (!stage || !slug || stage.dataset.m60Slug === slug) return;
-              if (stage.querySelector("canvas, lottie-player, dotlottie-player, img[src*='fragment'], img[src*='t.me']")) {
-                stage.dataset.m60Slug = slug;
+            function renderBoard(payload) {
+              updateTimer();
+              if (payload && payload.winner) {
+                var w = payload.winner;
+                var wLabel = w.username ? "@" + w.username : (w.name || ("ID " + w.user_id));
+                winnerEl.style.display = "block";
+                winnerEl.textContent = "Победитель: " + wLabel + " (новых приглашённых: " + (w.count || 0) + ")";
+              } else {
+                winnerEl.style.display = "none";
+              }
+              var rows = (payload && Array.isArray(payload.leaders)) ? payload.leaders : [];
+              listEl.textContent = "";
+              if (!rows.length) {
+                var empty = document.createElement("div");
+                empty.className = "mishka-gw-row";
+                empty.textContent = "Пока нет засчитанных новых приглашений за период 4–11 января.";
+                listEl.appendChild(empty);
                 return;
               }
-              stage.dataset.m60Slug = slug;
-              var layer = stage.querySelector(".mishka-nft-layer");
-              if (!layer) {
-                layer = document.createElement("div");
-                layer.className = "mishka-nft-layer";
-                stage.appendChild(layer);
-              }
-              var lib = window.lottie || window.bodymovin;
-              if (lib && typeof lib.loadAnimation === "function") {
-                loadGiftJson(slug).then(function (data) {
-                  layer.textContent = "";
-                  var a = lib.loadAnimation({
-                    container: layer,
-                    renderer: "canvas",
-                    loop: true,
-                    autoplay: true,
-                    animationData: data,
-                    rendererSettings: { preserveAspectRatio: "xMidYMid meet", clearCanvas: true }
-                  });
-                  keepLooping(a, stage);
-                }).catch(function () {
-                  layer.textContent = "";
-                  var img = document.createElement("img");
-                  img.alt = slug;
-                  img.decoding = "async";
-                  img.src = baseUrl + encodeURIComponent(slug) + ".webp";
-                  layer.appendChild(img);
-                });
+              for (var i = 0; i < rows.length; i++) {
+                var r = rows[i];
+                var row = document.createElement("div");
+                row.className = "mishka-gw-row";
+                var rk = document.createElement("div");
+                rk.className = "mishka-gw-rank";
+                rk.textContent = "#" + (i + 1);
+                var usr = document.createElement("div");
+                usr.className = "mishka-gw-user";
+                usr.textContent = r.username ? (r.name + " (@" + r.username + ")") : (r.name || ("ID " + r.user_id));
+                var cnt = document.createElement("div");
+                cnt.className = "mishka-gw-count";
+                cnt.textContent = "+" + r.count + " нов.";
+                row.appendChild(rk);
+                row.appendChild(usr);
+                row.appendChild(cnt);
+                listEl.appendChild(row);
               }
             }
 
-            function collectSlugs(node, out) {
-              if (!node) return;
-              if (Array.isArray(node)) {
-                for (var i = 0; i < node.length; i++) collectSlugs(node[i], out);
-                return;
-              }
-              if (typeof node === "object") {
-                var sl = parseSlug(node.slug || node.nft_slug || node.gift_slug || node.name || node.title || "");
-                if (sl) {
-                  var sold = node.sold === true || node.available === false || node.in_stock === false || node.status === "sold";
-                  if (!sold) out.add(sl);
-                }
-                var ks = Object.keys(node);
-                for (var j = 0; j < ks.length; j++) {
-                  var v = node[ks[j]];
-                  if (v && typeof v === "object") collectSlugs(v, out);
-                }
-              }
+            function refreshBoard() {
+              fetch("/api/giveaway/leaderboard", { cache: "no-store" })
+                .then(function (r) { return r.json(); })
+                .then(renderBoard)
+                .catch(function () { renderBoard(null); });
             }
 
-            function closeActiveModal() {
-              var btns = document.querySelectorAll("[role='dialog'] button, .modal button, .sheet button, .popup button");
-              for (var i = 0; i < btns.length; i++) {
-                var label = (btns[i].textContent || "").trim().toLowerCase();
-                if (label === "отменить" || label === "закрыть" || label === "×") {
-                  try { btns[i].click(); } catch (_) {}
-                  break;
-                }
-              }
-              modalSlug = "";
-            }
-
-            function pruneSold(valid) {
-              if (!valid || !valid.size) return;
-              document.querySelectorAll("[data-slug], [data-nft], .nft-card, .gift-card").forEach(function (card) {
-                var sl = parseSlug(card.getAttribute("data-slug") || card.getAttribute("data-nft") || "");
-                if (sl && !valid.has(sl)) card.remove();
+            if (fab && panel) {
+              fab.addEventListener("click", function () {
+                panel.classList.add("open");
+                refreshBoard();
               });
-              if (modalSlug && !valid.has(modalSlug)) closeActiveModal();
             }
-
-            if (typeof window.fetch === "function" && !window.__m60Fetch) {
-              window.__m60Fetch = true;
-              var origFetch = window.fetch.bind(window);
-              window.fetch = function (input, init) {
-                var url = typeof input === "string" ? input : (input && input.url) || "";
-                return origFetch(input, init).then(function (resp) {
-                  if (/gift|nft|market|resale|shop|buy/i.test(url)) {
-                    resp.clone().json().then(function (data) {
-                      if (/buy|purchase/i.test(url)) {
-                        var raw = JSON.stringify(data || {}).toLowerCase();
-                        if (data && data.ok === false && /sold|bought|unavailable|not found|already|куплен|продан|нет в наличии/.test(raw)) {
-                          if (modalSlug && liveSet) liveSet.delete(modalSlug);
-                          closeActiveModal();
-                          if (liveSet) pruneSold(liveSet);
-                        }
-                      } else {
-                        var fresh = new Set();
-                        collectSlugs(data, fresh);
-                        if (fresh.size > 0) {
-                          liveSet = fresh;
-                          pruneSold(fresh);
-                        }
-                      }
-                    }).catch(function () {});
-                  }
-                  return resp;
-                });
-              };
+            if (closeBtn && panel) {
+              closeBtn.addEventListener("click", function () {
+                panel.classList.remove("open");
+              });
             }
-
-            function runScan() {
-              hookLottie(window.lottie);
-              hookLottie(window.bodymovin);
-              var boxes = document.querySelectorAll("[role='dialog'], .modal, .sheet, .popup, .nft-card, .gift-card, [data-slug], [data-nft]");
-              for (var i = 0; i < boxes.length; i++) {
-                var b = boxes[i];
-                var sl = parseSlug(b.getAttribute("data-slug") || b.getAttribute("data-nft") || "");
-                if (!sl) {
-                  var titleEl = b.querySelector("h1, h2, h3, h4, .title, .name");
-                  if (titleEl) sl = parseSlug(titleEl.textContent || "");
-                }
-                if (!sl) continue;
-                if (b.matches("[role='dialog'], .modal, .sheet, .popup")) modalSlug = sl;
-                var stage = b.querySelector(".nft-preview, .gift-preview, .nft-stage, .nft-anim, [style*='gradient']");
-                if (stage) ensureModel(stage, sl);
-              }
+            if (panel) {
+              panel.addEventListener("click", function (ev) {
+                if (ev.target === panel) panel.classList.remove("open");
+              });
             }
-
-            function queueScan() {
-              if (timerId) return;
-              timerId = window.setTimeout(function () {
-                timerId = 0;
-                requestAnimationFrame(runScan);
-              }, 180);
-            }
-
-            if (document.readyState === "loading") {
-              document.addEventListener("DOMContentLoaded", queueScan, { once: true });
-            } else {
-              queueScan();
-            }
-            new MutationObserver(queueScan).observe(document.body || document.documentElement, {
-              childList: true,
-              subtree: true
-            });
+            updateTimer();
           })();
           </script>
-          <!-- @GHA_NFT_PATTERNS_60FPS:END -->"""
+          <!-- @GHA_REF_GIVEAWAY_UI:END -->"""
 
           for target in targets:
               text = target.read_text(encoding="utf-8")
-              text = old_block_re.sub("\n", text)
-              text = new_block_re.sub("\n", text)
+              text = block_re.sub("\n", text)
               if "</body>" in text:
-                  text = text.replace("</body>", "\n" + patch_block + "\n</body>", 1)
+                  text = text.replace("</body>", "\n" + ui_block + "\n</body>", 1)
               else:
-                  text = text + "\n" + patch_block + "\n"
+                  text = text + "\n" + ui_block + "\n"
               for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)</script>", text, flags=re.DOTALL):
                   body = m.group(1).strip()
                   if not body:
@@ -348,6 +444,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add index.html
-          git commit -m "perf: preserve native NFT backdrop patterns and eliminate animation lag"
+          git add -A
+          git commit -m "feat: add Menu tab and strict Jan 4-11 referral NFT giveaway leaderboard"
           git push
