@@ -20,7 +20,12 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Unblock Amvera port 8080 and bot polling startup in bot.py
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Add startup diagnostics and safe BOT_TOKEN handling in bot.py
         shell: python
         run: |
           from pathlib import Path
@@ -29,85 +34,95 @@ jobs:
 
           py_files = sorted(Path(".").rglob("bot.py"))
           if not py_files:
-              raise SystemExit("bot.py not found in repository")
-
-          new_run_api = "\n".join([
-              "def run_api():",
-              "    ports = []",
-              "    try:",
-              '        env_port = int(os.environ.get("PORT", 0) or 0)',
-              "        if env_port:",
-              "            ports.append(env_port)",
-              "    except Exception:",
-              "        pass",
-              "    if 8080 not in ports:",
-              "        ports.append(8080)",
-              "    ThreadingHTTPServer.allow_reuse_address = True",
-              "    while True:",
-              "        for port in ports:",
-              "            try:",
-              '                srv = ThreadingHTTPServer(("0.0.0.0", port), ApiHandler)',
-              '                print(f"API listening on 0.0.0.0:{port}", flush=True)',
-              "                srv.serve_forever()",
-              "            except Exception as e:",
-              '                print("API port", port, "failed:", e, flush=True)',
-              "        time.sleep(1.5)",
-          ])
-
-          new_main = "\n".join([
-              'if __name__ == "__main__":',
-              "    for _sig in (signal.SIGTERM, signal.SIGINT):",
-              "        try:",
-              "            signal.signal(_sig, _handle_sigterm)",
-              "        except Exception:",
-              "            pass",
-              "    threading.Thread(target=run_api, daemon=True).start()",
-              "    threading.Thread(target=_players_flush_loop, daemon=True).start()",
-              "    def _boot_bg():",
-              "        try:",
-              "            load_all()",
-              "            _load_all_users()",
-              "            feed_load()",
-              "            tw_load_state()",
-              "            init_activity_db()",
-              "            ensure_season()",
-              "        except Exception as _be:",
-              '            print("boot_bg error:", _be, flush=True)',
-              "        if not PLAYERS:",
-              "            threading.Thread(target=tg_restore_backup, daemon=True).start()",
-              "        threading.Thread(target=_v840_retention_loop, daemon=True).start()",
-              "        threading.Thread(target=_v836_sync_menu_button, daemon=True).start()",
-              "        threading.Thread(target=_backup_loop, daemon=True).start()",
-              "        threading.Thread(target=_ensure_fonts, daemon=True).start()",
-              "        threading.Thread(target=refresh_gift_market, args=(True,), daemon=True).start()",
-              "        threading.Thread(target=crash_auto_loop, daemon=True).start()",
-              "        threading.Thread(target=arena_loop, daemon=True).start()",
-              "        threading.Thread(target=_v910_warm_photos, daemon=True).start()",
-              "    threading.Thread(target=_boot_bg, daemon=True).start()",
-              "    run_bot()",
-          ])
+              raise SystemExit("bot.py not found")
 
           for pyf in py_files:
               src = pyf.read_text(encoding="utf-8")
-
-              if "def run_api():" in src and "@bot.message_handler(commands=['start'])" in src:
-                  h, rest = src.split("def run_api():", 1)
-                  _, tail = rest.split("@bot.message_handler(commands=['start'])", 1)
-                  src = h + new_run_api + "\n\n\n@bot.message_handler(commands=['start'])" + tail
-
-              if 'if __name__ == "__main__":' in src:
-                  head = src.split('if __name__ == "__main__":', 1)[0]
-                  src = head + new_main + "\n"
-
               src = src.replace(
-                  'bot.send_message(ADMIN_ID, f" Сезон {prev} завершён! Победитель: {winner}. Топ-10 получил звёзды.")',
-                  'threading.Thread(target=notify_admin, args=(f" Сезон {prev} завершён! Победитель: {winner}. Топ-10 получил звёзды.",), daemon=True).start()',
+                  'BOT_TOKEN = os.environ["BOT_TOKEN"]',
+                  'BOT_TOKEN = str(os.environ.get("BOT_TOKEN") or "").strip()\n'
+                  'if not BOT_TOKEN:\n'
+                  '    print("FATAL: BOT_TOKEN env var is empty", flush=True)\n'
+                  '    raise SystemExit(1)',
+                  1,
               )
-
+              src = src.replace(
+                  'print("infinity_polling error:", e, flush=True)',
+                  'print("infinity_polling error:", e, flush=True)\n            traceback.print_exc()',
+              )
+              src = src.replace(
+                  'if __name__ == "__main__":',
+                  'if __name__ == "__main__":\n    print("BOOT: main entered", flush=True)',
+                  1,
+              )
               ast.parse(src, filename=str(pyf))
               pyf.write_text(src, encoding="utf-8")
               py_compile.compile(str(pyf), doraise=True)
               print("OK", pyf)
+
+      - name: Remove @GHA_UPG_REBUILD and sync 15/25/50/100 prices with 0.92 odds in index.html
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+
+          targets = sorted(Path(".").rglob("index.html"))
+          if not targets:
+              raise SystemExit("index.html not found")
+
+          reb_re = re.compile(
+              r"\n?<!-- @GHA_UPG_REBUILD:START -->.*?<!-- @GHA_UPG_REBUILD:END -->\n?",
+              flags=re.DOTALL,
+          )
+
+          swaps = [
+              ("price: 18", "price: 15"),
+              ("price: 30", "price: 25"),
+              ("price: 60", "price: 50"),
+              ("price: 120", "price: 100"),
+              ('data-tier="18">18 ', 'data-tier="15">15 '),
+              ('data-tier="30">30 ', 'data-tier="25">25 '),
+              ('data-tier="60">60 ', 'data-tier="50">50 '),
+              ('data-tier="120">120 ', 'data-tier="100">100 '),
+              ("[0, 18, 30, 60, 120]", "[0, 15, 25, 50, 100]"),
+              ("18|30|60|120", "15|25|50|100"),
+              ("counts = { 18: 0, 30: 0, 60: 0, 120: 0 }", "counts = { 15: 0, 25: 0, 50: 0, 100: 0 }"),
+              ('"18:" + counts[18] + " · 30:" + counts[30] + " · 60:" + counts[60] + " · 120:" + counts[120]', '"15:" + counts[15] + " · 25:" + counts[25] + " · 50:" + counts[50] + " · 100:" + counts[100]'),
+              ("price < 120", "price < 100"),
+              ("price === 120", "price === 100"),
+              ("price >= 120", "price >= 100"),
+              ("price >= 60", "price >= 50"),
+              ("price >= 30", "price >= 25"),
+              ('includes("120")', 'includes("100")'),
+              ('includes("60")', 'includes("50")'),
+              ('includes("30")', 'includes("25")'),
+              ("const maxForPrice = (p) => Math.max(1, Math.floor(p * MAX_RATIO));", "const maxForPrice = (p) => Math.max(1, Math.floor((p * MAX_CHANCE) / UPG_EDGE));"),
+              ("(stake / Math.max(1, cap)) * MAX_CHANCE", "(stake / Math.max(1, g.price)) * UPG_EDGE"),
+              ('max="90"', 'max="81"'),
+              ("от 1 до 90 ★", "от 1 до 81 ★"),
+              ("до 13 ", "до 12 "),
+          ]
+
+          for target in targets:
+              text = target.read_text(encoding="utf-8")
+              text = reb_re.sub("\n", text)
+              for a, b in swaps:
+                  text = text.replace(a, b)
+              for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)</script>", text, flags=re.DOTALL):
+                  body = m.group(1).strip()
+                  if not body:
+                      continue
+                  with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                      tf.write(body)
+                      js_path = tf.name
+                  proc = subprocess.run(["node", "--check", js_path], capture_output=True, text=True)
+                  Path(js_path).unlink(missing_ok=True)
+                  if proc.returncode != 0:
+                      raise SystemExit(proc.stderr)
+              target.write_text(text, encoding="utf-8")
+              print("OK", target)
 
       - name: Commit and push changes
         run: |
@@ -118,5 +133,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: start port 8080 and polling immediately without blocking on boot [skip ci]"
+          git commit -m "fix: clean BOT_TOKEN boot logging and restore native upgrade wheel with 15/25/50/100 odds"
           git push
