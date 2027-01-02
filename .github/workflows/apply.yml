@@ -25,20 +25,23 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Patch bot.py with strict referral giveaway tracker
+      - name: Patch bot.py with strict referral giveaway tracker and anti-fraud
         shell: python
         run: |
           from pathlib import Path
           import ast
           import py_compile
+          import re
+          import textwrap
 
           py_files = sorted(Path(".").rglob("bot.py"))
           if not py_files:
               raise SystemExit("bot.py not found")
 
           marker = "# @GHA_REF_GIVEAWAY_V1"
-          helper = '''
+          helper_code = textwrap.dedent("""
           # @GHA_REF_GIVEAWAY_V1
+          import glob as _gw_glob
           import json as _gw_json
           import os as _gw_os
           import threading as _gw_threading
@@ -50,19 +53,26 @@ jobs:
           _GW_END_TS = int(_gw_dt(2027, 1, 11, 20, 0, 0, tzinfo=_GW_TZ).timestamp())
           _GW_PATH = "/data/ref_giveaway.json" if _gw_os.path.isdir("/data") else "ref_giveaway.json"
           _GW_LOCK = _gw_threading.Lock()
+          _GW_PRIZE = {
+              "title": "Chill Flame #27625",
+              "slug": "chillflame-27625",
+              "price_stars": 500,
+              "lottie_url": "https://fragment.com",
+              "webp_url": "https://fragment.com",
+          }
 
           def _gw_load():
               if _gw_os.path.exists(_GW_PATH):
                   try:
                       with open(_GW_PATH, "r", encoding="utf-8") as _f:
                           d = _gw_json.load(_f)
-                          if isinstance(d, dict):
-                              d.setdefault("known_users", [])
-                              d.setdefault("invited_by", {})
-                              d.setdefault("events", [])
-                              d.setdefault("profiles", {})
-                              d.setdefault("winner", None)
-                              return d
+                      if isinstance(d, dict):
+                          d.setdefault("known_users", [])
+                          d.setdefault("invited_by", {})
+                          d.setdefault("events", [])
+                          d.setdefault("profiles", {})
+                          d.setdefault("winner", None)
+                          return d
                   except Exception:
                       pass
               return {
@@ -78,6 +88,41 @@ jobs:
               with open(tmp, "w", encoding="utf-8") as _f:
                   _gw_json.dump(d, _f, ensure_ascii=False, indent=2)
               _gw_os.replace(tmp, _GW_PATH)
+
+          def _gw_seed_existing_players():
+              with _GW_LOCK:
+                  d = _gw_load()
+                  known = set(str(x) for x in d.get("known_users", []))
+                  for base in ("/data", "."):
+                      if not _gw_os.path.isdir(base):
+                          continue
+                      for path in _gw_glob.glob(_gw_os.path.join(base, "*.json")):
+                          if _gw_os.path.basename(path) == "ref_giveaway.json":
+                              continue
+                          try:
+                              with open(path, "r", encoding="utf-8") as _f:
+                                  blob = _gw_json.load(_f)
+                              if isinstance(blob, dict):
+                                  players = blob.get("players") or blob.get("users") or {}
+                                  if isinstance(players, dict):
+                                      for k in players.keys():
+                                          if str(k).isdigit():
+                                              known.add(str(k))
+                                  elif isinstance(players, list):
+                                      for item in players:
+                                          if isinstance(item, dict):
+                                              uid = str(item.get("id") or item.get("user_id") or "")
+                                              if uid.isdigit():
+                                                  known.add(uid)
+                          except Exception:
+                              pass
+                  d["known_users"] = sorted(known)
+                  _gw_save(d)
+
+          try:
+              _gw_seed_existing_players()
+          except Exception:
+              pass
 
           def _gw_record_start(user_id, username="", first_name="", ref_raw="", now_ts=None):
               uid = str(user_id or "").strip()
@@ -136,6 +181,8 @@ jobs:
                   rows.sort(key=lambda x: (-x["count"], x["user_id"]))
                   return {
                       "ok": True,
+                      "strict_new_only": True,
+                      "prize": _GW_PRIZE,
                       "start_ts": _GW_START_TS,
                       "end_ts": _GW_END_TS,
                       "now_ts": int(_gw_time.time()),
@@ -154,43 +201,67 @@ jobs:
               if not chosen and not q and board["leaders"]:
                   chosen = board["leaders"][0]
               if not chosen and q:
-                  chosen = {"user_id": q, "username": q if not q.isdigit() else "", "name": "@" + q if not q.isdigit() else "ID " + q, "count": 0}
+                  chosen = {
+                      "user_id": q,
+                      "username": q if not q.isdigit() else "",
+                      "name": "@" + q if not q.isdigit() else "ID " + q,
+                      "count": 0,
+                  }
               with _GW_LOCK:
                   d = _gw_load()
                   d["winner"] = chosen
                   _gw_save(d)
               return chosen
-          '''
-          lines = helper.splitlines()
-          clean_helper = "\n".join(ln[10:] if ln.startswith("          ") else ln for ln in lines)
+          """).strip()
 
           for pyf in py_files:
               src = pyf.read_text(encoding="utf-8")
-              if marker not in src:
-                  src = src.rstrip() + "\n\n" + clean_helper.strip() + "\n"
+              src = re.sub(r"\n?# @GHA_REF_GIVEAWAY_V1[\s\S]*$", "", src).rstrip()
+              src = src + "\n\n" + helper_code + "\n"
+              if '"/api/giveaway/leaderboard"' not in src and "def do_GET(self):\n" in src:
+                  hook = (
+                      '        if str(getattr(self, "path", "")).split("?")[0] == "/api/giveaway/leaderboard":\n'
+                      '            _body = _gw_json.dumps(_gw_leaderboard(), ensure_ascii=False).encode("utf-8")\n'
+                      '            self.send_response(200)\n'
+                      '            self.send_header("Content-Type", "application/json; charset=utf-8")\n'
+                      '            self.send_header("Cache-Control", "no-store")\n'
+                      '            self.send_header("Content-Length", str(len(_body)))\n'
+                      '            self.end_headers()\n'
+                      '            self.wfile.write(_body)\n'
+                      '            return\n'
+                  )
+                  src = src.replace("def do_GET(self):\n", "def do_GET(self):\n" + hook, 1)
               ast.parse(src, filename=str(pyf))
               pyf.write_text(src, encoding="utf-8")
               py_compile.compile(str(pyf), doraise=True)
               print("OK", pyf)
 
-      - name: Patch index.html with Menu tab and NFT referral giveaway leaderboard
+      - name: Patch index.html with Menu tab, 500-Star animated NFT prize and leaderboard
         shell: python
         run: |
           from pathlib import Path
           import re
           import subprocess
           import tempfile
+          import textwrap
 
           targets = sorted(Path(".").rglob("index.html"))
           if not targets:
               raise SystemExit("index.html not found")
 
+          start_tag = "<!-- @GHA_REF_GIVEAWAY_UI:START -->"
+          end_tag = "<!-- @GHA_REF_GIVEAWAY_UI:END -->"
           block_re = re.compile(
-              r"\n?<!-- @GHA_REF_GIVEAWAY_UI:START -->.*?<!-- @GHA_REF_GIVEAWAY_UI:END -->\n?",
+              r"\n?" + re.escape(start_tag) + r".*?" + re.escape(end_tag) + r"\n?",
               flags=re.DOTALL,
           )
 
-          ui_block = """<!-- @GHA_REF_GIVEAWAY_UI:START -->
+          close_style = "</" + "style>"
+          close_script = "</" + "script>"
+          close_body = "</" + "body>"
+
+          ui_block = textwrap.dedent("""
+          <!-- @GHA_REF_GIVEAWAY_UI:START -->
           <style id="mishka-gw-css">
           #mishka-gw-fab {
             position: fixed;
@@ -217,9 +288,7 @@ jobs:
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
           }
-          #mishka-gw-panel.open {
-            display: flex;
-          }
+          #mishka-gw-panel.open { display: flex; }
           .mishka-gw-card {
             width: 100%;
             max-width: 520px;
@@ -240,10 +309,7 @@ jobs:
             gap: 10px;
             margin-bottom: 10px;
           }
-          .mishka-gw-title {
-            font-size: 18px;
-            font-weight: 700;
-          }
+          .mishka-gw-title { font-size: 18px; font-weight: 700; }
           .mishka-gw-close {
             border: 0;
             width: 32px;
@@ -254,6 +320,46 @@ jobs:
             font-size: 18px;
             cursor: pointer;
           }
+          .mishka-gw-prize {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 18px;
+            background: radial-gradient(circle at 22% 45%, rgba(251, 146, 60, 0.28), rgba(15, 23, 42, 0.92) 72%);
+            border: 1px solid rgba(251, 146, 60, 0.42);
+          }
+          #mishka-gw-prize-stage {
+            width: 96px;
+            height: 96px;
+            flex: 0 0 96px;
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 50% 42%, rgba(253, 186, 116, 0.35), rgba(30, 41, 59, 0.9) 82%);
+          }
+          #mishka-gw-prize-stage canvas,
+          #mishka-gw-prize-stage svg,
+          #mishka-gw-prize-stage img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+          }
+          .mishka-gw-prize-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            color: #ffedd5;
+            background: rgba(249, 115, 22, 0.35);
+            margin-bottom: 5px;
+          }
+          .mishka-gw-prize-name { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 3px; }
+          .mishka-gw-prize-sub { font-size: 12px; color: #cbd5e1; }
           .mishka-gw-timer {
             padding: 10px 12px;
             border-radius: 14px;
@@ -272,11 +378,7 @@ jobs:
             background: rgba(250, 204, 21, 0.14);
             border: 1px solid rgba(250, 204, 21, 0.35);
           }
-          .mishka-gw-list {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-          }
+          .mishka-gw-list { display: flex; flex-direction: column; gap: 8px; }
           .mishka-gw-row {
             display: flex;
             align-items: center;
@@ -286,11 +388,7 @@ jobs:
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.08);
           }
-          .mishka-gw-rank {
-            font-weight: 700;
-            width: 28px;
-            color: #38bdf8;
-          }
+          .mishka-gw-rank { font-weight: 700; width: 28px; color: #38bdf8; }
           .mishka-gw-user {
             flex: 1;
             min-width: 0;
@@ -299,18 +397,22 @@ jobs:
             white-space: nowrap;
             font-size: 14px;
           }
-          .mishka-gw-count {
-            font-weight: 700;
-            font-size: 14px;
-            color: #34d399;
-          }
-          </style>
+          .mishka-gw-count { font-weight: 700; font-size: 14px; color: #34d399; }
+          __CLOSE_STYLE__
           <button id="mishka-gw-fab" type="button">Меню · NFT</button>
           <div id="mishka-gw-panel" role="dialog" aria-modal="true">
             <div class="mishka-gw-card">
               <div class="mishka-gw-head">
                 <div class="mishka-gw-title">Меню · Розыгрыш NFT</div>
                 <button id="mishka-gw-close" class="mishka-gw-close" type="button">×</button>
+              </div>
+              <div class="mishka-gw-prize">
+                <div id="mishka-gw-prize-stage"></div>
+                <div>
+                  <div class="mishka-gw-prize-badge">ПРИЗ · 500 ⭐</div>
+                  <div class="mishka-gw-prize-name">Chill Flame #27625</div>
+                  <div class="mishka-gw-prize-sub">4–11 января · Только новые игроки по ссылке</div>
+                </div>
               </div>
               <div id="mishka-gw-timer" class="mishka-gw-timer">4 января 20:00 — 11 января 20:00 (МСК/Минск)</div>
               <div id="mishka-gw-winner" class="mishka-gw-winner" style="display:none"></div>
@@ -322,12 +424,51 @@ jobs:
             "use strict";
             var START_TS = Math.floor(Date.parse("2027-01-04T20:00:00+03:00") / 1000);
             var END_TS = Math.floor(Date.parse("2027-01-11T20:00:00+03:00") / 1000);
+            var PRIZE_SLUG = "chillflame-27625";
+            var PRIZE_BASE = "https://fragment.com" + "/gift/";
+            var prizeLoaded = false;
+
             var fab = document.getElementById("mishka-gw-fab");
             var panel = document.getElementById("mishka-gw-panel");
             var closeBtn = document.getElementById("mishka-gw-close");
+            var stageEl = document.getElementById("mishka-gw-prize-stage");
             var timerEl = document.getElementById("mishka-gw-timer");
             var winnerEl = document.getElementById("mishka-gw-winner");
             var listEl = document.getElementById("mishka-gw-list");
+
+            function mountPrizeAnim() {
+              if (prizeLoaded || !stageEl) return;
+              prizeLoaded = true;
+              function fallbackWebp() {
+                var im = document.createElement("img");
+                im.src = PRIZE_BASE + PRIZE_SLUG + ".webp";
+                im.alt = "Chill Flame #27625";
+                stageEl.textContent = "";
+                stageEl.appendChild(im);
+              }
+              var lib = window.lottie || window.bodymovin;
+              if (lib && typeof lib.loadAnimation === "function") {
+                fetch(PRIZE_BASE + PRIZE_SLUG + ".lottie.json", { mode: "cors", credentials: "omit" })
+                  .then(function (r) {
+                    if (!r.ok) throw new Error(String(r.status));
+                    return r.json();
+                  })
+                  .then(function (data) {
+                    stageEl.textContent = "";
+                    lib.loadAnimation({
+                      container: stageEl,
+                      renderer: "canvas",
+                      loop: true,
+                      autoplay: true,
+                      animationData: data,
+                      rendererSettings: { preserveAspectRatio: "xMidYMid meet", clearCanvas: true }
+                    });
+                  })
+                  .catch(fallbackWebp);
+              } else {
+                fallbackWebp();
+              }
+            }
 
             function fmtLeft(sec) {
               var s = Math.max(0, Math.floor(sec));
@@ -340,7 +481,7 @@ jobs:
             function updateTimer() {
               var now = Math.floor(Date.now() / 1000);
               if (now < START_TS) {
-                timerEl.textContent = "Старт 4 января в 20:00 (до начала: " + fmtLeft(START_TS - now) + "). Засчитываются только новые игроки по ссылке.";
+                timerEl.textContent = "Старт 4 января в 20:00 (до начала: " + fmtLeft(START_TS - now) + "). Только новые игроки по ссылке.";
               } else if (now <= END_TS) {
                 timerEl.textContent = "Идёт розыгрыш до 11 января 20:00 (осталось: " + fmtLeft(END_TS - now) + "). Только новые игроки.";
               } else {
@@ -388,6 +529,7 @@ jobs:
             }
 
             function refreshBoard() {
+              mountPrizeAnim();
               fetch("/api/giveaway/leaderboard", { cache: "no-store" })
                 .then(function (r) { return r.json(); })
                 .then(renderBoard)
@@ -412,17 +554,19 @@ jobs:
             }
             updateTimer();
           })();
-          </script>
-          <!-- @GHA_REF_GIVEAWAY_UI:END -->"""
+          __CLOSE_SCRIPT__
+          <!-- @GHA_REF_GIVEAWAY_UI:END -->
+          """).strip().replace("__CLOSE_STYLE__", close_style).replace("__CLOSE_SCRIPT__", close_script)
 
+          script_re = re.compile(r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script), flags=re.DOTALL)
           for target in targets:
               text = target.read_text(encoding="utf-8")
               text = block_re.sub("\n", text)
-              if "</body>" in text:
-                  text = text.replace("</body>", "\n" + ui_block + "\n</body>", 1)
+              if close_body in text:
+                  text = text.replace(close_body, "\n" + ui_block + "\n" + close_body, 1)
               else:
                   text = text + "\n" + ui_block + "\n"
-              for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)</script>", text, flags=re.DOTALL):
+              for m in script_re.finditer(text):
                   body = m.group(1).strip()
                   if not body:
                       continue
@@ -445,5 +589,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "feat: add Menu tab and strict Jan 4-11 referral NFT giveaway leaderboard"
+          git commit -m "feat: add Menu tab, anti-fraud ref seeding and 500-Star animated Chill Flame NFT"
           git push
