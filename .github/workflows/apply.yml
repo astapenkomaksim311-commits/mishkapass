@@ -1,4 +1,4 @@
-name: Force Zero Runner Best on Client & Server (V17)
+name: Strict Runner Record Reset & Anti-Resurrection Guard (V18)
 
 on:
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Reset all PLAYERS best to 0 on boot once for tag 20270102_2042 in bot.py
+      - name: Enforce strict epoch-locked Runner best in bot.py
         shell: python
         run: |
           from pathlib import Path
@@ -39,49 +39,156 @@ jobs:
               raise SystemExit("bot.py not found")
           src = pyf.read_text(encoding="utf-8")
 
-          src = re.sub(r"\n?# @GHA_FORCE_ZERO_V17[\s\S]*?(?=\nif __name__ == )", "\n", src)
-          addon = textwrap.dedent("""
-          # @GHA_FORCE_ZERO_V17
-          _V17_RESET_TAG = "20270102_2042"
-          _V17_DONE_FILE = "/data/reset_done_20270102_2042.flag"
+          src = re.sub(r"\n?# @GHA_STRICT_RECORDS_V18[\s\S]*?(?=\nif __name__ == )", "\n", src)
+          src = src.replace("\n    _v17_apply_once()", "")
 
-          def _v17_apply_once():
+          v18_block = textwrap.dedent("""
+          # @GHA_STRICT_RECORDS_V18
+          _REC_EPOCH_PATH = "/data/records_reset_epoch.txt"
+          _REC_MIN_EPOCH = 1767380400
+
+          def _get_records_reset_epoch():
+              val = 0
               try:
-                  if _gw_os.path.exists(_V17_DONE_FILE):
-                      return
-                  for _k, _v in list(PLAYERS.items()):
-                      if isinstance(_v, dict):
-                          _v["best"] = 0
-                  _gw_os.makedirs(_gw_os.path.dirname(_V17_DONE_FILE), exist_ok=True)
-                  with open(_V17_DONE_FILE, "w", encoding="utf-8") as _f:
-                      _f.write(_V17_RESET_TAG)
-                  try:
-                      save_all()
-                  except Exception:
-                      pass
+                  with open(_REC_EPOCH_PATH, "r", encoding="utf-8") as _rf:
+                      val = int((_rf.read() or "0").strip() or "0")
+              except Exception:
+                  val = 0
+              return max(val, _REC_MIN_EPOCH)
+
+          def _set_records_reset_epoch(val):
+              clean = max(int(val or 0), _REC_MIN_EPOCH)
+              try:
+                  _gw_os.makedirs(_gw_os.path.dirname(_REC_EPOCH_PATH), exist_ok=True)
+                  with open(_REC_EPOCH_PATH, "w", encoding="utf-8") as _rf:
+                      _rf.write(str(clean))
+              except Exception:
+                  pass
+              return clean
+
+          def _zero_all_records_locked(epoch):
+              cnt = 0
+              with LOCK:
+                  for _k, _rec in list(PLAYERS.items()):
+                      if isinstance(_rec, dict):
+                          _rec["best"] = 0
+                          _rec["seasonStart"] = 0
+                          _rec["seasonPts"] = 0
+                          _rec["reset_epoch"] = int(epoch)
+                          cnt += 1
+              return cnt
+
+          def _ensure_v18_boot_reset():
+              ep = _get_records_reset_epoch()
+              _set_records_reset_epoch(ep)
+              changed = False
+              with LOCK:
+                  for _rec in PLAYERS.values():
+                      if isinstance(_rec, dict) and int(_rec.get("reset_epoch", 0) or 0) < ep:
+                          _rec["best"] = 0
+                          _rec["seasonStart"] = 0
+                          _rec["seasonPts"] = 0
+                          _rec["reset_epoch"] = ep
+                          changed = True
+              if changed:
+                  save_players(immediate=True)
                   try:
                       tg_push_backup(force=True)
                   except Exception:
                       pass
+
+          _v18_orig_merge_user = merge_user
+          def merge_user(user, data):
+              payload = dict(data or {})
+              cur_ep = _get_records_reset_epoch()
+              try:
+                  cli_ep = int(payload.get("resetEpoch") or 0)
+              except Exception:
+                  cli_ep = 0
+              uid = str((user or {}).get("id", ""))
+              with LOCK:
+                  old = PLAYERS.get(uid)
+                  if isinstance(old, dict) and int(old.get("reset_epoch", 0) or 0) < cur_ep:
+                      old["best"] = 0
+                      old["seasonStart"] = 0
+                      old["seasonPts"] = 0
+                      old["reset_epoch"] = cur_ep
+                  srv_best = int((old or {}).get("best", 0) or 0)
+
+              run_done = int(payload.get("runDone", 0) or 0) > 0
+              if cli_ep < cur_ep or not run_done:
+                  allowed_best = srv_best
+              else:
+                  try:
+                      cand = max(0, int(payload.get("best", 0) or 0))
+                  except Exception:
+                      cand = 0
+                  try:
+                      run_sec = max(0.0, min(7200.0, float(payload.get("runSec", 0) or 0)))
+                  except Exception:
+                      run_sec = 0.0
+                  max_by_time = int(run_sec * (320.0 / 60.0) * 1.25 + 25) if run_sec > 0 else 25000
+                  safe_cand = min(cand, max_by_time)
+                  allowed_best = max(srv_best, safe_cand)
+
+              payload["best"] = allowed_best
+              rec = _v18_orig_merge_user(user, payload)
+              if isinstance(rec, dict):
+                  with LOCK:
+                      live = PLAYERS.get(uid)
+                      if isinstance(live, dict):
+                          live["best"] = allowed_best
+                          live["reset_epoch"] = cur_ep
+                          save_players(immediate=run_done)
+                  rec["best"] = allowed_best
+                  rec["reset_epoch"] = cur_ep
+              return rec
+
+          @bot.message_handler(commands=["reset_records"])
+          def cmd_reset_records(message):
+              if not message.from_user or int(message.from_user.id) != int(ADMIN_ID):
+                  return
+              new_ep = max(int(_gw_time.time()), _get_records_reset_epoch() + 1)
+              _set_records_reset_epoch(new_ep)
+              cnt = _zero_all_records_locked(new_ep)
+              save_players(immediate=True)
+              try:
+                  tg_push_backup(force=True)
               except Exception:
                   pass
+              bot.send_message(
+                  message.chat.id,
+                  f"Все рекорды Раннера строго сброшены в 0 у {cnt} игроков (эпоха {new_ep}). Старые кэши заблокированы.",
+              )
           """).strip()
 
           main_marker = 'if __name__ == "__main__":'
           if main_marker not in src:
               raise SystemExit("__main__ marker not found")
+          src = src.replace(main_marker, v18_block + "\n\n" + main_marker, 1)
+
           src = src.replace(
-              main_marker,
-              addon + "\n\n" + main_marker + "\n    _v17_apply_once()",
+              "            ensure_season()\n",
+              "            ensure_season()\n            _ensure_v18_boot_reset()\n",
+              1,
+          )
+          src = src.replace(
+              '"seasonPts": rec.get("seasonPts", 0)},',
+              '"seasonPts": rec.get("seasonPts", 0), "resetEpoch": _get_records_reset_epoch()},',
+              1,
+          )
+          src = src.replace(
+              'if int(rec.get("best", 0) or 0) > int(cur.get("best", 0) or 0):\n                            cur["best"] = int(rec.get("best", 0) or 0)',
+              'if int(rec.get("reset_epoch", 0) or 0) >= _get_records_reset_epoch() and int(rec.get("best", 0) or 0) > int(cur.get("best", 0) or 0):\n                            cur["best"] = int(rec.get("best", 0) or 0)',
               1,
           )
 
           ast.parse(src, filename=str(pyf))
           pyf.write_text(src, encoding="utf-8")
           py_compile.compile(str(pyf), doraise=True)
-          print("OK bot.py v17")
+          print("OK bot.py v18")
 
-      - name: Clear stale 56381/27346 localStorage best once on client in index.html
+      - name: Lock client best strictly to server resetEpoch & pass runSec on finish in index.html
         shell: python
         run: |
           from pathlib import Path
@@ -96,47 +203,106 @@ jobs:
           html = hf.read_text(encoding="utf-8")
 
           html = re.sub(
-              r"\n?<!-- @GHA_FORCE_ZERO_UI_V17:START -->.*?<!-- @GHA_FORCE_ZERO_UI_V17:END -->\n?",
+              r"\n?<!-- @GHA_STRICT_RECORDS_UI_V18:START -->.*?<!-- @GHA_STRICT_RECORDS_UI_V18:END -->\n?",
               "\n",
               html,
               flags=re.DOTALL,
+          )
+          html = html.replace(
+              "runDone: 1 });",
+              "runDone: 1, runSec: Number(G.elapsed || 0), resetEpoch: Number(window.__v18CurEpoch || 1767380400) });",
           )
 
           close_script = "</" + "script>"
           close_body = "</" + "body>"
 
-          ui = textwrap.dedent("""
-          <!-- @GHA_FORCE_ZERO_UI_V17:START -->
-          <script id="gha-force-zero-v17">
+          ui_v18 = textwrap.dedent("""
+          <!-- @GHA_STRICT_RECORDS_UI_V18:START -->
+          <script id="gha-strict-records-v18">
           (() => {
             "use strict";
-            const TAG = "20270102_2042";
-            const FLAG = "mishkaZeroTagV17";
-            let already = "";
-            try { already = localStorage.getItem(FLAG) || ""; } catch (_) {}
-            if (already !== TAG) {
-              try { localStorage.setItem(FLAG, TAG); } catch (_) {}
+            const MIN_EPOCH = 1767380400;
+            const EP_KEY = "mishkaRecResetEpoch";
+
+            const readEp = () => {
+              try { return parseInt(localStorage.getItem(EP_KEY) || "0", 10) || 0; }
+              catch (_) { return 0; }
+            };
+            const writeEp = (v) => {
+              const n = Math.max(MIN_EPOCH, Math.floor(Number(v) || 0));
+              window.__v18CurEpoch = n;
+              try { localStorage.setItem(EP_KEY, String(n)); } catch (_) {}
+              return n;
+            };
+            const wipeLocalBest = (val) => {
+              const clean = Math.max(0, Math.floor(Number(val) || 0));
               if (typeof state !== "undefined" && state) {
-                state.best = 0;
+                state.best = clean;
                 try { localStorage.setItem("mishkaV17", JSON.stringify(state)); } catch (_) {}
               }
               try {
                 const s9 = JSON.parse(localStorage.getItem("mishkaLiveStatsV900") || "{}") || {};
-                s9.bestRun = 0;
+                s9.bestRun = clean;
                 localStorage.setItem("mishkaLiveStatsV900", JSON.stringify(s9));
               } catch (_) {}
+              const bEl = document.getElementById("v824-best");
+              if (bEl) bEl.textContent = String(clean);
               if (typeof updateHUD === "function") updateHUD();
-              if (typeof syncToServer === "function") setTimeout(syncToServer, 120);
+            };
+
+            if (readEp() < MIN_EPOCH) {
+              writeEp(MIN_EPOCH);
+              wipeLocalBest(0);
+            } else {
+              window.__v18CurEpoch = readEp();
+            }
+
+            const origFetch = window.fetch ? window.fetch.bind(window) : null;
+            if (origFetch) {
+              window.fetch = function (input, init) {
+                const url = typeof input === "string" ? input : ((input && input.url) || "");
+                let nextInit = init;
+                if (url.indexOf("/api/sync") !== -1 && init && typeof init.body === "string") {
+                  try {
+                    const body = JSON.parse(init.body);
+                    body.resetEpoch = readEp();
+                    if (!body.runDone) body.best = 0;
+                    nextInit = Object.assign({}, init, { body: JSON.stringify(body) });
+                  } catch (err) {}
+                }
+                return origFetch(input, nextInit).then((resp) => {
+                  if (url.indexOf("/api/sync") !== -1) {
+                    resp.clone().json().then((d) => {
+                      const you = d && d.you;
+                      if (!you) return;
+                      const srvEp = Number(you.resetEpoch || 0);
+                      const srvBest = Math.max(0, Math.floor(Number(you.best || 0)));
+                      if (srvEp > readEp()) {
+                        writeEp(srvEp);
+                        wipeLocalBest(srvBest);
+                      } else if (
+                        srvEp >= MIN_EPOCH &&
+                        typeof state !== "undefined" &&
+                        state &&
+                        Number(state.best || 0) !== srvBest
+                      ) {
+                        wipeLocalBest(srvBest);
+                      }
+                    }).catch(() => {});
+                  }
+                  return resp;
+                });
+              };
             }
           })();
-          </script>
-          <!-- @GHA_FORCE_ZERO_UI_V17:END -->
-          """).strip()
+          __CLOSE_SCRIPT__
+          <!-- @GHA_STRICT_RECORDS_UI_V18:END -->
+          """).strip().replace("__CLOSE_SCRIPT__", close_script)
 
           if close_body in html:
-              html = html.replace(close_body, "\n" + ui + "\n" + close_body, 1)
+              html = html.replace(close_body, "\n" + ui_v18 + "\n" + close_body, 1)
           else:
-              html = html + "\n" + ui + "\n"
+              html = html + "\n" + ui_v18 + "\n"
 
           for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script), html, flags=re.DOTALL):
               body = m.group(1).strip()
@@ -151,7 +317,7 @@ jobs:
                   raise SystemExit(proc.stderr)
 
           hf.write_text(html, encoding="utf-8")
-          print("OK index.html v17")
+          print("OK index.html v18")
 
       - name: Commit and push
         run: |
@@ -162,5 +328,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add bot.py index.html
-          git commit -m "fix: force-reset stale local and server Runner best (56381/27346) once for all players"
+          git commit -m "fix: enforce strict epoch-locked Runner record reset and anti-resurrection guard"
           git push
