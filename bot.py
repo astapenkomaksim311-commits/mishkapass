@@ -6270,3 +6270,60 @@ def _gw_leaderboard():
     leaders = res.get("leaders") or []
     res["total_counted"] = sum(int(r.get("count") or 0) for r in leaders)
     return res
+
+# @GHA_GW_LIVE_PRIZE_V5
+_GW_LIVE_V5 = {"ts": 0.0, "prize": None}
+
+def _gw_resolve_live_prize():
+    now = _gw_time.time()
+    cached = _GW_LIVE_V5.get("prize")
+    if cached and (now - float(_GW_LIVE_V5.get("ts") or 0)) < 5.0:
+        return cached
+    picked = None
+    for q_slug in ("chillflame", ""):
+        try:
+            page = _gha_fetch_resale_page("", slug=q_slug, offset="", sort_asc=True)
+            items = (page or {}).get("items") or []
+            for it in items:
+                pr = int(it.get("price") or 0)
+                sl = str(it.get("id") or "").strip().lower()
+                if 0 < pr <= 600 and sl and sl != "chillflame-27625":
+                    raw_name = str(it.get("name") or sl.split("-")[0].title()).strip()
+                    num = str(it.get("num") or sl.split("-")[-1])
+                    picked = {
+                        "title": f"{raw_name} #{num}",
+                        "slug": sl,
+                        "price_stars": pr,
+                        "lottie_url": "/api/nft_lottie?id=" + sl,
+                        "webp_url": "/api/nft_img?id=" + sl,
+                        "bg1": it.get("bg1") or "#2b5876",
+                        "bg2": it.get("bg2") or "#14273e",
+                        "fallback_note": "Обновляется в реальном времени — при покупке лота сразу ставится следующий доступный NFT до 600.",
+                    }
+                    break
+            if picked:
+                break
+        except Exception:
+            pass
+    if not picked and cached:
+        picked = cached
+    if not picked:
+        picked = {
+            "title": "NFT до 600",
+            "slug": "",
+            "price_stars": 500,
+            "lottie_url": "",
+            "webp_url": "",
+            "bg1": "#2b5876",
+            "bg2": "#14273e",
+            "fallback_note": "Подбираем актуальный свободный NFT до 600 на маркете Telegram…",
+        }
+    _GW_LIVE_V5["ts"] = now
+    _GW_LIVE_V5["prize"] = picked
+    return picked
+
+_gw_prev_lb_v5 = _gw_leaderboard
+def _gw_leaderboard():
+    res = _gw_prev_lb_v5()
+    res["prize"] = _gw_resolve_live_prize()
+    return res
