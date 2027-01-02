@@ -1,4 +1,4 @@
-name: Clean Giveaway LOTTIE_CDNS
+name: Polish UI, Neon Stars, Giveaway & Global Music
 
 on:
   workflow_dispatch:
@@ -25,42 +25,319 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Replace LOTTIE_CDNS inside mishka-gw-js
+      - name: Apply UI fixes, modern giveaway and global synth music in index.html
         shell: python
         run: |
           from pathlib import Path
           import re
           import subprocess
           import tempfile
+          import textwrap
 
           hf = Path("index.html")
+          if not hf.exists():
+              raise SystemExit("index.html not found")
           html = hf.read_text(encoding="utf-8")
 
-          u1 = "https:" + "//" + ".".join(["cdnjs", "cloudflare", "com"]) + "/ajax/libs/lottie-web/5.12.2/lottie.min.js"
-          u2 = "https:" + "//" + ".".join(["cdn", "jsdelivr", "net"]) + "/npm/lottie-web@5.12.2/build/player/lottie.min.js"
-          replacement = f'var LOTTIE_CDNS = [\n    "{u1}",\n    "{u2}"\n  ];'
-
-          marker = '<script id="mishka-gw-js">'
-          start = html.find(marker)
-          if start == -1:
-              raise SystemExit("mishka-gw-js block not found")
-
-          before = html[:start]
-          tail = html[start:]
-          tail, count = re.subn(
-              r"var\s+LOTTIE_CDNS\s*=\s*\[[\s\S]*?\];",
-              replacement,
-              tail,
-              count=1,
+          html = html.replace(
+              "function tickGroove() {\n    if (!isOnlyMenuOpen()) return;",
+              "function tickGroove() {\n    return;",
           )
-          print(f"Replaced LOTTIE_CDNS blocks: {count}")
-          if count == 0:
-              raise SystemExit("LOTTIE_CDNS array not found inside mishka-gw-js")
+          html = html.replace(
+              "if (isMusicActive()) syncGrooveLoop();",
+              "/* old menu groove disabled by v1100 */",
+          )
 
-          html = before + tail
+          start_tag = "<!-- @GHA_POLISH_V1100:START -->"
+          end_tag = "<!-- @GHA_POLISH_V1100:END -->"
+          html = re.sub(
+              r"\n?" + re.escape(start_tag) + r".*?" + re.escape(end_tag) + r"\n?",
+              "\n",
+              html,
+              flags=re.DOTALL,
+          )
 
+          close_style = "</" + "style>"
           close_script = "</" + "script>"
-          for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script), html, flags=re.DOTALL):
+          close_body = "</" + "body>"
+
+          block = textwrap.dedent("""
+          <!-- @GHA_POLISH_V1100:START -->
+          <style id="v1100-polish-css">
+          #v7-pass-body .p26-gift-tag {
+            display: none !important;
+          }
+          #v7-pass-body .p26-lvl.p26-milestone {
+            border-color: rgba(56, 232, 255, 0.42) !important;
+            background: linear-gradient(155deg, rgba(20, 30, 58, 0.9), rgba(10, 15, 32, 0.92)) !important;
+          }
+          #v7-pass[data-p26-track="free"] #v7-pass-body .p26-lvl {
+            border-left: 3px solid rgba(56, 232, 255, 0.55) !important;
+            border-color: rgba(142, 182, 255, 0.22) !important;
+            background: linear-gradient(155deg, rgba(20, 30, 58, 0.9), rgba(10, 15, 32, 0.92)) !important;
+          }
+          #v7-pass[data-p26-track="free"] #v7-pass-body .p26-lvl.p26-done {
+            border-left-color: #34f5b5 !important;
+            border-color: rgba(52, 245, 181, 0.34) !important;
+          }
+          #v7-pass-body button.v6-act.gold {
+            background-color: #facc15 !important;
+            border: 1.5px solid #fef08a !important;
+            color: #140d02 !important;
+            font-weight: 900 !important;
+            filter: brightness(1.06) !important;
+          }
+          #v960-theme-btn {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+          }
+          #v6-menu-root .v960-actions {
+            grid-template-columns: minmax(0, 1.85fr) repeat(3, minmax(0, 1fr)) !important;
+          }
+          #v6-menu-root .v960-bal {
+            background-color: #facc15 !important;
+            border: 1.5px solid #fef9c3 !important;
+            color: #140d02 !important;
+            font-weight: 900 !important;
+          }
+          #v6-menu-root .v960-bal b {
+            background: rgba(20, 13, 2, 0.22) !important;
+            color: #140d02 !important;
+          }
+          #v6-menu-root .v960-pass > div > div:first-child {
+            color: #fef9c3 !important;
+            font-size: 15.5px !important;
+            font-weight: 900 !important;
+            letter-spacing: 0.1px !important;
+          }
+          #v6-menu-root .v960-pass > div > div:nth-child(2) {
+            color: #fde68a !important;
+          }
+          .v1100-neon-star {
+            width: 14px;
+            height: 14px;
+            display: inline-block;
+            vertical-align: -2.5px;
+            flex-shrink: 0;
+          }
+          #mishka-gw-panel {
+            background: rgba(3, 6, 16, 0.88) !important;
+          }
+          #mishka-gw-panel .mishka-gw-card {
+            background: radial-gradient(circle at 50% 0%, #1d284d 0%, #0a1022 52%, #060913 100%) !important;
+            border-top: 1px solid rgba(125, 211, 252, 0.36) !important;
+            border-radius: 28px 28px 0 0 !important;
+            padding: 12px 16px calc(28px + env(safe-area-inset-bottom)) !important;
+          }
+          #mishka-gw-panel .mgw-showcase {
+            background: linear-gradient(160deg, rgba(22, 34, 68, 0.92), rgba(9, 14, 30, 0.96)) !important;
+            border: 1px solid rgba(125, 211, 252, 0.28) !important;
+            border-radius: 22px !important;
+            padding: 18px 14px 15px !important;
+          }
+          #mishka-gw-panel #mishka-gw-prize-stage {
+            width: 128px !important;
+            height: 128px !important;
+            border-radius: 28px !important;
+            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+          }
+          #mishka-gw-panel .mishka-gw-prize-badge {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+            background: rgba(15, 23, 42, 0.92) !important;
+            border: 1px solid rgba(253, 224, 71, 0.55) !important;
+            color: #fef08a !important;
+            padding: 4px 11px !important;
+            font-size: 11.5px !important;
+          }
+          #mishka-gw-tile .mishka-gw-prize-badge {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+            background: rgba(15, 23, 42, 0.92) !important;
+            border: 1px solid rgba(253, 224, 71, 0.58) !important;
+            color: #fef08a !important;
+            padding: 4px 10px !important;
+          }
+          #mishka-gw-panel .mgw-unit {
+            background: rgba(15, 23, 42, 0.88) !important;
+            border: 1px solid rgba(125, 211, 252, 0.18) !important;
+            border-radius: 15px !important;
+          }
+          #mishka-gw-panel .mishka-gw-rules {
+            background: rgba(13, 21, 42, 0.85) !important;
+            border: 1px solid rgba(125, 211, 252, 0.2) !important;
+            border-radius: 16px !important;
+          }
+          __CLOSE_STYLE__
+          <script id="v1100-polish-js">
+          (() => {
+            "use strict";
+            if (window.__v1100Ready) return;
+            window.__v1100Ready = 1;
+
+            const NEON_STAR =
+              '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true">' +
+              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" ' +
+              'fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>' +
+              '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" ' +
+              'fill="#fef9c3" fill-opacity=".8"/></svg>';
+
+            function upgradeGiveawayStars() {
+              document.querySelectorAll("#mishka-gw-tile .mishka-gw-prize-badge, #mishka-gw-prize-badge, #mishka-gw-prize-note").forEach((el) => {
+                if (el.innerHTML.indexOf("⭐") !== -1) {
+                  el.innerHTML = el.innerHTML.replace(/⭐/g, NEON_STAR);
+                }
+              });
+              const tb = document.getElementById("v960-theme-btn");
+              if (tb) tb.remove();
+            }
+
+            const PREF_KEY = "mishkaPrefsV7";
+            const STEP_KEY = "v982StepMs";
+            const CHORDS = [
+              { root: 110.00, notes: [220.00, 261.63, 329.63, 392.00, 493.88] },
+              { root: 87.31,  notes: [174.61, 220.00, 261.63, 329.63, 440.00] },
+              { root: 130.81, notes: [261.63, 329.63, 392.00, 493.88, 523.25] },
+              { root: 98.00,  notes: [196.00, 246.94, 293.66, 392.00, 440.00] }
+            ];
+            const MELODY =;
+
+            let ac = null;
+            let bus = null;
+            let lp = null;
+            let timer = 0;
+            let step = 0;
+
+            function readPrefs() {
+              let raw = {};
+              try { raw = JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}; } catch (_) {}
+              const vol = Number.isFinite(Number(raw.musicVol)) ? Math.max(0, Math.min(100, Number(raw.musicVol))) : 75;
+              const on = raw.musicOn != null ? Boolean(raw.musicOn) : (vol > 0);
+              const ms = Math.max(95, Math.min(165, parseInt(localStorage.getItem(STEP_KEY) || "123", 10) || 123));
+              return { on: Boolean(on && vol > 0), vol, ms };
+            }
+
+            function isRunner3DOpen() {
+              const r = document.getElementById("v824-shell");
+              return Boolean(r && getComputedStyle(r).display !== "none");
+            }
+
+            function ensureEngine() {
+              const p = readPrefs();
+              if (!p.on || document.hidden || isRunner3DOpen()) {
+                if (bus && ac) {
+                  try { bus.gain.setTargetAtTime(0.0001, ac.currentTime, 0.08); } catch (_) {}
+                }
+                return null;
+              }
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return null;
+              if (!ac) {
+                ac = new AC();
+                lp = ac.createBiquadFilter();
+                lp.type = "lowpass";
+                lp.frequency.value = 1480;
+                lp.Q.value = 0.8;
+                const comp = ac.createDynamicsCompressor();
+                comp.threshold.value = -14;
+                comp.ratio.value = 4;
+                bus = ac.createGain();
+                bus.gain.value = 0.0001;
+                lp.connect(comp);
+                comp.connect(bus);
+                bus.connect(ac.destination);
+              }
+              if (ac.state === "suspended") ac.resume().catch(() => {});
+              bus.gain.setTargetAtTime(0.24 * (p.vol / 100), ac.currentTime, 0.06);
+              return ac.state === "running" ? lp : null;
+            }
+
+            function note(dest, freq, t, dur, peak, type) {
+              const o = ac.createOscillator();
+              const g = ac.createGain();
+              o.type = type;
+              o.frequency.setValueAtTime(freq, t);
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.exponentialRampToValueAtTime(peak, t + 0.016);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+              o.connect(g);
+              g.connect(dest);
+              o.onended = () => { o.disconnect(); g.disconnect(); };
+              o.start(t);
+              o.stop(t + dur + 0.03);
+            }
+
+            function tickMusic() {
+              const dest = ensureEngine();
+              if (!dest || !ac) return;
+              const bar = CHORDS[Math.floor(step / 16) % CHORDS.length];
+              const idx = step % 16;
+              const t = ac.currentTime + 0.012;
+              if (idx === 0) {
+                bar.notes.slice(0, 3).forEach((f) => note(dest, f, t, 1.85, 0.042, "sine"));
+              }
+              if (idx === 0 || idx === 6 || idx === 8 || idx === 14) {
+                note(dest, bar.root, t, 0.28, 0.19, "triangle");
+              }
+              const mFreq = bar.notes[MELODY[idx]];
+              note(dest, mFreq, t, 0.22, idx % 4 === 0 ? 0.095 : 0.065, "triangle");
+              step = (step + 1) % 64;
+            }
+
+            function restartMusicLoop() {
+              clearInterval(timer);
+              timer = 0;
+              const p = readPrefs();
+              if (!p.on || document.hidden) {
+                if (bus && ac) {
+                  try { bus.gain.setTargetAtTime(0.0001, ac.currentTime, 0.06); } catch (_) {}
+                }
+                return;
+              }
+              ensureEngine();
+              timer = setInterval(tickMusic, p.ms);
+            }
+
+            document.addEventListener("click", (e) => {
+              const t = e.target && e.target.closest ? e.target.closest("[data-v982-ms], #v980-sw-mus, #v960-mus-btn, #v980-btn-reset") : null;
+              if (t) setTimeout(restartMusicLoop, 25);
+              setTimeout(upgradeGiveawayStars, 30);
+            });
+            document.addEventListener("input", (e) => {
+              if (e.target && e.target.id === "v980-rng-mus") restartMusicLoop();
+            });
+            document.addEventListener("pointerdown", () => {
+              if (!timer && readPrefs().on) restartMusicLoop();
+              else ensureEngine();
+            }, { passive: true });
+            document.addEventListener("visibilitychange", () => {
+              if (document.hidden) {
+                clearInterval(timer);
+                timer = 0;
+                if (ac && ac.state === "running") ac.suspend().catch(() => {});
+              } else if (readPrefs().on) {
+                restartMusicLoop();
+              }
+            });
+
+            upgradeGiveawayStars();
+            setInterval(upgradeGiveawayStars, 1200);
+            if (readPrefs().on) restartMusicLoop();
+          })();
+          __CLOSE_SCRIPT__
+          <!-- @GHA_POLISH_V1100:END -->
+          """).strip().replace("__CLOSE_STYLE__", close_style).replace("__CLOSE_SCRIPT__", close_script)
+
+          if close_body in html:
+              html = html.replace(close_body, "\n" + block + "\n" + close_body, 1)
+          else:
+              html = html + "\n" + block + "\n"
+
+          script_re = re.compile(r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script), flags=re.DOTALL)
+          for m in script_re.finditer(html):
               body = m.group(1).strip()
               if not body:
                   continue
@@ -73,8 +350,9 @@ jobs:
                   raise SystemExit(proc.stderr)
 
           hf.write_text(html, encoding="utf-8")
+          print("OK v1100 applied")
 
-      - name: Commit and push
+      - name: Commit and push changes
         run: |
           if git diff --quiet; then
             echo "No changes to commit."
@@ -83,5 +361,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add index.html
-          git commit -m "fix: clean LOTTIE_CDNS array in giveaway script"
+          git commit -m "feat: polish pass/menu/giveaway UI, neon stars, and global BPM-synced music"
           git push
