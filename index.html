@@ -24303,8 +24303,8 @@ button[data-mode="stats"],
     </div>
     <div class="mgw-showcase">
       <div id="mishka-gw-prize-stage"></div>
-      <div id="mishka-gw-prize-badge" class="mishka-gw-prize-badge">ПРИЗ · до 800 ⭐</div>
-      <div id="mishka-gw-prize-name" class="mishka-gw-prize-name">Подбор NFT до 800</div>
+      <div id="mishka-gw-prize-badge" class="mishka-gw-prize-badge">ПРИЗ · 450 ⭐</div>
+      <div id="mishka-gw-prize-name" class="mishka-gw-prize-name">Stellar Rocket #10726</div>
       <div id="mishka-gw-prize-note" class="mishka-gw-prize-sub">Если лот купят до итогов — автозамена на другой NFT до 800.</div>
     </div>
     <div class="mgw-clock">
@@ -24396,9 +24396,9 @@ button[data-mode="stats"],
   function mountPrize(prize) {
     if (!stageEl) return;
     var p = prize || {};
-    var slug = String(p.slug || "").toLowerCase();
-    var title = String(p.title || "Подбор NFT до 800");
-    var stars = Number(p.price_stars || 500);
+    var slug = String(p.slug || "stellarrocket-10726").toLowerCase();
+    var title = String(p.title || "Stellar Rocket #10726");
+    var stars = Number(p.price_stars || 450);
     var lottieUrl = slug ? String(p.lottie_url || ("/api/nft_lottie?id=" + slug)) : "";
     var webpUrl = slug ? String(p.webp_url || ("/api/nft_img?id=" + slug)) : "";
     if (badgeEl) badgeEl.innerHTML = "ПРИЗ · " + stars + " " + '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".8"/></svg>';

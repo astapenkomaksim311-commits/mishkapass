@@ -6509,3 +6509,110 @@ def _gw_leaderboard():
     res["prize"] = _gw_resolve_live_prize()
     res["max_prize_stars"] = _GW_V7_MAX_STARS
     return res
+
+# @GHA_GW_LIVE_PRIZE_V8
+_GW_LIVE_V8 = {"ts": 0.0, "prize": None}
+_GW_V8_MAX_STARS = 800
+_GW_V8_VERIFIED_POOL = (
+    {
+        "title": "Stellar Rocket #10726",
+        "slug": "stellarrocket-10726",
+        "collection": "stellarrocket",
+        "price_stars": 450,
+        "bg1": "#1f4e78",
+        "bg2": "#0d2238",
+    },
+    {
+        "title": "Stellar Rocket #117000",
+        "slug": "stellarrocket-117000",
+        "collection": "stellarrocket",
+        "price_stars": 480,
+        "bg1": "#1b5e5a",
+        "bg2": "#0c2b2c",
+    },
+    {
+        "title": "Stellar Rocket #68951",
+        "slug": "stellarrocket-68951",
+        "collection": "stellarrocket",
+        "price_stars": 520,
+        "bg1": "#5c2038",
+        "bg2": "#240c18",
+    },
+)
+
+def _gw_v8_live_collections():
+    loop, client = _gha_ensure_mtproto()
+    if not (loop and client):
+        return []
+    from telethon import functions
+    async def _fetch():
+        res = await client(functions.payments.GetStarGiftsRequest(hash=0))
+        rows = []
+        for g in (getattr(res, "gifts", None) or []):
+            resale_cnt = int(getattr(g, "availability_resale", 0) or 0)
+            can_upg = bool(getattr(g, "can_upgrade", False))
+            if resale_cnt <= 0 and not can_upg:
+                continue
+            gid = int(getattr(g, "id", 0) or 0)
+            title = str(getattr(g, "title", "") or "").strip()
+            col = "".join(ch for ch in title.lower() if ch.isalnum())
+            if gid > 0 and col != "chillflame":
+                rows.append((resale_cnt, gid, title or col.title(), col))
+        rows.sort(key=lambda x: -x[0])
+        return rows
+    try:
+        fut = _gha_aio.run_coroutine_threadsafe(_fetch(), loop)
+        return fut.result(timeout=6.0) or []
+    except Exception:
+        return []
+
+def _gw_resolve_live_prize():
+    now = _gw_time.time()
+    cached = _GW_LIVE_V8.get("prize")
+    if cached and cached.get("slug") and (now - float(_GW_LIVE_V8.get("ts") or 0)) < 15.0:
+        return cached
+    picked = None
+    cols = _gw_v8_live_collections()
+    for _cnt, gid, title, col_slug in cols[:12]:
+        try:
+            page = _gha_fetch_resale_page(str(gid), slug=col_slug, offset="", sort_asc=True)
+            for it in ((page or {}).get("items") or []):
+                pr = int(it.get("price") or 0)
+                sl = str(it.get("id") or "").strip().lower()
+                if 0 < pr <= _GW_V8_MAX_STARS and sl and not sl.startswith("chillflame-"):
+                    num = str(it.get("num") or sl.rsplit("-", 1)[-1])
+                    picked = {
+                        "title": f"{title} #{num}",
+                        "slug": sl,
+                        "collection": str(it.get("slug") or col_slug),
+                        "price_stars": pr,
+                        "lottie_url": "/api/nft_lottie?id=" + sl,
+                        "webp_url": "/api/nft_img?id=" + sl,
+                        "bg1": it.get("bg1") or "#1f4e78",
+                        "bg2": it.get("bg2") or "#0d2238",
+                        "source": "mtproto_live",
+                        "fallback_note": "Живой лот за звёзды из Telegram (до 800). При покупке — автозамена.",
+                    }
+                    break
+            if picked:
+                break
+        except Exception:
+            continue
+    if not picked:
+        base = dict(_GW_V8_VERIFIED_POOL[int(now // 300) % len(_GW_V8_VERIFIED_POOL)])
+        sl = base["slug"]
+        base["lottie_url"] = "/api/nft_lottie?id=" + sl
+        base["webp_url"] = "/api/nft_img?id=" + sl
+        base["source"] = "verified_fallback"
+        base["fallback_note"] = "Приз до 800 звёзд. Если лот купят до 11 января — замена на свободный NFT до 800."
+        picked = base
+    _GW_LIVE_V8["ts"] = now
+    _GW_LIVE_V8["prize"] = picked
+    return picked
+
+_gw_prev_lb_v8 = _gw_leaderboard
+def _gw_leaderboard():
+    res = _gw_prev_lb_v8()
+    res["prize"] = _gw_resolve_live_prize()
+    res["max_prize_stars"] = _GW_V8_MAX_STARS
+    return res
