@@ -318,7 +318,7 @@ jobs:
               { bass: 73.42,  pad: [146.83, 220.00, 261.63, 329.63], keys: [392.00, 440.00, 523.25, 440.00] },
               { bass: 98.00,  pad: [196.00, 261.63, 293.66, 349.23], keys: [440.00, 523.25, 587.33, 493.88] }
             ];
-            const SPARSE_SLOTS =;
+            const SPARSE_SLOTS = Array.of(2, 6, 11, 14);
 
             let ac = null;
             let master = null;
