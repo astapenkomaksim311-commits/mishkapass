@@ -2531,6 +2531,15 @@ class ApiHandler(BaseHTTPRequestHandler):
         self._reply(204, b"")
 
     def do_GET(self):
+        if str(getattr(self, "path", "")).split("?")[0] == "/api/giveaway/leaderboard":
+            _body = _gw_json.dumps(_gw_leaderboard(), ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(_body)))
+            self.end_headers()
+            self.wfile.write(_body)
+            return
         try:
             if self.path.startswith("/api/leaderboard"):
                 ensure_season()
@@ -5921,3 +5930,176 @@ if __name__ == "__main__":
         threading.Thread(target=_v910_warm_photos, daemon=True).start()
     threading.Thread(target=_boot_bg, daemon=True).start()
     run_bot()
+
+# @GHA_REF_GIVEAWAY_V1
+import glob as _gw_glob
+import json as _gw_json
+import os as _gw_os
+import threading as _gw_threading
+import time as _gw_time
+from datetime import datetime as _gw_dt, timezone as _gw_tz, timedelta as _gw_td
+
+_GW_TZ = _gw_tz(_gw_td(hours=3))
+_GW_START_TS = int(_gw_dt(2027, 1, 4, 20, 0, 0, tzinfo=_GW_TZ).timestamp())
+_GW_END_TS = int(_gw_dt(2027, 1, 11, 20, 0, 0, tzinfo=_GW_TZ).timestamp())
+_GW_PATH = "/data/ref_giveaway.json" if _gw_os.path.isdir("/data") else "ref_giveaway.json"
+_GW_LOCK = _gw_threading.Lock()
+_GW_PRIZE = {
+    "title": "Chill Flame #27625",
+    "slug": "chillflame-27625",
+    "price_stars": 500,
+    "lottie_url": "https://fragment.com",
+    "webp_url": "https://fragment.com",
+}
+
+def _gw_load():
+    if _gw_os.path.exists(_GW_PATH):
+        try:
+            with open(_GW_PATH, "r", encoding="utf-8") as _f:
+                d = _gw_json.load(_f)
+            if isinstance(d, dict):
+                d.setdefault("known_users", [])
+                d.setdefault("invited_by", {})
+                d.setdefault("events", [])
+                d.setdefault("profiles", {})
+                d.setdefault("winner", None)
+                return d
+        except Exception:
+            pass
+    return {
+        "known_users": [],
+        "invited_by": {},
+        "events": [],
+        "profiles": {},
+        "winner": None,
+    }
+
+def _gw_save(d):
+    tmp = _GW_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as _f:
+        _gw_json.dump(d, _f, ensure_ascii=False, indent=2)
+    _gw_os.replace(tmp, _GW_PATH)
+
+def _gw_seed_existing_players():
+    with _GW_LOCK:
+        d = _gw_load()
+        known = set(str(x) for x in d.get("known_users", []))
+        for base in ("/data", "."):
+            if not _gw_os.path.isdir(base):
+                continue
+            for path in _gw_glob.glob(_gw_os.path.join(base, "*.json")):
+                if _gw_os.path.basename(path) == "ref_giveaway.json":
+                    continue
+                try:
+                    with open(path, "r", encoding="utf-8") as _f:
+                        blob = _gw_json.load(_f)
+                    if isinstance(blob, dict):
+                        players = blob.get("players") or blob.get("users") or {}
+                        if isinstance(players, dict):
+                            for k in players.keys():
+                                if str(k).isdigit():
+                                    known.add(str(k))
+                        elif isinstance(players, list):
+                            for item in players:
+                                if isinstance(item, dict):
+                                    uid = str(item.get("id") or item.get("user_id") or "")
+                                    if uid.isdigit():
+                                        known.add(uid)
+                except Exception:
+                    pass
+        d["known_users"] = sorted(known)
+        _gw_save(d)
+
+try:
+    _gw_seed_existing_players()
+except Exception:
+    pass
+
+def _gw_record_start(user_id, username="", first_name="", ref_raw="", now_ts=None):
+    uid = str(user_id or "").strip()
+    if not uid:
+        return False
+    ts = int(now_ts if now_ts is not None else _gw_time.time())
+    with _GW_LOCK:
+        d = _gw_load()
+        d["profiles"][uid] = {
+            "id": uid,
+            "username": str(username or "").lstrip("@"),
+            "name": str(first_name or "").strip() or ("ID " + uid),
+        }
+        is_brand_new = uid not in d["known_users"]
+        if is_brand_new:
+            d["known_users"].append(uid)
+        ref_clean = str(ref_raw or "").strip()
+        for pref in ("ref_", "ref-", "ref", "r_"):
+            if ref_clean.lower().startswith(pref):
+                ref_clean = ref_clean[len(pref):].strip()
+                break
+        counted = False
+        if (
+            is_brand_new
+            and ref_clean.isdigit()
+            and ref_clean != uid
+            and uid not in d["invited_by"]
+            and _GW_START_TS <= ts <= _GW_END_TS
+        ):
+            d["invited_by"][uid] = ref_clean
+            d["events"].append({"inviter": ref_clean, "invitee": uid, "ts": ts})
+            counted = True
+        _gw_save(d)
+        return counted
+
+def _gw_leaderboard():
+    with _GW_LOCK:
+        d = _gw_load()
+        counts = {}
+        for ev in d.get("events", []):
+            ts = int(ev.get("ts") or 0)
+            if _GW_START_TS <= ts <= _GW_END_TS:
+                inv = str(ev.get("inviter") or "")
+                if inv:
+                    counts[inv] = counts.get(inv, 0) + 1
+        rows = []
+        profs = d.get("profiles", {})
+        for inv, cnt in counts.items():
+            p = profs.get(inv) or {}
+            rows.append({
+                "user_id": inv,
+                "username": p.get("username", ""),
+                "name": p.get("name") or ("Игрок " + inv[-4:]),
+                "count": cnt,
+            })
+        rows.sort(key=lambda x: (-x["count"], x["user_id"]))
+        return {
+            "ok": True,
+            "strict_new_only": True,
+            "prize": _GW_PRIZE,
+            "start_ts": _GW_START_TS,
+            "end_ts": _GW_END_TS,
+            "now_ts": int(_gw_time.time()),
+            "winner": d.get("winner"),
+            "leaders": rows[:100],
+        }
+
+def _gw_set_winner(query):
+    q = str(query or "").strip().lstrip("@").lower()
+    board = _gw_leaderboard()
+    chosen = None
+    for r in board["leaders"]:
+        if q and (r["user_id"].lower() == q or r["username"].lower() == q):
+            chosen = r
+            break
+    if not chosen and not q and board["leaders"]:
+        chosen = board["leaders"][0]
+    if not chosen and q:
+        chosen = {
+            "user_id": q,
+            "username": q if not q.isdigit() else "",
+            "name": "@" + q if not q.isdigit() else "ID " + q,
+            "count": 0,
+        }
+    with _GW_LOCK:
+        d = _gw_load()
+        d["winner"] = chosen
+        _gw_save(d)
+    return chosen
