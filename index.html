@@ -23177,7 +23177,7 @@ button[data-mode="stats"],
     if (Array.isArray(copy.layers)) {
       copy.layers.forEach((ly) => {
         const nm = String((ly && ly.nm) || "").toLowerCase();
-        if (nm.includes("backdrop") || nm.includes("background") || nm.includes("pattern") || nm === "bg") {
+        if (nm.includes("backdrop") || nm.includes("background") || nm === "bg") {
           ly.hd = true;
         } else if (ly && ly.ty === 1 && Number(ly.sw || 0) >= cw * 0.85 && Number(ly.sh || 0) >= ch * 0.85) {
           ly.hd = true;
@@ -25085,7 +25085,7 @@ button[data-mode="stats"],
     }
   }, true);
   pollPrize();
-  setInterval(pollPrize, 5000);
+  setInterval(pollPrize, 15000);
 
   const PREF_KEY = "mishkaPrefsV7";
   const STEP_KEY = "v982StepMs";
@@ -25330,8 +25330,7 @@ button[data-mode="stats"],
         nm.includes("background") ||
         nm.includes("backdrop") ||
         nm === "bg" ||
-        nm.startsWith("bg_") ||
-        nm.includes("pattern")
+        nm.startsWith("bg_")
       ) {
         return false;
       }
@@ -25366,10 +25365,10 @@ button[data-mode="stats"],
     if (document.hidden) return;
     if (window.lottie) wrapLottieLib(window.lottie);
     if (window.bodymovin) wrapLottieLib(window.bodymovin);
-  }, 900);
+  }, 3500);
 
   function mountTelegramMarketBar() {
-    const host = document.getElementById("gifts-list") || document.querySelector("[data-gifts-market-host]");
+    const host = document.getElementById("gha-gm-wrap") || document.getElementById("gifts-container");
     if (!host || document.getElementById("v12-mkt-root")) return;
     const root = document.createElement("div");
     root.id = "v12-mkt-root";
