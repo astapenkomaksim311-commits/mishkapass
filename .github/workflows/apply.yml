@@ -173,9 +173,10 @@ jobs:
               raise SystemExit("__main__ marker not found")
           src = src.replace(main_marker, v11_code + "\n\n" + main_marker, 1)
 
-          src = src.replace(
-              '_gw_invalidate_prize_cache()',
+          src = re.sub(
+              r"(?<!def )_gw_invalidate_prize_cache\(\)",
               '_gw_invalidate_prize_cache(str(data.get("id") or ""))',
+              src,
           )
           src = src.replace(
               'for _uid, _pdata in list(PLAYERS.items()):\n        if isinstance(_pdata, dict):\n            _pdata["best"] = 0',
