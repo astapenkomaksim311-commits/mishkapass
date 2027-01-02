@@ -34,7 +34,10 @@ from urllib.parse import parse_qsl
 import urllib.request
 from telebot.types import LabeledPrice, InlineKeyboardMarkup, InlineKeyboardButton
 
-BOT_TOKEN = os.environ["BOT_TOKEN"]
+BOT_TOKEN = str(os.environ.get("BOT_TOKEN") or "").strip()
+if not BOT_TOKEN:
+    print("FATAL: BOT_TOKEN env var is empty", flush=True)
+    raise SystemExit(1)
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "8834515141") or 8834515141)
 APP_SHORT_NAME = "app"
 BOT_USERNAME = "MishkaRunGame_bot"
@@ -5468,6 +5471,7 @@ def run_bot():
             bot.infinity_polling(timeout=25, long_polling_timeout=25, skip_pending=True)
         except Exception as e:
             print("infinity_polling error:", e, flush=True)
+            traceback.print_exc()
             time.sleep(3)
 
 MAINT_FILE = "/data/maintenance.json"
@@ -5887,6 +5891,7 @@ def _v910_warm_photos():
         time.sleep(0.15)
 
 if __name__ == "__main__":
+    print("BOOT: main entered", flush=True)
     for _sig in (signal.SIGTERM, signal.SIGINT):
         try:
             signal.signal(_sig, _handle_sigterm)
