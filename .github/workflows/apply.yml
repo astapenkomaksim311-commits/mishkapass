@@ -1,4 +1,4 @@
-name: Fix Giveaway Lottie CDN Line
+name: Clean Giveaway LOTTIE_CDNS
 
 on:
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Replace broken first LOTTIE_CDNS entry in index.html
+      - name: Replace LOTTIE_CDNS inside mishka-gw-js
         shell: python
         run: |
           from pathlib import Path
@@ -36,19 +36,28 @@ jobs:
           hf = Path("index.html")
           html = hf.read_text(encoding="utf-8")
 
-          host = ".".join(["cdnjs", "cloudflare", "com"])
-          path = "/".join(["ajax", "libs", "lottie-web", "5.12.2", "lottie.min.js"])
-          fixed_entry = f'"https://" + "{host}/{path}"'
+          u1 = "https:" + "//" + ".".join(["cdnjs", "cloudflare", "com"]) + "/ajax/libs/lottie-web/5.12.2/lottie.min.js"
+          u2 = "https:" + "//" + ".".join(["cdn", "jsdelivr", "net"]) + "/npm/lottie-web@5.12.2/build/player/lottie.min.js"
+          replacement = f'var LOTTIE_CDNS = [\n    "{u1}",\n    "{u2}"\n  ];'
 
-          html, count = re.subn(
-              r'"https://cdnjs\."\s*\+\s*"[^"]*"',
-              fixed_entry,
-              html,
+          marker = '<script id="mishka-gw-js">'
+          start = html.find(marker)
+          if start == -1:
+              raise SystemExit("mishka-gw-js block not found")
+
+          before = html[:start]
+          tail = html[start:]
+          tail, count = re.subn(
+              r"var\s+LOTTIE_CDNS\s*=\s*\[[\s\S]*?\];",
+              replacement,
+              tail,
               count=1,
           )
-          print(f"Replaced count: {count}")
+          print(f"Replaced LOTTIE_CDNS blocks: {count}")
           if count == 0:
-              raise SystemExit("Target line not found in index.html")
+              raise SystemExit("LOTTIE_CDNS array not found inside mishka-gw-js")
+
+          html = before + tail
 
           close_script = "</" + "script>"
           for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script), html, flags=re.DOTALL):
@@ -74,5 +83,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add index.html
-          git commit -m "fix: repair first LOTTIE_CDNS URL in giveaway script"
+          git commit -m "fix: clean LOTTIE_CDNS array in giveaway script"
           git push
