@@ -1,4 +1,4 @@
-name: Real Catalog NFT Prize, Synced Menu Price & Chill Music (V10)
+name: Fix Double Music, Live Catalog Prize & Synced Price (V11)
 
 on:
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Pick giveaway NFT strictly from buyable Gifts catalog in bot.py
+      - name: Fast parallel catalog NFT picker (<=800 Stars) in bot.py
         shell: python
         run: |
           from pathlib import Path
@@ -39,68 +39,80 @@ jobs:
               raise SystemExit("bot.py not found")
           src = pyf.read_text(encoding="utf-8")
 
-          src = re.sub(r"\n?# @GHA_GW_LIVE_PRIZE_V9[\s\S]*$", "", src).rstrip()
-          v9_code = textwrap.dedent("""
-          # @GHA_GW_LIVE_PRIZE_V9
-          _GW_LIVE_V9 = {"ts": 0.0, "prize": None}
-          _GW_V9_MAX_STARS = 800
-          _GW_V9_CATALOG = {"ts": 0.0, "cols": []}
+          src = re.sub(r"\n?# @GHA_GW_LIVE_PRIZE_V10[\s\S]*$", "", src).rstrip()
+          v10_code = textwrap.dedent("""
+          # @GHA_GW_LIVE_PRIZE_V10
+          _GW_LIVE_V10 = {"ts": 0.0, "prize": None}
+          _GW_V10_MAX_STARS = 800
+          _GW_V10_LOCK = _gw_threading.Lock()
 
-          def _gw_v9_catalog_collections():
-              now = _gw_time.time()
-              if _GW_V9_CATALOG["cols"] and (now - _GW_V9_CATALOG["ts"]) < 600.0:
-                  return _GW_V9_CATALOG["cols"]
-              cols = []
-              seen = set()
+          def _gw_v10_pick_from_cache():
+              best = None
               try:
-                  url = "https://" + "cdn.jsdelivr.net" + "/gh/ssamy2/TG_Photos@main/Gifts_Details.json"
-                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-                  with urllib.request.urlopen(req, timeout=6) as resp:
-                      jj = _gw_json.loads(resp.read().decode("utf-8"))
-                  upg = list((jj or {}).get("upgraded") or [])
-                  upg.sort(key=lambda x: int(x.get("floor_price") or x.get("price") or 999999))
-                  for it in upg:
-                      gid = str(it.get("regular_id") or it.get("id") or "").strip()
-                      full_name = str(it.get("full_name") or it.get("short_name") or "").strip()
-                      slug = "".join(
-                          ch for ch in str(it.get("short_name") or full_name).lower() if ch.isalnum()
-                      )
-                      if not gid.isdigit() or not slug or gid in seen:
-                          continue
-                      seen.add(gid)
-                      cols.append((gid, slug, full_name or slug))
-              except Exception as exc:
-                  print("gw v9 catalog load error:", exc)
-              if cols:
-                  _GW_V9_CATALOG["ts"] = now
-                  _GW_V9_CATALOG["cols"] = cols
-              return _GW_V9_CATALOG["cols"]
-
-          def _gw_invalidate_prize_cache():
-              _GW_LIVE_V9["ts"] = 0.0
-              _GW_LIVE_V9["prize"] = None
-              try:
-                  _GHA_NFT_LIST_CACHE.clear()
+                  for _ck, entry in list(_GHA_NFT_LIST_CACHE.items()):
+                      payload = (entry or {}).get("payload") or {}
+                      for it in (payload.get("items") or []):
+                          pr = int(it.get("price") or 0)
+                          lot_id = str(it.get("id") or "").strip().lower()
+                          if 0 < pr <= _GW_V10_MAX_STARS and lot_id:
+                              if best is None or pr < int(best["price_stars"]):
+                                  col_slug = str(it.get("slug") or lot_id.rsplit("-", 1)[0])
+                                  num = str(it.get("num") or lot_id.rsplit("-", 1)[-1])
+                                  title = col_slug.title()
+                                  for _gid, _sl, _fn in _gw_v9_catalog_collections():
+                                      if _sl == col_slug:
+                                          title = _fn
+                                          break
+                                  best = {
+                                      "title": f"{title} #{num}",
+                                      "slug": lot_id,
+                                      "collection": col_slug,
+                                      "price_stars": pr,
+                                      "lottie_url": "/api/nft_lottie?id=" + lot_id,
+                                      "webp_url": "/api/nft_img?id=" + lot_id,
+                                      "bg1": it.get("bg1") or "#1e3a5f",
+                                      "bg2": it.get("bg2") or "#0f172a",
+                                      "source": "catalog_cache",
+                                      "fallback_note": "Реальный лот из каталога «Подарки» (до 800). При покупке сразу заменяется на другой.",
+                                  }
               except Exception:
                   pass
+              return best
 
           def _gw_resolve_live_prize():
               now = _gw_time.time()
-              cached = _GW_LIVE_V9.get("prize")
-              if cached and cached.get("slug") and (now - float(_GW_LIVE_V9.get("ts") or 0)) < 5.0:
-                  return cached
+              with _GW_V10_LOCK:
+                  cached = _GW_LIVE_V10.get("prize")
+                  if cached and cached.get("slug") and (now - float(_GW_LIVE_V10.get("ts") or 0)) < 6.0:
+                      return cached
+
+              from_mem = _gw_v10_pick_from_cache()
+              if from_mem:
+                  with _GW_V10_LOCK:
+                      _GW_LIVE_V10["ts"] = now
+                      _GW_LIVE_V10["prize"] = from_mem
+                  return from_mem
+
+              cols = list(_gw_v9_catalog_collections() or [])
+              priority = (
+                  "candycane", "bigyear", "jinglebells", "xmasstocking",
+                  "santahat", "lolpop", "homemadecake", "spicedwine",
+                  "gingercookie", "lunarSnake", "lunarsnake", "deskcalendar",
+                  "bdaycandle", "hexpot", "evileye", "hypnolollipop",
+              )
+              cols.sort(key=lambda c: (0 if c[1] in priority else 1, priority.index(c[1]) if c[1] in priority else 999))
+
               picked = None
-              cols = _gw_v9_catalog_collections()
-              for gid, slug, full_name in cols[:40]:
+              def _probe(row):
+                  gid, slug, full_name = row
                   try:
                       page = _gha_fetch_resale_page(gid, slug=slug, offset="", sort_asc=True)
-                      items = (page or {}).get("items") or []
-                      for it in items:
+                      for it in ((page or {}).get("items") or []):
                           pr = int(it.get("price") or 0)
                           lot_id = str(it.get("id") or "").strip().lower()
-                          if 0 < pr <= _GW_V9_MAX_STARS and lot_id:
+                          if 0 < pr <= _GW_V10_MAX_STARS and lot_id:
                               num = str(it.get("num") or lot_id.rsplit("-", 1)[-1])
-                              picked = {
+                              return {
                                   "title": f"{full_name} #{num}",
                                   "slug": lot_id,
                                   "gift_id": gid,
@@ -113,328 +125,108 @@ jobs:
                                   "source": "catalog_live",
                                   "fallback_note": "Реальный лот из каталога «Подарки» (до 800). При покупке сразу заменяется на другой.",
                               }
-                              break
-                      if picked:
-                          break
                   except Exception:
-                      continue
-              if not picked:
-                  picked = {
-                      "title": "Нет свободного лота до 800",
-                      "slug": "",
-                      "gift_id": "",
-                      "collection": "",
-                      "price_stars": 0,
-                      "lottie_url": "",
-                      "webp_url": "",
-                      "bg1": "#1e3a5f",
-                      "bg2": "#0f172a",
-                      "source": "empty",
-                      "fallback_note": "Ждём свободный лот за звёзды до 800 в каталоге «Подарки».",
-                  }
-              _GW_LIVE_V9["ts"] = now
-              _GW_LIVE_V9["prize"] = picked
-              return picked
+                      return None
+                  return None
 
-          _gw_prev_lb_v9 = _gw_leaderboard
+              pool = ThreadPoolExecutor(max_workers=6)
+              try:
+                  futs = [pool.submit(_probe, r) for r in cols[:18]]
+                  for fut in as_completed(futs, timeout=3.5):
+                      got = fut.result()
+                      if got:
+                          picked = got
+                          break
+              except Exception:
+                  pass
+              finally:
+                  pool.shutdown(wait=False, cancel_futures=True)
+
+              with _GW_V10_LOCK:
+                  if not picked and _GW_LIVE_V10.get("prize") and _GW_LIVE_V10["prize"].get("slug"):
+                      picked = _GW_LIVE_V10["prize"]
+                  if not picked:
+                      picked = {
+                          "title": "Нет свободного лота до 800",
+                          "slug": "",
+                          "gift_id": "",
+                          "collection": "",
+                          "price_stars": 0,
+                          "lottie_url": "",
+                          "webp_url": "",
+                          "bg1": "#1e3a5f",
+                          "bg2": "#0f172a",
+                          "source": "empty",
+                          "fallback_note": "Обновляем каталог «Подарки» — как только появится лот до 800, он отобразится здесь.",
+                      }
+                  _GW_LIVE_V10["ts"] = now
+                  _GW_LIVE_V10["prize"] = picked
+                  return picked
+
+          def _gw_invalidate_prize_cache():
+              with _GW_V10_LOCK:
+                  _GW_LIVE_V10["ts"] = 0.0
+                  _GW_LIVE_V10["prize"] = None
+              try:
+                  _GHA_NFT_LIST_CACHE.clear()
+              except Exception:
+                  pass
+
+          _gw_prev_lb_v10 = _gw_leaderboard
           def _gw_leaderboard():
-              res = _gw_prev_lb_v9()
+              res = _gw_prev_lb_v10()
               res["prize"] = _gw_resolve_live_prize()
-              res["max_prize_stars"] = _GW_V9_MAX_STARS
+              res["max_prize_stars"] = _GW_V10_MAX_STARS
               return res
           """).strip()
 
-          buy_anchor = 'push_live_win("gift", f"{title} ({cost} ⭐)", "💎", uid, "NFT Маркет")'
-          if buy_anchor in src and "_gw_invalidate_prize_cache()" not in src:
-              src = src.replace(
-                  buy_anchor,
-                  buy_anchor + "\n                _gw_invalidate_prize_cache()",
-                  1,
-              )
-
-          src = src + "\n\n" + v9_code + "\n"
+          src = src + "\n\n" + v10_code + "\n"
           ast.parse(src, filename=str(pyf))
           pyf.write_text(src, encoding="utf-8")
           py_compile.compile(str(pyf), doraise=True)
-          print("OK bot.py v9")
+          print("OK bot.py v10")
 
-      - name: Sync live prize & price on menu tile and modal + chill music in index.html
+      - name: Remove old overlapping v1101 music script and fix hardcoded 500/0 reset in index.html
         shell: python
         run: |
           from pathlib import Path
           import re
           import subprocess
           import tempfile
-          import textwrap
 
           hf = Path("index.html")
           if not hf.exists():
               raise SystemExit("index.html not found")
           html = hf.read_text(encoding="utf-8")
 
-          html = html.replace('var slug = String(p.slug || "stellarrocket-10726").toLowerCase();', 'var slug = String(p.slug || "").toLowerCase();')
-          html = html.replace('var title = String(p.title || "Stellar Rocket #10726");', 'var title = String(p.title || "Загрузка лота…");')
-          html = html.replace("var stars = Number(p.price_stars || 450);", "var stars = Number(p.price_stars || 0);")
-          html = html.replace("Stellar Rocket #10726", "Загрузка лота…")
-          html = html.replace("ПРИЗ · 450", "ПРИЗ · —")
-          html = html.replace('>500 <svg class="v864-i xs v864-s v1100-neon-star"', '>— <svg class="v864-i xs v864-s v1100-neon-star"')
-          html = html.replace("startScheduler();", "void 0;")
-
-          html = re.sub(
-              r"\n?<!-- @GHA_V1106_SYNC_MUSIC:START -->.*?<!-- @GHA_V1106_SYNC_MUSIC:END -->\n?",
-              "\n",
-              html,
-              flags=re.DOTALL,
-          )
-
           close_script = "</" + "script>"
-          close_body = "</" + "body>"
+          html, n_old_mus = re.subn(
+              r'<script id="v1101-fix-js">[\s\S]*?' + re.escape(close_script),
+              "",
+              html,
+          )
+          print(f"Removed old v1101-fix-js music engine: {n_old_mus}")
 
-          addon = textwrap.dedent("""
-          <!-- @GHA_V1106_SYNC_MUSIC:START -->
-          <script id="v1106-sync-music-js">
-          (() => {
-            "use strict";
-            if (window.__v1106Ready) return;
-            window.__v1106Ready = 1;
-
-            const STAR_SVG =
-              '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true">' +
-              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" ' +
-              'fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>' +
-              '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" ' +
-              'fill="#fef9c3" fill-opacity=".8"/></svg>';
-
-            let lastPrize = null;
-            let activeAnim = null;
-            let fetching = false;
-
-            function applyPrizeEverywhere(p) {
-              if (!p || typeof p !== "object") return;
-              lastPrize = p;
-              const slug = String(p.slug || "").toLowerCase();
-              const stars = Math.max(0, Math.floor(Number(p.price_stars || 0)));
-              const priceTxt = stars > 0 ? String(stars) : "—";
-
-              const tileBadge = document.querySelector("#mishka-gw-tile .mishka-gw-prize-badge");
-              if (tileBadge) {
-                tileBadge.innerHTML = priceTxt + " " + STAR_SVG;
-              }
-              const modalBadge = document.getElementById("mishka-gw-prize-badge");
-              if (modalBadge) {
-                modalBadge.innerHTML = "ПРИЗ · " + priceTxt + " " + STAR_SVG;
-              }
-              const nameEl = document.getElementById("mishka-gw-prize-name");
-              if (nameEl && p.title) {
-                nameEl.textContent = String(p.title);
-              }
-              const noteEl = document.getElementById("mishka-gw-prize-note");
-              if (noteEl && p.fallback_note) {
-                noteEl.textContent = String(p.fallback_note);
-              }
-              const stageEl = document.getElementById("mishka-gw-prize-stage");
-              if (!stageEl) return;
-              if (p.bg1 && p.bg2) {
-                stageEl.style.background = "radial-gradient(circle at 50% 38%, " + p.bg1 + ", " + p.bg2 + ")";
-              }
-              if (!slug) {
-                if (activeAnim && typeof activeAnim.destroy === "function") {
-                  try { activeAnim.destroy(); } catch (err) {}
-                  activeAnim = null;
-                }
-                stageEl.dataset.v1106Slug = "";
-                stageEl.textContent = "";
-                return;
-              }
-              if (stageEl.dataset.v1106Slug === slug) return;
-              stageEl.dataset.v1106Slug = slug;
-              stageEl.dataset.v1102Slug = slug;
-
-              const webp = String(p.webp_url || ("/api/nft_img?id=" + slug));
-              const lot = String(p.lottie_url || ("/api/nft_lottie?id=" + slug));
-              const im = document.createElement("img");
-              im.src = webp;
-              im.alt = String(p.title || slug);
-              stageEl.textContent = "";
-              stageEl.appendChild(im);
-
-              fetch(lot, { cache: "no-store" })
-                .then((r) => (r.ok ? r.json() : null))
-                .then((data) => {
-                  const lib = window.lottie || window.bodymovin;
-                  if (!data || !Array.isArray(data.layers) || !lib || typeof lib.loadAnimation !== "function") return;
-                  if (stageEl.dataset.v1106Slug !== slug) return;
-                  if (activeAnim && typeof activeAnim.destroy === "function") {
-                    try { activeAnim.destroy(); } catch (err) {}
-                  }
-                  stageEl.textContent = "";
-                  activeAnim = lib.loadAnimation({
-                    container: stageEl,
-                    renderer: "canvas",
-                    loop: true,
-                    autoplay: true,
-                    animationData: data,
-                    rendererSettings: { preserveAspectRatio: "xMidYMid meet", clearCanvas: true }
-                  });
-                })
-                .catch(() => {});
-            }
-
-            function pollPrize() {
-              if (document.hidden || fetching) return;
-              fetching = true;
-              fetch("/api/giveaway/leaderboard?v9=" + Date.now(), { cache: "no-store" })
-                .then((r) => (r.ok ? r.json() : null))
-                .then((d) => {
-                  if (d && d.prize) applyPrizeEverywhere(d.prize);
-                })
-                .catch(() => {})
-                .finally(() => { fetching = false; });
-            }
-
-            const prevHud = window.updateHUD;
-            window.updateHUD = function () {
-              const out = typeof prevHud === "function" ? prevHud.apply(this, arguments) : undefined;
-              if (lastPrize) applyPrizeEverywhere(lastPrize);
-              return out;
-            };
-            document.addEventListener("click", (e) => {
-              if (e.target && e.target.closest && e.target.closest("#mishka-gw-tile")) {
-                pollPrize();
-              }
-            }, true);
-            pollPrize();
-            setInterval(pollPrize, 5000);
-
-            const PREF_KEY = "mishkaPrefsV7";
-            const STEP_KEY = "v982StepMs";
-            const CHORDS = [
-              { bass: 110.00, pad: [220.00, 261.63, 329.63, 392.00], keys: [493.88, 523.25, 659.25, 587.33] },
-              { bass: 87.31,  pad: [174.61, 220.00, 261.63, 329.63], keys: [392.00, 440.00, 523.25, 493.88] },
-              { bass: 98.00,  pad: [196.00, 246.94, 293.66, 392.00], keys: [440.00, 493.88, 587.33, 523.25] },
-              { bass: 82.41,  pad: [164.81, 196.00, 246.94, 293.66], keys: [392.00, 493.88, 587.33, 440.00] },
-              { bass: 130.81, pad: [261.63, 329.63, 392.00, 493.88], keys: [587.33, 659.25, 783.99, 587.33] },
-              { bass: 110.00, pad: [220.00, 261.63, 329.63, 493.88], keys: [523.25, 587.33, 659.25, 493.88] },
-              { bass: 73.42,  pad: [146.83, 220.00, 261.63, 329.63], keys: [392.00, 440.00, 523.25, 440.00] },
-              { bass: 98.00,  pad: [196.00, 261.63, 293.66, 349.23], keys: [440.00, 523.25, 587.33, 493.88] }
-            ];
-            const SPARSE_SLOTS = Array.of(2, 6, 11, 14);
-
-            let ac = null;
-            let master = null;
-            let lp = null;
-            let sched = 0;
-            let nextT = 0;
-            let tick = 0;
-
-            function readAudioPrefs() {
-              let raw = {};
-              try { raw = JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}; } catch (err) {}
-              const vol = Number.isFinite(Number(raw.musicVol)) ? Math.max(0, Math.min(100, Number(raw.musicVol))) : 75;
-              const on = raw.musicOn != null ? Boolean(raw.musicOn) : (vol > 0);
-              const ms = Math.max(95, Math.min(165, parseInt(localStorage.getItem(STEP_KEY) || "123", 10) || 123));
-              return { on: Boolean(on && vol > 0), vol, ms };
-            }
-
-            function ensureAudio() {
-              const p = readAudioPrefs();
-              if (!p.on || document.hidden) return false;
-              const AC = window.AudioContext || window.webkitAudioContext;
-              if (!AC) return false;
-              if (!ac) {
-                ac = new AC();
-                lp = ac.createBiquadFilter();
-                lp.type = "lowpass";
-                lp.frequency.value = 980;
-                lp.Q.value = 0.5;
-                const comp = ac.createDynamicsCompressor();
-                comp.threshold.value = -14;
-                comp.ratio.value = 3;
-                master = ac.createGain();
-                master.gain.value = 0.34 * (p.vol / 100);
-                lp.connect(comp);
-                comp.connect(master);
-                master.connect(ac.destination);
-                nextT = ac.currentTime + 0.05;
-              }
-              if (ac.state === "suspended") ac.resume().catch(() => {});
-              master.gain.setTargetAtTime(0.34 * (p.vol / 100), ac.currentTime, 0.08);
-              return ac.state === "running";
-            }
-
-            function softVoice(freq, t, dur, peak, atk) {
-              const o = ac.createOscillator();
-              const g = ac.createGain();
-              o.type = "sine";
-              o.frequency.setValueAtTime(freq, t);
-              g.gain.setValueAtTime(0.0001, t);
-              g.gain.linearRampToValueAtTime(peak, t + atk);
-              g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-              o.connect(g);
-              g.connect(lp);
-              o.onended = () => { o.disconnect(); g.disconnect(); };
-              o.start(t);
-              o.stop(t + dur + 0.05);
-            }
-
-            function pumpChill() {
-              const p = readAudioPrefs();
-              if (!p.on || document.hidden) {
-                if (master && ac) master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12);
-                return;
-              }
-              if (!ensureAudio()) return;
-              const stepSec = (p.ms * 1.45) / 1000;
-              if (nextT < ac.currentTime + 0.01) nextT = ac.currentTime + 0.04;
-              while (nextT < ac.currentTime + 0.55) {
-                const barNum = Math.floor(tick / 16);
-                const ch = CHORDS[barNum % CHORDS.length];
-                const s = tick % 16;
-                if (s === 0) {
-                  ch.pad.forEach((f) => softVoice(f, nextT, stepSec * 15.8, 0.048, 0.42));
-                  softVoice(ch.bass, nextT, stepSec * 11.5, 0.12, 0.18);
-                }
-                if (s === 8) {
-                  softVoice(ch.bass * 1.5, nextT, stepSec * 7.2, 0.065, 0.22);
-                }
-                const kIdx = SPARSE_SLOTS.indexOf(s);
-                if (kIdx !== -1 && (barNum + kIdx) % 3 !== 0) {
-                  const f = ch.keys[(kIdx + barNum) % ch.keys.length];
-                  softVoice(f, nextT, stepSec * 4.6, 0.068, 0.045);
-                }
-                nextT += stepSec;
-                tick = (tick + 1) % 128;
-              }
-            }
-
-            function startChill() {
-              if (!sched) sched = setInterval(pumpChill, 80);
-              pumpChill();
-            }
-
-            document.addEventListener("pointerdown", startChill, { passive: true });
-            document.addEventListener("input", (e) => {
-              if (e.target && e.target.id === "v980-rng-mus") pumpChill();
-            }, { passive: true });
-            document.addEventListener("click", (e) => {
-              const hit = e.target && e.target.closest
-                ? e.target.closest("[data-v982-ms], #v980-sw-mus, #v960-mus-btn, #v980-btn-reset")
-                : null;
-              if (hit) setTimeout(pumpChill, 25);
-            }, { passive: true });
-            document.addEventListener("visibilitychange", () => {
-              if (!document.hidden && readAudioPrefs().on) startChill();
-            });
-            startChill();
-          })();
-          __CLOSE_SCRIPT__
-          <!-- @GHA_V1106_SYNC_MUSIC:END -->
-          """).strip().replace("__CLOSE_SCRIPT__", close_script)
-
-          if close_body in html:
-              html = html.replace(close_body, "\n" + addon + "\n" + close_body, 1)
-          else:
-              html = html + "\n" + addon + "\n"
+          html = html.replace(
+              '<span class="mishka-gw-prize-badge" style="margin:0">500 ',
+              '<span class="mishka-gw-prize-badge" style="margin:0">— ',
+          )
+          html = html.replace(
+              "function openPanel() {\n    if (!panel) return;\n    panel.classList.add(\"open\");\n    mountPrize(null);",
+              "function openPanel() {\n    if (!panel) return;\n    panel.classList.add(\"open\");",
+          )
+          html = html.replace(
+              "if (window.__v1106LastPrize) applyPrizeEverywhere(window.__v1106LastPrize);",
+              "",
+          )
+          html = html.replace(
+              "lastPrize = p;",
+              "lastPrize = p; window.__v1106LastPrize = p;",
+          )
+          html = html.replace(
+              "function mountPrize(prize) {\n    if (!stageEl) return;\n    var p = prize || {};",
+              "function mountPrize(prize) {\n    if (!stageEl) return;\n    var p = prize || window.__v1106LastPrize;\n    if (!p) return;",
+          )
 
           script_re = re.compile(
               r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script),
@@ -453,7 +245,7 @@ jobs:
                   raise SystemExit(proc.stderr)
 
           hf.write_text(html, encoding="utf-8")
-          print("OK index.html v1107")
+          print("OK index.html v1108")
 
       - name: Commit and push changes
         run: |
@@ -464,5 +256,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add bot.py index.html
-          git commit -m "fix: pick giveaway NFT strictly from buyable catalog, sync price on menu tile & modal, replace music with chill lounge"
+          git commit -m "fix: remove duplicate v1101 music engine, speed up live catalog NFT picker, sync tile and modal price"
           git push
