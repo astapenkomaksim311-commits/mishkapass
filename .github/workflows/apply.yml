@@ -1,4 +1,4 @@
-name: Fix Giveaway URLs & Live Lottie
+name: Fix 2 URLs in index.html
 
 on:
   workflow_dispatch:
@@ -25,12 +25,10 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Fix broken URLs in index.html and bot.py
+      - name: Patch two URLs in index.html
         shell: python
         run: |
           from pathlib import Path
-          import ast
-          import py_compile
           import re
           import subprocess
           import tempfile
@@ -38,43 +36,23 @@ jobs:
           hf = Path("index.html")
           html = hf.read_text(encoding="utf-8")
 
-          cdn_cf = "/".join([
-              "https:/",
-              "https://cloudflare.com",
-              "ajax",
-              "libs",
-              "lottie-web",
-              "5.12.2",
-              "lottie.min.js",
-          ])
-          cdn_jsd = "/".join([
-              "https:/",
-              "cdn.jsdelivr.net",
-              "npm",
-              "lottie-web@5.12.2",
-              "build",
-              "player",
-              "lottie.min.js",
-          ])
-          tg_base = "/".join(["https:/", "t.me"]) + "/"
-          tg_share = "/".join(["https:/", "t.me", "share", "url"]) + "?url="
+          cf_host = ".".join(["cdnjs", "cloudflare", "com"])
+          frag_host = ".".join(["nft", "fragment", "com"])
 
-          html = html.replace(
-              '  var LOTTIE_CDNS = [\n    "https://cloudflare.com",\n    "https://jsdelivr.net"\n  ];',
-              f'  var LOTTIE_CDNS = [\n    "{cdn_cf}",\n    "{cdn_jsd}"\n  ];',
+          html, n1 = re.subn(
+              r'"https://(?:https://)?(?:cdnjs\.)?cloudflare\.com[^"]*lottie\.min\.js"',
+              f'"https://{cf_host}/ajax/libs/lottie-web/5.12.2/lottie.min.js"',
+              html,
           )
-          html = html.replace(
-              'return "https://t.me" + botName + "?start=" + uid;',
-              f'return "{tg_base}" + botName + "?start=" + uid;',
+          html, n2 = re.subn(
+              r'var\s+baseUrl\s*=\s*"https://(?:nft\.)?fragment\.com"\s*\+\s*"/gift/";',
+              f'var baseUrl = "https://{frag_host}" + "/gift/";',
+              html,
           )
-          html = html.replace(
-              '"https://t.me" + encodeURIComponent(lnk) + "&text="',
-              f'"{tg_share}" + encodeURIComponent(lnk) + "&text="',
-          )
+          print(f"Replaced: lottie_cdn={n1}, fragment_base={n2}")
 
           close_script = "</" + "script>"
-          script_re = re.compile(r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script), flags=re.DOTALL)
-          for m in script_re.finditer(html):
+          for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script), html, flags=re.DOTALL):
               body = m.group(1).strip()
               if not body:
                   continue
@@ -88,22 +66,7 @@ jobs:
 
           hf.write_text(html, encoding="utf-8")
 
-          pyf = Path("bot.py")
-          src = pyf.read_text(encoding="utf-8")
-          src = src.replace(
-              '"lottie_url": "https://fragment.com",',
-              '"lottie_url": "/api/nft_lottie?id=chillflame-27625",',
-          )
-          src = src.replace(
-              '"webp_url": "https://fragment.com",',
-              '"webp_url": "/api/nft_img?id=chillflame-27625",',
-          )
-          ast.parse(src, filename=str(pyf))
-          pyf.write_text(src, encoding="utf-8")
-          py_compile.compile(str(pyf), doraise=True)
-          print("OK: index.html and bot.py patched")
-
-      - name: Commit and push changes
+      - name: Commit and push
         run: |
           if git diff --quiet; then
             echo "No changes to commit."
@@ -111,6 +74,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add index.html bot.py
-          git commit -m "fix: restore full lottie-web CDN, t.me share/ref links, and local NFT proxy URLs"
+          git add index.html
+          git commit -m "fix: correct cdnjs lottie URL and https://fragment.com baseUrl"
           git push
