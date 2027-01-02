@@ -25002,5 +25002,31 @@ button[data-mode="stats"],
 })();
 </script>
 <!-- @GHA_RESET_RECORDS_UI:END -->
+
+<!-- @GHA_FORCE_ZERO_UI_V17:START -->
+<script id="gha-force-zero-v17">
+(() => {
+  "use strict";
+  const TAG = "20270102_2042";
+  const FLAG = "mishkaZeroTagV17";
+  let already = "";
+  try { already = localStorage.getItem(FLAG) || ""; } catch (_) {}
+  if (already !== TAG) {
+    try { localStorage.setItem(FLAG, TAG); } catch (_) {}
+    if (typeof state !== "undefined" && state) {
+      state.best = 0;
+      try { localStorage.setItem("mishkaV17", JSON.stringify(state)); } catch (_) {}
+    }
+    try {
+      const s9 = JSON.parse(localStorage.getItem("mishkaLiveStatsV900") || "{}") || {};
+      s9.bestRun = 0;
+      localStorage.setItem("mishkaLiveStatsV900", JSON.stringify(s9));
+    } catch (_) {}
+    if (typeof updateHUD === "function") updateHUD();
+    if (typeof syncToServer === "function") setTimeout(syncToServer, 120);
+  }
+})();
+</script>
+<!-- @GHA_FORCE_ZERO_UI_V17:END -->
 </body>
 </html>

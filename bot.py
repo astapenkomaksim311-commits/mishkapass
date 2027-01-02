@@ -7127,7 +7127,33 @@ def _gw_leaderboard():
     res["max_prize_stars"] = _GW_V11_MAX_STARS
     return res
 
+# @GHA_FORCE_ZERO_V17
+_V17_RESET_TAG = "20270102_2042"
+_V17_DONE_FILE = "/data/reset_done_20270102_2042.flag"
+
+def _v17_apply_once():
+    try:
+        if _gw_os.path.exists(_V17_DONE_FILE):
+            return
+        for _k, _v in list(PLAYERS.items()):
+            if isinstance(_v, dict):
+                _v["best"] = 0
+        _gw_os.makedirs(_gw_os.path.dirname(_V17_DONE_FILE), exist_ok=True)
+        with open(_V17_DONE_FILE, "w", encoding="utf-8") as _f:
+            _f.write(_V17_RESET_TAG)
+        try:
+            save_all()
+        except Exception:
+            pass
+        try:
+            tg_push_backup(force=True)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
 if __name__ == "__main__":
+    _v17_apply_once()
     print("BOOT: main entered", flush=True)
     for _sig in (signal.SIGTERM, signal.SIGINT):
         try:
