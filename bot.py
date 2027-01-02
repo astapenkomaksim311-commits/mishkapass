@@ -6929,6 +6929,30 @@ def _mkt_v12_query(data):
         "facets": facets,
     }
 
+# @GHA_PHOTO_BROADCAST_V1
+@bot.message_handler(content_types=["photo"])
+def cmd_admin_photo_broadcast(message):
+    if not message.from_user or message.from_user.id != ADMIN_ID:
+        return
+    if not message.photo:
+        return
+    file_id = message.photo[-1].file_id
+    caption = (message.caption or "").strip()
+    if caption.lower().startswith("/broadcast_photo"):
+        caption = caption[len("/broadcast_photo"):].strip()
+    sent = 0
+    failed = 0
+    for raw_uid in list(PLAYERS.keys()):
+        if not str(raw_uid).isdigit():
+            continue
+        try:
+            bot.send_photo(int(raw_uid), file_id, caption=caption[:1024] if caption else None)
+            sent += 1
+            _gw_time.sleep(0.04)
+        except Exception:
+            failed += 1
+    bot.send_message(message.chat.id, f"Рассылка с фото завершена: доставлено {sent}, ошибок {failed}.")
+
 if __name__ == "__main__":
     print("BOOT: main entered", flush=True)
     for _sig in (signal.SIGTERM, signal.SIGINT):
