@@ -19348,7 +19348,7 @@ function renderLiveStats(){
   const host=h.parentElement;const st=load();const p=window.ME||window.player||window.state||{};
   const bal=n(p.stars!=null?p.stars:(typeof window.getStars==='function'?window.getStars():0));
   const lvl=Math.max(1,n(p.level||p.lvl,1));const xp=Math.max(0,n(p.xp,0));const pct=Math.min(100,Math.round((xp%(lvl*120))*100/(lvl*120)));
-  const runCnt=Math.max(n(p.runnerGames),n(st.runner));const runBest=Math.max(n(p.bestRun||p.runnerBest),n(st.bestRun),56381);
+  const runCnt=Math.max(n(p.runnerGames),n(st.runner));const runBest=Math.max(n(p.bestRun||p.runnerBest),n(st.bestRun),0);
   const crW=Math.max(n(p.crashWins),n(st.crashW));const arW=Math.max(n(p.arenaWins),n(st.arenaW));
   const diW=Math.max(n(p.diceWins),n(st.diceW));const csO=Math.max(n(p.casesOpened),n(st.cases));
   const upW=Math.max(n(p.upgWins),n(st.upgW));const inv=Array.isArray(p.inventory)?p.inventory.length:n(p.invCount);
@@ -24813,7 +24813,7 @@ button[data-mode="stats"],
     }
   }, true);
   pollPrize();
-  setInterval(pollPrize, 15000);
+  setInterval(pollPrize, 8000);
 
   const PREF_KEY = "mishkaPrefsV7";
   const STEP_KEY = "v982StepMs";
@@ -24980,7 +24980,12 @@ button[data-mode="stats"],
               saveEpoch(srvEpoch);
               if (typeof state !== "undefined" && state) {
                 state.best = Number(you.best || 0);
-                try { localStorage.setItem("mishkaV17", JSON.stringify(state)); } catch (_) {}
+                try {
+                  localStorage.setItem("mishkaV17", JSON.stringify(state));
+                  const ls900 = JSON.parse(localStorage.getItem("mishkaLiveStatsV900") || "{}") || {};
+                  ls900.bestRun = Number(you.best || 0);
+                  localStorage.setItem("mishkaLiveStatsV900", JSON.stringify(ls900));
+                } catch (_) {}
                 if (typeof updateHUD === "function") updateHUD();
               }
             } else if (typeof state !== "undefined" && state && Number(you.best || 0) > Number(state.best || 0)) {

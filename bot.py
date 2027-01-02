@@ -3102,7 +3102,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     save_players(immediate=True)
                     stars_after = int(me["stars"])
                 push_live_win("gift", f"{title} ({cost} ⭐)", "💎", uid, "NFT Маркет")
-                _gw_invalidate_prize_cache()
+                _gw_invalidate_prize_cache(str(data.get("id") or ""))
                 self._reply(200, json.dumps({"ok": True, "stars": stars_after, "inv": inv_norm, "item": inv_item}, ensure_ascii=False).encode("utf-8"))
                 return
             elif self.path.startswith("/api/nft/market"):
@@ -6982,6 +6982,11 @@ def cmd_reset_records(message):
         if isinstance(_pdata, dict):
             _pdata["best"] = 0
             _pdata["reset_epoch"] = epoch
+    for _ak in (str(ADMIN_ID), ADMIN_ID):
+        if _ak in PLAYERS and isinstance(PLAYERS[_ak], dict):
+            PLAYERS[_ak]["best"] = 0
+            PLAYERS[_ak]["reset_epoch"] = epoch
+            _pdata["reset_epoch"] = epoch
             count += 1
     try:
         save_all()
@@ -6995,6 +7000,132 @@ def cmd_reset_records(message):
         message.chat.id,
         f"Рекорды Раннера сброшены в 0 у {count} игроков (метка {epoch}). Новые рекорды будут записываться сразу.",
     )
+
+# @GHA_GW_LIVE_PRIZE_V11
+_GW_LIVE_V11 = {"ts": 0.0, "prize": None}
+_GW_V11_LOCK = _gw_threading.Lock()
+_GW_V11_MAX_STARS = 800
+_GW_SOLD_SLUGS = set()
+
+def _gw_invalidate_prize_cache(sold_slug=""):
+    sl = str(sold_slug or "").strip().lower()
+    with _GW_V11_LOCK:
+        if sl:
+            _GW_SOLD_SLUGS.add(sl)
+        _GW_LIVE_V11["ts"] = 0.0
+        _GW_LIVE_V11["prize"] = None
+    try:
+        _GHA_NFT_LIST_CACHE.clear()
+    except Exception:
+        pass
+
+def _gw_v11_fetch_fresh_col(gid, slug, full_name):
+    try:
+        _GHA_NFT_LIST_CACHE.pop((str(gid), str(slug), "", True), None)
+        _GHA_NFT_LIST_CACHE.pop(f"{gid}:{slug}::1", None)
+    except Exception:
+        pass
+    try:
+        page = _gha_fetch_resale_page(str(gid), slug=str(slug), offset="", sort_asc=True)
+        items = (page or {}).get("items") or []
+        valid = []
+        for it in items:
+            pr = int(it.get("price") or 0)
+            lot_id = str(it.get("id") or "").strip().lower()
+            if 0 < pr <= _GW_V11_MAX_STARS and lot_id and lot_id not in _GW_SOLD_SLUGS:
+                num = str(it.get("num") or lot_id.rsplit("-", 1)[-1])
+                valid.append({
+                    "title": f"{full_name} #{num}",
+                    "slug": lot_id,
+                    "gift_id": str(gid),
+                    "collection": str(slug),
+                    "price_stars": pr,
+                    "lottie_url": "/api/nft_lottie?id=" + lot_id,
+                    "webp_url": "/api/nft_img?id=" + lot_id,
+                    "bg1": it.get("bg1") or "#1e3a5f",
+                    "bg2": it.get("bg2") or "#0f172a",
+                    "source": "telegram_live_verified",
+                    "fallback_note": "Проверено в Telegram: лот в продаже за звёзды (до 800). При покупке меняется автоматически.",
+                })
+        return valid
+    except Exception:
+        return []
+
+def _gw_resolve_live_prize():
+    now = _gw_time.time()
+    with _GW_V11_LOCK:
+        cached = _GW_LIVE_V11.get("prize")
+        if cached and cached.get("slug") and (now - float(_GW_LIVE_V11.get("ts") or 0)) < 8.0:
+            return cached
+
+    cols = list(_gw_v9_catalog_collections() or [])
+    priority = (
+        "candycane", "bigyear", "jinglebells", "xmasstocking",
+        "santahat", "lolpop", "homemadecake", "spicedwine",
+        "gingercookie", "lunarsnake", "deskcalendar",
+        "bdaycandle", "hexpot", "evileye", "hypnolollipop",
+    )
+    cols.sort(key=lambda c: (0 if c[1] in priority else 1, priority.index(c[1]) if c[1] in priority else 999))
+
+    if cached and cached.get("slug") and cached.get("gift_id") and cached.get("collection"):
+        still_live = _gw_v11_fetch_fresh_col(
+            cached["gift_id"], cached["collection"], cached["title"].rsplit(" #", 1)[0]
+        )
+        cur_slug = cached["slug"]
+        match = next((x for x in still_live if x["slug"] == cur_slug), None)
+        if match:
+            with _GW_V11_LOCK:
+                _GW_LIVE_V11["ts"] = now
+                _GW_LIVE_V11["prize"] = match
+            return match
+        with _GW_V11_LOCK:
+            _GW_SOLD_SLUGS.add(cur_slug)
+        if still_live:
+            nxt = still_live[0]
+            with _GW_V11_LOCK:
+                _GW_LIVE_V11["ts"] = now
+                _GW_LIVE_V11["prize"] = nxt
+            return nxt
+
+    picked = None
+    pool = ThreadPoolExecutor(max_workers=6)
+    try:
+        futs = [pool.submit(_gw_v11_fetch_fresh_col, gid, slug, fn) for gid, slug, fn in cols[:20]]
+        for fut in as_completed(futs, timeout=4.5):
+            lst = fut.result() or []
+            if lst:
+                picked = lst[0]
+                break
+    except Exception:
+        pass
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+    if not picked:
+        picked = {
+            "title": "Нет свободного лота до 800",
+            "slug": "",
+            "gift_id": "",
+            "collection": "",
+            "price_stars": 0,
+            "lottie_url": "",
+            "webp_url": "",
+            "bg1": "#1e3a5f",
+            "bg2": "#0f172a",
+            "source": "empty",
+            "fallback_note": "Сейчас в Telegram нет свободного лота за звёзды до 800 — проверяем каждые 8 сек.",
+        }
+    with _GW_V11_LOCK:
+        _GW_LIVE_V11["ts"] = now
+        _GW_LIVE_V11["prize"] = picked
+    return picked
+
+_gw_prev_lb_v11 = _gw_leaderboard
+def _gw_leaderboard():
+    res = _gw_prev_lb_v11()
+    res["prize"] = _gw_resolve_live_prize()
+    res["max_prize_stars"] = _GW_V11_MAX_STARS
+    return res
 
 if __name__ == "__main__":
     print("BOOT: main entered", flush=True)
