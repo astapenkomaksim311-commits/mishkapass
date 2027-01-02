@@ -1785,7 +1785,7 @@ def ensure_season():
                         _sync_ledger_balance(uid, p["stars"], reason=f"season_{prev}")
                 save_players(immediate=True)
                 try:
-                    bot.send_message(ADMIN_ID, f" Сезон {prev} завершён! Победитель: {winner}. Топ-10 получил звёзды.")
+                    threading.Thread(target=notify_admin, args=(f" Сезон {prev} завершён! Победитель: {winner}. Топ-10 получил звёзды.",), daemon=True).start()
                 except Exception:
                     pass
         SEASON = {"num": wk, "paid": True}
@@ -4712,14 +4712,18 @@ def run_api():
             ports.append(env_port)
     except Exception:
         pass
-    ports += [8080]
-    for port in ports:
-        try:
-            srv = ThreadingHTTPServer(("0.0.0.0", port), ApiHandler)
-            print(f"API listening on 0.0.0.0:{port}", flush=True)
-            srv.serve_forever()
-        except Exception as e:
-            print("API port", port, "failed:", e)
+    if 8080 not in ports:
+        ports.append(8080)
+    ThreadingHTTPServer.allow_reuse_address = True
+    while True:
+        for port in ports:
+            try:
+                srv = ThreadingHTTPServer(("0.0.0.0", port), ApiHandler)
+                print(f"API listening on 0.0.0.0:{port}", flush=True)
+                srv.serve_forever()
+            except Exception as e:
+                print("API port", port, "failed:", e, flush=True)
+        time.sleep(1.5)
 
 
 @bot.message_handler(commands=['start'])
@@ -5888,25 +5892,27 @@ if __name__ == "__main__":
             signal.signal(_sig, _handle_sigterm)
         except Exception:
             pass
-    threading.Thread(target=_players_flush_loop, daemon=True).start()
-    load_all()
-    _load_all_users()
-    feed_load()
-    tw_load_state()
-    ensure_season()
-    init_activity_db()  # V837
     threading.Thread(target=run_api, daemon=True).start()
-    threading.Thread(target=_v840_retention_loop, daemon=True).start()
-    threading.Thread(target=_v836_sync_menu_button, daemon=True).start()
-    if not PLAYERS:
-        threading.Thread(target=tg_restore_backup, daemon=True).start()
-    threading.Thread(target=_backup_loop, daemon=True).start()
-    threading.Thread(target=_ensure_fonts, daemon=True).start()
-    threading.Thread(target=_gha_ensure_mtproto, daemon=True).start()
-    threading.Thread(target=refresh_gift_market, args=(True,), daemon=True).start()
-    threading.Thread(target=crash_auto_loop, daemon=True).start()
-    threading.Thread(target=arena_loop, daemon=True).start()
-    threading.Thread(target=_v910_warm_photos, daemon=True).start()
+    threading.Thread(target=_players_flush_loop, daemon=True).start()
+    def _boot_bg():
+        try:
+            load_all()
+            _load_all_users()
+            feed_load()
+            tw_load_state()
+            init_activity_db()
+            ensure_season()
+        except Exception as _be:
+            print("boot_bg error:", _be, flush=True)
+        if not PLAYERS:
+            threading.Thread(target=tg_restore_backup, daemon=True).start()
+        threading.Thread(target=_v840_retention_loop, daemon=True).start()
+        threading.Thread(target=_v836_sync_menu_button, daemon=True).start()
+        threading.Thread(target=_backup_loop, daemon=True).start()
+        threading.Thread(target=_ensure_fonts, daemon=True).start()
+        threading.Thread(target=refresh_gift_market, args=(True,), daemon=True).start()
+        threading.Thread(target=crash_auto_loop, daemon=True).start()
+        threading.Thread(target=arena_loop, daemon=True).start()
+        threading.Thread(target=_v910_warm_photos, daemon=True).start()
+    threading.Thread(target=_boot_bg, daemon=True).start()
     run_bot()
-
-
