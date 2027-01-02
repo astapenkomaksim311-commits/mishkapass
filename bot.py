@@ -5952,8 +5952,8 @@ _GW_PRIZE = {
     "title": "Chill Flame #27625",
     "slug": "chillflame-27625",
     "price_stars": 500,
-    "lottie_url": "https://fragment.com",
-    "webp_url": "https://fragment.com",
+    "lottie_url": "/api/nft_lottie?id=chillflame-27625",
+    "webp_url": "/api/nft_img?id=chillflame-27625",
 }
 
 def _gw_load():

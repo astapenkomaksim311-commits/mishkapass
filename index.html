@@ -24203,8 +24203,8 @@ button[data-mode="stats"],
   var START_TS = Math.floor(Date.parse("2027-01-04T20:00:00+03:00") / 1000);
   var END_TS = Math.floor(Date.parse("2027-01-11T20:00:00+03:00") / 1000);
   var LOTTIE_CDNS = [
-    "https://cloudflare.com",
-    "https://jsdelivr.net"
+    "https://https://cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js",
+    "https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js"
   ];
   var curSlug = "";
   var curAnim = null;
@@ -24225,7 +24225,7 @@ button[data-mode="stats"],
     var u = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) || null;
     var uid = u && u.id ? String(u.id) : "";
     var botName = typeof BOT_USERNAME !== "undefined" ? BOT_USERNAME : "MishkaRunGame_bot";
-    return "https://t.me" + botName + "?start=" + uid;
+    return "https://t.me/" + botName + "?start=" + uid;
   }
 
   function ensureLottie(cb) {
@@ -24409,7 +24409,7 @@ button[data-mode="stats"],
       var txt = "Заходи в Mishka Game по моей ссылке — с 4 по 11 января разыгрываем NFT до 600 ⭐!";
       try {
         Telegram.WebApp.openTelegramLink(
-          "https://t.me" + encodeURIComponent(lnk) + "&text=" + encodeURIComponent(txt)
+          "https://t.me/share/url?url=" + encodeURIComponent(lnk) + "&text=" + encodeURIComponent(txt)
         );
       } catch (_) {}
     };
