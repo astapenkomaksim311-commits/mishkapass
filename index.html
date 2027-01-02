@@ -24007,21 +24007,27 @@ button[data-mode="stats"],
 </script>
 <!-- @GHA_NFT_PATTERNS_60FPS:END -->
 
+
 <!-- @GHA_REF_GIVEAWAY_UI:START -->
 <style id="mishka-gw-css">
 #mishka-gw-fab {
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  z-index: 99980;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
-  padding: 7px 14px;
-  font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: #fff;
-  background: linear-gradient(135deg, #22d3ee 0%, #6366f1 100%);
-  box-shadow: 0 8px 24px rgba(34, 211, 238, 0.32);
-  cursor: pointer;
+  display: none !important;
+}
+#mishka-gw-tile {
+  grid-column: span 2;
+  min-height: 74px !important;
+  height: auto !important;
+  padding: 10px 12px !important;
+  border-radius: 16px !important;
+  border: 1.5px solid rgba(251, 146, 60, 0.58) !important;
+  background-color: #1c192b !important;
+  color: #fff !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  text-align: left !important;
 }
 #mishka-gw-panel {
   position: fixed;
@@ -24030,9 +24036,7 @@ button[data-mode="stats"],
   display: none;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(6, 10, 22, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(6, 10, 22, 0.78);
 }
 #mishka-gw-panel.open { display: flex; }
 .mishka-gw-card {
@@ -24040,12 +24044,12 @@ button[data-mode="stats"],
   max-width: 520px;
   max-height: 86vh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 24px 24px 0 0;
-  padding: 18px 16px 26px;
+  padding: 16px 15px calc(24px + env(safe-area-inset-bottom));
   color: #f8fafc;
-  background: linear-gradient(180deg, #10182b 0%, #090e1a 100%);
-  border-top: 1px solid rgba(148, 163, 184, 0.25);
-  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.45);
+  background: #0d1426;
+  border-top: 1px solid rgba(148, 163, 184, 0.28);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 .mishka-gw-head {
@@ -24055,28 +24059,30 @@ button[data-mode="stats"],
   gap: 10px;
   margin-bottom: 10px;
 }
-.mishka-gw-title { font-size: 18px; font-weight: 700; }
+.mishka-gw-title { font-size: 17px; font-weight: 800; }
 .mishka-gw-close {
-  border: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  color: #cbd5e1;
-  background: rgba(255, 255, 255, 0.08);
-  font-size: 18px;
-  cursor: pointer;
+  width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  color: #e2e8f0 !important;
+  background-color: #1e293b !important;
+  border: 1px solid #334155 !important;
+  font-size: 18px !important;
 }
 .mishka-gw-prize {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px;
-  margin-bottom: 12px;
+  gap: 12px;
+  padding: 11px;
+  margin-bottom: 10px;
   border-radius: 18px;
-  background: radial-gradient(circle at 22% 45%, rgba(251, 146, 60, 0.28), rgba(15, 23, 42, 0.92) 72%);
-  border: 1px solid rgba(251, 146, 60, 0.42);
+  background: #172038;
+  border: 1px solid rgba(251, 146, 60, 0.48);
 }
 #mishka-gw-prize-stage {
+  position: relative;
   width: 96px;
   height: 96px;
   flex: 0 0 96px;
@@ -24085,7 +24091,7 @@ button[data-mode="stats"],
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 42%, rgba(253, 186, 116, 0.35), rgba(30, 41, 59, 0.9) 82%);
+  background: #1c3144;
 }
 #mishka-gw-prize-stage canvas,
 #mishka-gw-prize-stage svg,
@@ -24097,20 +24103,37 @@ button[data-mode="stats"],
 .mishka-gw-prize-badge {
   display: inline-block;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   padding: 3px 8px;
   border-radius: 999px;
   color: #ffedd5;
   background: rgba(249, 115, 22, 0.35);
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
-.mishka-gw-prize-name { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 3px; }
-.mishka-gw-prize-sub { font-size: 12px; color: #cbd5e1; }
-.mishka-gw-timer {
-  padding: 10px 12px;
+.mishka-gw-prize-name { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 3px; }
+.mishka-gw-prize-sub { font-size: 11.5px; color: #cbd5e1; line-height: 1.3; }
+.mishka-gw-rules {
+  padding: 11px 12px;
   border-radius: 14px;
-  margin-bottom: 12px;
-  font-size: 13px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #e2e8f0;
+  background: #131c33;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+.mishka-gw-rules b { color: #fde047; }
+.mishka-gw-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mishka-gw-timer {
+  padding: 9px 12px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
   color: #bae6fd;
   background: rgba(14, 165, 233, 0.14);
   border: 1px solid rgba(56, 189, 248, 0.28);
@@ -24118,47 +24141,56 @@ button[data-mode="stats"],
 .mishka-gw-winner {
   padding: 10px 12px;
   border-radius: 14px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   font-size: 13px;
   color: #fef08a;
   background: rgba(250, 204, 21, 0.14);
   border: 1px solid rgba(250, 204, 21, 0.35);
 }
-.mishka-gw-list { display: flex; flex-direction: column; gap: 8px; }
+.mishka-gw-list { display: flex; flex-direction: column; gap: 7px; }
 .mishka-gw-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
-  border-radius: 14px;
+  padding: 9px 12px;
+  border-radius: 13px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
-.mishka-gw-rank { font-weight: 700; width: 28px; color: #38bdf8; }
+.mishka-gw-rank { font-weight: 800; width: 28px; color: #38bdf8; }
 .mishka-gw-user {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 13.5px;
 }
-.mishka-gw-count { font-weight: 700; font-size: 14px; color: #34d399; }
+.mishka-gw-count { font-weight: 800; font-size: 13.5px; color: #34d399; }
 </style>
-<button id="mishka-gw-fab" type="button">Меню · NFT</button>
 <div id="mishka-gw-panel" role="dialog" aria-modal="true">
   <div class="mishka-gw-card">
     <div class="mishka-gw-head">
-      <div class="mishka-gw-title">Меню · Розыгрыш NFT</div>
+      <div class="mishka-gw-title">Розыгрыш NFT · Меню</div>
       <button id="mishka-gw-close" class="mishka-gw-close" type="button">×</button>
     </div>
     <div class="mishka-gw-prize">
       <div id="mishka-gw-prize-stage"></div>
       <div>
-        <div class="mishka-gw-prize-badge">ПРИЗ · 500 ⭐</div>
-        <div class="mishka-gw-prize-name">Chill Flame #27625</div>
-        <div class="mishka-gw-prize-sub">4–11 января · Только новые игроки по ссылке</div>
+        <div id="mishka-gw-prize-badge" class="mishka-gw-prize-badge">ПРИЗ · 500 ⭐</div>
+        <div id="mishka-gw-prize-name" class="mishka-gw-prize-name">Chill Flame #27625</div>
+        <div id="mishka-gw-prize-note" class="mishka-gw-prize-sub">Если лот купят до итогов — автоматически подставится другой NFT до 600 ⭐.</div>
       </div>
+    </div>
+    <div class="mishka-gw-rules">
+      <b>Как забрать NFT:</b><br>
+      1. Нажми «Скопировать ссылку» или «Отправить друзьям» ниже.<br>
+      2. Отправь личную ссылку друзьям — засчитываются <b>только новые игроки</b>, которые впервые запустили бота с <b>4 января 20:00</b> до <b>11 января 20:00</b>.<br>
+      3. Старые игроки и повторные переходы не считаются. Кто пригласит больше новых людей — того админ выберет победителем 11 января в 20:00.
+    </div>
+    <div class="mishka-gw-actions">
+      <button id="mishka-gw-copy" type="button" class="btn">Скопировать ссылку</button>
+      <button id="mishka-gw-share" type="button" class="btn-green">Отправить друзьям</button>
     </div>
     <div id="mishka-gw-timer" class="mishka-gw-timer">4 января 20:00 — 11 января 20:00 (МСК/Минск)</div>
     <div id="mishka-gw-winner" class="mishka-gw-winner" style="display:none"></div>
@@ -24170,39 +24202,94 @@ button[data-mode="stats"],
   "use strict";
   var START_TS = Math.floor(Date.parse("2027-01-04T20:00:00+03:00") / 1000);
   var END_TS = Math.floor(Date.parse("2027-01-11T20:00:00+03:00") / 1000);
-  var PRIZE_SLUG = "chillflame-27625";
-  var PRIZE_LOTTIE = "/api/nft_lottie?id=" + PRIZE_SLUG;
-  var PRIZE_IMG = "/api/nft_img?id=" + PRIZE_SLUG;
-  var prizeLoaded = false;
+  var LOTTIE_CDNS = [
+    "https://cloudflare.com",
+    "https://jsdelivr.net"
+  ];
+  var curSlug = "";
+  var curAnim = null;
 
-  var fab = document.getElementById("mishka-gw-fab");
   var panel = document.getElementById("mishka-gw-panel");
   var closeBtn = document.getElementById("mishka-gw-close");
   var stageEl = document.getElementById("mishka-gw-prize-stage");
+  var badgeEl = document.getElementById("mishka-gw-prize-badge");
+  var nameEl = document.getElementById("mishka-gw-prize-name");
+  var noteEl = document.getElementById("mishka-gw-prize-note");
   var timerEl = document.getElementById("mishka-gw-timer");
   var winnerEl = document.getElementById("mishka-gw-winner");
   var listEl = document.getElementById("mishka-gw-list");
+  var copyBtn = document.getElementById("mishka-gw-copy");
+  var shareBtn = document.getElementById("mishka-gw-share");
 
-  function mountPrizeAnim() {
-    if (prizeLoaded || !stageEl) return;
-    prizeLoaded = true;
-    function fallbackWebp() {
+  function myRefLink() {
+    var u = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) || null;
+    var uid = u && u.id ? String(u.id) : "";
+    var botName = typeof BOT_USERNAME !== "undefined" ? BOT_USERNAME : "MishkaRunGame_bot";
+    return "https://t.me" + botName + "?start=" + uid;
+  }
+
+  function ensureLottie(cb) {
+    var lib = window.lottie || window.bodymovin;
+    if (lib && typeof lib.loadAnimation === "function") {
+      cb(lib);
+      return;
+    }
+    var i = 0;
+    function next() {
+      if (i >= LOTTIE_CDNS.length) return;
+      var sc = document.createElement("script");
+      sc.src = LOTTIE_CDNS[i++];
+      sc.onload = function () {
+        var ready = window.lottie || window.bodymovin;
+        if (ready && typeof ready.loadAnimation === "function") cb(ready);
+        else next();
+      };
+      sc.onerror = next;
+      document.head.appendChild(sc);
+    }
+    next();
+  }
+
+  function mountPrize(prize) {
+    if (!stageEl) return;
+    var p = prize || {};
+    var slug = String(p.slug || "chillflame-27625").toLowerCase();
+    var title = String(p.title || "Chill Flame #27625");
+    var stars = Number(p.price_stars || 500);
+    var lottieUrl = String(p.lottie_url || ("/api/nft_lottie?id=" + slug));
+    var webpUrl = String(p.webp_url || ("/api/nft_img?id=" + slug));
+    if (badgeEl) badgeEl.textContent = "ПРИЗ · " + stars + " ⭐";
+    if (nameEl) nameEl.textContent = title;
+    if (noteEl && p.fallback_note) noteEl.textContent = p.fallback_note;
+    if (p.bg1 && p.bg2) {
+      stageEl.style.background = "radial-gradient(circle at 50% 38%, " + p.bg1 + ", " + p.bg2 + ")";
+    }
+    if (curSlug === slug && curAnim) return;
+    curSlug = slug;
+
+    function showImg() {
       var im = document.createElement("img");
-      im.src = PRIZE_IMG;
-      im.alt = "Chill Flame #27625";
+      im.src = webpUrl;
+      im.alt = title;
       stageEl.textContent = "";
       stageEl.appendChild(im);
     }
-    var lib = window.lottie || window.bodymovin;
-    if (lib && typeof lib.loadAnimation === "function") {
-      fetch(PRIZE_LOTTIE, { mode: "cors", credentials: "omit" })
-        .then(function (r) {
-          if (!r.ok) throw new Error(String(r.status));
-          return r.json();
-        })
-        .then(function (data) {
+
+    showImg();
+    fetch(lottieUrl, { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data || !Array.isArray(data.layers)) return;
+        ensureLottie(function (lib) {
+          if (curSlug !== slug) return;
+          if (curAnim && typeof curAnim.destroy === "function") {
+            try { curAnim.destroy(); } catch (_) {}
+          }
           stageEl.textContent = "";
-          lib.loadAnimation({
+          curAnim = lib.loadAnimation({
             container: stageEl,
             renderer: "canvas",
             loop: true,
@@ -24210,11 +24297,9 @@ button[data-mode="stats"],
             animationData: data,
             rendererSettings: { preserveAspectRatio: "xMidYMid meet", clearCanvas: true }
           });
-        })
-        .catch(fallbackWebp);
-    } else {
-      fallbackWebp();
-    }
+        });
+      })
+      .catch(function () {});
   }
 
   function fmtLeft(sec) {
@@ -24228,16 +24313,17 @@ button[data-mode="stats"],
   function updateTimer() {
     var now = Math.floor(Date.now() / 1000);
     if (now < START_TS) {
-      timerEl.textContent = "Старт 4 января в 20:00 (до начала: " + fmtLeft(START_TS - now) + "). Только новые игроки по ссылке.";
+      timerEl.textContent = "До старта (4 января, 20:00): " + fmtLeft(START_TS - now) + ". Приглашать в зачёт можно с 20:00.";
     } else if (now <= END_TS) {
-      timerEl.textContent = "Идёт розыгрыш до 11 января 20:00 (осталось: " + fmtLeft(END_TS - now) + "). Только новые игроки.";
+      timerEl.textContent = "Розыгрыш идёт до 11 января 20:00 · осталось: " + fmtLeft(END_TS - now);
     } else {
-      timerEl.textContent = "Розыгрыш завершён 11 января в 20:00 — ожидание выбора победителя.";
+      timerEl.textContent = "Приём приглашений завершён 11 января в 20:00 — админ выбирает победителя.";
     }
   }
 
   function renderBoard(payload) {
     updateTimer();
+    mountPrize(payload && payload.prize);
     if (payload && payload.winner) {
       var w = payload.winner;
       var wLabel = w.username ? "@" + w.username : (w.name || ("ID " + w.user_id));
@@ -24251,7 +24337,7 @@ button[data-mode="stats"],
     if (!rows.length) {
       var empty = document.createElement("div");
       empty.className = "mishka-gw-row";
-      empty.textContent = "Пока нет засчитанных новых приглашений за период 4–11 января.";
+      empty.textContent = "Пока 0 засчитанных новых игроков за 4–11 января — стань первым в топе.";
       listEl.appendChild(empty);
       return;
     }
@@ -24275,30 +24361,75 @@ button[data-mode="stats"],
     }
   }
 
-  function refreshBoard() {
-    mountPrizeAnim();
+  function openPanel() {
+    if (!panel) return;
+    panel.classList.add("open");
+    mountPrize(null);
     fetch("/api/giveaway/leaderboard", { cache: "no-store" })
       .then(function (r) { return r.json(); })
       .then(renderBoard)
       .catch(function () { renderBoard(null); });
   }
 
-  if (fab && panel) {
-    fab.addEventListener("click", function () {
-      panel.classList.add("open");
-      refreshBoard();
-    });
+  function mountGridButton() {
+    var grid = document.querySelector('#v6-menu-root [data-group="grid"]');
+    if (!grid || document.getElementById("mishka-gw-tile")) return;
+    var promoBtn = grid.querySelector('[data-mode="promo"]');
+    var tile = document.createElement("button");
+    tile.id = "mishka-gw-tile";
+    tile.type = "button";
+    tile.className = "v960-tile c-gold";
+    tile.setAttribute("data-search", "розыгрыш nft меню конкурс друзья");
+    tile.innerHTML =
+      '<div style="display:flex;flex-direction:column;gap:2px;min-width:0">' +
+        '<span class="tn">Розыгрыш NFT</span>' +
+        '<span class="ts">4–11 янв · топ по друзьям</span>' +
+      '</div>' +
+      '<span class="mishka-gw-prize-badge" style="margin:0">500 ⭐</span>';
+    tile.onclick = openPanel;
+    if (promoBtn) grid.insertBefore(tile, promoBtn);
+    else grid.appendChild(tile);
+  }
+
+  if (copyBtn) {
+    copyBtn.onclick = function () {
+      var lnk = myRefLink();
+      try {
+        navigator.clipboard.writeText(lnk);
+        copyBtn.textContent = "Скопировано ✓";
+        setTimeout(function () { copyBtn.textContent = "Скопировать ссылку"; }, 1400);
+      } catch (_) {
+        if (typeof toast === "function") toast(lnk);
+      }
+    };
+  }
+  if (shareBtn) {
+    shareBtn.onclick = function () {
+      var lnk = myRefLink();
+      var txt = "Заходи в Mishka Game по моей ссылке — с 4 по 11 января разыгрываем NFT до 600 ⭐!";
+      try {
+        Telegram.WebApp.openTelegramLink(
+          "https://t.me" + encodeURIComponent(lnk) + "&text=" + encodeURIComponent(txt)
+        );
+      } catch (_) {}
+    };
   }
   if (closeBtn && panel) {
-    closeBtn.addEventListener("click", function () {
-      panel.classList.remove("open");
-    });
+    closeBtn.onclick = function () { panel.classList.remove("open"); };
   }
   if (panel) {
-    panel.addEventListener("click", function (ev) {
+    panel.onclick = function (ev) {
       if (ev.target === panel) panel.classList.remove("open");
-    });
+    };
   }
+
+  var prevHud = window.updateHUD;
+  window.updateHUD = function () {
+    var out = typeof prevHud === "function" ? prevHud.apply(this, arguments) : undefined;
+    mountGridButton();
+    return out;
+  };
+  mountGridButton();
   updateTimer();
 })();
 </script>

@@ -6160,3 +6160,45 @@ def cmd_pick_winner(message):
         message.chat.id,
         f"Победитель розыгрыша закреплён: {chosen.get('name', '')} ({tag}), новых приглашённых: {chosen.get('count', 0)}",
     )
+
+# @GHA_GW_LIVE_PRIZE_V3
+_GW_LIVE_PRIZE_CACHE = {"ts": 0.0, "prize": None}
+
+def _gw_resolve_live_prize():
+    now = _gw_time.time()
+    cached = _GW_LIVE_PRIZE_CACHE.get("prize")
+    if cached and now - float(_GW_LIVE_PRIZE_CACHE.get("ts") or 0) < 45.0:
+        return cached
+    picked = dict(_GW_PRIZE)
+    picked["lottie_url"] = "/api/nft_lottie?id=" + str(picked.get("slug") or "chillflame-27625")
+    picked["webp_url"] = "/api/nft_img?id=" + str(picked.get("slug") or "chillflame-27625")
+    picked["fallback_note"] = "Если лот купят до итогов — автозамена на другой NFT до 600 ⭐ или 500 ⭐."
+    try:
+        page = _gha_fetch_resale_page("", slug="chillflame", offset="", sort_asc=True)
+        items = page.get("items") or []
+        for it in items:
+            pr = int(it.get("price") or 0)
+            sl = str(it.get("id") or "").strip().lower()
+            if 0 < pr <= 600 and sl:
+                picked = {
+                    "title": f"Chill Flame #{it.get('num')}",
+                    "slug": sl,
+                    "price_stars": pr,
+                    "lottie_url": "/api/nft_lottie?id=" + sl,
+                    "webp_url": "/api/nft_img?id=" + sl,
+                    "bg1": it.get("bg1") or "#2b5876",
+                    "bg2": it.get("bg2") or "#14273e",
+                    "fallback_note": "Если этот лот купят до 11 января — автоматически подставится другой NFT до 600 ⭐.",
+                }
+                break
+    except Exception:
+        pass
+    _GW_LIVE_PRIZE_CACHE["ts"] = now
+    _GW_LIVE_PRIZE_CACHE["prize"] = picked
+    return picked
+
+_gw_prev_lb_v3 = _gw_leaderboard
+def _gw_leaderboard():
+    res = _gw_prev_lb_v3()
+    res["prize"] = _gw_resolve_live_prize()
+    return res
