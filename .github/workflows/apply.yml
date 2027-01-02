@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Make bot.py startup resilient and verify syntax
+      - name: Unblock Amvera port 8080 and bot polling startup in bot.py
         shell: python
         run: |
           from pathlib import Path
@@ -31,73 +31,83 @@ jobs:
           if not py_files:
               raise SystemExit("bot.py not found in repository")
 
-          safe_mtproto = "\n".join([
-              "def _gha_ensure_mtproto():",
-              "    global _GHA_MT_LOOP, _GHA_MT_CLIENT",
+          new_run_api = "\n".join([
+              "def run_api():",
+              "    ports = []",
               "    try:",
-              '        api_id = int(str(os.environ.get("TG_API_ID", "0") or "0").strip() or 0)',
-              '        api_hash = str(os.environ.get("TG_API_HASH", "") or "").strip()',
-              '        sess_str = str(os.environ.get("TG_SESSION", "") or "").strip()',
+              '        env_port = int(os.environ.get("PORT", 0) or 0)',
+              "        if env_port:",
+              "            ports.append(env_port)",
               "    except Exception:",
-              "        return None, None",
-              "    if not (api_id and api_hash and sess_str):",
-              "        return None, None",
-              "    with _GHA_MT_LOCK:",
-              "        if _GHA_MT_CLIENT is not None and _GHA_MT_LOOP is not None and _GHA_MT_LOOP.is_running():",
-              "            return _GHA_MT_LOOP, _GHA_MT_CLIENT",
-              "        try:",
-              "            from telethon import TelegramClient",
-              "            from telethon.sessions import StringSession",
-              "        except Exception as imp_err:",
-              '            print("telethon unavailable:", imp_err, flush=True)',
-              "            return None, None",
-              "        loop = _gha_aio.new_event_loop()",
-              "        ready = threading.Event()",
-              "        holder = {}",
-              "        def _runner():",
+              "        pass",
+              "    if 8080 not in ports:",
+              "        ports.append(8080)",
+              "    ThreadingHTTPServer.allow_reuse_address = True",
+              "    while True:",
+              "        for port in ports:",
               "            try:",
-              "                _gha_aio.set_event_loop(loop)",
-              "                client = TelegramClient(StringSession(sess_str), api_id, api_hash, loop=loop)",
-              "                async def _boot():",
-              "                    try:",
-              "                        await client.connect()",
-              '                        holder["client"] = client',
-              "                    except Exception as conn_err:",
-              '                        print("mtproto connect error:", conn_err, flush=True)',
-              "                    finally:",
-              "                        ready.set()",
-              "                loop.create_task(_boot())",
-              "                loop.run_forever()",
-              "            except Exception as run_err:",
-              '                print("mtproto loop error:", run_err, flush=True)',
-              "                ready.set()",
-              "        threading.Thread(target=_runner, daemon=True).start()",
-              "        ready.wait(timeout=8.0)",
-              "        _GHA_MT_LOOP = loop",
-              '        _GHA_MT_CLIENT = holder.get("client")',
-              "        return _GHA_MT_LOOP, _GHA_MT_CLIENT",
+              '                srv = ThreadingHTTPServer(("0.0.0.0", port), ApiHandler)',
+              '                print(f"API listening on 0.0.0.0:{port}", flush=True)',
+              "                srv.serve_forever()",
+              "            except Exception as e:",
+              '                print("API port", port, "failed:", e, flush=True)',
+              "        time.sleep(1.5)",
+          ])
+
+          new_main = "\n".join([
+              'if __name__ == "__main__":',
+              "    for _sig in (signal.SIGTERM, signal.SIGINT):",
+              "        try:",
+              "            signal.signal(_sig, _handle_sigterm)",
+              "        except Exception:",
+              "            pass",
+              "    threading.Thread(target=run_api, daemon=True).start()",
+              "    threading.Thread(target=_players_flush_loop, daemon=True).start()",
+              "    def _boot_bg():",
+              "        try:",
+              "            load_all()",
+              "            _load_all_users()",
+              "            feed_load()",
+              "            tw_load_state()",
+              "            init_activity_db()",
+              "            ensure_season()",
+              "        except Exception as _be:",
+              '            print("boot_bg error:", _be, flush=True)',
+              "        if not PLAYERS:",
+              "            threading.Thread(target=tg_restore_backup, daemon=True).start()",
+              "        threading.Thread(target=_v840_retention_loop, daemon=True).start()",
+              "        threading.Thread(target=_v836_sync_menu_button, daemon=True).start()",
+              "        threading.Thread(target=_backup_loop, daemon=True).start()",
+              "        threading.Thread(target=_ensure_fonts, daemon=True).start()",
+              "        threading.Thread(target=refresh_gift_market, args=(True,), daemon=True).start()",
+              "        threading.Thread(target=crash_auto_loop, daemon=True).start()",
+              "        threading.Thread(target=arena_loop, daemon=True).start()",
+              "        threading.Thread(target=_v910_warm_photos, daemon=True).start()",
+              "    threading.Thread(target=_boot_bg, daemon=True).start()",
+              "    run_bot()",
           ])
 
           for pyf in py_files:
               src = pyf.read_text(encoding="utf-8")
-              if "def _gha_ensure_mtproto():" in src and "def _gha_download_tg_file(" in src:
-                  head, rest = src.split("def _gha_ensure_mtproto():", 1)
-                  _, tail = rest.split("def _gha_download_tg_file(", 1)
-                  src = head + safe_mtproto + "\n\ndef _gha_download_tg_file(" + tail
+
+              if "def run_api():" in src and "@bot.message_handler(commands=['start'])" in src:
+                  h, rest = src.split("def run_api():", 1)
+                  _, tail = rest.split("@bot.message_handler(commands=['start'])", 1)
+                  src = h + new_run_api + "\n\n\n@bot.message_handler(commands=['start'])" + tail
+
+              if 'if __name__ == "__main__":' in src:
+                  head = src.split('if __name__ == "__main__":', 1)[0]
+                  src = head + new_main + "\n"
 
               src = src.replace(
-                  'print("infinity_polling error:", e)',
-                  'print("infinity_polling error:", e, flush=True)',
-              )
-              src = src.replace(
-                  "bot.infinity_polling(timeout=25, long_polling_timeout=25, skip_pending=True)",
-                  'print("Starting Telegram polling...", flush=True)\n            bot.infinity_polling(timeout=25, long_polling_timeout=25, skip_pending=True)',
+                  'bot.send_message(ADMIN_ID, f" Сезон {prev} завершён! Победитель: {winner}. Топ-10 получил звёзды.")',
+                  'threading.Thread(target=notify_admin, args=(f" Сезон {prev} завершён! Победитель: {winner}. Топ-10 получил звёзды.",), daemon=True).start()',
               )
 
               ast.parse(src, filename=str(pyf))
               pyf.write_text(src, encoding="utf-8")
               py_compile.compile(str(pyf), doraise=True)
-              print("Compiled cleanly:", pyf)
+              print("OK", pyf)
 
       - name: Commit and push changes
         run: |
@@ -108,5 +118,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: harden bot.py startup and MTProto init on Amvera [skip ci]"
+          git commit -m "fix: start port 8080 and polling immediately without blocking on boot [skip ci]"
           git push
