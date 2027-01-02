@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Patch bot.py with exact indentation
+      - name: Patch bot.py safely
         shell: python
         run: |
           from pathlib import Path
@@ -38,20 +38,19 @@ jobs:
               raise SystemExit("bot.py not found")
           src = pyf.read_text(encoding="utf-8")
 
-          src = re.sub(r"\n?# @GHA_STRICT_RECORDS_V18[\s\S]*?(?=\nif __name__ == )", "\n", src)
-          src = src.replace("\n    _v17_apply_once()", "")
+          src = re.sub(
+              r"\n?# @GHA_STRICT_RECORDS_V18[\s\S]*?(?=\nif __name__ == )",
+              "\n",
+              src,
+          )
+          src = re.sub(
+              r"\n?# @GHA_FORCE_ZERO_V17[\s\S]*?(?=\nif __name__ == )",
+              "\n",
+              src,
+          )
+          src = re.sub(r"\n[ \t]*_v17_apply_once\(\)", "", src)
 
-          lines = src.splitlines()
-          fixed_lines = []
-          for idx, ln in enumerate(lines):
-              if ln.strip() == "with LOCK:" and idx > 0 and lines[idx - 1].strip().startswith("uid = "):
-                  lead = len(lines[idx - 1]) - len(lines[idx - 1].lstrip())
-                  fixed_lines.append((" " * lead) + "with LOCK:")
-              else:
-                  fixed_lines.append(ln)
-          src = "\n".join(fixed_lines) + "\n"
-
-          v18_lines = [
+          v18_block = "\n".join([
               "# @GHA_STRICT_RECORDS_V18",
               '_REC_EPOCH_PATH = "/data/records_reset_epoch.txt"',
               "_REC_MIN_EPOCH = 1767380400",
@@ -68,7 +67,7 @@ jobs:
               "def _set_records_reset_epoch(val):",
               "    clean = max(int(val or 0), _REC_MIN_EPOCH)",
               "    try:",
-              "        _gw_os.makedirs(_gw_os.path.dirname(_REC_EPOCH_PATH), exist_ok=True)",
+              "        os.makedirs(os.path.dirname(_REC_EPOCH_PATH), exist_ok=True)",
               '        with open(_REC_EPOCH_PATH, "w", encoding="utf-8") as _rf:',
               "            _rf.write(str(clean))",
               "    except Exception:",
@@ -154,7 +153,7 @@ jobs:
               "def cmd_reset_records(message):",
               "    if not message.from_user or int(message.from_user.id) != int(ADMIN_ID):",
               "        return",
-              "    new_ep = max(int(_gw_time.time()), _get_records_reset_epoch() + 1)",
+              "    new_ep = max(int(time.time()), _get_records_reset_epoch() + 1)",
               "    _set_records_reset_epoch(new_ep)",
               "    cnt = _zero_all_records_locked(new_ep)",
               "    save_players(immediate=True)",
@@ -166,19 +165,20 @@ jobs:
               "        message.chat.id,",
               '        f"Рекорды Раннера сброшены в 0 у {cnt} игроков (эпоха {new_ep}). Старые кэши заблокированы.",',
               "    )",
-          ]
-          v18_block = "\n".join(v18_lines)
+          ])
 
           main_marker = 'if __name__ == "__main__":'
           if main_marker not in src:
               raise SystemExit("__main__ marker not found")
           src = src.replace("\n" + main_marker, "\n\n" + v18_block + "\n\n" + main_marker, 1)
 
-          src = src.replace(
-              "            ensure_season()\n",
-              "            ensure_season()\n            _ensure_v18_boot_reset()\n",
-              1,
-          )
+          if "_ensure_v18_boot_reset()" not in src.split(main_marker, 1)[1]:
+              src = src.replace(
+                  "            ensure_season()\n",
+                  "            ensure_season()\n            _ensure_v18_boot_reset()\n",
+                  1,
+              )
+
           src = src.replace(
               '"seasonPts": rec.get("seasonPts", 0)},',
               '"seasonPts": rec.get("seasonPts", 0), "resetEpoch": _get_records_reset_epoch()},',
@@ -214,6 +214,12 @@ jobs:
               html,
               flags=re.DOTALL,
           )
+          html = re.sub(
+              r"\n?<!-- @GHA_FORCE_ZERO_UI_V17:START -->.*?<!-- @GHA_FORCE_ZERO_UI_V17:END -->\n?",
+              "\n",
+              html,
+              flags=re.DOTALL,
+          )
           html = html.replace(
               "runDone: 1 });",
               "runDone: 1, runSec: Number(G.elapsed || 0), resetEpoch: Number(window.__v18CurEpoch || 1767380400) });",
@@ -222,7 +228,7 @@ jobs:
           close_script = "</" + "script>"
           close_body = "</" + "body>"
 
-          js_lines = [
+          ui_v18 = "\n".join([
               "<!-- @GHA_STRICT_RECORDS_UI_V18:START -->",
               '<script id="gha-strict-records-v18">',
               "(() => {",
@@ -236,7 +242,7 @@ jobs:
               "  const writeEp = (v) => {",
               "    const n = Math.max(MIN_EPOCH, Math.floor(Number(v) || 0));",
               "    window.__v18CurEpoch = n;",
-              "    try { localStorage.setItem(EP_KEY, String(n)); } catch (_) {}",
+              '    try { localStorage.setItem(EP_KEY, String(n)); } catch (_) {}',
               "    return n;",
               "  };",
               "  const wipeLocalBest = (val) => {",
@@ -296,8 +302,7 @@ jobs:
               close_script,
               "<!-- @GHA_STRICT_RECORDS_UI_V18:END -->",
               "",
-          ]
-          ui_v18 = "\n".join(js_lines)
+          ])
 
           if close_body in html:
               html = html.replace(close_body, "\n" + ui_v18 + "\n" + close_body, 1)
