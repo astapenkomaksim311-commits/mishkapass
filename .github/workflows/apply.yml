@@ -1,4 +1,4 @@
-name: Remove Top Market Bar, Keep Native NFT Colors/Patterns & Stop Flicker (V15)
+name: Enable Photo Broadcast for Admin
 
 on:
   workflow_dispatch:
@@ -20,65 +20,57 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Remove V12 top market block and preserve native NFT colors & patterns in index.html
+      - name: Add photo broadcast handler to bot.py
         shell: python
         run: |
           from pathlib import Path
+          import ast
+          import py_compile
           import re
-          import subprocess
-          import tempfile
+          import textwrap
 
-          hf = Path("index.html")
-          if not hf.exists():
-              raise SystemExit("index.html not found")
-          html = hf.read_text(encoding="utf-8")
+          pyf = Path("bot.py")
+          if not pyf.exists():
+              raise SystemExit("bot.py not found")
+          src = pyf.read_text(encoding="utf-8")
 
-          html = re.sub(
-              r"\n?<!-- @GHA_V12_MKT_COOL:START -->.*?<!-- @GHA_V12_MKT_COOL:END -->\n?",
-              "\n",
-              html,
-              flags=re.DOTALL,
-          )
-          html = re.sub(
-              r"\n?<!-- @GHA_NFT_PATTERNS_60FPS:START -->.*?<!-- @GHA_NFT_PATTERNS_60FPS:END -->\n?",
-              "\n",
-              html,
-              flags=re.DOTALL,
-          )
+          mark = "# @GHA_PHOTO_BROADCAST_V1"
+          addon = textwrap.dedent("""
+          # @GHA_PHOTO_BROADCAST_V1
+          @bot.message_handler(content_types=["photo"])
+          def cmd_admin_photo_broadcast(message):
+              if not message.from_user or message.from_user.id != ADMIN_ID:
+                  return
+              if not message.photo:
+                  return
+              file_id = message.photo[-1].file_id
+              caption = (message.caption or "").strip()
+              if caption.lower().startswith("/broadcast_photo"):
+                  caption = caption[len("/broadcast_photo"):].strip()
+              sent = 0
+              failed = 0
+              for raw_uid in list(PLAYERS.keys()):
+                  if not str(raw_uid).isdigit():
+                      continue
+                  try:
+                      bot.send_photo(int(raw_uid), file_id, caption=caption[:1024] if caption else None)
+                      sent += 1
+                      _gw_time.sleep(0.04)
+                  except Exception:
+                      failed += 1
+              bot.send_message(message.chat.id, f"Рассылка с фото завершена: доставлено {sent}, ошибок {failed}.")
+          """).strip()
 
-          html = html.replace(
-              "data = stripSquareBg(raw);",
-              "data = raw;",
-          )
-          html = html.replace(
-              'animInst.addEventListener("enterFrame", () => { prevImg.style.opacity = "0"; });',
-              "",
-          )
-          html = html.replace(
-              "content-visibility: auto;\n  contain-intrinsic-size: 112px 138px;",
-              "",
-          )
+          src = re.sub(r"\n?# @GHA_PHOTO_BROADCAST_V1[\s\S]*?(?=\nif __name__ == )", "\n", src)
+          main_marker = 'if __name__ == "__main__":'
+          if main_marker not in src:
+              raise SystemExit("__main__ marker not found in bot.py")
+          src = src.replace(main_marker, addon + "\n\n" + main_marker, 1)
 
-          close_script = "</" + "script>"
-          for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script), html, flags=re.DOTALL):
-              body = m.group(1).strip()
-              if not body:
-                  continue
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                  tf.write(body)
-                  jp = tf.name
-              proc = subprocess.run(["node", "--check", jp], capture_output=True, text=True)
-              Path(jp).unlink(missing_ok=True)
-              if proc.returncode != 0:
-                  raise SystemExit(proc.stderr)
-
-          hf.write_text(html, encoding="utf-8")
-          print("OK index.html v15 cleaned")
+          ast.parse(src, filename=str(pyf))
+          pyf.write_text(src, encoding="utf-8")
+          py_compile.compile(str(pyf), doraise=True)
+          print("OK bot.py photo broadcast added")
 
       - name: Commit and push
         run: |
@@ -88,6 +80,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add index.html
-          git commit -m "fix: remove broken V12 top market bar, preserve native NFT colors/patterns, eliminate gift grid flicker"
+          git add bot.py
+          git commit -m "feat: allow admin to broadcast photo with caption to all players"
           git push
