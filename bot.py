@@ -6389,3 +6389,123 @@ def _gw_leaderboard():
     res["prize"] = _gw_resolve_live_prize()
     res["max_prize_stars"] = _GW_V6_MAX_STARS
     return res
+
+# @GHA_GW_LIVE_PRIZE_V7
+_GW_LIVE_V7 = {"ts": 0.0, "prize": None}
+_GW_V7_MAX_STARS = 800
+_GW_V7_FALLBACK_COLS = (
+    ("candycane", "Candy Cane"),
+    ("bigyear", "Big Year"),
+    ("jinglebells", "Jingle Bells"),
+    ("xmasstocking", "Xmas Stocking"),
+    ("santahat", "Santa Hat"),
+    ("lolpop", "Lol Pop"),
+    ("homemade", "Homemade Cake"),
+    ("spicedwine", "Spiced Wine"),
+)
+
+def _gw_scan_live_resale_ids():
+    loop, client = _gha_ensure_mtproto()
+    if not (loop and client):
+        return []
+    from telethon import functions
+    async def _get_ids():
+        res = await client(functions.payments.GetStarGiftsRequest(hash=0))
+        out = []
+        for g in (getattr(res, "gifts", None) or []):
+            if bool(getattr(g, "can_upgrade", False)) or int(getattr(g, "availability_resale", 0) or 0) > 0:
+                gid = int(getattr(g, "id", 0) or 0)
+                title = str(getattr(g, "title", "") or "").strip()
+                if gid > 0:
+                    out.append((gid, title))
+        return out
+    try:
+        fut = _gha_aio.run_coroutine_threadsafe(_get_ids(), loop)
+        return fut.result(timeout=7.0) or []
+    except Exception:
+        return []
+
+def _gw_resolve_live_prize():
+    now = _gw_time.time()
+    cached = _GW_LIVE_V7.get("prize")
+    if cached and cached.get("slug") and (now - float(_GW_LIVE_V7.get("ts") or 0)) < 5.0:
+        return cached
+    picked = None
+    live_cols = _gw_scan_live_resale_ids()
+    for gid, title in live_cols[:18]:
+        col_slug = "".join(ch for ch in title.lower() if ch.isalnum())
+        if col_slug == "chillflame":
+            continue
+        try:
+            page = _gha_fetch_resale_page(str(gid), slug=col_slug, offset="", sort_asc=True)
+            for it in ((page or {}).get("items") or []):
+                pr = int(it.get("price") or 0)
+                sl = str(it.get("id") or "").strip().lower()
+                if 0 < pr <= _GW_V7_MAX_STARS and sl and not sl.startswith("chillflame-"):
+                    num = str(it.get("num") or sl.rsplit("-", 1)[-1])
+                    show_name = title or str(it.get("slug") or col_slug).title()
+                    picked = {
+                        "title": f"{show_name} #{num}",
+                        "slug": sl,
+                        "collection": str(it.get("slug") or col_slug),
+                        "price_stars": pr,
+                        "lottie_url": "/api/nft_lottie?id=" + sl,
+                        "webp_url": "/api/nft_img?id=" + sl,
+                        "bg1": it.get("bg1") or "#1e3a5f",
+                        "bg2": it.get("bg2") or "#0f172a",
+                        "fallback_note": "Живой лот за звёзды из Telegram (до 800). При покупке — автозамена за 5 сек.",
+                    }
+                    break
+            if picked:
+                break
+        except Exception:
+            continue
+    if not picked:
+        for col_slug, col_title in _GW_V7_FALLBACK_COLS:
+            try:
+                page = _gha_fetch_resale_page("", slug=col_slug, offset="", sort_asc=True)
+                for it in ((page or {}).get("items") or []):
+                    pr = int(it.get("price") or 0)
+                    sl = str(it.get("id") or "").strip().lower()
+                    if 0 < pr <= _GW_V7_MAX_STARS and sl and not sl.startswith("chillflame-"):
+                        num = str(it.get("num") or sl.rsplit("-", 1)[-1])
+                        picked = {
+                            "title": f"{col_title} #{num}",
+                            "slug": sl,
+                            "collection": col_slug,
+                            "price_stars": pr,
+                            "lottie_url": "/api/nft_lottie?id=" + sl,
+                            "webp_url": "/api/nft_img?id=" + sl,
+                            "bg1": it.get("bg1") or "#1e3a5f",
+                            "bg2": it.get("bg2") or "#0f172a",
+                            "fallback_note": "Живой лот за звёзды из Telegram (до 800). При покупке — автозамена за 5 сек.",
+                        }
+                        break
+                if picked:
+                    break
+            except Exception:
+                continue
+    if not picked and cached and cached.get("slug"):
+        picked = cached
+    if not picked:
+        picked = {
+            "title": "NFT до 800",
+            "slug": "",
+            "collection": "",
+            "price_stars": 800,
+            "lottie_url": "",
+            "webp_url": "",
+            "bg1": "#1e3a5f",
+            "bg2": "#0f172a",
+            "fallback_note": "Обновляем актуальный лот за звёзды до 800 в Telegram…",
+        }
+    _GW_LIVE_V7["ts"] = now
+    _GW_LIVE_V7["prize"] = picked
+    return picked
+
+_gw_prev_lb_v7 = _gw_leaderboard
+def _gw_leaderboard():
+    res = _gw_prev_lb_v7()
+    res["prize"] = _gw_resolve_live_prize()
+    res["max_prize_stars"] = _GW_V7_MAX_STARS
+    return res

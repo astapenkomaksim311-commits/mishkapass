@@ -24399,8 +24399,8 @@ button[data-mode="stats"],
     var slug = String(p.slug || "").toLowerCase();
     var title = String(p.title || "Подбор NFT до 800");
     var stars = Number(p.price_stars || 500);
-    var lottieUrl = String(p.lottie_url || ("/api/nft_lottie?id=" + slug));
-    var webpUrl = String(p.webp_url || ("/api/nft_img?id=" + slug));
+    var lottieUrl = slug ? String(p.lottie_url || ("/api/nft_lottie?id=" + slug)) : "";
+    var webpUrl = slug ? String(p.webp_url || ("/api/nft_img?id=" + slug)) : "";
     if (badgeEl) badgeEl.innerHTML = "ПРИЗ · " + stars + " " + '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".8"/></svg>';
     if (nameEl) nameEl.textContent = title;
     if (noteEl && p.fallback_note) noteEl.textContent = p.fallback_note;
@@ -24418,6 +24418,7 @@ button[data-mode="stats"],
       stageEl.appendChild(im);
     }
 
+    if (!slug) { stageEl.textContent = ''; return; }
     showImg();
     fetch(lottieUrl, { cache: "no-store" })
       .then(function (r) {
@@ -25090,12 +25091,6 @@ button[data-mode="stats"],
   if (origFetch) {
     window.fetch = function (input, init) {
       const url = typeof input === "string" ? input : ((input && input.url) || "");
-      if (url.indexOf("Gifts_Details.json") !== -1) {
-        return Promise.resolve(new Response(JSON.stringify({ unupgraded: [], upgraded: [] }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" }
-        }));
-      }
       return origFetch(input, init).then((resp) => {
         if (url.indexOf("/api/gifts") !== -1) {
           return resp.clone().json().then((d) => {
