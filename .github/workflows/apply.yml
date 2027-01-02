@@ -1,4 +1,4 @@
-name: Real Catalog NFT Prize, Synced Menu Price & Chill Music (V9)
+name: Real Catalog NFT Prize, Synced Menu Price & Chill Music (V10)
 
 on:
   workflow_dispatch:
@@ -158,7 +158,7 @@ jobs:
           py_compile.compile(str(pyf), doraise=True)
           print("OK bot.py v9")
 
-      - name: Sync live prize & price on both menu tile and modal + replace music with warm ambient in index.html
+      - name: Sync live prize & price on menu tile and modal + chill music in index.html
         shell: python
         run: |
           from pathlib import Path
@@ -178,6 +178,7 @@ jobs:
           html = html.replace("Stellar Rocket #10726", "Загрузка лота…")
           html = html.replace("ПРИЗ · 450", "ПРИЗ · —")
           html = html.replace('>500 <svg class="v864-i xs v864-s v1100-neon-star"', '>— <svg class="v864-i xs v864-s v1100-neon-star"')
+          html = html.replace("startScheduler();", "void 0;")
 
           html = re.sub(
               r"\n?<!-- @GHA_V1106_SYNC_MUSIC:START -->.*?<!-- @GHA_V1106_SYNC_MUSIC:END -->\n?",
@@ -185,7 +186,6 @@ jobs:
               html,
               flags=re.DOTALL,
           )
-          html = html.replace("startScheduler();", "/* replaced by v1106 chill lounge */")
 
           close_script = "</" + "script>"
           close_body = "</" + "body>"
@@ -453,7 +453,7 @@ jobs:
                   raise SystemExit(proc.stderr)
 
           hf.write_text(html, encoding="utf-8")
-          print("OK index.html v1106")
+          print("OK index.html v1107")
 
       - name: Commit and push changes
         run: |
