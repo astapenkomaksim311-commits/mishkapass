@@ -24305,7 +24305,7 @@ button[data-mode="stats"],
       <div id="mishka-gw-prize-stage"></div>
       <div id="mishka-gw-prize-badge" class="mishka-gw-prize-badge">ПРИЗ · 500 ⭐</div>
       <div id="mishka-gw-prize-name" class="mishka-gw-prize-name">Chill Flame #27625</div>
-      <div id="mishka-gw-prize-note" class="mishka-gw-prize-sub">Если лот купят до итогов — автозамена на другой NFT до 600 ⭐.</div>
+      <div id="mishka-gw-prize-note" class="mishka-gw-prize-sub">Если лот купят до итогов — автозамена на другой NFT до 600.</div>
     </div>
     <div class="mgw-clock">
       <div class="mgw-unit"><b id="mgw-d">00</b><span>ДНЕЙ</span></div>
@@ -24401,7 +24401,7 @@ button[data-mode="stats"],
     var stars = Number(p.price_stars || 500);
     var lottieUrl = String(p.lottie_url || ("/api/nft_lottie?id=" + slug));
     var webpUrl = String(p.webp_url || ("/api/nft_img?id=" + slug));
-    if (badgeEl) badgeEl.textContent = "ПРИЗ · " + stars + " ⭐";
+    if (badgeEl) badgeEl.innerHTML = "ПРИЗ · " + stars + " " + '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".8"/></svg>';
     if (nameEl) nameEl.textContent = title;
     if (noteEl && p.fallback_note) noteEl.textContent = p.fallback_note;
     if (p.bg1 && p.bg2) {
@@ -24593,7 +24593,7 @@ button[data-mode="stats"],
         '<span class="tn">Розыгрыш NFT</span>' +
         '<span class="ts">2–11 янв · старт в 20:00</span>' +
       '</div>' +
-      '<span class="mishka-gw-prize-badge" style="margin:0">500 ⭐</span>';
+      '<span class="mishka-gw-prize-badge" style="margin:0">500 ' + '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".8"/></svg>' + '</span>';
     tile.onclick = openPanel;
     if (promoBtn) grid.insertBefore(tile, promoBtn);
     else grid.appendChild(tile);
@@ -24641,8 +24641,9 @@ button[data-mode="stats"],
 </script>
 <!-- @GHA_REF_GIVEAWAY_UI:END -->
 
-<!-- @GHA_POLISH_V1100:START -->
-<style id="v1100-polish-css">
+
+<!-- @GHA_FIX_V1101:START -->
+<style id="v1101-fix-css">
 #v7-pass-body .p26-gift-tag {
   display: none !important;
 }
@@ -24659,12 +24660,22 @@ button[data-mode="stats"],
   border-left-color: #34f5b5 !important;
   border-color: rgba(52, 245, 181, 0.34) !important;
 }
-#v7-pass-body button.v6-act.gold {
+.btn-stars,
+.v6-act.gold,
+.p5-btn-pass,
+.v960-pass,
+.v960-bal,
+.v960-adm,
+.tu52-pay,
+#tw-cash,
+#v840-w-btn,
+#c8-cta.cash,
+#v7-pass-body button.v6-act.gold,
+#topup-container .tu52-pay {
   background-color: #facc15 !important;
   border: 1.5px solid #fef08a !important;
   color: #140d02 !important;
   font-weight: 900 !important;
-  filter: brightness(1.06) !important;
 }
 #v960-theme-btn {
   display: none !important;
@@ -24674,24 +24685,18 @@ button[data-mode="stats"],
 #v6-menu-root .v960-actions {
   grid-template-columns: minmax(0, 1.85fr) repeat(3, minmax(0, 1fr)) !important;
 }
-#v6-menu-root .v960-bal {
-  background-color: #facc15 !important;
-  border: 1.5px solid #fef9c3 !important;
-  color: #140d02 !important;
-  font-weight: 900 !important;
-}
 #v6-menu-root .v960-bal b {
   background: rgba(20, 13, 2, 0.22) !important;
   color: #140d02 !important;
 }
 #v6-menu-root .v960-pass > div > div:first-child {
-  color: #fef9c3 !important;
+  color: #140d02 !important;
   font-size: 15.5px !important;
   font-weight: 900 !important;
-  letter-spacing: 0.1px !important;
 }
 #v6-menu-root .v960-pass > div > div:nth-child(2) {
-  color: #fde68a !important;
+  color: #2c1d03 !important;
+  font-weight: 800 !important;
 }
 .v1100-neon-star {
   width: 14px;
@@ -24699,6 +24704,12 @@ button[data-mode="stats"],
   display: inline-block;
   vertical-align: -2.5px;
   flex-shrink: 0;
+}
+#mishka-gw-tile,
+#mishka-gw-panel,
+#mishka-gw-panel * {
+  animation: none !important;
+  transition: none !important;
 }
 #mishka-gw-panel {
   background: rgba(3, 6, 16, 0.88) !important;
@@ -24721,41 +24732,23 @@ button[data-mode="stats"],
   border-radius: 28px !important;
   border: 1px solid rgba(255, 255, 255, 0.18) !important;
 }
-#mishka-gw-panel .mishka-gw-prize-badge {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-  background: rgba(15, 23, 42, 0.92) !important;
-  border: 1px solid rgba(253, 224, 71, 0.55) !important;
-  color: #fef08a !important;
-  padding: 4px 11px !important;
-  font-size: 11.5px !important;
-}
+#mishka-gw-panel .mishka-gw-prize-badge,
 #mishka-gw-tile .mishka-gw-prize-badge {
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
-  background: rgba(15, 23, 42, 0.92) !important;
-  border: 1px solid rgba(253, 224, 71, 0.58) !important;
+  background: rgba(15, 23, 42, 0.94) !important;
+  border: 1px solid rgba(253, 224, 71, 0.6) !important;
   color: #fef08a !important;
-  padding: 4px 10px !important;
-}
-#mishka-gw-panel .mgw-unit {
-  background: rgba(15, 23, 42, 0.88) !important;
-  border: 1px solid rgba(125, 211, 252, 0.18) !important;
-  border-radius: 15px !important;
-}
-#mishka-gw-panel .mishka-gw-rules {
-  background: rgba(13, 21, 42, 0.85) !important;
-  border: 1px solid rgba(125, 211, 252, 0.2) !important;
-  border-radius: 16px !important;
+  padding: 4px 11px !important;
+  font-size: 11.5px !important;
 }
 </style>
-<script id="v1100-polish-js">
+<script id="v1101-fix-js">
 (() => {
   "use strict";
-  if (window.__v1100Ready) return;
-  window.__v1100Ready = 1;
+  if (window.__v1101Ready) return;
+  window.__v1101Ready = 1;
 
   const NEON_STAR =
     '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true">' +
@@ -24764,31 +24757,36 @@ button[data-mode="stats"],
     '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" ' +
     'fill="#fef9c3" fill-opacity=".8"/></svg>';
 
-  function upgradeGiveawayStars() {
-    document.querySelectorAll("#mishka-gw-tile .mishka-gw-prize-badge, #mishka-gw-prize-badge, #mishka-gw-prize-note").forEach((el) => {
-      if (el.innerHTML.indexOf("⭐") !== -1) {
-        el.innerHTML = el.innerHTML.replace(/⭐/g, NEON_STAR);
-      }
-    });
+  function replaceStarsOnce(el) {
+    if (!el) return;
+    if (el.innerHTML.indexOf("⭐") !== -1) {
+      el.innerHTML = el.innerHTML.replace(/⭐/g, NEON_STAR);
+    }
+  }
+
+  function syncStaticGiveawayIcons() {
+    replaceStarsOnce(document.querySelector("#mishka-gw-tile .mishka-gw-prize-badge"));
+    replaceStarsOnce(document.getElementById("mishka-gw-prize-badge"));
+    replaceStarsOnce(document.getElementById("mishka-gw-prize-note"));
     const tb = document.getElementById("v960-theme-btn");
     if (tb) tb.remove();
   }
 
   const PREF_KEY = "mishkaPrefsV7";
   const STEP_KEY = "v982StepMs";
-  const CHORDS = [
-    { root: 110.00, notes: [220.00, 261.63, 329.63, 392.00, 493.88] },
-    { root: 87.31,  notes: [174.61, 220.00, 261.63, 329.63, 440.00] },
-    { root: 130.81, notes: [261.63, 329.63, 392.00, 493.88, 523.25] },
-    { root: 98.00,  notes: [196.00, 246.94, 293.66, 392.00, 440.00] }
+  const PROG = [
+    { bass: 146.83, pad: [293.66, 349.23, 440.00], lead: [587.33, 523.25, 440.00, 523.25, 659.25, 587.33, 440.00, 349.23] },
+    { bass: 116.54, pad: [233.08, 293.66, 349.23], lead: [466.16, 523.25, 587.33, 523.25, 466.16, 440.00, 349.23, 440.00] },
+    { bass: 174.61, pad: [349.23, 440.00, 523.25], lead: [698.46, 659.25, 587.33, 523.25, 587.33, 659.25, 523.25, 440.00] },
+    { bass: 130.81, pad: [261.63, 329.63, 392.00], lead: [523.25, 587.33, 659.25, 587.33, 523.25, 392.00, 440.00, 523.25] }
   ];
-  const MELODY = Array.of(0, 2, 4, 2, 1, 3, 2, 4, 0, 2, 3, 4, 2, 1, 3, 2);
 
   let ac = null;
-  let bus = null;
+  let master = null;
   let lp = null;
-  let timer = 0;
-  let step = 0;
+  let schedTimer = 0;
+  let nextTime = 0;
+  let stepIdx = 0;
 
   function readPrefs() {
     let raw = {};
@@ -24799,114 +24797,101 @@ button[data-mode="stats"],
     return { on: Boolean(on && vol > 0), vol, ms };
   }
 
-  function isRunner3DOpen() {
-    const r = document.getElementById("v824-shell");
-    return Boolean(r && getComputedStyle(r).display !== "none");
-  }
-
-  function ensureEngine() {
+  function ensureCtx() {
     const p = readPrefs();
-    if (!p.on || document.hidden || isRunner3DOpen()) {
-      if (bus && ac) {
-        try { bus.gain.setTargetAtTime(0.0001, ac.currentTime, 0.08); } catch (_) {}
-      }
-      return null;
-    }
+    if (!p.on || document.hidden) return false;
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
+    if (!AC) return false;
     if (!ac) {
       ac = new AC();
       lp = ac.createBiquadFilter();
       lp.type = "lowpass";
-      lp.frequency.value = 1480;
-      lp.Q.value = 0.8;
+      lp.frequency.value = 2150;
+      lp.Q.value = 0.65;
       const comp = ac.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.ratio.value = 4;
-      bus = ac.createGain();
-      bus.gain.value = 0.0001;
+      comp.threshold.value = -10;
+      comp.ratio.value = 3;
+      master = ac.createGain();
+      master.gain.value = 0.44 * (p.vol / 100);
       lp.connect(comp);
-      comp.connect(bus);
-      bus.connect(ac.destination);
+      comp.connect(master);
+      master.connect(ac.destination);
+      nextTime = ac.currentTime + 0.04;
     }
     if (ac.state === "suspended") ac.resume().catch(() => {});
-    bus.gain.setTargetAtTime(0.24 * (p.vol / 100), ac.currentTime, 0.06);
-    return ac.state === "running" ? lp : null;
+    master.gain.setTargetAtTime(0.44 * (p.vol / 100), ac.currentTime, 0.04);
+    return ac.state === "running";
   }
 
-  function note(dest, freq, t, dur, peak, type) {
+  function voice(freq, t, dur, peak, type) {
     const o = ac.createOscillator();
     const g = ac.createGain();
     o.type = type;
     o.frequency.setValueAtTime(freq, t);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + 0.016);
+    g.gain.linearRampToValueAtTime(peak, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g);
-    g.connect(dest);
+    g.connect(lp);
     o.onended = () => { o.disconnect(); g.disconnect(); };
     o.start(t);
-    o.stop(t + dur + 0.03);
+    o.stop(t + dur + 0.025);
   }
 
-  function tickMusic() {
-    const dest = ensureEngine();
-    if (!dest || !ac) return;
-    const bar = CHORDS[Math.floor(step / 16) % CHORDS.length];
-    const idx = step % 16;
-    const t = ac.currentTime + 0.012;
-    if (idx === 0) {
-      bar.notes.slice(0, 3).forEach((f) => note(dest, f, t, 1.85, 0.042, "sine"));
-    }
-    if (idx === 0 || idx === 6 || idx === 8 || idx === 14) {
-      note(dest, bar.root, t, 0.28, 0.19, "triangle");
-    }
-    const mFreq = bar.notes[MELODY[idx]];
-    note(dest, mFreq, t, 0.22, idx % 4 === 0 ? 0.095 : 0.065, "triangle");
-    step = (step + 1) % 64;
-  }
-
-  function restartMusicLoop() {
-    clearInterval(timer);
-    timer = 0;
+  function pumpScheduler() {
     const p = readPrefs();
     if (!p.on || document.hidden) {
-      if (bus && ac) {
-        try { bus.gain.setTargetAtTime(0.0001, ac.currentTime, 0.06); } catch (_) {}
-      }
+      if (master && ac) master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.06);
       return;
     }
-    ensureEngine();
-    timer = setInterval(tickMusic, p.ms);
+    if (!ensureCtx()) return;
+    const stepSec = p.ms / 1000;
+    if (nextTime < ac.currentTime + 0.01) {
+      nextTime = ac.currentTime + 0.03;
+    }
+    while (nextTime < ac.currentTime + 0.42) {
+      const bar = PROG[Math.floor(stepIdx / 16) % PROG.length];
+      const s = stepIdx % 16;
+      if (s === 0) {
+        bar.pad.forEach((f) => voice(f, nextTime, stepSec * 15.5, 0.068, "sine"));
+      }
+      if (s % 4 === 0 || s === 14) {
+        voice(bar.bass, nextTime, stepSec * 2.2, 0.25, "triangle");
+      }
+      if (s % 2 === 0) {
+        const lf = bar.lead[Math.floor(s / 2) % bar.lead.length];
+        voice(lf, nextTime, stepSec * 1.85, 0.14, "triangle");
+      }
+      nextTime += stepSec;
+      stepIdx = (stepIdx + 1) % 64;
+    }
   }
 
+  function startScheduler() {
+    if (!schedTimer) {
+      schedTimer = setInterval(pumpScheduler, 60);
+    }
+    pumpScheduler();
+  }
+
+  document.addEventListener("pointerdown", startScheduler, { passive: true });
   document.addEventListener("click", (e) => {
-    const t = e.target && e.target.closest ? e.target.closest("[data-v982-ms], #v980-sw-mus, #v960-mus-btn, #v980-btn-reset") : null;
-    if (t) setTimeout(restartMusicLoop, 25);
-    setTimeout(upgradeGiveawayStars, 30);
-  });
+    const t = e.target && e.target.closest
+      ? e.target.closest("[data-v982-ms], #v980-sw-mus, #v960-mus-btn, #v980-btn-reset")
+      : null;
+    if (t) setTimeout(pumpScheduler, 20);
+  }, { passive: true });
   document.addEventListener("input", (e) => {
-    if (e.target && e.target.id === "v980-rng-mus") restartMusicLoop();
-  });
-  document.addEventListener("pointerdown", () => {
-    if (!timer && readPrefs().on) restartMusicLoop();
-    else ensureEngine();
+    if (e.target && e.target.id === "v980-rng-mus") pumpScheduler();
   }, { passive: true });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      clearInterval(timer);
-      timer = 0;
-      if (ac && ac.state === "running") ac.suspend().catch(() => {});
-    } else if (readPrefs().on) {
-      restartMusicLoop();
-    }
+    if (!document.hidden && readPrefs().on) startScheduler();
   });
 
-  upgradeGiveawayStars();
-  setInterval(upgradeGiveawayStars, 1200);
-  if (readPrefs().on) restartMusicLoop();
+  syncStaticGiveawayIcons();
+  startScheduler();
 })();
 </script>
-<!-- @GHA_POLISH_V1100:END -->
+<!-- @GHA_FIX_V1101:END -->
 </body>
 </html>
