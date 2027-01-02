@@ -165,7 +165,8 @@ jobs:
           main_marker = 'if __name__ == "__main__":'
           if main_marker not in src:
               raise SystemExit("__main__ marker not found")
-          src = src.replace(main_marker, v18_block + "\n\n" + main_marker, 1)
+          src = src.rstrip() + "\n"
+          src = src.replace("\n" + main_marker, "\n\n" + v18_block + "\n\n" + main_marker, 1)
 
           src = src.replace(
               "            ensure_season()\n",
