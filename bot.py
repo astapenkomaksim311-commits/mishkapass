@@ -3105,6 +3105,9 @@ class ApiHandler(BaseHTTPRequestHandler):
                 _gw_invalidate_prize_cache()
                 self._reply(200, json.dumps({"ok": True, "stars": stars_after, "inv": inv_norm, "item": inv_item}, ensure_ascii=False).encode("utf-8"))
                 return
+            elif self.path.startswith("/api/nft/market"):
+                self._reply(200, json.dumps(_mkt_v12_query(data), ensure_ascii=False).encode("utf-8"))
+                return
             elif self.path.startswith("/api/nft/listings"):
                 slug = str(data.get("slug") or "").strip().lower()
                 gift_id = str(data.get("gift_id") or data.get("id") or "").strip()
@@ -6825,6 +6828,106 @@ def _gw_leaderboard():
     res["prize"] = _gw_resolve_live_prize()
     res["max_prize_stars"] = _GW_V10_MAX_STARS
     return res
+
+# @GHA_MARKET_V12
+_MKT_V12_CACHE = {"ts": 0.0, "items": [], "facets": {}}
+_MKT_V12_LOCK = _gw_threading.Lock()
+
+def _mkt_v12_collect(force=False):
+    now = _gw_time.time()
+    with _MKT_V12_LOCK:
+        if not force and _MKT_V12_CACHE["items"] and (now - _MKT_V12_CACHE["ts"]) < 15.0:
+            return _MKT_V12_CACHE["items"], _MKT_V12_CACHE["facets"]
+    cols = list(_gw_v9_catalog_collections() or [])[:24]
+    items = []
+    def _load_col(row):
+        gid, slug, full_name = row
+        try:
+            pg = _gha_fetch_resale_page(gid, slug=slug, offset="", sort_asc=True)
+            out = []
+            for it in ((pg or {}).get("items") or []):
+                pr = int(it.get("price") or 0)
+                if pr <= 0:
+                    continue
+                rec = dict(it)
+                rec["collection"] = slug
+                rec["collectionTitle"] = full_name
+                rec["gift_id"] = gid
+                out.append(rec)
+            return out
+        except Exception:
+            return []
+    pool = ThreadPoolExecutor(max_workers=6)
+    try:
+        for chunk in pool.map(_load_col, cols, timeout=6.0):
+            items.extend(chunk)
+    except Exception:
+        pass
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+    col_cnt, bg_cnt, pat_cnt = {}, {}, {}
+    for it in items:
+        ct = str(it.get("collectionTitle") or it.get("slug") or "")
+        if ct:
+            col_cnt[ct] = col_cnt.get(ct, 0) + 1
+        bg = str(it.get("backdrop") or "").strip()
+        if bg:
+            bg_cnt[bg] = bg_cnt.get(bg, 0) + 1
+        pt = str(it.get("symbol") or "").strip()
+        if pt:
+            pat_cnt[pt] = pat_cnt.get(pt, 0) + 1
+    facets = {
+        "collections": sorted(col_cnt.items(), key=lambda x: -x[1]),
+        "backdrops": sorted(bg_cnt.items(), key=lambda x: -x[1]),
+        "patterns": sorted(pat_cnt.items(), key=lambda x: -x[1]),
+    }
+    if items:
+        with _MKT_V12_LOCK:
+            _MKT_V12_CACHE["ts"] = now
+            _MKT_V12_CACHE["items"] = items
+            _MKT_V12_CACHE["facets"] = facets
+    return items, facets
+
+def _mkt_v12_query(data):
+    items, facets = _mkt_v12_collect(force=bool(data.get("force")))
+    q = str(data.get("q") or "").strip().lower()
+    col_f = str(data.get("collection") or "").strip().lower()
+    bg_f = str(data.get("backdrop") or "").strip().lower()
+    pat_f = str(data.get("pattern") or "").strip().lower()
+    sort_by = str(data.get("sort") or "price").strip().lower()
+    out = []
+    for it in items:
+        pr = int(it.get("price") or 0)
+        if pr <= 0:
+            continue
+        if col_f and col_f not in (
+            str(it.get("collection") or "").lower(),
+            str(it.get("collectionTitle") or "").lower(),
+        ):
+            continue
+        if bg_f and str(it.get("backdrop") or "").lower() != bg_f:
+            continue
+        if pat_f and str(it.get("symbol") or "").lower() != pat_f:
+            continue
+        if q:
+            hay = f"{it.get('collectionTitle','')} {it.get('id','')} #{it.get('num','')} {it.get('model','')} {it.get('backdrop','')} {it.get('symbol','')}".lower()
+            if q not in hay:
+                continue
+        out.append(it)
+    if sort_by == "num":
+        out.sort(key=lambda x: int(x.get("num") or 0))
+    elif sort_by == "date":
+        out.sort(key=lambda x: -int(x.get("num") or 0))
+    else:
+        out.sort(key=lambda x: int(x.get("price") or 0))
+    return {
+        "ok": True,
+        "starsOnly": True,
+        "total": len(out),
+        "items": out[:120],
+        "facets": facets,
+    }
 
 if __name__ == "__main__":
     print("BOOT: main entered", flush=True)
