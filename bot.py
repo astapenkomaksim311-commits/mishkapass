@@ -6719,3 +6719,141 @@ def _gw_leaderboard():
     res["prize"] = _gw_resolve_live_prize()
     res["max_prize_stars"] = _GW_V9_MAX_STARS
     return res
+
+# @GHA_GW_LIVE_PRIZE_V10
+_GW_LIVE_V10 = {"ts": 0.0, "prize": None}
+_GW_V10_MAX_STARS = 800
+_GW_V10_LOCK = _gw_threading.Lock()
+
+def _gw_v10_pick_from_cache():
+    best = None
+    try:
+        for _ck, entry in list(_GHA_NFT_LIST_CACHE.items()):
+            payload = (entry or {}).get("payload") or {}
+            for it in (payload.get("items") or []):
+                pr = int(it.get("price") or 0)
+                lot_id = str(it.get("id") or "").strip().lower()
+                if 0 < pr <= _GW_V10_MAX_STARS and lot_id:
+                    if best is None or pr < int(best["price_stars"]):
+                        col_slug = str(it.get("slug") or lot_id.rsplit("-", 1)[0])
+                        num = str(it.get("num") or lot_id.rsplit("-", 1)[-1])
+                        title = col_slug.title()
+                        for _gid, _sl, _fn in _gw_v9_catalog_collections():
+                            if _sl == col_slug:
+                                title = _fn
+                                break
+                        best = {
+                            "title": f"{title} #{num}",
+                            "slug": lot_id,
+                            "collection": col_slug,
+                            "price_stars": pr,
+                            "lottie_url": "/api/nft_lottie?id=" + lot_id,
+                            "webp_url": "/api/nft_img?id=" + lot_id,
+                            "bg1": it.get("bg1") or "#1e3a5f",
+                            "bg2": it.get("bg2") or "#0f172a",
+                            "source": "catalog_cache",
+                            "fallback_note": "Реальный лот из каталога «Подарки» (до 800). При покупке сразу заменяется на другой.",
+                        }
+    except Exception:
+        pass
+    return best
+
+def _gw_resolve_live_prize():
+    now = _gw_time.time()
+    with _GW_V10_LOCK:
+        cached = _GW_LIVE_V10.get("prize")
+        if cached and cached.get("slug") and (now - float(_GW_LIVE_V10.get("ts") or 0)) < 6.0:
+            return cached
+
+    from_mem = _gw_v10_pick_from_cache()
+    if from_mem:
+        with _GW_V10_LOCK:
+            _GW_LIVE_V10["ts"] = now
+            _GW_LIVE_V10["prize"] = from_mem
+        return from_mem
+
+    cols = list(_gw_v9_catalog_collections() or [])
+    priority = (
+        "candycane", "bigyear", "jinglebells", "xmasstocking",
+        "santahat", "lolpop", "homemadecake", "spicedwine",
+        "gingercookie", "lunarSnake", "lunarsnake", "deskcalendar",
+        "bdaycandle", "hexpot", "evileye", "hypnolollipop",
+    )
+    cols.sort(key=lambda c: (0 if c[1] in priority else 1, priority.index(c[1]) if c[1] in priority else 999))
+
+    picked = None
+    def _probe(row):
+        gid, slug, full_name = row
+        try:
+            page = _gha_fetch_resale_page(gid, slug=slug, offset="", sort_asc=True)
+            for it in ((page or {}).get("items") or []):
+                pr = int(it.get("price") or 0)
+                lot_id = str(it.get("id") or "").strip().lower()
+                if 0 < pr <= _GW_V10_MAX_STARS and lot_id:
+                    num = str(it.get("num") or lot_id.rsplit("-", 1)[-1])
+                    return {
+                        "title": f"{full_name} #{num}",
+                        "slug": lot_id,
+                        "gift_id": gid,
+                        "collection": slug,
+                        "price_stars": pr,
+                        "lottie_url": "/api/nft_lottie?id=" + lot_id,
+                        "webp_url": "/api/nft_img?id=" + lot_id,
+                        "bg1": it.get("bg1") or "#1e3a5f",
+                        "bg2": it.get("bg2") or "#0f172a",
+                        "source": "catalog_live",
+                        "fallback_note": "Реальный лот из каталога «Подарки» (до 800). При покупке сразу заменяется на другой.",
+                    }
+        except Exception:
+            return None
+        return None
+
+    pool = ThreadPoolExecutor(max_workers=6)
+    try:
+        futs = [pool.submit(_probe, r) for r in cols[:18]]
+        for fut in as_completed(futs, timeout=3.5):
+            got = fut.result()
+            if got:
+                picked = got
+                break
+    except Exception:
+        pass
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+    with _GW_V10_LOCK:
+        if not picked and _GW_LIVE_V10.get("prize") and _GW_LIVE_V10["prize"].get("slug"):
+            picked = _GW_LIVE_V10["prize"]
+        if not picked:
+            picked = {
+                "title": "Нет свободного лота до 800",
+                "slug": "",
+                "gift_id": "",
+                "collection": "",
+                "price_stars": 0,
+                "lottie_url": "",
+                "webp_url": "",
+                "bg1": "#1e3a5f",
+                "bg2": "#0f172a",
+                "source": "empty",
+                "fallback_note": "Обновляем каталог «Подарки» — как только появится лот до 800, он отобразится здесь.",
+            }
+        _GW_LIVE_V10["ts"] = now
+        _GW_LIVE_V10["prize"] = picked
+        return picked
+
+def _gw_invalidate_prize_cache():
+    with _GW_V10_LOCK:
+        _GW_LIVE_V10["ts"] = 0.0
+        _GW_LIVE_V10["prize"] = None
+    try:
+        _GHA_NFT_LIST_CACHE.clear()
+    except Exception:
+        pass
+
+_gw_prev_lb_v10 = _gw_leaderboard
+def _gw_leaderboard():
+    res = _gw_prev_lb_v10()
+    res["prize"] = _gw_resolve_live_prize()
+    res["max_prize_stars"] = _GW_V10_MAX_STARS
+    return res

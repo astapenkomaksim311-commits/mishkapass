@@ -24395,7 +24395,8 @@ button[data-mode="stats"],
 
   function mountPrize(prize) {
     if (!stageEl) return;
-    var p = prize || {};
+    var p = prize || window.__v1106LastPrize;
+    if (!p) return;
     var slug = String(p.slug || "").toLowerCase();
     var title = String(p.title || "Загрузка лота…");
     var stars = Number(p.price_stars || 0);
@@ -24564,7 +24565,6 @@ button[data-mode="stats"],
   function openPanel() {
     if (!panel) return;
     panel.classList.add("open");
-    mountPrize(null);
     updateTimer();
     clearInterval(clockInt);
     clockInt = setInterval(updateTimer, 1000);
@@ -24594,7 +24594,7 @@ button[data-mode="stats"],
         '<span class="tn">Розыгрыш NFT</span>' +
         '<span class="ts">2–11 янв · старт в 20:00</span>' +
       '</div>' +
-      '<span class="mishka-gw-prize-badge" style="margin:0">500 ' + '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".8"/></svg>' + '</span>';
+      '<span class="mishka-gw-prize-badge" style="margin:0">— ' + '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".8"/></svg>' + '</span>';
     tile.onclick = openPanel;
     if (promoBtn) grid.insertBefore(tile, promoBtn);
     else grid.appendChild(tile);
@@ -24745,154 +24745,7 @@ button[data-mode="stats"],
   font-size: 11.5px !important;
 }
 </style>
-<script id="v1101-fix-js">
-(() => {
-  "use strict";
-  if (window.__v1101Ready) return;
-  window.__v1101Ready = 1;
 
-  const NEON_STAR =
-    '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true">' +
-    '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" ' +
-    'fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>' +
-    '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" ' +
-    'fill="#fef9c3" fill-opacity=".8"/></svg>';
-
-  function replaceStarsOnce(el) {
-    if (!el) return;
-    if (el.innerHTML.indexOf("⭐") !== -1) {
-      el.innerHTML = el.innerHTML.replace(/⭐/g, NEON_STAR);
-    }
-  }
-
-  function syncStaticGiveawayIcons() {
-    replaceStarsOnce(document.querySelector("#mishka-gw-tile .mishka-gw-prize-badge"));
-    replaceStarsOnce(document.getElementById("mishka-gw-prize-badge"));
-    replaceStarsOnce(document.getElementById("mishka-gw-prize-note"));
-    const tb = document.getElementById("v960-theme-btn");
-    if (tb) tb.remove();
-  }
-
-  const PREF_KEY = "mishkaPrefsV7";
-  const STEP_KEY = "v982StepMs";
-  const PROG = [
-    { bass: 146.83, pad: [293.66, 349.23, 440.00], lead: [587.33, 523.25, 440.00, 523.25, 659.25, 587.33, 440.00, 349.23] },
-    { bass: 116.54, pad: [233.08, 293.66, 349.23], lead: [466.16, 523.25, 587.33, 523.25, 466.16, 440.00, 349.23, 440.00] },
-    { bass: 174.61, pad: [349.23, 440.00, 523.25], lead: [698.46, 659.25, 587.33, 523.25, 587.33, 659.25, 523.25, 440.00] },
-    { bass: 130.81, pad: [261.63, 329.63, 392.00], lead: [523.25, 587.33, 659.25, 587.33, 523.25, 392.00, 440.00, 523.25] }
-  ];
-
-  let ac = null;
-  let master = null;
-  let lp = null;
-  let schedTimer = 0;
-  let nextTime = 0;
-  let stepIdx = 0;
-
-  function readPrefs() {
-    let raw = {};
-    try { raw = JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}; } catch (_) {}
-    const vol = Number.isFinite(Number(raw.musicVol)) ? Math.max(0, Math.min(100, Number(raw.musicVol))) : 75;
-    const on = raw.musicOn != null ? Boolean(raw.musicOn) : (vol > 0);
-    const ms = Math.max(95, Math.min(165, parseInt(localStorage.getItem(STEP_KEY) || "123", 10) || 123));
-    return { on: Boolean(on && vol > 0), vol, ms };
-  }
-
-  function ensureCtx() {
-    const p = readPrefs();
-    if (!p.on || document.hidden) return false;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return false;
-    if (!ac) {
-      ac = new AC();
-      lp = ac.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.value = 2150;
-      lp.Q.value = 0.65;
-      const comp = ac.createDynamicsCompressor();
-      comp.threshold.value = -10;
-      comp.ratio.value = 3;
-      master = ac.createGain();
-      master.gain.value = 0.44 * (p.vol / 100);
-      lp.connect(comp);
-      comp.connect(master);
-      master.connect(ac.destination);
-      nextTime = ac.currentTime + 0.04;
-    }
-    if (ac.state === "suspended") ac.resume().catch(() => {});
-    master.gain.setTargetAtTime(0.44 * (p.vol / 100), ac.currentTime, 0.04);
-    return ac.state === "running";
-  }
-
-  function voice(freq, t, dur, peak, type) {
-    const o = ac.createOscillator();
-    const g = ac.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(peak, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g);
-    g.connect(lp);
-    o.onended = () => { o.disconnect(); g.disconnect(); };
-    o.start(t);
-    o.stop(t + dur + 0.025);
-  }
-
-  function pumpScheduler() {
-    const p = readPrefs();
-    if (!p.on || document.hidden) {
-      if (master && ac) master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.06);
-      return;
-    }
-    if (!ensureCtx()) return;
-    const stepSec = p.ms / 1000;
-    if (nextTime < ac.currentTime + 0.01) {
-      nextTime = ac.currentTime + 0.03;
-    }
-    while (nextTime < ac.currentTime + 0.42) {
-      const bar = PROG[Math.floor(stepIdx / 16) % PROG.length];
-      const s = stepIdx % 16;
-      if (s === 0) {
-        bar.pad.forEach((f) => voice(f, nextTime, stepSec * 15.5, 0.068, "sine"));
-      }
-      if (s % 4 === 0 || s === 14) {
-        voice(bar.bass, nextTime, stepSec * 2.2, 0.25, "triangle");
-      }
-      if (s % 2 === 0) {
-        const lf = bar.lead[Math.floor(s / 2) % bar.lead.length];
-        voice(lf, nextTime, stepSec * 1.85, 0.14, "triangle");
-      }
-      nextTime += stepSec;
-      stepIdx = (stepIdx + 1) % 64;
-    }
-  }
-
-  function startScheduler() {
-    if (!schedTimer) {
-      schedTimer = setInterval(pumpScheduler, 60);
-    }
-    pumpScheduler();
-  }
-
-  document.addEventListener("pointerdown", startScheduler, { passive: true });
-  document.addEventListener("click", (e) => {
-    const t = e.target && e.target.closest
-      ? e.target.closest("[data-v982-ms], #v980-sw-mus, #v960-mus-btn, #v980-btn-reset")
-      : null;
-    if (t) setTimeout(pumpScheduler, 20);
-  }, { passive: true });
-  document.addEventListener("input", (e) => {
-    if (e.target && e.target.id === "v980-rng-mus") pumpScheduler();
-  }, { passive: true });
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && readPrefs().on) void 0;
-  });
-
-  syncStaticGiveawayIcons();
-  void 0;
-})();
-</script>
 <!-- @GHA_FIX_V1101:END -->
 
 <!-- @GHA_FIX_V1102:START -->
@@ -25139,7 +24992,7 @@ button[data-mode="stats"],
 
   function applyPrizeEverywhere(p) {
     if (!p || typeof p !== "object") return;
-    lastPrize = p;
+    lastPrize = p; window.__v1106LastPrize = p;
     const slug = String(p.slug || "").toLowerCase();
     const stars = Math.max(0, Math.floor(Number(p.price_stars || 0)));
     const priceTxt = stars > 0 ? String(stars) : "—";
