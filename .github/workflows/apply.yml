@@ -1,4 +1,4 @@
-name: Enable Photo Broadcast for Admin
+name: Add /reset_records Command & Instant Runner Best Sync
 
 on:
   workflow_dispatch:
@@ -20,7 +20,12 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Add photo broadcast handler to bot.py
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Add /reset_records and reset epoch tracking in bot.py
         shell: python
         run: |
           from pathlib import Path
@@ -34,43 +39,185 @@ jobs:
               raise SystemExit("bot.py not found")
           src = pyf.read_text(encoding="utf-8")
 
-          mark = "# @GHA_PHOTO_BROADCAST_V1"
+          src = re.sub(r"\n?# @GHA_RESET_RECORDS_V1[\s\S]*?(?=\nif __name__ == )", "\n", src)
           addon = textwrap.dedent("""
-          # @GHA_PHOTO_BROADCAST_V1
-          @bot.message_handler(content_types=["photo"])
-          def cmd_admin_photo_broadcast(message):
+          # @GHA_RESET_RECORDS_V1
+          _RECORDS_RESET_FILE = "/data/records_reset_epoch.txt"
+
+          def _get_records_reset_epoch():
+              try:
+                  with open(_RECORDS_RESET_FILE, "r", encoding="utf-8") as _rf:
+                      return int((_rf.read() or "0").strip() or "0")
+              except Exception:
+                  return 0
+
+          def _set_records_reset_epoch(val):
+              try:
+                  _gw_os.makedirs(_gw_os.path.dirname(_RECORDS_RESET_FILE), exist_ok=True)
+                  with open(_RECORDS_RESET_FILE, "w", encoding="utf-8") as _rf:
+                      _rf.write(str(int(val)))
+              except Exception:
+                  pass
+
+          @bot.message_handler(commands=["reset_records"])
+          def cmd_reset_records(message):
               if not message.from_user or message.from_user.id != ADMIN_ID:
                   return
-              if not message.photo:
-                  return
-              file_id = message.photo[-1].file_id
-              caption = (message.caption or "").strip()
-              if caption.lower().startswith("/broadcast_photo"):
-                  caption = caption[len("/broadcast_photo"):].strip()
-              sent = 0
-              failed = 0
-              for raw_uid in list(PLAYERS.keys()):
-                  if not str(raw_uid).isdigit():
-                      continue
-                  try:
-                      bot.send_photo(int(raw_uid), file_id, caption=caption[:1024] if caption else None)
-                      sent += 1
-                      _gw_time.sleep(0.04)
-                  except Exception:
-                      failed += 1
-              bot.send_message(message.chat.id, f"Рассылка с фото завершена: доставлено {sent}, ошибок {failed}.")
+              epoch = int(_gw_time.time())
+              _set_records_reset_epoch(epoch)
+              count = 0
+              for _uid, _pdata in list(PLAYERS.items()):
+                  if isinstance(_pdata, dict):
+                      _pdata["best"] = 0
+                      _pdata["reset_epoch"] = epoch
+                      count += 1
+              try:
+                  save_all()
+              except Exception:
+                  pass
+              try:
+                  tg_push_backup(force=True)
+              except Exception:
+                  pass
+              bot.send_message(
+                  message.chat.id,
+                  f"Рекорды Раннера сброшены в 0 у {count} игроков (метка {epoch}). Новые рекорды будут записываться сразу.",
+              )
           """).strip()
 
-          src = re.sub(r"\n?# @GHA_PHOTO_BROADCAST_V1[\s\S]*?(?=\nif __name__ == )", "\n", src)
           main_marker = 'if __name__ == "__main__":'
           if main_marker not in src:
               raise SystemExit("__main__ marker not found in bot.py")
           src = src.replace(main_marker, addon + "\n\n" + main_marker, 1)
 
+          sync_anchor = 'if d.get("best") is not None:'
+          sync_patch = (
+              '_cur_epoch = _get_records_reset_epoch()\n'
+              '                _cli_epoch = int(data.get("resetEpoch") or 0)\n'
+              '                if _cur_epoch > 0 and _cli_epoch < _cur_epoch:\n'
+              '                    p["best"] = 0\n'
+              '                    p["reset_epoch"] = _cur_epoch\n'
+              '                elif ' + sync_anchor[3:]
+          )
+          if "_get_records_reset_epoch()" not in src.split(main_marker)[0] and sync_anchor in src:
+              src = src.replace(sync_anchor, sync_patch, 1)
+
+          you_anchor = '"best": p.get("best", 0),'
+          if '"resetEpoch": _get_records_reset_epoch(),' not in src and you_anchor in src:
+              src = src.replace(
+                  you_anchor,
+                  you_anchor + '\n                    "resetEpoch": _get_records_reset_epoch(),',
+                  1,
+              )
+
           ast.parse(src, filename=str(pyf))
           pyf.write_text(src, encoding="utf-8")
           py_compile.compile(str(pyf), doraise=True)
-          print("OK bot.py photo broadcast added")
+          print("OK bot.py /reset_records")
+
+      - name: Sync resetEpoch and instant Runner record updates in index.html
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+          import textwrap
+
+          hf = Path("index.html")
+          if not hf.exists():
+              raise SystemExit("index.html not found")
+          html = hf.read_text(encoding="utf-8")
+
+          html = re.sub(
+              r"\n?<!-- @GHA_RESET_RECORDS_UI:START -->.*?<!-- @GHA_RESET_RECORDS_UI:END -->\n?",
+              "\n",
+              html,
+              flags=re.DOTALL,
+          )
+
+          close_script = "</" + "script>"
+          close_body = "</" + "body>"
+
+          ui_addon = textwrap.dedent("""
+          <!-- @GHA_RESET_RECORDS_UI:START -->
+          <script id="gha-reset-records-js">
+          (() => {
+            "use strict";
+            if (window.__ghaResetRecReady) return;
+            window.__ghaResetRecReady = 1;
+            const EPOCH_KEY = "mishkaRecResetEpoch";
+
+            const readEpoch = () => {
+              try { return parseInt(localStorage.getItem(EPOCH_KEY) || "0", 10) || 0; }
+              catch (_) { return 0; }
+            };
+            const saveEpoch = (val) => {
+              try { localStorage.setItem(EPOCH_KEY, String(Math.max(0, Math.floor(Number(val) || 0)))); }
+              catch (_) {}
+            };
+
+            const origFetch = window.fetch ? window.fetch.bind(window) : null;
+            if (origFetch) {
+              window.fetch = function (input, init) {
+                const url = typeof input === "string" ? input : ((input && input.url) || "");
+                let nextInit = init;
+                if (url.indexOf("/api/sync") !== -1 && init && typeof init.body === "string") {
+                  try {
+                    const body = JSON.parse(init.body);
+                    body.resetEpoch = readEpoch();
+                    nextInit = Object.assign({}, init, { body: JSON.stringify(body) });
+                  } catch (_) {}
+                }
+                return origFetch(input, nextInit).then((resp) => {
+                  if (url.indexOf("/api/sync") !== -1) {
+                    resp.clone().json().then((d) => {
+                      const you = d && d.you;
+                      if (!you) return;
+                      const srvEpoch = Number(you.resetEpoch || 0);
+                      const locEpoch = readEpoch();
+                      if (srvEpoch > locEpoch) {
+                        saveEpoch(srvEpoch);
+                        if (typeof state !== "undefined" && state) {
+                          state.best = Number(you.best || 0);
+                          try { localStorage.setItem("mishkaV17", JSON.stringify(state)); } catch (_) {}
+                          if (typeof updateHUD === "function") updateHUD();
+                        }
+                      } else if (typeof state !== "undefined" && state && Number(you.best || 0) > Number(state.best || 0)) {
+                        state.best = Number(you.best || 0);
+                        try { localStorage.setItem("mishkaV17", JSON.stringify(state)); } catch (_) {}
+                        if (typeof updateHUD === "function") updateHUD();
+                      }
+                    }).catch(() => {});
+                  }
+                  return resp;
+                });
+              };
+            }
+          })();
+          </script>
+          <!-- @GHA_RESET_RECORDS_UI:END -->
+          """).strip()
+
+          if close_body in html:
+              html = html.replace(close_body, "\n" + ui_addon + "\n" + close_body, 1)
+          else:
+              html = html + "\n" + ui_addon + "\n"
+
+          for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script), html, flags=re.DOTALL):
+              body = m.group(1).strip()
+              if not body:
+                  continue
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(body)
+                  jp = tf.name
+              proc = subprocess.run(["node", "--check", jp], capture_output=True, text=True)
+              Path(jp).unlink(missing_ok=True)
+              if proc.returncode != 0:
+                  raise SystemExit(proc.stderr)
+
+          hf.write_text(html, encoding="utf-8")
+          print("OK index.html resetEpoch sync")
 
       - name: Commit and push
         run: |
@@ -80,6 +227,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add bot.py
-          git commit -m "feat: allow admin to broadcast photo with caption to all players"
+          git add bot.py index.html
+          git commit -m "feat: add admin /reset_records command with epoch sync and instant Runner best update"
           git push
