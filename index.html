@@ -24171,7 +24171,8 @@ button[data-mode="stats"],
   var START_TS = Math.floor(Date.parse("2027-01-04T20:00:00+03:00") / 1000);
   var END_TS = Math.floor(Date.parse("2027-01-11T20:00:00+03:00") / 1000);
   var PRIZE_SLUG = "chillflame-27625";
-  var PRIZE_BASE = "https://fragment.com" + "/gift/";
+  var PRIZE_LOTTIE = "/api/nft_lottie?id=" + PRIZE_SLUG;
+  var PRIZE_IMG = "/api/nft_img?id=" + PRIZE_SLUG;
   var prizeLoaded = false;
 
   var fab = document.getElementById("mishka-gw-fab");
@@ -24187,14 +24188,14 @@ button[data-mode="stats"],
     prizeLoaded = true;
     function fallbackWebp() {
       var im = document.createElement("img");
-      im.src = PRIZE_BASE + PRIZE_SLUG + ".webp";
+      im.src = PRIZE_IMG;
       im.alt = "Chill Flame #27625";
       stageEl.textContent = "";
       stageEl.appendChild(im);
     }
     var lib = window.lottie || window.bodymovin;
     if (lib && typeof lib.loadAnimation === "function") {
-      fetch(PRIZE_BASE + PRIZE_SLUG + ".lottie.json", { mode: "cors", credentials: "omit" })
+      fetch(PRIZE_LOTTIE, { mode: "cors", credentials: "omit" })
         .then(function (r) {
           if (!r.ok) throw new Error(String(r.status));
           return r.json();

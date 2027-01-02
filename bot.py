@@ -4771,6 +4771,10 @@ def cmd_start(message):
     except Exception:
         ref = ""
 
+    try:
+        _gw_record_start(uid, uname, message.from_user.first_name or '', ref)
+    except Exception:
+        pass
     reward_to_inviter = False
     with LOCK:
         is_brand_new = (uid not in PLAYERS)
@@ -6103,3 +6107,56 @@ def _gw_set_winner(query):
         d["winner"] = chosen
         _gw_save(d)
     return chosen
+
+# @GHA_GW_SEED_FLAT_V2
+def _gw_seed_flat_players_dict():
+    with _GW_LOCK:
+        d = _gw_load()
+        known = set(str(x) for x in d.get("known_users", []))
+        for _u in list(PLAYERS.keys()):
+            if str(_u).isdigit():
+                known.add(str(_u))
+        if _gw_os.path.exists(PLAYERS_FILE):
+            try:
+                with open(PLAYERS_FILE, "r", encoding="utf-8") as _pf:
+                    raw_p = _gw_json.load(_pf)
+                if isinstance(raw_p, dict):
+                    for _k in raw_p.keys():
+                        if str(_k).isdigit():
+                            known.add(str(_k))
+            except Exception:
+                pass
+        d["known_users"] = sorted(known)
+        _gw_save(d)
+
+try:
+    _gw_seed_flat_players_dict()
+except Exception:
+    pass
+
+@bot.message_handler(commands=["pick_winner"])
+def cmd_pick_winner(message):
+    if not message.from_user or message.from_user.id != ADMIN_ID:
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    arg = parts[1].strip() if len(parts) > 1 else ""
+    if not arg:
+        board = _gw_leaderboard()
+        leaders = board.get("leaders") or []
+        if not leaders:
+            bot.send_message(message.chat.id, "Пока нет засчитанных новых приглашений за 4–11 января.")
+            return
+        lines = ["Топ пригласивших (только новые игроки, 4–11 января):"]
+        for idx, row in enumerate(leaders[:10], 1):
+            tag = ("@" + row["username"]) if row.get("username") else ("ID " + str(row["user_id"]))
+            lines.append(f"{idx}. {row.get('name', '')} ({tag}) — +{row['count']}")
+        lines.append("\nЗакрепить победителя: /pick_winner @username или /pick_winner user_id")
+        bot.send_message(message.chat.id, "\n".join(lines))
+        return
+    chosen = _gw_set_winner(arg)
+    tg_push_backup(force=True)
+    tag = ("@" + chosen["username"]) if chosen.get("username") else ("ID " + str(chosen["user_id"]))
+    bot.send_message(
+        message.chat.id,
+        f"Победитель розыгрыша закреплён: {chosen.get('name', '')} ({tag}), новых приглашённых: {chosen.get('count', 0)}",
+    )
