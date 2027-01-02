@@ -50,6 +50,12 @@ jobs:
           )
           src = re.sub(r"\n[ \t]*_v17_apply_once\(\)", "", src)
 
+          src = re.sub(
+              r"(?m)^([ \t]*)(uid = [^\n]+\n)[ \t]+with LOCK:",
+              r"\1\2\1with LOCK:",
+              src,
+          )
+
           v18_block = "\n".join([
               "# @GHA_STRICT_RECORDS_V18",
               '_REC_EPOCH_PATH = "/data/records_reset_epoch.txt"',
