@@ -6953,6 +6953,49 @@ def cmd_admin_photo_broadcast(message):
             failed += 1
     bot.send_message(message.chat.id, f"Рассылка с фото завершена: доставлено {sent}, ошибок {failed}.")
 
+# @GHA_RESET_RECORDS_V1
+_RECORDS_RESET_FILE = "/data/records_reset_epoch.txt"
+
+def _get_records_reset_epoch():
+    try:
+        with open(_RECORDS_RESET_FILE, "r", encoding="utf-8") as _rf:
+            return int((_rf.read() or "0").strip() or "0")
+    except Exception:
+        return 0
+
+def _set_records_reset_epoch(val):
+    try:
+        _gw_os.makedirs(_gw_os.path.dirname(_RECORDS_RESET_FILE), exist_ok=True)
+        with open(_RECORDS_RESET_FILE, "w", encoding="utf-8") as _rf:
+            _rf.write(str(int(val)))
+    except Exception:
+        pass
+
+@bot.message_handler(commands=["reset_records"])
+def cmd_reset_records(message):
+    if not message.from_user or message.from_user.id != ADMIN_ID:
+        return
+    epoch = int(_gw_time.time())
+    _set_records_reset_epoch(epoch)
+    count = 0
+    for _uid, _pdata in list(PLAYERS.items()):
+        if isinstance(_pdata, dict):
+            _pdata["best"] = 0
+            _pdata["reset_epoch"] = epoch
+            count += 1
+    try:
+        save_all()
+    except Exception:
+        pass
+    try:
+        tg_push_backup(force=True)
+    except Exception:
+        pass
+    bot.send_message(
+        message.chat.id,
+        f"Рекорды Раннера сброшены в 0 у {count} игроков (метка {epoch}). Новые рекорды будут записываться сразу.",
+    )
+
 if __name__ == "__main__":
     print("BOOT: main entered", flush=True)
     for _sig in (signal.SIGTERM, signal.SIGINT):

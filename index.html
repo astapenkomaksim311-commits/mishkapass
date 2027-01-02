@@ -24939,5 +24939,63 @@ button[data-mode="stats"],
 </script>
 <!-- @GHA_V1106_SYNC_MUSIC:END -->
 
+
+<!-- @GHA_RESET_RECORDS_UI:START -->
+<script id="gha-reset-records-js">
+(() => {
+  "use strict";
+  if (window.__ghaResetRecReady) return;
+  window.__ghaResetRecReady = 1;
+  const EPOCH_KEY = "mishkaRecResetEpoch";
+
+  const readEpoch = () => {
+    try { return parseInt(localStorage.getItem(EPOCH_KEY) || "0", 10) || 0; }
+    catch (_) { return 0; }
+  };
+  const saveEpoch = (val) => {
+    try { localStorage.setItem(EPOCH_KEY, String(Math.max(0, Math.floor(Number(val) || 0)))); }
+    catch (_) {}
+  };
+
+  const origFetch = window.fetch ? window.fetch.bind(window) : null;
+  if (origFetch) {
+    window.fetch = function (input, init) {
+      const url = typeof input === "string" ? input : ((input && input.url) || "");
+      let nextInit = init;
+      if (url.indexOf("/api/sync") !== -1 && init && typeof init.body === "string") {
+        try {
+          const body = JSON.parse(init.body);
+          body.resetEpoch = readEpoch();
+          nextInit = Object.assign({}, init, { body: JSON.stringify(body) });
+        } catch (_) {}
+      }
+      return origFetch(input, nextInit).then((resp) => {
+        if (url.indexOf("/api/sync") !== -1) {
+          resp.clone().json().then((d) => {
+            const you = d && d.you;
+            if (!you) return;
+            const srvEpoch = Number(you.resetEpoch || 0);
+            const locEpoch = readEpoch();
+            if (srvEpoch > locEpoch) {
+              saveEpoch(srvEpoch);
+              if (typeof state !== "undefined" && state) {
+                state.best = Number(you.best || 0);
+                try { localStorage.setItem("mishkaV17", JSON.stringify(state)); } catch (_) {}
+                if (typeof updateHUD === "function") updateHUD();
+              }
+            } else if (typeof state !== "undefined" && state && Number(you.best || 0) > Number(state.best || 0)) {
+              state.best = Number(you.best || 0);
+              try { localStorage.setItem("mishkaV17", JSON.stringify(state)); } catch (_) {}
+              if (typeof updateHUD === "function") updateHUD();
+            }
+          }).catch(() => {});
+        }
+        return resp;
+      });
+    };
+  }
+})();
+</script>
+<!-- @GHA_RESET_RECORDS_UI:END -->
 </body>
 </html>
