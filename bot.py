@@ -5906,38 +5906,6 @@ def _v910_warm_photos():
             pass
         time.sleep(0.15)
 
-if __name__ == "__main__":
-    print("BOOT: main entered", flush=True)
-    for _sig in (signal.SIGTERM, signal.SIGINT):
-        try:
-            signal.signal(_sig, _handle_sigterm)
-        except Exception:
-            pass
-    threading.Thread(target=run_api, daemon=True).start()
-    threading.Thread(target=_players_flush_loop, daemon=True).start()
-    def _boot_bg():
-        try:
-            load_all()
-            _load_all_users()
-            feed_load()
-            tw_load_state()
-            init_activity_db()
-            ensure_season()
-        except Exception as _be:
-            print("boot_bg error:", _be, flush=True)
-        if not PLAYERS:
-            threading.Thread(target=tg_restore_backup, daemon=True).start()
-        threading.Thread(target=_v840_retention_loop, daemon=True).start()
-        threading.Thread(target=_v836_sync_menu_button, daemon=True).start()
-        threading.Thread(target=_backup_loop, daemon=True).start()
-        threading.Thread(target=_ensure_fonts, daemon=True).start()
-        threading.Thread(target=refresh_gift_market, args=(True,), daemon=True).start()
-        threading.Thread(target=crash_auto_loop, daemon=True).start()
-        threading.Thread(target=arena_loop, daemon=True).start()
-        threading.Thread(target=_v910_warm_photos, daemon=True).start()
-    threading.Thread(target=_boot_bg, daemon=True).start()
-    run_bot()
-
 # @GHA_REF_GIVEAWAY_V1
 import glob as _gw_glob
 import json as _gw_json
@@ -6857,3 +6825,35 @@ def _gw_leaderboard():
     res["prize"] = _gw_resolve_live_prize()
     res["max_prize_stars"] = _GW_V10_MAX_STARS
     return res
+
+if __name__ == "__main__":
+    print("BOOT: main entered", flush=True)
+    for _sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            signal.signal(_sig, _handle_sigterm)
+        except Exception:
+            pass
+    threading.Thread(target=run_api, daemon=True).start()
+    threading.Thread(target=_players_flush_loop, daemon=True).start()
+    def _boot_bg():
+        try:
+            load_all()
+            _load_all_users()
+            feed_load()
+            tw_load_state()
+            init_activity_db()
+            ensure_season()
+        except Exception as _be:
+            print("boot_bg error:", _be, flush=True)
+        if not PLAYERS:
+            threading.Thread(target=tg_restore_backup, daemon=True).start()
+        threading.Thread(target=_v840_retention_loop, daemon=True).start()
+        threading.Thread(target=_v836_sync_menu_button, daemon=True).start()
+        threading.Thread(target=_backup_loop, daemon=True).start()
+        threading.Thread(target=_ensure_fonts, daemon=True).start()
+        threading.Thread(target=refresh_gift_market, args=(True,), daemon=True).start()
+        threading.Thread(target=crash_auto_loop, daemon=True).start()
+        threading.Thread(target=arena_loop, daemon=True).start()
+        threading.Thread(target=_v910_warm_photos, daemon=True).start()
+    threading.Thread(target=_boot_bg, daemon=True).start()
+    run_bot()
