@@ -20,442 +20,84 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Rebuild Upgrade backend with exact Telegram prices, NFT targets, and 0.92 edge math
+      - name: Make bot.py startup resilient and verify syntax
         shell: python
         run: |
           from pathlib import Path
+          import ast
           import py_compile
-          import re
 
           py_files = sorted(Path(".").rglob("bot.py"))
           if not py_files:
-              raise SystemExit("bot.py not found")
+              raise SystemExit("bot.py not found in repository")
 
-          new_gifts = "\n".join([
-              "UPG_MIN = 1",
-              "UPG_MAX = 1000000",
-              "UPG_EDGE = 0.92",
-              "UPGRADE_GIFTS = {",
-              '    "5170233102089322756": {"name": "Мишка 🧸",      "price": 15,  "emoji": "🧸"},',
-              '    "5170145012310081615": {"name": "Сердечко 💝",   "price": 15,  "emoji": "💝"},',
-              '    "5168103777563050263": {"name": "Роза 🌹",       "price": 25,  "emoji": "🌹"},',
-              '    "5170250947678437525": {"name": "Подарок 🎁",    "price": 25,  "emoji": "🎁"},',
-              '    "5170144170496491616": {"name": "Торт 🎂",       "price": 50,  "emoji": "🎂"},',
-              '    "6028601630662853006": {"name": "Шампанское 🍾", "price": 50,  "emoji": "🍾"},',
-              '    "5170314324215857265": {"name": "Букет 💐",      "price": 50,  "emoji": "💐"},',
-              '    "5170564780938756245": {"name": "Ракета 🚀",     "price": 50,  "emoji": "🚀"},',
-              '    "5170690322832818290": {"name": "Кольцо 💍",     "price": 100, "emoji": "💍"},',
-              '    "5168043875654172773": {"name": "Кубок 🏆",      "price": 100, "emoji": "🏆"},',
-              '    "5170521118301225164": {"name": "Бриллиант 💎",  "price": 100, "emoji": "💎"},',
-              "}",
-          ])
-
-          gifts_re = re.compile(
-              r"UPG_MIN\s*=\s*\d+\s*\nUPG_MAX\s*=\s*\d+\s*\nUPG_EDGE\s*=\s*[0-9.]+\s*\nUPGRADE_GIFTS\s*=\s*\{.*?\n\}",
-              flags=re.DOTALL,
-          )
-
-          nft_targets_route = "\n".join([
-              '            elif self.path.startswith("/api/upgrade/nft_targets"):',
-              '                slug = str(data.get("slug") or "astralshard").strip().lower()',
-              '                gid_in = str(data.get("gift_id") or "").strip()',
-              '                page_res = _gha_fetch_resale_page(gid_in, slug=slug, offset="", sort_asc=True)',
-              '                self._reply(200, json.dumps({"ok": True, "items": page_res.get("items", [])[:24], "err": page_res.get("err", "")}, ensure_ascii=False).encode("utf-8"))',
-              "                return",
-          ])
-
-          old_lookup = "\n".join([
-              '                g = UPGRADE_GIFTS.get(gid)',
-              "                if not g:",
-              '                    self._reply(200, b\'{"ok": false, "error": "gift"}\')',
-              "                    return",
-              '                cap_price = min(UPG_MAX, max(1, (max(0, int(g["price"])) * 3) // 4))',
-          ])
-          new_lookup = "\n".join([
-              "                g = UPGRADE_GIFTS.get(gid)",
-              '                is_nft_target = False',
-              '                if not g and "-" in gid:',
-              '                    _sp, _np = gid.rsplit("-", 1)',
-              "                    if _np.isdigit():",
-              '                        _meta = _gha_enrich_nft_meta(_sp, int(_np), int(data.get("target_price") or 0))',
-              '                        if _meta and int(_meta.get("price") or 0) > 0:',
-              '                            is_nft_target = True',
-              "                            g = {",
-              '                                "name": str(data.get("target_name") or _sp)[:42] + f" #{_meta[\'num\']}",',
-              '                                "price": int(_meta["price"]),',
-              '                                "emoji": "💎",',
-              '                                "backdrop": _meta.get("backdrop") or "",',
-              '                                "model": _meta.get("model") or "",',
-              "                            }",
-              "                if not g:",
-              '                    self._reply(200, json.dumps({"ok": False, "error": "gift", "message": "Цель не найдена"}, ensure_ascii=False).encode("utf-8"))',
-              "                    return",
-              '                cap_price = max(1, int(math.floor((int(g["price"]) * 0.75) / UPG_EDGE)))',
-          ])
-
-          old_win_add = '                        won_item = _inv_add_item(me, gid) if win else None'
-          new_win_add = "\n".join([
-              "                        won_item = None",
-              "                        if win:",
-              "                            if is_nft_target:",
-              '                                _inv_n = _inv_norm_list(me.get("inv", []))',
-              "                                won_item = {",
-              '                                    "uid": f"nft_{int(time.time() * 1000)}_{secrets.token_hex(3)}",',
-              '                                    "gid": gid,',
-              '                                    "name": g["name"],',
-              '                                    "emoji": "💎",',
-              '                                    "price": int(g["price"]),',
-              '                                    "backdrop": g.get("backdrop") or "",',
-              '                                    "model": g.get("model") or "",',
-              "                                }",
-              "                                _inv_n.append(won_item)",
-              '                                me["inv"] = _inv_n',
-              "                            else:",
-              "                                won_item = _inv_add_item(me, gid)",
+          safe_mtproto = "\n".join([
+              "def _gha_ensure_mtproto():",
+              "    global _GHA_MT_LOOP, _GHA_MT_CLIENT",
+              "    try:",
+              '        api_id = int(str(os.environ.get("TG_API_ID", "0") or "0").strip() or 0)',
+              '        api_hash = str(os.environ.get("TG_API_HASH", "") or "").strip()',
+              '        sess_str = str(os.environ.get("TG_SESSION", "") or "").strip()',
+              "    except Exception:",
+              "        return None, None",
+              "    if not (api_id and api_hash and sess_str):",
+              "        return None, None",
+              "    with _GHA_MT_LOCK:",
+              "        if _GHA_MT_CLIENT is not None and _GHA_MT_LOOP is not None and _GHA_MT_LOOP.is_running():",
+              "            return _GHA_MT_LOOP, _GHA_MT_CLIENT",
+              "        try:",
+              "            from telethon import TelegramClient",
+              "            from telethon.sessions import StringSession",
+              "        except Exception as imp_err:",
+              '            print("telethon unavailable:", imp_err, flush=True)',
+              "            return None, None",
+              "        loop = _gha_aio.new_event_loop()",
+              "        ready = threading.Event()",
+              "        holder = {}",
+              "        def _runner():",
+              "            try:",
+              "                _gha_aio.set_event_loop(loop)",
+              "                client = TelegramClient(StringSession(sess_str), api_id, api_hash, loop=loop)",
+              "                async def _boot():",
+              "                    try:",
+              "                        await client.connect()",
+              '                        holder["client"] = client',
+              "                    except Exception as conn_err:",
+              '                        print("mtproto connect error:", conn_err, flush=True)',
+              "                    finally:",
+              "                        ready.set()",
+              "                loop.create_task(_boot())",
+              "                loop.run_forever()",
+              "            except Exception as run_err:",
+              '                print("mtproto loop error:", run_err, flush=True)',
+              "                ready.set()",
+              "        threading.Thread(target=_runner, daemon=True).start()",
+              "        ready.wait(timeout=8.0)",
+              "        _GHA_MT_LOOP = loop",
+              '        _GHA_MT_CLIENT = holder.get("client")',
+              "        return _GHA_MT_LOOP, _GHA_MT_CLIENT",
           ])
 
           for pyf in py_files:
               src = pyf.read_text(encoding="utf-8")
-              if not gifts_re.search(src):
-                  raise SystemExit("UPGRADE_GIFTS block not found")
-              src = gifts_re.sub(lambda _: new_gifts, src, count=1)
-              if 'self.path.startswith("/api/upgrade/nft_targets")' not in src:
-                  src = src.replace(
-                      '            elif self.path.startswith("/api/upgrade/catalog"):',
-                      nft_targets_route + "\n" + '            elif self.path.startswith("/api/upgrade/catalog"):',
-                      1,
-                  )
-              if old_lookup in src:
-                  src = src.replace(old_lookup, new_lookup, 1)
+              if "def _gha_ensure_mtproto():" in src and "def _gha_download_tg_file(" in src:
+                  head, rest = src.split("def _gha_ensure_mtproto():", 1)
+                  _, tail = rest.split("def _gha_download_tg_file(", 1)
+                  src = head + safe_mtproto + "\n\ndef _gha_download_tg_file(" + tail
+
               src = src.replace(
-                  "chance = min(0.75, max(0.01, (total_stake / float(max(1, cap_price))) * 0.75))",
-                  'chance = min(0.75, max(0.01, (total_stake / float(max(1, int(g["price"])))) * UPG_EDGE))',
+                  'print("infinity_polling error:", e)',
+                  'print("infinity_polling error:", e, flush=True)',
               )
-              if old_win_add in src:
-                  src = src.replace(old_win_add, new_win_add, 1)
+              src = src.replace(
+                  "bot.infinity_polling(timeout=25, long_polling_timeout=25, skip_pending=True)",
+                  'print("Starting Telegram polling...", flush=True)\n            bot.infinity_polling(timeout=25, long_polling_timeout=25, skip_pending=True)',
+              )
+
+              ast.parse(src, filename=str(pyf))
               pyf.write_text(src, encoding="utf-8")
               py_compile.compile(str(pyf), doraise=True)
-              print("OK", pyf)
-
-      - name: Rebuild Upgrade frontend with Gifts + live NFT targets and zero lag in index.html
-        shell: python
-        run: |
-          from pathlib import Path
-          import re
-          import subprocess
-          import tempfile
-
-          targets = sorted(Path(".").rglob("index.html"))
-          if not targets:
-              raise SystemExit("index.html not found")
-
-          MARK_S = "<!-- @GHA_UPG_REBUILD:START -->"
-          MARK_E = "<!-- @GHA_UPG_REBUILD:END -->"
-
-          css_text = "\n".join([
-              '<style id="gha-upg-v3-css">',
-              "#w41-liquid,#u18-halo,#u18-corners,#u18-scan,#u19-counter,#w45-orbit,#w45-cardinals,#w45-glint,#w48-compass,#w48-comet,#w48-echo-arc{display:none!important;animation:none!important}",
-              "#v827-upg,#v827-upg *{animation:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}",
-              "#v827-upg{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;background:#070c1b;color:#f8fafc;font-variant-numeric:tabular-nums}",
-              "#gu3-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + var(--v999-top,env(safe-area-inset-top,0px))) 12px 10px;background:#0b1226;border-bottom:1px solid #1e2d4d}",
-              "#gu3-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;max-width:416px;width:100%;margin:0 auto}",
-              ".gu3-tabs2{display:grid;grid-template-columns:1fr 1fr;gap:6px}",
-              ".gu3-tab{height:36px!important;min-height:36px!important;border-radius:10px!important;background-color:#131d36!important;color:#cbd5e1!important;border:1px solid #263759!important;font-size:12.5px!important;font-weight:800!important}",
-              ".gu3-tab.on{background-color:#059669!important;color:#ffffff!important;border-color:#10b981!important}",
-              "#gu3-ring{position:relative;width:206px;height:206px;margin:2px auto;display:flex;align-items:center;justify-content:center}",
-              "#gu3-ring svg{width:206px;height:206px;display:block}",
-              "#gu3-ptr-wrap{position:absolute;inset:0;pointer-events:none;will-change:transform}",
-              "#gu3-ptr{position:absolute;left:50%;top:2px;width:4px;height:24px;margin-left:-2px;border-radius:99px;background:#fde047}",
-              "#gu3-core{position:absolute;inset:26px;border-radius:50%;background:#0d162d;border:1.5px solid #253659;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:6px}",
-              ".gu3-card{background:#0d162d;border:1px solid #223254;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}",
-              ".gu3-row4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}",
-              ".gu3-chip{height:32px!important;min-height:32px!important;padding:0 4px!important;border-radius:9px!important;background-color:#152240!important;color:#e2e8f0!important;border:1px solid #283b63!important;font-size:11px!important;font-weight:800!important}",
-              ".gu3-chip.on{background-color:#2563eb!important;color:#ffffff!important;border-color:#3b82f6!important}",
-              ".gu3-step-row{display:grid;grid-template-columns:42px 1fr 42px;gap:6px;align-items:center}",
-              "#gu3-inp{width:100%;height:40px;border-radius:10px;border:1px solid #2e4370;background:#070d1e;color:#fff;font-size:17px;font-weight:900;text-align:center;outline:none}",
-              ".gu3-sel{width:100%;height:36px;border-radius:9px;border:1px solid #2b3f6b;background:#070d1e;color:#f8fafc;padding:0 8px;font-size:12px;font-weight:700}",
-              ".gu3-inv-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:12px;background:#0d162d;border:1px solid #223254}",
-              "</style>",
-          ])
-
-          js_text = "\n".join([
-              '<script id="gha-upg-v3-js">',
-              "(() => {",
-              '  "use strict";',
-              "  if (window.__ghaUpgV3) return;",
-              "  window.__ghaUpgV3 = 1;",
-              "  const EDGE = 0.92;",
-              "  const MIN_CH = 0.01;",
-              "  const MAX_CH = 0.75;",
-              "  const CIRC = 2 * Math.PI * 88;",
-              "  const BASE_GIFTS = [",
-              '    { gid: "5170233102089322756", name: "Мишка", price: 15, emoji: "🧸" },',
-              '    { gid: "5170145012310081615", name: "Сердечко", price: 15, emoji: "💝" },',
-              '    { gid: "5170250947678437525", name: "Подарок", price: 25, emoji: "🎁" },',
-              '    { gid: "5168103777563050263", name: "Роза", price: 25, emoji: "🌹" },',
-              '    { gid: "5170144170496491616", name: "Торт", price: 50, emoji: "🎂" },',
-              '    { gid: "5170314324215857265", name: "Букет", price: 50, emoji: "💐" },',
-              '    { gid: "5170564780938756245", name: "Ракета", price: 50, emoji: "🚀" },',
-              '    { gid: "6028601630662853006", name: "Шампанское", price: 50, emoji: "🍾" },',
-              '    { gid: "5168043875654172773", name: "Кубок", price: 100, emoji: "🏆" },',
-              '    { gid: "5170690322832818290", name: "Кольцо", price: 100, emoji: "💍" },',
-              '    { gid: "5170521118301225164", name: "Бриллиант", price: 100, emoji: "💎" }',
-              "  ];",
-              "  const NFT_COLS = [",
-              '    { slug: "astralshard", name: "Astral Shard" },',
-              '    { slug: "artisanbrick", name: "Artisan Brick" },',
-              '    { slug: "bdaycandle", name: "B-Day Candle" },',
-              '    { slug: "berrybox", name: "Berry Box" },',
-              '    { slug: "crystalball", name: "Crystal Ball" },',
-              '    { slug: "durovscap", name: "Durov Cap" },',
-              '    { slug: "plushpepe", name: "Plush Pepe" },',
-              '    { slug: "preciouspeach", name: "Precious Peach" }',
-              "  ];",
-              "  const capFor = (price) => Math.max(1, Math.floor((Number(price) * MAX_CH) / EDGE));",
-              "  const chanceFor = (stake, price) => Math.min(MAX_CH, Math.max(MIN_CH, (stake / Math.max(1, price)) * EDGE));",
-              '  let tab = "upg";',
-              '  let targetKind = "gift";',
-              "  let targetGid = BASE_GIFTS[0].gid;",
-              '  let nftSlug = "astralshard";',
-              "  let nftLots = [];",
-              "  let nftBusy = false;",
-              '  let srcUid = "";',
-              "  let extraStars = 1;",
-              "  let turbo = false;",
-              "  let busy = false;",
-              '  let statusMsg = "";',
-              '  let statusCol = "#93c5fd";',
-              "  const getInit = () => {",
-              "    try {",
-              "      return (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||",
-              "        (window.tg && window.tg.initData) ||",
-              '        new URLSearchParams((location.hash || "").replace(/^#/, "")).get("tgWebAppData") || "";',
-              '    } catch (_) { return ""; }',
-              "  };",
-              "  const starsNow = () => (typeof state !== 'undefined' && state ? Math.max(0, Math.floor(Number(state.stars) || 0)) : 0);",
-              "  const invNow = () => (typeof state !== 'undefined' && state && Array.isArray(state.inv) ? state.inv : []);",
-              "  const normInv = () => invNow().map((raw, idx) => {",
-              '    const obj = raw && typeof raw === "object";',
-              '    const gid = String(obj ? (raw.gid || raw.id || "") : raw);',
-              '    const meta = BASE_GIFTS.find((g) => g.gid === gid) || { name: "Подарок", price: 15, emoji: gid.includes("-") ? "💎" : "🎁" };',
-              "    const uid = String(obj && raw.uid ? raw.uid : idx);",
-              "    const price = Math.max(1, Number((obj && raw.price) || meta.price || 15));",
-              "    return { uid, gid, name: String((obj && raw.name) || meta.name), emoji: String((obj && raw.emoji) || meta.emoji), price, idx };",
-              "  });",
-              "  const syncSrv = (stars, inv) => {",
-              "    if (typeof state !== 'undefined' && state) {",
-              "      if (typeof stars === 'number') state.stars = Math.max(0, Math.floor(stars));",
-              "      if (Array.isArray(inv)) state.inv = inv;",
-              "      if (typeof saveState === 'function') saveState();",
-              "    }",
-              "    if (typeof updateHUD === 'function') updateHUD();",
-              "  };",
-              "  async function loadNftLots(slug) {",
-              "    if (nftBusy) return;",
-              "    nftBusy = true;",
-              "    try {",
-              "      const base = typeof API !== 'undefined' ? API : '';",
-              "      const res = await fetch(base + '/api/upgrade/nft_targets', {",
-              "        method: 'POST',",
-              "        headers: { 'Content-Type': 'application/json' },",
-              "        body: JSON.stringify({ slug })",
-              "      });",
-              "      const d = res.ok ? await res.json().catch(() => null) : null;",
-              "      nftLots = d && d.ok && Array.isArray(d.items) ? d.items.filter((x) => Number(x.price) > 0) : [];",
-              "      if (targetKind === 'nft' && nftLots.length && !nftLots.some((x) => x.id === targetGid)) {",
-              "        targetGid = nftLots[0].id;",
-              "      }",
-              "    } catch (_) { nftLots = []; }",
-              "    nftBusy = false;",
-              "    render();",
-              "  }",
-              "  function ensureHost() {",
-              "    let root = document.getElementById('v827-upg');",
-              "    if (!root) {",
-              "      root = document.createElement('div');",
-              "      root.id = 'v827-upg';",
-              "      document.body.appendChild(root);",
-              "    }",
-              "    return root;",
-              "  }",
-              "  function pickTarget(srcP) {",
-              "    if (targetKind === 'nft') {",
-              "      const valid = nftLots.filter((x) => Number(x.price) > srcP);",
-              "      const hit = valid.find((x) => x.id === targetGid) || valid[0];",
-              "      if (hit) {",
-              "        const col = NFT_COLS.find((c) => c.slug === nftSlug);",
-              "        return { gid: hit.id, name: (col ? col.name : nftSlug) + ' #' + hit.num, price: Number(hit.price), emoji: '💎', isNft: true };",
-              "      }",
-              "    }",
-              "    const cands = BASE_GIFTS.filter((g) => g.price > srcP);",
-              "    const pool = cands.length ? cands : [BASE_GIFTS[BASE_GIFTS.length - 1]];",
-              "    const g = pool.find((x) => x.gid === targetGid) || pool[0];",
-              "    return { gid: g.gid, name: g.name, price: g.price, emoji: g.emoji, isNft: false };",
-              "  }",
-              "  function render() {",
-              "    const root = ensureHost();",
-              "    const inv = normInv();",
-              "    const src = inv.find((x) => x.uid === srcUid) || null;",
-              "    if (!src) srcUid = '';",
-              "    const srcP = src ? src.price : 0;",
-              "    const tgt = pickTarget(srcP);",
-              "    targetGid = tgt.gid;",
-              "    const cap = capFor(tgt.price);",
-              "    const maxExtra = Math.max(0, cap - srcP);",
-              "    const minExtra = src ? 0 : 1;",
-              "    extraStars = Math.max(minExtra, Math.min(maxExtra, Math.round(Number(extraStars) || 0)));",
-              "    const stake = Math.max(1, srcP + extraStars);",
-              "    const ch = chanceFor(stake, tgt.price);",
-              "    const mult = (tgt.price / stake).toFixed(2);",
-              "    const arcCol = ch >= 0.4 ? '#34f5b5' : (ch >= 0.15 ? '#38e8ff' : (ch >= 0.05 ? '#fbbf24' : '#fb7185'));",
-              "    const tiers = [15, 25, 50, 100].filter((p) => p > srcP);",
-              "    const sameTier = BASE_GIFTS.filter((g) => g.price === tgt.price);",
-              "    const topHtml = '<div id=\"gu3-top\"><b>Апгрейд</b><div style=\"display:flex;align-items:center;gap:8px\"><span style=\"font-weight:900;color:#fde047\">★ ' + starsNow() + '</span><button id=\"gu3-x\" type=\"button\" class=\"btn-dark2\" style=\"width:36px!important;height:36px!important;min-height:36px!important;padding:0!important\">✕</button></div></div>';",
-              "    const tabsHtml = '<div class=\"gu3-tabs2\"><button id=\"gu3-t1\" type=\"button\" class=\"gu3-tab' + (tab === 'upg' ? ' on' : '') + '\">Апгрейд</button><button id=\"gu3-t2\" type=\"button\" class=\"gu3-tab' + (tab === 'inv' ? ' on' : '') + '\">Инвентарь (' + inv.length + ')</button></div>';",
-              "    let mainHtml = '';",
-              "    if (tab === 'upg') {",
-              "      const validLots = nftLots.filter((x) => Number(x.price) > srcP);",
-              "      const targetControls = targetKind === 'nft'",
-              "        ? '<select id=\"gu3-col\" class=\"gu3-sel\">' + NFT_COLS.map((c) => '<option value=\"' + c.slug + '\"' + (c.slug === nftSlug ? ' selected' : '') + '>' + c.name + '</option>').join('') + '</select>' +",
-              "          '<select id=\"gu3-nftlot\" class=\"gu3-sel\">' + (nftBusy ? '<option value=\"\">Загрузка лотов…</option>' : (validLots.length ? validLots.map((x) => '<option value=\"' + x.id + '\"' + (x.id === tgt.gid ? ' selected' : '') + '>#' + x.num + ' · ' + x.price + ' ★' + (x.backdrop ? ' · ' + x.backdrop : '') + '</option>').join('') : '<option value=\"\">Нет лотов дороже ставки</option>')) + '</select>'",
-              "        : '<div class=\"gu3-row4\">' + tiers.map((tp) => '<button type=\"button\" class=\"gu3-chip' + (tgt.price === tp ? ' on' : '') + '\" data-tp=\"' + tp + '\">' + tp + ' ★</button>').join('') + '</div>' +",
-              "          '<select id=\"gu3-tgt\" class=\"gu3-sel\">' + sameTier.map((g) => '<option value=\"' + g.gid + '\"' + (g.gid === tgt.gid ? ' selected' : '') + '>' + g.emoji + ' ' + g.name + ' (' + g.price + ' ★)</option>').join('') + '</select>';",
-              "      mainHtml =",
-              "        '<div class=\"gu3-tabs2\"><button id=\"gu3-kg\" type=\"button\" class=\"gu3-chip' + (targetKind === 'gift' ? ' on' : '') + '\">Подарки TG</button><button id=\"gu3-kn\" type=\"button\" class=\"gu3-chip' + (targetKind === 'nft' ? ' on' : '') + '\">NFT Telegram</button></div>' +",
-              "        '<div id=\"gu3-ring\"><svg viewBox=\"0 0 206 206\"><circle cx=\"103\" cy=\"103\" r=\"88\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"14\"/><circle cx=\"103\" cy=\"103\" r=\"88\" fill=\"none\" stroke=\"' + arcCol + '\" stroke-width=\"14\" stroke-dasharray=\"' + (CIRC * ch).toFixed(2) + ' ' + CIRC.toFixed(2) + '\" transform=\"rotate(-90 103 103)\"/></svg><div id=\"gu3-ptr-wrap\"><div id=\"gu3-ptr\"></div></div><div id=\"gu3-core\"><span style=\"font-size:32px\">' + tgt.emoji + '</span><b style=\"font-size:24px;color:' + arcCol + '\">' + (ch * 100).toFixed(1) + '%</b><span style=\"font-size:10.5px;color:#94a3b8\">' + tgt.name + ' · ' + tgt.price + ' ★</span></div></div>' +",
-              "        '<div style=\"text-align:center;font-size:11.5px;color:#cbd5e1\">Ставка: <b>' + stake + ' ★</b> · ×<b>' + mult + '</b> · Лимит: до <b>' + cap + ' ★</b></div>' +",
-              "        '<div class=\"gu3-card\">' + targetControls +",
-              "          '<select id=\"gu3-src\" class=\"gu3-sel\"><option value=\"\">Ставка только звёздами</option>' + inv.map((x) => '<option value=\"' + x.uid + '\"' + (x.uid === srcUid ? ' selected' : '') + '>' + x.emoji + ' ' + x.name + ' (' + x.price + ' ★)</option>').join('') + '</select>' +",
-              "          '<div class=\"gu3-step-row\"><button id=\"gu3-m\" type=\"button\" class=\"gu3-chip\">−</button><input id=\"gu3-inp\" type=\"number\" inputmode=\"numeric\" min=\"' + minExtra + '\" max=\"' + maxExtra + '\" value=\"' + extraStars + '\"/><button id=\"gu3-p\" type=\"button\" class=\"gu3-chip\">+</button></div>' +",
-              "          '<div class=\"gu3-row4\"><button type=\"button\" class=\"gu3-chip\" data-sp=\"10\">10%</button><button type=\"button\" class=\"gu3-chip\" data-sp=\"25\">25%</button><button type=\"button\" class=\"gu3-chip\" data-sp=\"50\">50%</button><button type=\"button\" class=\"gu3-chip\" data-sp=\"75\">75%</button></div>' +",
-              "          '<label style=\"display:flex;align-items:center;gap:6px;font-size:11.5px;color:#cbd5e1\"><input id=\"gu3-tb\" type=\"checkbox\"' + (turbo ? ' checked' : '') + '/> Турбо (1.1 с)</label>' +",
-              "        '</div>' +",
-              "        '<button id=\"gu3-go\" type=\"button\" class=\"btn-green\" style=\"width:100%\"' + (busy ? ' disabled' : '') + '>' + (src ? ('Апгрейд ' + src.emoji + (extraStars > 0 ? ' + ' + extraStars + ' ★' : '')) : ('Крутить за ' + extraStars + ' ★')) + '</button>' +",
-              "        '<div id=\"gu3-st\" style=\"text-align:center;font-size:12.5px;font-weight:800;min-height:18px;color:' + statusCol + '\">' + statusMsg + '</div>';",
-              "    } else {",
-              "      mainHtml = inv.length",
-              "        ? inv.map((it) => '<div class=\"gu3-inv-row\"><span style=\"font-size:12.5px;font-weight:800\">' + it.emoji + ' ' + it.name + ' · ' + it.price + ' ★</span><div style=\"display:flex;gap:5px\"><button type=\"button\" class=\"gu3-chip\" data-use=\"' + it.uid + '\">В ставку</button><button type=\"button\" class=\"gu3-chip\" data-sell=\"' + it.uid + '\">+' + it.price + ' ★</button></div></div>').join('')",
-              "        : '<div style=\"text-align:center;color:#94a3b8;padding:24px\">Инвентарь пуст</div>';",
-              "    }",
-              "    root.innerHTML = topHtml + '<div id=\"gu3-body\">' + tabsHtml + mainHtml + '</div>';",
-              "    document.getElementById('gu3-x').onclick = () => { if (!busy) root.style.display = 'none'; };",
-              "    document.getElementById('gu3-t1').onclick = () => { if (!busy) { tab = 'upg'; render(); } };",
-              "    document.getElementById('gu3-t2').onclick = () => { if (!busy) { tab = 'inv'; render(); } };",
-              "    if (tab === 'upg') {",
-              "      document.getElementById('gu3-kg').onclick = () => { if (!busy) { targetKind = 'gift'; targetGid = BASE_GIFTS[0].gid; render(); } };",
-              "      document.getElementById('gu3-kn').onclick = () => { if (!busy) { targetKind = 'nft'; render(); if (!nftLots.length) loadNftLots(nftSlug); } };",
-              "      const colSel = document.getElementById('gu3-col');",
-              "      if (colSel) colSel.onchange = (e) => { nftSlug = e.target.value; nftLots = []; targetGid = ''; loadNftLots(nftSlug); };",
-              "      const lotSel = document.getElementById('gu3-nftlot');",
-              "      if (lotSel) lotSel.onchange = (e) => { targetGid = e.target.value; render(); };",
-              "      root.querySelectorAll('[data-tp]').forEach((b) => { b.onclick = () => { if (busy) return; const first = BASE_GIFTS.find((g) => g.price === Number(b.dataset.tp)); if (first) { targetGid = first.gid; render(); } }; });",
-              "      const tgtSel = document.getElementById('gu3-tgt');",
-              "      if (tgtSel) tgtSel.onchange = (e) => { targetGid = e.target.value; render(); };",
-              "      document.getElementById('gu3-src').onchange = (e) => { srcUid = e.target.value; extraStars = srcUid ? 0 : 1; render(); };",
-              "      document.getElementById('gu3-inp').onchange = (e) => { extraStars = parseInt(e.target.value, 10) || minExtra; render(); };",
-              "      document.getElementById('gu3-m').onclick = () => { if (!busy) { extraStars -= 1; render(); } };",
-              "      document.getElementById('gu3-p').onclick = () => { if (!busy) { extraStars += 1; render(); } };",
-              "      root.querySelectorAll('[data-sp]').forEach((b) => { b.onclick = () => { if (busy) return; const wantStake = Math.round(((Number(b.dataset.sp) / 100) / EDGE) * tgt.price); extraStars = Math.max(minExtra, Math.min(maxExtra, wantStake - srcP)); render(); }; });",
-              "      document.getElementById('gu3-tb').onchange = (e) => { turbo = !!e.target.checked; };",
-              "      document.getElementById('gu3-go').onclick = async () => {",
-              "        if (busy) return;",
-              "        if (tgt.isNft && !String(tgt.gid).includes('-')) { statusCol = '#fb7185'; statusMsg = 'Выбери NFT-лот'; render(); return; }",
-              "        if (starsNow() < extraStars) { statusCol = '#fb7185'; statusMsg = 'Не хватает звёзд на балансе'; render(); return; }",
-              "        busy = true; statusCol = '#93c5fd'; statusMsg = 'Крутим...'; render();",
-              "        try {",
-              "          const base = typeof API !== 'undefined' ? API : '';",
-              "          const res = await fetch(base + '/api/upgrade/roll', {",
-              "            method: 'POST',",
-              "            headers: { 'Content-Type': 'application/json', 'X-Init-Data': getInit() },",
-              "            body: JSON.stringify({ initData: getInit(), gift_id: tgt.gid, gid: tgt.gid, target_price: tgt.price, target_name: tgt.name, stake: extraStars, use_item_uid: src ? src.uid : '', turbo, reqId: 'ug3_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) })",
-              "          });",
-              "          const d = await res.json().catch(() => null);",
-              "          if (!res.ok || !d || !d.ok) {",
-              "            busy = false; statusCol = '#fb7185'; statusMsg = (d && (d.message || d.error)) || 'Ошибка сервера'; render(); return;",
-              "          }",
-              "          const srvCh = Number(d.chance) > 1 ? Number(d.chance) / 100 : Number(d.chance || ch);",
-              "          const rv = typeof d.roll === 'number' ? d.roll : (d.win ? srvCh * 0.45 : Math.min(0.99, srvCh + 0.05));",
-              "          const deg = 1800 + (rv * 360);",
-              "          const ptr = document.getElementById('gu3-ptr-wrap');",
-              "          const ms = turbo ? 1050 : 3100;",
-              "          if (ptr) {",
-              "            ptr.style.transition = 'none';",
-              "            ptr.style.transform = 'rotate(0deg)';",
-              "            void ptr.offsetWidth;",
-              "            ptr.style.transition = 'transform ' + (ms / 1000).toFixed(2) + 's cubic-bezier(0.08, 0.88, 0.14, 1)';",
-              "            ptr.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';",
-              "          }",
-              "          setTimeout(() => {",
-              "            busy = false;",
-              "            if (d.win || src) srcUid = '';",
-              "            syncSrv(d.stars, d.inv);",
-              "            statusCol = d.win ? '#34f5b5' : '#fb7185';",
-              "            statusMsg = d.win ? ('Выигрыш: ' + tgt.emoji + ' ' + tgt.name + ' (' + tgt.price + ' ★)') : ('Мимо (' + (rv * 100).toFixed(1) + '% при шансе ' + (srvCh * 100).toFixed(1) + '%)');",
-              "            render();",
-              "          }, ms + 60);",
-              "        } catch (_) {",
-              "          busy = false; statusCol = '#fb7185'; statusMsg = 'Нет ответа от сервера'; render();",
-              "        }",
-              "      };",
-              "    } else {",
-              "      root.querySelectorAll('[data-use]').forEach((b) => { b.onclick = () => { srcUid = b.dataset.use; extraStars = 0; tab = 'upg'; render(); }; });",
-              "      root.querySelectorAll('[data-sell]').forEach((b) => { b.onclick = async () => {",
-              "        const it = inv.find((x) => x.uid === b.dataset.sell); if (!it) return;",
-              "        b.disabled = true;",
-              "        const base = typeof API !== 'undefined' ? API : '';",
-              "        const res = await fetch(base + '/api/inv/sell', {",
-              "          method: 'POST',",
-              "          headers: { 'Content-Type': 'application/json', 'X-Init-Data': getInit() },",
-              "          body: JSON.stringify({ initData: getInit(), item_uid: it.uid, gift_id: it.gid, gid: it.gid, index: it.idx, reqId: 'ugs_' + Date.now() })",
-              "        }).catch(() => null);",
-              "        const d = res ? await res.json().catch(() => null) : null;",
-              "        if (d && d.ok) { if (srcUid === it.uid) srcUid = ''; syncSrv(d.stars, d.inv); }",
-              "        render();",
-              "      }; });",
-              "    }",
-              "  }",
-              "  const openFn = function (mode) {",
-              "    const root = ensureHost();",
-              "    tab = mode === 'inv' ? 'inv' : 'upg';",
-              "    root.style.display = 'flex';",
-              "    render();",
-              "  };",
-              "  window.openUpgrade = openFn;",
-              "  window.openUpgrade500 = openFn;",
-              "  window.openUpgradeV6 = openFn;",
-              "  window.openUpgradeV7 = openFn;",
-              "})();",
-              "</script>",
-          ])
-
-          block = MARK_S + "\n" + css_text + "\n" + js_text + "\n" + MARK_E
-          rep_re = re.compile(re.escape(MARK_S) + r".*?" + re.escape(MARK_E), flags=re.DOTALL)
-
-          for target in targets:
-              text = target.read_text(encoding="utf-8")
-              if rep_re.search(text):
-                  text = rep_re.sub(lambda _: block, text, count=1)
-              elif "</body>" in text:
-                  text = text.replace("</body>", block + "\n</body>", 1)
-
-              m = re.search(r'<script id="gha-upg-v3-js">(.*?)</script>', text, flags=re.DOTALL)
-              if not m:
-                  raise SystemExit("gha-upg-v3-js missing")
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                  tf.write(m.group(1))
-                  js_path = tf.name
-              proc = subprocess.run(["node", "--check", js_path], capture_output=True, text=True)
-              Path(js_path).unlink(missing_ok=True)
-              if proc.returncode != 0:
-                  raise SystemExit(proc.stderr)
-
-              target.write_text(text, encoding="utf-8")
-              print("OK", target)
+              print("Compiled cleanly:", pyf)
 
       - name: Commit and push changes
         run: |
@@ -466,5 +108,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "feat: rebuild Upgrade with exact Telegram gifts, live NFT targets, 0.92 edge math, and zero lag [skip ci]"
+          git commit -m "fix: harden bot.py startup and MTProto init on Amvera [skip ci]"
           git push
