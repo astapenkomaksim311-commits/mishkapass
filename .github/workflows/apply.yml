@@ -25,12 +25,13 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Add startup diagnostics and safe BOT_TOKEN handling in bot.py
+      - name: Patch bot.py diagnostics and short live NFT cache
         shell: python
         run: |
           from pathlib import Path
           import ast
           import py_compile
+          import re
 
           py_files = sorted(Path(".").rglob("bot.py"))
           if not py_files:
@@ -58,12 +59,17 @@ jobs:
                       'if __name__ == "__main__":\n    print("BOOT: main entered", flush=True)',
                       1,
                   )
+              src = re.sub(
+                  r"((?:RESALE|MARKET|NFT|GIFTS)_CACHE_TTL\s*=\s*)(\d+)",
+                  lambda m: m.group(1) + str(min(int(m.group(2)), 6)),
+                  src,
+              )
               ast.parse(src, filename=str(pyf))
               pyf.write_text(src, encoding="utf-8")
               py_compile.compile(str(pyf), doraise=True)
               print("OK", pyf)
 
-      - name: Remove @GHA_UPG_REBUILD, sync 15/25/50/100 prices and patch smooth infinite Gifts & NFT
+      - name: Patch index.html for live Telegram NFT models, backdrops, instant removal and grid autoplay
         shell: python
         run: |
           from pathlib import Path
@@ -114,75 +120,77 @@ jobs:
 
           nft_patch_block = """<!-- @GHA_GIFTS_NFT_LOOP:START -->
           <style id="mishka-gifts-nft-loop-css">
-          .gift-card, .nft-card, [data-gift-id], [data-nft], .gift-anim, .nft-anim, .lottie-box {
+          .mishka-nft-stage {
+            position: relative !important;
+            overflow: hidden !important;
+            background: radial-gradient(
+              circle at 50% 42%,
+              var(--nft-center, #4fb3a9) 0%,
+              var(--nft-edge, #256f6c) 88%
+            ) !important;
             transform: translate3d(0, 0, 0);
             backface-visibility: hidden;
             -webkit-backface-visibility: hidden;
-            contain: layout style paint;
-          }
-          .mishka-nft-stage {
-            position: relative;
-            overflow: hidden;
-            border-radius: inherit;
-            isolation: isolate;
-            background: radial-gradient(
-              circle at 50% 42%,
-              var(--nft-center, rgba(255, 214, 102, 0.28)) 0%,
-              var(--nft-edge, rgba(22, 26, 42, 0.92)) 78%
-            );
-            transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-                        box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
           }
           .mishka-nft-stage::before {
             content: "";
             position: absolute;
-            inset: -12%;
-            z-index: 0;
+            inset: 0;
+            z-index: 1;
             pointer-events: none;
-            opacity: var(--nft-pattern-opacity, 0.24);
+            opacity: 0.24;
             background-image:
               var(--nft-pattern-img, radial-gradient(var(--nft-pattern, rgba(255, 255, 255, 0.55)) 1.15px, transparent 1.15px)),
               radial-gradient(var(--nft-pattern, rgba(255, 255, 255, 0.35)) 0.9px, transparent 0.9px);
-            background-size: 22px 22px;
-            background-position: 0 0, 11px 11px;
-            mask-image: radial-gradient(circle at 50% 46%, #000 34%, transparent 84%);
-            -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 34%, transparent 84%);
-            transform: translate3d(0, 0, 0);
-          }
-          .mishka-nft-stage::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            z-index: 0;
-            pointer-events: none;
-            border-radius: inherit;
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14),
-                        inset 0 18px 34px rgba(255, 255, 255, 0.08);
+            background-size: 24px 24px;
+            background-position: 0 0, 12px 12px;
+            mask-image: radial-gradient(circle at 50% 48%, #000 38%, transparent 88%);
+            -webkit-mask-image: radial-gradient(circle at 50% 48%, #000 38%, transparent 88%);
           }
           .mishka-nft-stage > svg,
           .mishka-nft-stage > canvas,
           .mishka-nft-stage > img,
           .mishka-nft-stage > lottie-player,
-          .mishka-nft-stage > dotlottie-player {
-            position: relative;
-            z-index: 1;
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
+          .mishka-nft-stage > dotlottie-player,
+          .mishka-nft-model-layer {
+            position: relative !important;
+            z-index: 3 !important;
+            opacity: 1 !important;
+            visibility: visible !important;
             transform: translate3d(0, 0, 0);
           }
-          @keyframes mishkaGiftFloat {
-            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-            50% { transform: translate3d(0, -2.5px, 0) scale(1.018); }
+          .mishka-nft-model-layer {
+            position: absolute !important;
+            inset: 6% !important;
+            width: 88% !important;
+            height: 88% !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
           }
-          .mishka-gift-fallback-anim {
-            animation: mishkaGiftFloat 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+          .mishka-nft-model-layer > svg,
+          .mishka-nft-model-layer > canvas,
+          .mishka-nft-model-layer > img {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: contain !important;
+          }
+          @keyframes mishkaSoftFloat {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            50% { transform: translate3d(0, -2px, 0) scale(1.015); }
+          }
+          .mishka-soft-float {
+            animation: mishkaSoftFloat 3.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
           }
           </style>
           <script id="mishka-gifts-nft-loop-js">
           (function () {
             "use strict";
             var tracked = new Map();
+            var lottieCache = new Map();
+            var liveSlugs = null;
+            var activeModalSlug = "";
 
             function toHex(val) {
               if (val === null || val === undefined || val === "") return "";
@@ -200,6 +208,69 @@ jobs:
               return "";
             }
 
+            function toSlug(raw) {
+              if (!raw) return "";
+              var s = String(raw).trim();
+              var urlMatch = s.match(/nft\\/([a-zA-Z0-9_-]+)/i);
+              if (urlMatch) return urlMatch[1].toLowerCase();
+              var numMatch = s.match(/([A-Za-z][A-Za-z0-9\\s'’-]+?)\\s*#\\s*(\\d+)/);
+              if (numMatch) {
+                var base = numMatch[1].toLowerCase().replace(/[^a-z0-9]+/g, "");
+                return base + "-" + numMatch[2];
+              }
+              if (/^[a-z0-9]+-\\d+$/i.test(s)) return s.toLowerCase();
+              return "";
+            }
+
+            function collectSlugsFromJson(node, out) {
+              if (!node) return;
+              if (Array.isArray(node)) {
+                for (var i = 0; i < node.length; i++) collectSlugsFromJson(node[i], out);
+                return;
+              }
+              if (typeof node === "object") {
+                var cand = node.slug || node.nft_slug || node.gift_slug || node.name || node.title || "";
+                var sl = toSlug(cand);
+                if (sl) {
+                  var sold = node.sold === true || node.available === false || node.in_stock === false || node.status === "sold";
+                  if (!sold) out.add(sl);
+                }
+                var keys = Object.keys(node);
+                for (var k = 0; k < keys.length; k++) {
+                  var v = node[keys[k]];
+                  if (v && typeof v === "object") collectSlugsFromJson(v, out);
+                }
+              }
+            }
+
+            function closeSoldModal() {
+              var btns = document.querySelectorAll("button, [role='button']");
+              for (var i = 0; i < btns.length; i++) {
+                var t = (btns[i].textContent || "").trim().toLowerCase();
+                if (t === "отменить" || t === "закрыть" || t === "×") {
+                  if (btns[i].closest("[role='dialog'], .modal, .sheet, .popup, .overlay, [class*='modal'], [class*='sheet']")) {
+                    try { btns[i].click(); } catch (_) {}
+                    break;
+                  }
+                }
+              }
+              activeModalSlug = "";
+            }
+
+            function removeSoldCards(validSet) {
+              if (!validSet || !validSet.size) return;
+              var cards = document.querySelectorAll("[data-slug], [data-nft], [data-gift-id], .gift-card, .nft-card");
+              cards.forEach(function (card) {
+                var sl = toSlug(card.getAttribute("data-slug") || card.getAttribute("data-nft") || card.textContent || "");
+                if (sl && !validSet.has(sl)) {
+                  card.remove();
+                }
+              });
+              if (activeModalSlug && !validSet.has(activeModalSlug)) {
+                closeSoldModal();
+              }
+            }
+
             function applyBackdrop(el, meta) {
               if (!el || el.nodeType !== 1) return;
               var ds = el.dataset || {};
@@ -208,14 +279,10 @@ jobs:
               var c = toHex(src.centerColor || src.center_color || bd.centerColor || bd.center_color || ds.centerColor || ds.bgCenter || ds.nftCenter);
               var e = toHex(src.edgeColor || src.edge_color || bd.edgeColor || bd.edge_color || ds.edgeColor || ds.bgEdge || ds.nftEdge);
               var p = toHex(src.patternColor || src.pattern_color || bd.patternColor || bd.pattern_color || ds.patternColor || ds.bgPattern || ds.nftPattern);
-              var pUrl = src.patternUrl || src.pattern_url || bd.patternUrl || bd.pattern_url || ds.patternUrl || "";
-              if (c || e || p || pUrl || el.matches("[data-nft], .nft-card, .nft-anim, .nft-stage")) {
-                el.classList.add("mishka-nft-stage");
-                if (c) el.style.setProperty("--nft-center", c);
-                if (e) el.style.setProperty("--nft-edge", e);
-                if (p) el.style.setProperty("--nft-pattern", p);
-                if (pUrl) el.style.setProperty("--nft-pattern-img", "url('" + String(pUrl).replace(/'/g, "") + "')");
-              }
+              el.classList.add("mishka-nft-stage");
+              if (c) el.style.setProperty("--nft-center", c);
+              if (e) el.style.setProperty("--nft-edge", e);
+              if (p) el.style.setProperty("--nft-pattern", p);
             }
 
             var io = ("IntersectionObserver" in window)
@@ -230,7 +297,7 @@ jobs:
                       else anim.pause();
                     } catch (_) {}
                   }
-                }, { rootMargin: "160px 0px", threshold: 0.01 })
+                }, { rootMargin: "220px 0px", threshold: 0.01 })
               : null;
 
             function bindInfinite(anim, box) {
@@ -238,7 +305,6 @@ jobs:
               try {
                 anim.loop = true;
                 anim.autoplay = true;
-                if (typeof anim.setSubframe === "function") anim.setSubframe(true);
                 if (typeof anim.addEventListener === "function" && !anim.__mishkaInf) {
                   anim.__mishkaInf = true;
                   anim.addEventListener("complete", function () {
@@ -247,21 +313,80 @@ jobs:
                       anim.goToAndPlay(0, true);
                     } catch (_) {}
                   });
-                  anim.addEventListener("DOMLoaded", function () {
-                    try {
-                      anim.loop = true;
-                      anim.play();
-                    } catch (_) {}
-                  });
                 }
                 if (box && box.nodeType === 1) {
                   tracked.set(box, anim);
-                  applyBackdrop(box);
                   if (io) io.observe(box);
                 }
                 if (typeof anim.play === "function") anim.play();
               } catch (_) {}
               return anim;
+            }
+
+            function fetchLottieJson(slug) {
+              if (lottieCache.has(slug)) return lottieCache.get(slug);
+              var url = "https://fragment.com" + encodeURIComponent(slug) + ".lottie.json";
+              var pr = fetch(url, { mode: "cors", credentials: "omit" })
+                .then(function (r) {
+                  if (!r.ok) throw new Error("HTTP " + r.status);
+                  return r.json();
+                })
+                .catch(function (err) {
+                  lottieCache.delete(slug);
+                  throw err;
+                });
+              lottieCache.set(slug, pr);
+              return pr;
+            }
+
+            function ensureModelRendered(stage, slug) {
+              if (!stage || !slug) return;
+              if (stage.dataset.mishkaSlug === slug && stage.querySelector("canvas, svg, img.mishka-nft-webp")) return;
+              var hasVisible = stage.querySelector("canvas, svg:not(.icon), img[src*='fragment'], img[src*='t.me'], lottie-player, dotlottie-player");
+              if (hasVisible) {
+                stage.dataset.mishkaSlug = slug;
+                return;
+              }
+              stage.dataset.mishkaSlug = slug;
+              applyBackdrop(stage);
+
+              var layer = stage.querySelector(".mishka-nft-model-layer");
+              if (!layer) {
+                layer = document.createElement("div");
+                layer.className = "mishka-nft-model-layer";
+                stage.appendChild(layer);
+              }
+
+              var lib = window.lottie || window.bodymovin;
+              if (lib && typeof lib.loadAnimation === "function") {
+                fetchLottieJson(slug)
+                  .then(function (data) {
+                    layer.innerHTML = "";
+                    var anim = lib.loadAnimation({
+                      container: layer,
+                      renderer: "canvas",
+                      loop: true,
+                      autoplay: true,
+                      animationData: data,
+                      rendererSettings: { preserveAspectRatio: "xMidYMid meet", clearCanvas: true }
+                    });
+                    bindInfinite(anim, stage);
+                  })
+                  .catch(function () {
+                    layer.innerHTML = "";
+                    var im = document.createElement("img");
+                    im.className = "mishka-nft-webp mishka-soft-float";
+                    im.alt = slug;
+                    im.src = "https://fragment.com" + encodeURIComponent(slug) + ".webp";
+                    layer.appendChild(im);
+                  });
+              } else {
+                var im = document.createElement("img");
+                im.className = "mishka-nft-webp mishka-soft-float";
+                im.alt = slug;
+                im.src = "https://fragment.com" + encodeURIComponent(slug) + ".webp";
+                layer.appendChild(im);
+              }
             }
 
             function wrapLib(lib) {
@@ -270,41 +395,74 @@ jobs:
               lib.loadAnimation = function (params) {
                 var cfg = Object.assign({}, params || {}, {
                   loop: true,
-                  autoplay: true,
-                  rendererSettings: Object.assign(
-                    { preserveAspectRatio: "xMidYMid meet", progressiveLoad: true },
-                    (params && params.rendererSettings) || {}
-                  )
+                  autoplay: true
                 });
                 return bindInfinite(orig(cfg), cfg.container || cfg.wrapper);
               };
               lib.__mishkaInfWrapped = true;
             }
 
-            function scan(root) {
+            if (typeof window.fetch === "function" && !window.__mishkaFetchHooked) {
+              window.__mishkaFetchHooked = true;
+              var origFetch = window.fetch.bind(window);
+              window.fetch = function (input, init) {
+                var url = typeof input === "string" ? input : (input && input.url) || "";
+                return origFetch(input, init).then(function (resp) {
+                  if (/gift|nft|market|resale|shop|buy/i.test(url)) {
+                    resp.clone().json().then(function (payload) {
+                      if (/buy|purchase/i.test(url)) {
+                        var errText = JSON.stringify(payload || {}).toLowerCase();
+                        if (payload && payload.ok === false && /sold|bought|unavailable|not found|already|куплен|продан|нет в наличии/.test(errText)) {
+                          if (activeModalSlug && liveSlugs) liveSlugs.delete(activeModalSlug);
+                          closeSoldModal();
+                          if (liveSlugs) removeSoldCards(liveSlugs);
+                        }
+                      } else {
+                        var fresh = new Set();
+                        collectSlugsFromJson(payload, fresh);
+                        if (fresh.size > 0) {
+                          liveSlugs = fresh;
+                          removeSoldCards(fresh);
+                        }
+                      }
+                    }).catch(function () {});
+                  }
+                  return resp;
+                });
+              };
+            }
+
+            function scanAll() {
               wrapLib(window.lottie);
               wrapLib(window.bodymovin);
-              var scope = root && root.querySelectorAll ? root : document;
-              scope.querySelectorAll("lottie-player, dotlottie-player").forEach(function (pl) {
+
+              document.querySelectorAll("lottie-player, dotlottie-player").forEach(function (pl) {
                 try {
                   pl.setAttribute("loop", "");
                   pl.setAttribute("autoplay", "");
                   pl.loop = true;
                   pl.autoplay = true;
                   if (typeof pl.play === "function") pl.play();
-                  applyBackdrop(pl.parentElement || pl);
                 } catch (_) {}
               });
-              scope.querySelectorAll("[data-center-color], [data-edge-color], [data-bg-center], [data-nft], .nft-card, .nft-anim").forEach(function (el) {
-                applyBackdrop(el);
-                var media = el.querySelector("img, svg");
-                if (media && !el.querySelector("canvas, lottie-player, dotlottie-player")) {
-                  media.classList.add("mishka-gift-fallback-anim");
-                }
-              });
-            }
 
-            window.MishkaApplyNftBackdrop = applyBackdrop;
+              var headings = document.querySelectorAll("h1, h2, h3, h4, div, span");
+              for (var i = 0; i < headings.length; i++) {
+                var el = headings[i];
+                if (el.children.length > 0) continue;
+                var sl = toSlug(el.textContent || "");
+                if (!sl) continue;
+                var box = el.closest("[role='dialog'], .modal, .sheet, .popup, .card, .gift-card, .nft-card") || el.parentElement;
+                if (!box) continue;
+                if (box.matches("[role='dialog'], .modal, .sheet, .popup") || box.querySelector("button")) {
+                  if ((box.textContent || "").indexOf("Купить") !== -1) {
+                    activeModalSlug = sl;
+                  }
+                }
+                var stage = box.querySelector(".mishka-nft-stage, .nft-preview, .gift-preview, .nft-stage, .nft-anim, [style*='gradient']");
+                if (stage) ensureModelRendered(stage, sl);
+              }
+            }
 
             var queued = false;
             function schedule() {
@@ -312,7 +470,7 @@ jobs:
               queued = true;
               requestAnimationFrame(function () {
                 queued = false;
-                scan(document);
+                scanAll();
               });
             }
 
@@ -322,24 +480,13 @@ jobs:
               schedule();
             }
 
-            new MutationObserver(function (muts) {
-              for (var i = 0; i < muts.length; i++) {
-                if (muts[i].addedNodes && muts[i].addedNodes.length) {
-                  schedule();
-                  break;
-                }
-              }
+            new MutationObserver(function () {
+              schedule();
             }).observe(document.documentElement, { childList: true, subtree: true });
 
-            document.addEventListener("visibilitychange", function () {
-              if (document.hidden) return;
-              tracked.forEach(function (anim) {
-                try {
-                  anim.loop = true;
-                  anim.play();
-                } catch (_) {}
-              });
-            });
+            setInterval(function () {
+              if (!document.hidden) scanAll();
+            }, 2500);
           })();
           </script>
           <!-- @GHA_GIFTS_NFT_LOOP:END -->"""
@@ -377,5 +524,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: smooth infinite gift & NFT animations, native NFT backdrops, and BOT_TOKEN checks"
+          git commit -m "fix: live NFT models from Fragment, native backdrops, instant sold removal, grid autoplay"
           git push
