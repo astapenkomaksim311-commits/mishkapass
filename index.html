@@ -14290,7 +14290,7 @@ body.v980-reduce *,body.v980-reduce *::before,body.v980-reduce *::after{animatio
       '<div class="v980-sec">Звук и вибрация</div>' +
       '<div class="v980-card">' +
         '<div class="v980-row">' +
-          '<div class="v980-txt"><b id="v986-bpm-title"> Музыка в меню (' + (stepMs === 134 ? 112 : stepMs === 115 ? 130 : 122) + ' BPM)</b><small>Бесконечный качающий грув без писков и шума</small></div>' +
+          '<div class="v980-txt"><b id="v986-bpm-title"> Фоновая музыка (' + (stepMs === 134 ? 112 : stepMs === 115 ? 130 : 122) + ' BPM)</b><small>Бесконечный качающий грув без писков и шума</small></div>' +
           '<span id="v980-lbl-mus" class="v980-val"></span>' +
           '<button id="v980-sw-mus" class="v980-sw" type="button"></button>' +
         '</div>' +
@@ -14433,7 +14433,7 @@ body.v980-reduce *,body.v980-reduce *::before,body.v980-reduce *::after{animatio
         try { localStorage.setItem('v982StepMs', String(stepMs)); } catch (_) {}
         body.querySelectorAll('[data-v982-ms]').forEach((x) => x.classList.toggle('on', x === b));
         const bt = document.getElementById('v986-bpm-title');
-        if (bt) bt.textContent = ' Музыка в меню (' + (stepMs === 134 ? 112 : stepMs === 115 ? 130 : 122) + ' BPM)';
+        if (bt) bt.textContent = ' Фоновая музыка (' + (stepMs === 134 ? 112 : stepMs === 115 ? 130 : 122) + ' BPM)';
         syncGrooveLoop();
       };
     });
@@ -14481,7 +14481,7 @@ body.v980-reduce *,body.v980-reduce *::before,body.v980-reduce *::after{animatio
       stepMs = 123;
       body.querySelectorAll('[data-v982-ms]').forEach((x) => x.classList.toggle('on', x.getAttribute('data-v982-ms') === '123'));
       const btRst = document.getElementById('v986-bpm-title');
-      if (btRst) btRst.textContent = ' Музыка в меню (122 BPM)';
+      if (btRst) btRst.textContent = ' Фоновая музыка (122 BPM)';
       saveCfg();
       applyAllPrefs();
       syncGrooveLoop();
