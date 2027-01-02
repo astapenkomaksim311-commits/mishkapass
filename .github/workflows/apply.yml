@@ -1,4 +1,4 @@
-name: Fix Admin Record Reset & Real-Time Unsold NFT Prize (V16)
+name: Force Zero Runner Best on Client & Server (V17)
 
 on:
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Replace stale cache prize picker with live unsold verifier in bot.py
+      - name: Reset all PLAYERS best to 0 on boot once for tag 20270102_2042 in bot.py
         shell: python
         run: |
           from pathlib import Path
@@ -39,179 +39,105 @@ jobs:
               raise SystemExit("bot.py not found")
           src = pyf.read_text(encoding="utf-8")
 
-          src = re.sub(r"\n?# @GHA_GW_LIVE_PRIZE_V11[\s\S]*?(?=\nif __name__ == )", "\n", src)
-          v11_code = textwrap.dedent("""
-          # @GHA_GW_LIVE_PRIZE_V11
-          _GW_LIVE_V11 = {"ts": 0.0, "prize": None}
-          _GW_V11_LOCK = _gw_threading.Lock()
-          _GW_V11_MAX_STARS = 800
-          _GW_SOLD_SLUGS = set()
+          src = re.sub(r"\n?# @GHA_FORCE_ZERO_V17[\s\S]*?(?=\nif __name__ == )", "\n", src)
+          addon = textwrap.dedent("""
+          # @GHA_FORCE_ZERO_V17
+          _V17_RESET_TAG = "20270102_2042"
+          _V17_DONE_FILE = "/data/reset_done_20270102_2042.flag"
 
-          def _gw_invalidate_prize_cache(sold_slug=""):
-              sl = str(sold_slug or "").strip().lower()
-              with _GW_V11_LOCK:
-                  if sl:
-                      _GW_SOLD_SLUGS.add(sl)
-                  _GW_LIVE_V11["ts"] = 0.0
-                  _GW_LIVE_V11["prize"] = None
+          def _v17_apply_once():
               try:
-                  _GHA_NFT_LIST_CACHE.clear()
+                  if _gw_os.path.exists(_V17_DONE_FILE):
+                      return
+                  for _k, _v in list(PLAYERS.items()):
+                      if isinstance(_v, dict):
+                          _v["best"] = 0
+                  _gw_os.makedirs(_gw_os.path.dirname(_V17_DONE_FILE), exist_ok=True)
+                  with open(_V17_DONE_FILE, "w", encoding="utf-8") as _f:
+                      _f.write(_V17_RESET_TAG)
+                  try:
+                      save_all()
+                  except Exception:
+                      pass
+                  try:
+                      tg_push_backup(force=True)
+                  except Exception:
+                      pass
               except Exception:
                   pass
-
-          def _gw_v11_fetch_fresh_col(gid, slug, full_name):
-              try:
-                  _GHA_NFT_LIST_CACHE.pop((str(gid), str(slug), "", True), None)
-                  _GHA_NFT_LIST_CACHE.pop(f"{gid}:{slug}::1", None)
-              except Exception:
-                  pass
-              try:
-                  page = _gha_fetch_resale_page(str(gid), slug=str(slug), offset="", sort_asc=True)
-                  items = (page or {}).get("items") or []
-                  valid = []
-                  for it in items:
-                      pr = int(it.get("price") or 0)
-                      lot_id = str(it.get("id") or "").strip().lower()
-                      if 0 < pr <= _GW_V11_MAX_STARS and lot_id and lot_id not in _GW_SOLD_SLUGS:
-                          num = str(it.get("num") or lot_id.rsplit("-", 1)[-1])
-                          valid.append({
-                              "title": f"{full_name} #{num}",
-                              "slug": lot_id,
-                              "gift_id": str(gid),
-                              "collection": str(slug),
-                              "price_stars": pr,
-                              "lottie_url": "/api/nft_lottie?id=" + lot_id,
-                              "webp_url": "/api/nft_img?id=" + lot_id,
-                              "bg1": it.get("bg1") or "#1e3a5f",
-                              "bg2": it.get("bg2") or "#0f172a",
-                              "source": "telegram_live_verified",
-                              "fallback_note": "Проверено в Telegram: лот в продаже за звёзды (до 800). При покупке меняется автоматически.",
-                          })
-                  return valid
-              except Exception:
-                  return []
-
-          def _gw_resolve_live_prize():
-              now = _gw_time.time()
-              with _GW_V11_LOCK:
-                  cached = _GW_LIVE_V11.get("prize")
-                  if cached and cached.get("slug") and (now - float(_GW_LIVE_V11.get("ts") or 0)) < 8.0:
-                      return cached
-
-              cols = list(_gw_v9_catalog_collections() or [])
-              priority = (
-                  "candycane", "bigyear", "jinglebells", "xmasstocking",
-                  "santahat", "lolpop", "homemadecake", "spicedwine",
-                  "gingercookie", "lunarsnake", "deskcalendar",
-                  "bdaycandle", "hexpot", "evileye", "hypnolollipop",
-              )
-              cols.sort(key=lambda c: (0 if c[1] in priority else 1, priority.index(c[1]) if c[1] in priority else 999))
-
-              if cached and cached.get("slug") and cached.get("gift_id") and cached.get("collection"):
-                  still_live = _gw_v11_fetch_fresh_col(
-                      cached["gift_id"], cached["collection"], cached["title"].rsplit(" #", 1)[0]
-                  )
-                  cur_slug = cached["slug"]
-                  match = next((x for x in still_live if x["slug"] == cur_slug), None)
-                  if match:
-                      with _GW_V11_LOCK:
-                          _GW_LIVE_V11["ts"] = now
-                          _GW_LIVE_V11["prize"] = match
-                      return match
-                  with _GW_V11_LOCK:
-                      _GW_SOLD_SLUGS.add(cur_slug)
-                  if still_live:
-                      nxt = still_live[0]
-                      with _GW_V11_LOCK:
-                          _GW_LIVE_V11["ts"] = now
-                          _GW_LIVE_V11["prize"] = nxt
-                      return nxt
-
-              picked = None
-              pool = ThreadPoolExecutor(max_workers=6)
-              try:
-                  futs = [pool.submit(_gw_v11_fetch_fresh_col, gid, slug, fn) for gid, slug, fn in cols[:20]]
-                  for fut in as_completed(futs, timeout=4.5):
-                      lst = fut.result() or []
-                      if lst:
-                          picked = lst[0]
-                          break
-              except Exception:
-                  pass
-              finally:
-                  pool.shutdown(wait=False, cancel_futures=True)
-
-              if not picked:
-                  picked = {
-                      "title": "Нет свободного лота до 800",
-                      "slug": "",
-                      "gift_id": "",
-                      "collection": "",
-                      "price_stars": 0,
-                      "lottie_url": "",
-                      "webp_url": "",
-                      "bg1": "#1e3a5f",
-                      "bg2": "#0f172a",
-                      "source": "empty",
-                      "fallback_note": "Сейчас в Telegram нет свободного лота за звёзды до 800 — проверяем каждые 8 сек.",
-                  }
-              with _GW_V11_LOCK:
-                  _GW_LIVE_V11["ts"] = now
-                  _GW_LIVE_V11["prize"] = picked
-              return picked
-
-          _gw_prev_lb_v11 = _gw_leaderboard
-          def _gw_leaderboard():
-              res = _gw_prev_lb_v11()
-              res["prize"] = _gw_resolve_live_prize()
-              res["max_prize_stars"] = _GW_V11_MAX_STARS
-              return res
           """).strip()
 
           main_marker = 'if __name__ == "__main__":'
           if main_marker not in src:
               raise SystemExit("__main__ marker not found")
-          src = src.replace(main_marker, v11_code + "\n\n" + main_marker, 1)
-
-          src = re.sub(
-              r"(?<!def )_gw_invalidate_prize_cache\(\)",
-              '_gw_invalidate_prize_cache(str(data.get("id") or ""))',
-              src,
-          )
           src = src.replace(
-              'for _uid, _pdata in list(PLAYERS.items()):\n        if isinstance(_pdata, dict):\n            _pdata["best"] = 0',
-              'for _uid, _pdata in list(PLAYERS.items()):\n        if isinstance(_pdata, dict):\n            _pdata["best"] = 0\n            _pdata["reset_epoch"] = epoch\n    for _ak in (str(ADMIN_ID), ADMIN_ID):\n        if _ak in PLAYERS and isinstance(PLAYERS[_ak], dict):\n            PLAYERS[_ak]["best"] = 0\n            PLAYERS[_ak]["reset_epoch"] = epoch',
+              main_marker,
+              addon + "\n\n" + main_marker + "\n    _v17_apply_once()",
+              1,
           )
 
           ast.parse(src, filename=str(pyf))
           pyf.write_text(src, encoding="utf-8")
           py_compile.compile(str(pyf), doraise=True)
-          print("OK bot.py v11")
+          print("OK bot.py v17")
 
-      - name: Remove hardcoded 56381 fallback and clear local bestRun on resetEpoch in index.html
+      - name: Clear stale 56381/27346 localStorage best once on client in index.html
         shell: python
         run: |
           from pathlib import Path
           import re
           import subprocess
           import tempfile
+          import textwrap
 
           hf = Path("index.html")
           if not hf.exists():
               raise SystemExit("index.html not found")
           html = hf.read_text(encoding="utf-8")
 
-          html = html.replace(
-              "Math.max(n(p.bestRun||p.runnerBest),n(st.bestRun),56381)",
-              "Math.max(n(p.bestRun||p.runnerBest),n(st.bestRun),0)",
+          html = re.sub(
+              r"\n?<!-- @GHA_FORCE_ZERO_UI_V17:START -->.*?<!-- @GHA_FORCE_ZERO_UI_V17:END -->\n?",
+              "\n",
+              html,
+              flags=re.DOTALL,
           )
-          html = html.replace(
-              'state.best = Number(you.best || 0);\n                try { localStorage.setItem("mishkaV17", JSON.stringify(state)); } catch (_) {}',
-              'state.best = Number(you.best || 0);\n                try {\n                  localStorage.setItem("mishkaV17", JSON.stringify(state));\n                  const ls900 = JSON.parse(localStorage.getItem("mishkaLiveStatsV900") || "{}") || {};\n                  ls900.bestRun = Number(you.best || 0);\n                  localStorage.setItem("mishkaLiveStatsV900", JSON.stringify(ls900));\n                } catch (_) {}',
-          )
-          html = html.replace("setInterval(pollPrize, 15000);", "setInterval(pollPrize, 8000);")
 
           close_script = "</" + "script>"
+          close_body = "</" + "body>"
+
+          ui = textwrap.dedent("""
+          <!-- @GHA_FORCE_ZERO_UI_V17:START -->
+          <script id="gha-force-zero-v17">
+          (() => {
+            "use strict";
+            const TAG = "20270102_2042";
+            const FLAG = "mishkaZeroTagV17";
+            let already = "";
+            try { already = localStorage.getItem(FLAG) || ""; } catch (_) {}
+            if (already !== TAG) {
+              try { localStorage.setItem(FLAG, TAG); } catch (_) {}
+              if (typeof state !== "undefined" && state) {
+                state.best = 0;
+                try { localStorage.setItem("mishkaV17", JSON.stringify(state)); } catch (_) {}
+              }
+              try {
+                const s9 = JSON.parse(localStorage.getItem("mishkaLiveStatsV900") || "{}") || {};
+                s9.bestRun = 0;
+                localStorage.setItem("mishkaLiveStatsV900", JSON.stringify(s9));
+              } catch (_) {}
+              if (typeof updateHUD === "function") updateHUD();
+              if (typeof syncToServer === "function") setTimeout(syncToServer, 120);
+            }
+          })();
+          </script>
+          <!-- @GHA_FORCE_ZERO_UI_V17:END -->
+          """).strip()
+
+          if close_body in html:
+              html = html.replace(close_body, "\n" + ui + "\n" + close_body, 1)
+          else:
+              html = html + "\n" + ui + "\n"
+
           for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script), html, flags=re.DOTALL):
               body = m.group(1).strip()
               if not body:
@@ -225,7 +151,7 @@ jobs:
                   raise SystemExit(proc.stderr)
 
           hf.write_text(html, encoding="utf-8")
-          print("OK index.html v16")
+          print("OK index.html v17")
 
       - name: Commit and push
         run: |
@@ -236,5 +162,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add bot.py index.html
-          git commit -m "fix: reset admin local/server Runner record cleanly and verify unsold NFT prize live"
+          git commit -m "fix: force-reset stale local and server Runner best (56381/27346) once for all players"
           git push
