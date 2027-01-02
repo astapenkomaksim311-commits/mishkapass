@@ -38,29 +38,32 @@ jobs:
 
           for pyf in py_files:
               src = pyf.read_text(encoding="utf-8")
-              src = src.replace(
-                  'BOT_TOKEN = os.environ["BOT_TOKEN"]',
-                  'BOT_TOKEN = str(os.environ.get("BOT_TOKEN") or "").strip()\n'
-                  'if not BOT_TOKEN:\n'
-                  '    print("FATAL: BOT_TOKEN env var is empty", flush=True)\n'
-                  '    raise SystemExit(1)',
-                  1,
-              )
-              src = src.replace(
-                  'print("infinity_polling error:", e, flush=True)',
-                  'print("infinity_polling error:", e, flush=True)\n            traceback.print_exc()',
-              )
-              src = src.replace(
-                  'if __name__ == "__main__":',
-                  'if __name__ == "__main__":\n    print("BOOT: main entered", flush=True)',
-                  1,
-              )
+              if 'print("FATAL: BOT_TOKEN env var is empty", flush=True)' not in src:
+                  src = src.replace(
+                      'BOT_TOKEN = os.environ["BOT_TOKEN"]',
+                      'BOT_TOKEN = str(os.environ.get("BOT_TOKEN") or "").strip()\n'
+                      'if not BOT_TOKEN:\n'
+                      '    print("FATAL: BOT_TOKEN env var is empty", flush=True)\n'
+                      '    raise SystemExit(1)',
+                      1,
+                  )
+              if "traceback.print_exc()" not in src:
+                  src = src.replace(
+                      'print("infinity_polling error:", e, flush=True)',
+                      'print("infinity_polling error:", e, flush=True)\n            traceback.print_exc()',
+                  )
+              if 'print("BOOT: main entered", flush=True)' not in src:
+                  src = src.replace(
+                      'if __name__ == "__main__":',
+                      'if __name__ == "__main__":\n    print("BOOT: main entered", flush=True)',
+                      1,
+                  )
               ast.parse(src, filename=str(pyf))
               pyf.write_text(src, encoding="utf-8")
               py_compile.compile(str(pyf), doraise=True)
               print("OK", pyf)
 
-      - name: Remove @GHA_UPG_REBUILD and sync 15/25/50/100 prices with 0.92 odds in index.html
+      - name: Remove @GHA_UPG_REBUILD, sync 15/25/50/100 prices and patch smooth infinite Gifts & NFT
         shell: python
         run: |
           from pathlib import Path
@@ -74,6 +77,10 @@ jobs:
 
           reb_re = re.compile(
               r"\n?<!-- @GHA_UPG_REBUILD:START -->.*?<!-- @GHA_UPG_REBUILD:END -->\n?",
+              flags=re.DOTALL,
+          )
+          nft_re = re.compile(
+              r"\n?<!-- @GHA_GIFTS_NFT_LOOP:START -->.*?<!-- @GHA_GIFTS_NFT_LOOP:END -->\n?",
               flags=re.DOTALL,
           )
 
@@ -105,11 +112,248 @@ jobs:
               ("до 13 ", "до 12 "),
           ]
 
+          nft_patch_block = """<!-- @GHA_GIFTS_NFT_LOOP:START -->
+          <style id="mishka-gifts-nft-loop-css">
+          .gift-card, .nft-card, [data-gift-id], [data-nft], .gift-anim, .nft-anim, .lottie-box {
+            transform: translate3d(0, 0, 0);
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            contain: layout style paint;
+          }
+          .mishka-nft-stage {
+            position: relative;
+            overflow: hidden;
+            border-radius: inherit;
+            isolation: isolate;
+            background: radial-gradient(
+              circle at 50% 42%,
+              var(--nft-center, rgba(255, 214, 102, 0.28)) 0%,
+              var(--nft-edge, rgba(22, 26, 42, 0.92)) 78%
+            );
+            transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          .mishka-nft-stage::before {
+            content: "";
+            position: absolute;
+            inset: -12%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: var(--nft-pattern-opacity, 0.24);
+            background-image:
+              var(--nft-pattern-img, radial-gradient(var(--nft-pattern, rgba(255, 255, 255, 0.55)) 1.15px, transparent 1.15px)),
+              radial-gradient(var(--nft-pattern, rgba(255, 255, 255, 0.35)) 0.9px, transparent 0.9px);
+            background-size: 22px 22px;
+            background-position: 0 0, 11px 11px;
+            mask-image: radial-gradient(circle at 50% 46%, #000 34%, transparent 84%);
+            -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 34%, transparent 84%);
+            transform: translate3d(0, 0, 0);
+          }
+          .mishka-nft-stage::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            border-radius: inherit;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+                        inset 0 18px 34px rgba(255, 255, 255, 0.08);
+          }
+          .mishka-nft-stage > svg,
+          .mishka-nft-stage > canvas,
+          .mishka-nft-stage > img,
+          .mishka-nft-stage > lottie-player,
+          .mishka-nft-stage > dotlottie-player {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transform: translate3d(0, 0, 0);
+          }
+          @keyframes mishkaGiftFloat {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            50% { transform: translate3d(0, -2.5px, 0) scale(1.018); }
+          }
+          .mishka-gift-fallback-anim {
+            animation: mishkaGiftFloat 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+          }
+          </style>
+          <script id="mishka-gifts-nft-loop-js">
+          (function () {
+            "use strict";
+            var tracked = new Map();
+
+            function toHex(val) {
+              if (val === null || val === undefined || val === "") return "";
+              if (typeof val === "number" && isFinite(val)) {
+                return "#" + (val & 16777215).toString(16).padStart(6, "0");
+              }
+              var s = String(val).trim();
+              if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return s;
+              if (/^[0-9a-fA-F]{6}$/.test(s)) return "#" + s;
+              if (/^\\d+$/.test(s)) {
+                var n = Number(s);
+                if (isFinite(n)) return "#" + (n & 16777215).toString(16).padStart(6, "0");
+              }
+              if (/^(rgb|hsl)a?\\(/i.test(s)) return s;
+              return "";
+            }
+
+            function applyBackdrop(el, meta) {
+              if (!el || el.nodeType !== 1) return;
+              var ds = el.dataset || {};
+              var src = meta || {};
+              var bd = src.backdrop || src.bg || {};
+              var c = toHex(src.centerColor || src.center_color || bd.centerColor || bd.center_color || ds.centerColor || ds.bgCenter || ds.nftCenter);
+              var e = toHex(src.edgeColor || src.edge_color || bd.edgeColor || bd.edge_color || ds.edgeColor || ds.bgEdge || ds.nftEdge);
+              var p = toHex(src.patternColor || src.pattern_color || bd.patternColor || bd.pattern_color || ds.patternColor || ds.bgPattern || ds.nftPattern);
+              var pUrl = src.patternUrl || src.pattern_url || bd.patternUrl || bd.pattern_url || ds.patternUrl || "";
+              if (c || e || p || pUrl || el.matches("[data-nft], .nft-card, .nft-anim, .nft-stage")) {
+                el.classList.add("mishka-nft-stage");
+                if (c) el.style.setProperty("--nft-center", c);
+                if (e) el.style.setProperty("--nft-edge", e);
+                if (p) el.style.setProperty("--nft-pattern", p);
+                if (pUrl) el.style.setProperty("--nft-pattern-img", "url('" + String(pUrl).replace(/'/g, "") + "')");
+              }
+            }
+
+            var io = ("IntersectionObserver" in window)
+              ? new IntersectionObserver(function (entries) {
+                  for (var i = 0; i < entries.length; i++) {
+                    var en = entries[i];
+                    var anim = tracked.get(en.target);
+                    if (!anim) continue;
+                    try {
+                      anim.loop = true;
+                      if (en.isIntersecting) anim.play();
+                      else anim.pause();
+                    } catch (_) {}
+                  }
+                }, { rootMargin: "160px 0px", threshold: 0.01 })
+              : null;
+
+            function bindInfinite(anim, box) {
+              if (!anim) return anim;
+              try {
+                anim.loop = true;
+                anim.autoplay = true;
+                if (typeof anim.setSubframe === "function") anim.setSubframe(true);
+                if (typeof anim.addEventListener === "function" && !anim.__mishkaInf) {
+                  anim.__mishkaInf = true;
+                  anim.addEventListener("complete", function () {
+                    try {
+                      anim.loop = true;
+                      anim.goToAndPlay(0, true);
+                    } catch (_) {}
+                  });
+                  anim.addEventListener("DOMLoaded", function () {
+                    try {
+                      anim.loop = true;
+                      anim.play();
+                    } catch (_) {}
+                  });
+                }
+                if (box && box.nodeType === 1) {
+                  tracked.set(box, anim);
+                  applyBackdrop(box);
+                  if (io) io.observe(box);
+                }
+                if (typeof anim.play === "function") anim.play();
+              } catch (_) {}
+              return anim;
+            }
+
+            function wrapLib(lib) {
+              if (!lib || typeof lib.loadAnimation !== "function" || lib.__mishkaInfWrapped) return;
+              var orig = lib.loadAnimation.bind(lib);
+              lib.loadAnimation = function (params) {
+                var cfg = Object.assign({}, params || {}, {
+                  loop: true,
+                  autoplay: true,
+                  rendererSettings: Object.assign(
+                    { preserveAspectRatio: "xMidYMid meet", progressiveLoad: true },
+                    (params && params.rendererSettings) || {}
+                  )
+                });
+                return bindInfinite(orig(cfg), cfg.container || cfg.wrapper);
+              };
+              lib.__mishkaInfWrapped = true;
+            }
+
+            function scan(root) {
+              wrapLib(window.lottie);
+              wrapLib(window.bodymovin);
+              var scope = root && root.querySelectorAll ? root : document;
+              scope.querySelectorAll("lottie-player, dotlottie-player").forEach(function (pl) {
+                try {
+                  pl.setAttribute("loop", "");
+                  pl.setAttribute("autoplay", "");
+                  pl.loop = true;
+                  pl.autoplay = true;
+                  if (typeof pl.play === "function") pl.play();
+                  applyBackdrop(pl.parentElement || pl);
+                } catch (_) {}
+              });
+              scope.querySelectorAll("[data-center-color], [data-edge-color], [data-bg-center], [data-nft], .nft-card, .nft-anim").forEach(function (el) {
+                applyBackdrop(el);
+                var media = el.querySelector("img, svg");
+                if (media && !el.querySelector("canvas, lottie-player, dotlottie-player")) {
+                  media.classList.add("mishka-gift-fallback-anim");
+                }
+              });
+            }
+
+            window.MishkaApplyNftBackdrop = applyBackdrop;
+
+            var queued = false;
+            function schedule() {
+              if (queued) return;
+              queued = true;
+              requestAnimationFrame(function () {
+                queued = false;
+                scan(document);
+              });
+            }
+
+            if (document.readyState === "loading") {
+              document.addEventListener("DOMContentLoaded", schedule, { once: true });
+            } else {
+              schedule();
+            }
+
+            new MutationObserver(function (muts) {
+              for (var i = 0; i < muts.length; i++) {
+                if (muts[i].addedNodes && muts[i].addedNodes.length) {
+                  schedule();
+                  break;
+                }
+              }
+            }).observe(document.documentElement, { childList: true, subtree: true });
+
+            document.addEventListener("visibilitychange", function () {
+              if (document.hidden) return;
+              tracked.forEach(function (anim) {
+                try {
+                  anim.loop = true;
+                  anim.play();
+                } catch (_) {}
+              });
+            });
+          })();
+          </script>
+          <!-- @GHA_GIFTS_NFT_LOOP:END -->"""
+
           for target in targets:
               text = target.read_text(encoding="utf-8")
               text = reb_re.sub("\n", text)
+              text = nft_re.sub("\n", text)
               for a, b in swaps:
                   text = text.replace(a, b)
+              if "</body>" in text:
+                  text = text.replace("</body>", "\n" + nft_patch_block + "\n</body>", 1)
+              else:
+                  text = text + "\n" + nft_patch_block + "\n"
               for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)</script>", text, flags=re.DOTALL):
                   body = m.group(1).strip()
                   if not body:
@@ -133,5 +377,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "fix: clean BOT_TOKEN boot logging and restore native upgrade wheel with 15/25/50/100 odds"
+          git commit -m "fix: smooth infinite gift & NFT animations, native NFT backdrops, and BOT_TOKEN checks"
           git push
