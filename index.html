@@ -24303,8 +24303,8 @@ button[data-mode="stats"],
     </div>
     <div class="mgw-showcase">
       <div id="mishka-gw-prize-stage"></div>
-      <div id="mishka-gw-prize-badge" class="mishka-gw-prize-badge">ПРИЗ · 450 ⭐</div>
-      <div id="mishka-gw-prize-name" class="mishka-gw-prize-name">Stellar Rocket #10726</div>
+      <div id="mishka-gw-prize-badge" class="mishka-gw-prize-badge">ПРИЗ · — ⭐</div>
+      <div id="mishka-gw-prize-name" class="mishka-gw-prize-name">Загрузка лота…</div>
       <div id="mishka-gw-prize-note" class="mishka-gw-prize-sub">Если лот купят до итогов — автозамена на другой NFT до 800.</div>
     </div>
     <div class="mgw-clock">
@@ -24396,9 +24396,9 @@ button[data-mode="stats"],
   function mountPrize(prize) {
     if (!stageEl) return;
     var p = prize || {};
-    var slug = String(p.slug || "stellarrocket-10726").toLowerCase();
-    var title = String(p.title || "Stellar Rocket #10726");
-    var stars = Number(p.price_stars || 450);
+    var slug = String(p.slug || "").toLowerCase();
+    var title = String(p.title || "Загрузка лота…");
+    var stars = Number(p.price_stars || 0);
     var lottieUrl = slug ? String(p.lottie_url || ("/api/nft_lottie?id=" + slug)) : "";
     var webpUrl = slug ? String(p.webp_url || ("/api/nft_img?id=" + slug)) : "";
     if (badgeEl) badgeEl.innerHTML = "ПРИЗ · " + stars + " " + '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/><polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" fill="#fef9c3" fill-opacity=".8"/></svg>';
@@ -24886,11 +24886,11 @@ button[data-mode="stats"],
     if (e.target && e.target.id === "v980-rng-mus") pumpScheduler();
   }, { passive: true });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && readPrefs().on) startScheduler();
+    if (!document.hidden && readPrefs().on) void 0;
   });
 
   syncStaticGiveawayIcons();
-  startScheduler();
+  void 0;
 })();
 </script>
 <!-- @GHA_FIX_V1101:END -->
@@ -25118,5 +25118,244 @@ button[data-mode="stats"],
 })();
 </script>
 <!-- @GHA_FIX_V1103:END -->
+
+<!-- @GHA_V1106_SYNC_MUSIC:START -->
+<script id="v1106-sync-music-js">
+(() => {
+  "use strict";
+  if (window.__v1106Ready) return;
+  window.__v1106Ready = 1;
+
+  const STAR_SVG =
+    '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" ' +
+    'fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>' +
+    '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" ' +
+    'fill="#fef9c3" fill-opacity=".8"/></svg>';
+
+  let lastPrize = null;
+  let activeAnim = null;
+  let fetching = false;
+
+  function applyPrizeEverywhere(p) {
+    if (!p || typeof p !== "object") return;
+    lastPrize = p;
+    const slug = String(p.slug || "").toLowerCase();
+    const stars = Math.max(0, Math.floor(Number(p.price_stars || 0)));
+    const priceTxt = stars > 0 ? String(stars) : "—";
+
+    const tileBadge = document.querySelector("#mishka-gw-tile .mishka-gw-prize-badge");
+    if (tileBadge) {
+      tileBadge.innerHTML = priceTxt + " " + STAR_SVG;
+    }
+    const modalBadge = document.getElementById("mishka-gw-prize-badge");
+    if (modalBadge) {
+      modalBadge.innerHTML = "ПРИЗ · " + priceTxt + " " + STAR_SVG;
+    }
+    const nameEl = document.getElementById("mishka-gw-prize-name");
+    if (nameEl && p.title) {
+      nameEl.textContent = String(p.title);
+    }
+    const noteEl = document.getElementById("mishka-gw-prize-note");
+    if (noteEl && p.fallback_note) {
+      noteEl.textContent = String(p.fallback_note);
+    }
+    const stageEl = document.getElementById("mishka-gw-prize-stage");
+    if (!stageEl) return;
+    if (p.bg1 && p.bg2) {
+      stageEl.style.background = "radial-gradient(circle at 50% 38%, " + p.bg1 + ", " + p.bg2 + ")";
+    }
+    if (!slug) {
+      if (activeAnim && typeof activeAnim.destroy === "function") {
+        try { activeAnim.destroy(); } catch (err) {}
+        activeAnim = null;
+      }
+      stageEl.dataset.v1106Slug = "";
+      stageEl.textContent = "";
+      return;
+    }
+    if (stageEl.dataset.v1106Slug === slug) return;
+    stageEl.dataset.v1106Slug = slug;
+    stageEl.dataset.v1102Slug = slug;
+
+    const webp = String(p.webp_url || ("/api/nft_img?id=" + slug));
+    const lot = String(p.lottie_url || ("/api/nft_lottie?id=" + slug));
+    const im = document.createElement("img");
+    im.src = webp;
+    im.alt = String(p.title || slug);
+    stageEl.textContent = "";
+    stageEl.appendChild(im);
+
+    fetch(lot, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const lib = window.lottie || window.bodymovin;
+        if (!data || !Array.isArray(data.layers) || !lib || typeof lib.loadAnimation !== "function") return;
+        if (stageEl.dataset.v1106Slug !== slug) return;
+        if (activeAnim && typeof activeAnim.destroy === "function") {
+          try { activeAnim.destroy(); } catch (err) {}
+        }
+        stageEl.textContent = "";
+        activeAnim = lib.loadAnimation({
+          container: stageEl,
+          renderer: "canvas",
+          loop: true,
+          autoplay: true,
+          animationData: data,
+          rendererSettings: { preserveAspectRatio: "xMidYMid meet", clearCanvas: true }
+        });
+      })
+      .catch(() => {});
+  }
+
+  function pollPrize() {
+    if (document.hidden || fetching) return;
+    fetching = true;
+    fetch("/api/giveaway/leaderboard?v9=" + Date.now(), { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.prize) applyPrizeEverywhere(d.prize);
+      })
+      .catch(() => {})
+      .finally(() => { fetching = false; });
+  }
+
+  const prevHud = window.updateHUD;
+  window.updateHUD = function () {
+    const out = typeof prevHud === "function" ? prevHud.apply(this, arguments) : undefined;
+    if (lastPrize) applyPrizeEverywhere(lastPrize);
+    return out;
+  };
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#mishka-gw-tile")) {
+      pollPrize();
+    }
+  }, true);
+  pollPrize();
+  setInterval(pollPrize, 5000);
+
+  const PREF_KEY = "mishkaPrefsV7";
+  const STEP_KEY = "v982StepMs";
+  const CHORDS = [
+    { bass: 110.00, pad: [220.00, 261.63, 329.63, 392.00], keys: [493.88, 523.25, 659.25, 587.33] },
+    { bass: 87.31,  pad: [174.61, 220.00, 261.63, 329.63], keys: [392.00, 440.00, 523.25, 493.88] },
+    { bass: 98.00,  pad: [196.00, 246.94, 293.66, 392.00], keys: [440.00, 493.88, 587.33, 523.25] },
+    { bass: 82.41,  pad: [164.81, 196.00, 246.94, 293.66], keys: [392.00, 493.88, 587.33, 440.00] },
+    { bass: 130.81, pad: [261.63, 329.63, 392.00, 493.88], keys: [587.33, 659.25, 783.99, 587.33] },
+    { bass: 110.00, pad: [220.00, 261.63, 329.63, 493.88], keys: [523.25, 587.33, 659.25, 493.88] },
+    { bass: 73.42,  pad: [146.83, 220.00, 261.63, 329.63], keys: [392.00, 440.00, 523.25, 440.00] },
+    { bass: 98.00,  pad: [196.00, 261.63, 293.66, 349.23], keys: [440.00, 523.25, 587.33, 493.88] }
+  ];
+  const SPARSE_SLOTS = Array.of(2, 6, 11, 14);
+
+  let ac = null;
+  let master = null;
+  let lp = null;
+  let sched = 0;
+  let nextT = 0;
+  let tick = 0;
+
+  function readAudioPrefs() {
+    let raw = {};
+    try { raw = JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}; } catch (err) {}
+    const vol = Number.isFinite(Number(raw.musicVol)) ? Math.max(0, Math.min(100, Number(raw.musicVol))) : 75;
+    const on = raw.musicOn != null ? Boolean(raw.musicOn) : (vol > 0);
+    const ms = Math.max(95, Math.min(165, parseInt(localStorage.getItem(STEP_KEY) || "123", 10) || 123));
+    return { on: Boolean(on && vol > 0), vol, ms };
+  }
+
+  function ensureAudio() {
+    const p = readAudioPrefs();
+    if (!p.on || document.hidden) return false;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    if (!ac) {
+      ac = new AC();
+      lp = ac.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 980;
+      lp.Q.value = 0.5;
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.ratio.value = 3;
+      master = ac.createGain();
+      master.gain.value = 0.34 * (p.vol / 100);
+      lp.connect(comp);
+      comp.connect(master);
+      master.connect(ac.destination);
+      nextT = ac.currentTime + 0.05;
+    }
+    if (ac.state === "suspended") ac.resume().catch(() => {});
+    master.gain.setTargetAtTime(0.34 * (p.vol / 100), ac.currentTime, 0.08);
+    return ac.state === "running";
+  }
+
+  function softVoice(freq, t, dur, peak, atk) {
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + atk);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g);
+    g.connect(lp);
+    o.onended = () => { o.disconnect(); g.disconnect(); };
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+
+  function pumpChill() {
+    const p = readAudioPrefs();
+    if (!p.on || document.hidden) {
+      if (master && ac) master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12);
+      return;
+    }
+    if (!ensureAudio()) return;
+    const stepSec = (p.ms * 1.45) / 1000;
+    if (nextT < ac.currentTime + 0.01) nextT = ac.currentTime + 0.04;
+    while (nextT < ac.currentTime + 0.55) {
+      const barNum = Math.floor(tick / 16);
+      const ch = CHORDS[barNum % CHORDS.length];
+      const s = tick % 16;
+      if (s === 0) {
+        ch.pad.forEach((f) => softVoice(f, nextT, stepSec * 15.8, 0.048, 0.42));
+        softVoice(ch.bass, nextT, stepSec * 11.5, 0.12, 0.18);
+      }
+      if (s === 8) {
+        softVoice(ch.bass * 1.5, nextT, stepSec * 7.2, 0.065, 0.22);
+      }
+      const kIdx = SPARSE_SLOTS.indexOf(s);
+      if (kIdx !== -1 && (barNum + kIdx) % 3 !== 0) {
+        const f = ch.keys[(kIdx + barNum) % ch.keys.length];
+        softVoice(f, nextT, stepSec * 4.6, 0.068, 0.045);
+      }
+      nextT += stepSec;
+      tick = (tick + 1) % 128;
+    }
+  }
+
+  function startChill() {
+    if (!sched) sched = setInterval(pumpChill, 80);
+    pumpChill();
+  }
+
+  document.addEventListener("pointerdown", startChill, { passive: true });
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.id === "v980-rng-mus") pumpChill();
+  }, { passive: true });
+  document.addEventListener("click", (e) => {
+    const hit = e.target && e.target.closest
+      ? e.target.closest("[data-v982-ms], #v980-sw-mus, #v960-mus-btn, #v980-btn-reset")
+      : null;
+    if (hit) setTimeout(pumpChill, 25);
+  }, { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && readAudioPrefs().on) startChill();
+  });
+  startChill();
+})();
+</script>
+<!-- @GHA_V1106_SYNC_MUSIC:END -->
 </body>
 </html>
