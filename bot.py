@@ -575,7 +575,7 @@ def refresh_gift_market(force=False):
     try:
         with GIFT_MARKET_LOCK:
             now = time.time()
-            if not force and GIFT_MARKET["list"] and now - GIFT_MARKET["ts"] < 600:
+            if not force and GIFT_MARKET["list"] and now - GIFT_MARKET["ts"] < 5.0:
                 return GIFT_MARKET["list"]
             res = _tg_api("getAvailableGifts")
             if not res.get("ok"):
@@ -587,6 +587,8 @@ def refresh_gift_market(force=False):
                     th = st.get("thumbnail") or {}
                     _tot_g = int(g.get("total_count", 0) or 0)
                     _rem_g = int(g.get("remaining_count", 0) or 0)
+                    if int(g.get("star_count", 0) or 0) <= 0:
+                        continue
                     if _tot_g > 0 and _rem_g <= 0:
                         continue
                     lst.append({
@@ -6326,4 +6328,64 @@ _gw_prev_lb_v5 = _gw_leaderboard
 def _gw_leaderboard():
     res = _gw_prev_lb_v5()
     res["prize"] = _gw_resolve_live_prize()
+    return res
+
+# @GHA_GW_LIVE_PRIZE_V6
+_GW_LIVE_V6 = {"ts": 0.0, "prize": None}
+_GW_V6_COLLECTIONS = ("candycane", "bigyear", "jinglebells", "xmasstocking", "santahat")
+_GW_V6_MAX_STARS = 800
+
+def _gw_resolve_live_prize():
+    now = _gw_time.time()
+    cached = _GW_LIVE_V6.get("prize")
+    if cached and (now - float(_GW_LIVE_V6.get("ts") or 0)) < 5.0:
+        return cached
+    picked = None
+    for col_slug in _GW_V6_COLLECTIONS:
+        try:
+            page = _gha_fetch_resale_page("", slug=col_slug, offset="", sort_asc=True)
+            items = (page or {}).get("items") or []
+            for it in items:
+                pr = int(it.get("price") or 0)
+                sl = str(it.get("id") or "").strip().lower()
+                if 0 < pr <= _GW_V6_MAX_STARS and sl and not sl.startswith("chillflame-"):
+                    raw_name = str(it.get("name") or col_slug.title()).strip()
+                    num = str(it.get("num") or sl.rsplit("-", 1)[-1])
+                    picked = {
+                        "title": f"{raw_name} #{num}",
+                        "slug": sl,
+                        "collection": col_slug,
+                        "price_stars": pr,
+                        "lottie_url": "/api/nft_lottie?id=" + sl,
+                        "webp_url": "/api/nft_img?id=" + sl,
+                        "bg1": it.get("bg1") or "#1e3a5f",
+                        "bg2": it.get("bg2") or "#0f172a",
+                        "fallback_note": "Реальный лот за звёзды (до 800). Если купят в Telegram — автозамена за 5 сек.",
+                    }
+                    break
+            if picked:
+                break
+        except Exception:
+            pass
+    if not picked:
+        picked = {
+            "title": "Подбор NFT до 800",
+            "slug": "",
+            "collection": "",
+            "price_stars": 0,
+            "lottie_url": "",
+            "webp_url": "",
+            "bg1": "#1e3a5f",
+            "bg2": "#0f172a",
+            "fallback_note": "Ищем свободный коллекционный подарок за звёзды до 800 в Telegram…",
+        }
+    _GW_LIVE_V6["ts"] = now
+    _GW_LIVE_V6["prize"] = picked
+    return picked
+
+_gw_prev_lb_v6 = _gw_leaderboard
+def _gw_leaderboard():
+    res = _gw_prev_lb_v6()
+    res["prize"] = _gw_resolve_live_prize()
+    res["max_prize_stars"] = _GW_V6_MAX_STARS
     return res
