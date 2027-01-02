@@ -349,32 +349,45 @@ def _gha_hex_color(val, fallback):
 
 def _gha_ensure_mtproto():
     global _GHA_MT_LOOP, _GHA_MT_CLIENT
-    api_id = int(os.environ.get("TG_API_ID", "0") or 0)
-    api_hash = str(os.environ.get("TG_API_HASH", "") or "").strip()
-    sess_str = str(os.environ.get("TG_SESSION", "") or "").strip()
+    try:
+        api_id = int(str(os.environ.get("TG_API_ID", "0") or "0").strip() or 0)
+        api_hash = str(os.environ.get("TG_API_HASH", "") or "").strip()
+        sess_str = str(os.environ.get("TG_SESSION", "") or "").strip()
+    except Exception:
+        return None, None
     if not (api_id and api_hash and sess_str):
         return None, None
     with _GHA_MT_LOCK:
         if _GHA_MT_CLIENT is not None and _GHA_MT_LOOP is not None and _GHA_MT_LOOP.is_running():
             return _GHA_MT_LOOP, _GHA_MT_CLIENT
-        from telethon import TelegramClient
-        from telethon.sessions import StringSession
+        try:
+            from telethon import TelegramClient
+            from telethon.sessions import StringSession
+        except Exception as imp_err:
+            print("telethon unavailable:", imp_err, flush=True)
+            return None, None
         loop = _gha_aio.new_event_loop()
         ready = threading.Event()
         holder = {}
-
         def _runner():
-            _gha_aio.set_event_loop(loop)
-            client = TelegramClient(StringSession(sess_str), api_id, api_hash, loop=loop)
-            async def _boot():
-                await client.connect()
-                holder["client"] = client
+            try:
+                _gha_aio.set_event_loop(loop)
+                client = TelegramClient(StringSession(sess_str), api_id, api_hash, loop=loop)
+                async def _boot():
+                    try:
+                        await client.connect()
+                        holder["client"] = client
+                    except Exception as conn_err:
+                        print("mtproto connect error:", conn_err, flush=True)
+                    finally:
+                        ready.set()
+                loop.create_task(_boot())
+                loop.run_forever()
+            except Exception as run_err:
+                print("mtproto loop error:", run_err, flush=True)
                 ready.set()
-            loop.create_task(_boot())
-            loop.run_forever()
-
         threading.Thread(target=_runner, daemon=True).start()
-        ready.wait(timeout=12.0)
+        ready.wait(timeout=8.0)
         _GHA_MT_LOOP = loop
         _GHA_MT_CLIENT = holder.get("client")
         return _GHA_MT_LOOP, _GHA_MT_CLIENT
@@ -5447,9 +5460,10 @@ def run_bot():
                 bot.remove_webhook()
             except Exception:
                 pass
+            print("Starting Telegram polling...", flush=True)
             bot.infinity_polling(timeout=25, long_polling_timeout=25, skip_pending=True)
         except Exception as e:
-            print("infinity_polling error:", e)
+            print("infinity_polling error:", e, flush=True)
             time.sleep(3)
 
 MAINT_FILE = "/data/maintenance.json"
