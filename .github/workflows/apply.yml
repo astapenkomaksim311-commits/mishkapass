@@ -1,4 +1,4 @@
-name: Make Live NFT Prize Truly 5s
+name: Live Stars-Only Telegram Market, 800-Star Prize & Zero Eye Blink
 
 on:
   workflow_dispatch:
@@ -20,23 +20,266 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Shorten resale cache TTL to 5s and add real fallback collections
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Patch bot.py (live 5s Stars-only Telegram market & 800-Star NFT prize)
         shell: python
         run: |
           from pathlib import Path
           import ast
           import py_compile
+          import re
+          import textwrap
 
           pyf = Path("bot.py")
+          if not pyf.exists():
+              raise SystemExit("bot.py not found")
           src = pyf.read_text(encoding="utf-8")
-          src = src.replace('if cached and now - cached["ts"] < 30.0:', 'if cached and now - cached["ts"] < 5.0:')
-          src = src.replace('for q_slug in ("chillflame", ""):', 'for q_slug in ("chillflame", "candycane", "bigyear"):')
+
+          src = src.replace(
+              "if not force and GIFT_MARKET[\"list\"] and now - GIFT_MARKET[\"ts\"] < 600:",
+              "if not force and GIFT_MARKET[\"list\"] and now - GIFT_MARKET[\"ts\"] < 5.0:",
+          )
+          src = src.replace(
+              "if cached and now - cached[\"ts\"] < 30.0:",
+              "if cached and now - cached[\"ts\"] < 5.0:",
+          )
+          src = src.replace(
+              "if _tot_g > 0 and _rem_g <= 0:\n                        continue",
+              "if int(g.get(\"star_count\", 0) or 0) <= 0:\n                        continue\n                    if _tot_g > 0 and _rem_g <= 0:\n                        continue",
+          )
+
+          src = re.sub(r"\n?# @GHA_GW_LIVE_PRIZE_V6[\s\S]*$", "", src).rstrip()
+          v6_block = textwrap.dedent("""
+          # @GHA_GW_LIVE_PRIZE_V6
+          _GW_LIVE_V6 = {"ts": 0.0, "prize": None}
+          _GW_V6_COLLECTIONS = ("candycane", "bigyear", "jinglebells", "xmasstocking", "santahat")
+          _GW_V6_MAX_STARS = 800
+
+          def _gw_resolve_live_prize():
+              now = _gw_time.time()
+              cached = _GW_LIVE_V6.get("prize")
+              if cached and (now - float(_GW_LIVE_V6.get("ts") or 0)) < 5.0:
+                  return cached
+              picked = None
+              for col_slug in _GW_V6_COLLECTIONS:
+                  try:
+                      page = _gha_fetch_resale_page("", slug=col_slug, offset="", sort_asc=True)
+                      items = (page or {}).get("items") or []
+                      for it in items:
+                          pr = int(it.get("price") or 0)
+                          sl = str(it.get("id") or "").strip().lower()
+                          if 0 < pr <= _GW_V6_MAX_STARS and sl and not sl.startswith("chillflame-"):
+                              raw_name = str(it.get("name") or col_slug.title()).strip()
+                              num = str(it.get("num") or sl.rsplit("-", 1)[-1])
+                              picked = {
+                                  "title": f"{raw_name} #{num}",
+                                  "slug": sl,
+                                  "collection": col_slug,
+                                  "price_stars": pr,
+                                  "lottie_url": "/api/nft_lottie?id=" + sl,
+                                  "webp_url": "/api/nft_img?id=" + sl,
+                                  "bg1": it.get("bg1") or "#1e3a5f",
+                                  "bg2": it.get("bg2") or "#0f172a",
+                                  "fallback_note": "Реальный лот за звёзды (до 800). Если купят в Telegram — автозамена за 5 сек.",
+                              }
+                              break
+                      if picked:
+                          break
+                  except Exception:
+                      pass
+              if not picked:
+                  picked = {
+                      "title": "Подбор NFT до 800",
+                      "slug": "",
+                      "collection": "",
+                      "price_stars": 0,
+                      "lottie_url": "",
+                      "webp_url": "",
+                      "bg1": "#1e3a5f",
+                      "bg2": "#0f172a",
+                      "fallback_note": "Ищем свободный коллекционный подарок за звёзды до 800 в Telegram…",
+                  }
+              _GW_LIVE_V6["ts"] = now
+              _GW_LIVE_V6["prize"] = picked
+              return picked
+
+          _gw_prev_lb_v6 = _gw_leaderboard
+          def _gw_leaderboard():
+              res = _gw_prev_lb_v6()
+              res["prize"] = _gw_resolve_live_prize()
+              res["max_prize_stars"] = _GW_V6_MAX_STARS
+              return res
+          """).strip()
+
+          src = src + "\n\n" + v6_block + "\n"
           ast.parse(src, filename=str(pyf))
           pyf.write_text(src, encoding="utf-8")
           py_compile.compile(str(pyf), doraise=True)
-          print("OK bot.py 5s live refresh")
+          print("OK bot.py v6")
 
-      - name: Commit and push
+      - name: Patch index.html (official live Stars-only market, 800-Star prize UI, zero eye-toggle blink)
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+          import textwrap
+
+          hf = Path("index.html")
+          if not hf.exists():
+              raise SystemExit("index.html not found")
+          html = hf.read_text(encoding="utf-8")
+
+          html = html.replace("Chill Flame #27625", "Подбор NFT до 800")
+          html = html.replace("chillflame-27625", "")
+          html = html.replace("до 600", "до 800")
+          html = html.replace("ПРИЗ · 500", "ПРИЗ · до 800")
+
+          html = re.sub(
+              r"\n?<!-- @GHA_FIX_V1103:START -->.*?<!-- @GHA_FIX_V1103:END -->\n?",
+              "\n",
+              html,
+              flags=re.DOTALL,
+          )
+
+          close_style = "</" + "style>"
+          close_script = "</" + "script>"
+          close_body = "</" + "body>"
+
+          block = textwrap.dedent("""
+          <!-- @GHA_FIX_V1103:START -->
+          <style id="v1103-fix-css">
+          #mishka-gw-tile {
+            contain: layout style paint;
+            transform: translateZ(0);
+          }
+          __CLOSE_STYLE__
+          <script id="v1103-fix-js">
+          (() => {
+            "use strict";
+            if (window.__v1103Ready) return;
+            window.__v1103Ready = 1;
+
+            function readHidden() {
+              try {
+                const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
+                return p.hideBal != null ? Boolean(p.hideBal) : (localStorage.getItem("m260HideBal") === "1");
+              } catch (_) {
+                return false;
+              }
+            }
+
+            function fmtStars(n) {
+              return Math.max(0, Math.floor(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u2009");
+            }
+
+            function fastToggleBalanceMask() {
+              const nextHid = !readHidden();
+              try {
+                localStorage.setItem("m260HideBal", nextHid ? "1" : "0");
+                const p = JSON.parse(localStorage.getItem("mishkaPrefsV7") || "{}") || {};
+                p.hideBal = nextHid;
+                localStorage.setItem("mishkaPrefsV7", JSON.stringify(p));
+              } catch (_) {}
+
+              const valTxt = nextHid
+                ? "•••"
+                : fmtStars(typeof state !== "undefined" && state ? state.stars : 0);
+
+              const balBtn = document.querySelector("#v6-menu-root .v960-bal");
+              if (balBtn) {
+                const starSvg = balBtn.querySelector("svg") ? balBtn.querySelector("svg").outerHTML : "";
+                balBtn.innerHTML =
+                  (starSvg ? starSvg + " " : "") +
+                  valTxt +
+                  ' <b style="margin-left:3px;padding:0 5px;border-radius:999px;background:rgba(20,13,2,.22);color:#140d02;font-size:12px;line-height:1.35">+</b>';
+              }
+              const eyeBtn = document.getElementById("v960-eye-btn");
+              if (eyeBtn) eyeBtn.style.opacity = nextHid ? "0.55" : "1";
+
+              ["stars", "cb-wallet", "ar-stars", "tw-stars", "c8-bal-val"].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = valTxt;
+              });
+            }
+
+            document.addEventListener("click", (e) => {
+              const eye = e.target && e.target.closest ? e.target.closest("#v960-eye-btn") : null;
+              if (!eye) return;
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              fastToggleBalanceMask();
+            }, true);
+
+            const origFetch = window.fetch ? window.fetch.bind(window) : null;
+            if (origFetch) {
+              window.fetch = function (input, init) {
+                const url = typeof input === "string" ? input : ((input && input.url) || "");
+                if (url.indexOf("Gifts_Details.json") !== -1) {
+                  return Promise.resolve(new Response(JSON.stringify({ unupgraded: [], upgraded: [] }), {
+                    status: 200,
+                    headers: { "Content-Type": "application/json" }
+                  }));
+                }
+                return origFetch(input, init).then((resp) => {
+                  if (url.indexOf("/api/gifts") !== -1) {
+                    return resp.clone().json().then((d) => {
+                      if (d && Array.isArray(d.gifts)) {
+                        d.gifts = d.gifts.filter((g) => {
+                          const price = Number((g && (g.tg || g.star_count || g.price)) || 0);
+                          const tot = Number((g && g.total) || 0);
+                          const left = Number((g && g.left) || 0);
+                          if (price <= 0) return false;
+                          if (tot > 0 && left <= 0) return false;
+                          return true;
+                        });
+                        return new Response(JSON.stringify(d), {
+                          status: resp.status,
+                          headers: { "Content-Type": "application/json" }
+                        });
+                      }
+                      return resp;
+                    }).catch(() => resp);
+                  }
+                  return resp;
+                });
+              };
+            }
+          })();
+          __CLOSE_SCRIPT__
+          <!-- @GHA_FIX_V1103:END -->
+          """).strip().replace("__CLOSE_STYLE__", close_style).replace("__CLOSE_SCRIPT__", close_script)
+
+          if close_body in html:
+              html = html.replace(close_body, "\n" + block + "\n" + close_body, 1)
+          else:
+              html = html + "\n" + block + "\n"
+
+          script_re = re.compile(
+              r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script),
+              flags=re.DOTALL,
+          )
+          for m in script_re.finditer(html):
+              body = m.group(1).strip()
+              if not body:
+                  continue
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                  tf.write(body)
+                  jp = tf.name
+              proc = subprocess.run(["node", "--check", jp], capture_output=True, text=True)
+              Path(jp).unlink(missing_ok=True)
+              if proc.returncode != 0:
+                  raise SystemExit(proc.stderr)
+
+          hf.write_text(html, encoding="utf-8")
+          print("OK index.html v1103")
+
+      - name: Commit and push changes
         run: |
           if git diff --quiet; then
             echo "No changes to commit."
@@ -44,6 +287,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add bot.py
-          git commit -m "fix: drop resale cache TTL to 5s and use valid fallback NFT collections"
+          git add bot.py index.html
+          git commit -m "feat: official live Stars-only gifts market, 800-Star auto-replacing NFT prize, zero eye blink"
           git push
