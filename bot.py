@@ -510,7 +510,7 @@ def _gha_fetch_resale_page(gift_id, slug="", offset="", sort_asc=True):
     cache_key = f"v2:{gid_int}:{off_str}:{1 if sort_asc else 0}"
     now = time.time()
     cached = _GHA_NFT_LIST_CACHE.get(cache_key)
-    if cached and now - cached["ts"] < 30.0:
+    if cached and now - cached["ts"] < 5.0:
         return cached["payload"]
     loop, client = _gha_ensure_mtproto()
     if not (loop and client and gid_int > 0):
@@ -6280,7 +6280,7 @@ def _gw_resolve_live_prize():
     if cached and (now - float(_GW_LIVE_V5.get("ts") or 0)) < 5.0:
         return cached
     picked = None
-    for q_slug in ("chillflame", ""):
+    for q_slug in ("chillflame", "candycane", "bigyear"):
         try:
             page = _gha_fetch_resale_page("", slug=q_slug, offset="", sort_asc=True)
             items = (page or {}).get("items") or []
