@@ -5944,7 +5944,7 @@ import time as _gw_time
 from datetime import datetime as _gw_dt, timezone as _gw_tz, timedelta as _gw_td
 
 _GW_TZ = _gw_tz(_gw_td(hours=3))
-_GW_START_TS = int(_gw_dt(2027, 1, 4, 20, 0, 0, tzinfo=_GW_TZ).timestamp())
+_GW_START_TS = int(_gw_dt(2027, 1, 2, 20, 0, 0, tzinfo=_GW_TZ).timestamp())
 _GW_END_TS = int(_gw_dt(2027, 1, 11, 20, 0, 0, tzinfo=_GW_TZ).timestamp())
 _GW_PATH = "/data/ref_giveaway.json" if _gw_os.path.isdir("/data") else "ref_giveaway.json"
 _GW_LOCK = _gw_threading.Lock()
@@ -6144,9 +6144,9 @@ def cmd_pick_winner(message):
         board = _gw_leaderboard()
         leaders = board.get("leaders") or []
         if not leaders:
-            bot.send_message(message.chat.id, "Пока нет засчитанных новых приглашений за 4–11 января.")
+            bot.send_message(message.chat.id, "Пока нет засчитанных новых приглашений за 2–11 января.")
             return
-        lines = ["Топ пригласивших (только новые игроки, 4–11 января):"]
+        lines = ["Топ пригласивших (только новые игроки, 2–11 января):"]
         for idx, row in enumerate(leaders[:10], 1):
             tag = ("@" + row["username"]) if row.get("username") else ("ID " + str(row["user_id"]))
             lines.append(f"{idx}. {row.get('name', '')} ({tag}) — +{row['count']}")
@@ -6201,4 +6201,72 @@ _gw_prev_lb_v3 = _gw_leaderboard
 def _gw_leaderboard():
     res = _gw_prev_lb_v3()
     res["prize"] = _gw_resolve_live_prize()
+    return res
+
+# @GHA_GW_HARDEN_JAN2_V4
+_GW_START_TS = int(_gw_dt(2027, 1, 2, 20, 0, 0, tzinfo=_GW_TZ).timestamp())
+_GW_END_TS = int(_gw_dt(2027, 1, 11, 20, 0, 0, tzinfo=_GW_TZ).timestamp())
+_GW_BURST_LIMIT = 30
+_GW_BURST_WINDOW = 60
+
+def _gw_record_start(user_id, username="", first_name="", ref_raw="", now_ts=None):
+    uid = str(user_id or "").strip()
+    if not uid.isdigit():
+        return False
+    ts = int(now_ts if now_ts is not None else _gw_time.time())
+    with _GW_LOCK:
+        d = _gw_load()
+        known = set(str(x) for x in d.get("known_users", []) if str(x).isdigit())
+        for _existing_uid in list(PLAYERS.keys()):
+            if str(_existing_uid).isdigit() and str(_existing_uid) != uid:
+                known.add(str(_existing_uid))
+        d["profiles"][uid] = {
+            "id": uid,
+            "username": str(username or "").lstrip("@")[:64],
+            "name": (str(first_name or "").strip() or ("ID " + uid))[:64],
+        }
+        already_invitee = uid in d["invited_by"] or any(
+            str(ev.get("invitee") or "") == uid for ev in d.get("events", [])
+        )
+        is_brand_new = (uid not in known) and (not already_invitee)
+        known.add(uid)
+        d["known_users"] = sorted(known)
+
+        ref_clean = str(ref_raw or "").strip()
+        for pref in ("ref_", "ref-", "ref", "r_"):
+            if ref_clean.lower().startswith(pref):
+                ref_clean = ref_clean[len(pref):].strip()
+                break
+
+        counted = False
+        if (
+            is_brand_new
+            and ref_clean.isdigit()
+            and ref_clean != uid
+            and _GW_START_TS <= ts <= _GW_END_TS
+        ):
+            recent_for_inv = sum(
+                1
+                for ev in d.get("events", [])
+                if str(ev.get("inviter") or "") == ref_clean
+                and (ts - int(ev.get("ts") or 0)) <= _GW_BURST_WINDOW
+            )
+            if recent_for_inv < _GW_BURST_LIMIT:
+                d["invited_by"][uid] = ref_clean
+                d["events"].append({
+                    "inviter": ref_clean,
+                    "invitee": uid,
+                    "ts": ts,
+                })
+                counted = True
+        _gw_save(d)
+        return counted
+
+_gw_prev_lb_v4 = _gw_leaderboard
+def _gw_leaderboard():
+    res = _gw_prev_lb_v4()
+    res["start_ts"] = _GW_START_TS
+    res["end_ts"] = _GW_END_TS
+    leaders = res.get("leaders") or []
+    res["total_counted"] = sum(int(r.get("count") or 0) for r in leaders)
     return res
