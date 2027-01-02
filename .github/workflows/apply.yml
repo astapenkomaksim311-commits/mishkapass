@@ -1,4 +1,4 @@
-name: Fix Double Music, Live Catalog Prize & Synced Price (V11)
+name: Move Giveaway Block Above __main__
 
 on:
   workflow_dispatch:
@@ -20,234 +20,40 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Fast parallel catalog NFT picker (<=800 Stars) in bot.py
+      - name: Move giveaway definitions before if __name__ == '__main__' in bot.py
         shell: python
         run: |
           from pathlib import Path
           import ast
           import py_compile
-          import re
-          import textwrap
 
           pyf = Path("bot.py")
           if not pyf.exists():
               raise SystemExit("bot.py not found")
           src = pyf.read_text(encoding="utf-8")
 
-          src = re.sub(r"\n?# @GHA_GW_LIVE_PRIZE_V10[\s\S]*$", "", src).rstrip()
-          v10_code = textwrap.dedent("""
-          # @GHA_GW_LIVE_PRIZE_V10
-          _GW_LIVE_V10 = {"ts": 0.0, "prize": None}
-          _GW_V10_MAX_STARS = 800
-          _GW_V10_LOCK = _gw_threading.Lock()
+          main_marker = 'if __name__ == "__main__":'
+          gw_marker = "# @GHA_REF_GIVEAWAY_V1"
+          main_idx = src.find(main_marker)
+          gw_idx = src.find(gw_marker)
+          if main_idx == -1 or gw_idx == -1:
+              raise SystemExit(f"Markers not found: main={main_idx}, gw={gw_idx}")
 
-          def _gw_v10_pick_from_cache():
-              best = None
-              try:
-                  for _ck, entry in list(_GHA_NFT_LIST_CACHE.items()):
-                      payload = (entry or {}).get("payload") or {}
-                      for it in (payload.get("items") or []):
-                          pr = int(it.get("price") or 0)
-                          lot_id = str(it.get("id") or "").strip().lower()
-                          if 0 < pr <= _GW_V10_MAX_STARS and lot_id:
-                              if best is None or pr < int(best["price_stars"]):
-                                  col_slug = str(it.get("slug") or lot_id.rsplit("-", 1)[0])
-                                  num = str(it.get("num") or lot_id.rsplit("-", 1)[-1])
-                                  title = col_slug.title()
-                                  for _gid, _sl, _fn in _gw_v9_catalog_collections():
-                                      if _sl == col_slug:
-                                          title = _fn
-                                          break
-                                  best = {
-                                      "title": f"{title} #{num}",
-                                      "slug": lot_id,
-                                      "collection": col_slug,
-                                      "price_stars": pr,
-                                      "lottie_url": "/api/nft_lottie?id=" + lot_id,
-                                      "webp_url": "/api/nft_img?id=" + lot_id,
-                                      "bg1": it.get("bg1") or "#1e3a5f",
-                                      "bg2": it.get("bg2") or "#0f172a",
-                                      "source": "catalog_cache",
-                                      "fallback_note": "Реальный лот из каталога «Подарки» (до 800). При покупке сразу заменяется на другой.",
-                                  }
-              except Exception:
-                  pass
-              return best
+          if gw_idx > main_idx:
+              before_main = src[:main_idx].rstrip()
+              main_block = src[main_idx:gw_idx].rstrip()
+              gw_block = src[gw_idx:].strip()
+              src = before_main + "\n\n" + gw_block + "\n\n" + main_block + "\n"
+              print("Moved giveaway block above __main__")
+          else:
+              print("Giveaway block is already above __main__")
 
-          def _gw_resolve_live_prize():
-              now = _gw_time.time()
-              with _GW_V10_LOCK:
-                  cached = _GW_LIVE_V10.get("prize")
-                  if cached and cached.get("slug") and (now - float(_GW_LIVE_V10.get("ts") or 0)) < 6.0:
-                      return cached
-
-              from_mem = _gw_v10_pick_from_cache()
-              if from_mem:
-                  with _GW_V10_LOCK:
-                      _GW_LIVE_V10["ts"] = now
-                      _GW_LIVE_V10["prize"] = from_mem
-                  return from_mem
-
-              cols = list(_gw_v9_catalog_collections() or [])
-              priority = (
-                  "candycane", "bigyear", "jinglebells", "xmasstocking",
-                  "santahat", "lolpop", "homemadecake", "spicedwine",
-                  "gingercookie", "lunarSnake", "lunarsnake", "deskcalendar",
-                  "bdaycandle", "hexpot", "evileye", "hypnolollipop",
-              )
-              cols.sort(key=lambda c: (0 if c[1] in priority else 1, priority.index(c[1]) if c[1] in priority else 999))
-
-              picked = None
-              def _probe(row):
-                  gid, slug, full_name = row
-                  try:
-                      page = _gha_fetch_resale_page(gid, slug=slug, offset="", sort_asc=True)
-                      for it in ((page or {}).get("items") or []):
-                          pr = int(it.get("price") or 0)
-                          lot_id = str(it.get("id") or "").strip().lower()
-                          if 0 < pr <= _GW_V10_MAX_STARS and lot_id:
-                              num = str(it.get("num") or lot_id.rsplit("-", 1)[-1])
-                              return {
-                                  "title": f"{full_name} #{num}",
-                                  "slug": lot_id,
-                                  "gift_id": gid,
-                                  "collection": slug,
-                                  "price_stars": pr,
-                                  "lottie_url": "/api/nft_lottie?id=" + lot_id,
-                                  "webp_url": "/api/nft_img?id=" + lot_id,
-                                  "bg1": it.get("bg1") or "#1e3a5f",
-                                  "bg2": it.get("bg2") or "#0f172a",
-                                  "source": "catalog_live",
-                                  "fallback_note": "Реальный лот из каталога «Подарки» (до 800). При покупке сразу заменяется на другой.",
-                              }
-                  except Exception:
-                      return None
-                  return None
-
-              pool = ThreadPoolExecutor(max_workers=6)
-              try:
-                  futs = [pool.submit(_probe, r) for r in cols[:18]]
-                  for fut in as_completed(futs, timeout=3.5):
-                      got = fut.result()
-                      if got:
-                          picked = got
-                          break
-              except Exception:
-                  pass
-              finally:
-                  pool.shutdown(wait=False, cancel_futures=True)
-
-              with _GW_V10_LOCK:
-                  if not picked and _GW_LIVE_V10.get("prize") and _GW_LIVE_V10["prize"].get("slug"):
-                      picked = _GW_LIVE_V10["prize"]
-                  if not picked:
-                      picked = {
-                          "title": "Нет свободного лота до 800",
-                          "slug": "",
-                          "gift_id": "",
-                          "collection": "",
-                          "price_stars": 0,
-                          "lottie_url": "",
-                          "webp_url": "",
-                          "bg1": "#1e3a5f",
-                          "bg2": "#0f172a",
-                          "source": "empty",
-                          "fallback_note": "Обновляем каталог «Подарки» — как только появится лот до 800, он отобразится здесь.",
-                      }
-                  _GW_LIVE_V10["ts"] = now
-                  _GW_LIVE_V10["prize"] = picked
-                  return picked
-
-          def _gw_invalidate_prize_cache():
-              with _GW_V10_LOCK:
-                  _GW_LIVE_V10["ts"] = 0.0
-                  _GW_LIVE_V10["prize"] = None
-              try:
-                  _GHA_NFT_LIST_CACHE.clear()
-              except Exception:
-                  pass
-
-          _gw_prev_lb_v10 = _gw_leaderboard
-          def _gw_leaderboard():
-              res = _gw_prev_lb_v10()
-              res["prize"] = _gw_resolve_live_prize()
-              res["max_prize_stars"] = _GW_V10_MAX_STARS
-              return res
-          """).strip()
-
-          src = src + "\n\n" + v10_code + "\n"
           ast.parse(src, filename=str(pyf))
           pyf.write_text(src, encoding="utf-8")
           py_compile.compile(str(pyf), doraise=True)
-          print("OK bot.py v10")
+          print("OK bot.py syntax verified")
 
-      - name: Remove old overlapping v1101 music script and fix hardcoded 500/0 reset in index.html
-        shell: python
-        run: |
-          from pathlib import Path
-          import re
-          import subprocess
-          import tempfile
-
-          hf = Path("index.html")
-          if not hf.exists():
-              raise SystemExit("index.html not found")
-          html = hf.read_text(encoding="utf-8")
-
-          close_script = "</" + "script>"
-          html, n_old_mus = re.subn(
-              r'<script id="v1101-fix-js">[\s\S]*?' + re.escape(close_script),
-              "",
-              html,
-          )
-          print(f"Removed old v1101-fix-js music engine: {n_old_mus}")
-
-          html = html.replace(
-              '<span class="mishka-gw-prize-badge" style="margin:0">500 ',
-              '<span class="mishka-gw-prize-badge" style="margin:0">— ',
-          )
-          html = html.replace(
-              "function openPanel() {\n    if (!panel) return;\n    panel.classList.add(\"open\");\n    mountPrize(null);",
-              "function openPanel() {\n    if (!panel) return;\n    panel.classList.add(\"open\");",
-          )
-          html = html.replace(
-              "if (window.__v1106LastPrize) applyPrizeEverywhere(window.__v1106LastPrize);",
-              "",
-          )
-          html = html.replace(
-              "lastPrize = p;",
-              "lastPrize = p; window.__v1106LastPrize = p;",
-          )
-          html = html.replace(
-              "function mountPrize(prize) {\n    if (!stageEl) return;\n    var p = prize || {};",
-              "function mountPrize(prize) {\n    if (!stageEl) return;\n    var p = prize || window.__v1106LastPrize;\n    if (!p) return;",
-          )
-
-          script_re = re.compile(
-              r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script),
-              flags=re.DOTALL,
-          )
-          for m in script_re.finditer(html):
-              body = m.group(1).strip()
-              if not body:
-                  continue
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                  tf.write(body)
-                  jp = tf.name
-              proc = subprocess.run(["node", "--check", jp], capture_output=True, text=True)
-              Path(jp).unlink(missing_ok=True)
-              if proc.returncode != 0:
-                  raise SystemExit(proc.stderr)
-
-          hf.write_text(html, encoding="utf-8")
-          print("OK index.html v1108")
-
-      - name: Commit and push changes
+      - name: Commit and push
         run: |
           if git diff --quiet; then
             echo "No changes to commit."
@@ -255,6 +61,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add bot.py index.html
-          git commit -m "fix: remove duplicate v1101 music engine, speed up live catalog NFT picker, sync tile and modal price"
+          git add bot.py
+          git commit -m "fix: define giveaway helpers and _gw_json before __main__ blocking run_bot()"
           git push
