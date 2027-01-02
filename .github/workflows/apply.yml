@@ -1,4 +1,4 @@
-name: Fix Eye Blink, Pass Banner Contrast & Live NFT Prize
+name: Make Live NFT Prize Truly 5s
 
 on:
   workflow_dispatch:
@@ -20,272 +20,23 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Update live NFT prize resolver in bot.py (5s TTL, no stale sold lot)
+      - name: Shorten resale cache TTL to 5s and add real fallback collections
         shell: python
         run: |
           from pathlib import Path
           import ast
           import py_compile
-          import re
-          import textwrap
 
           pyf = Path("bot.py")
-          if not pyf.exists():
-              raise SystemExit("bot.py not found")
           src = pyf.read_text(encoding="utf-8")
-
-          mark = "# @GHA_GW_LIVE_PRIZE_V5"
-          addon = textwrap.dedent("""
-          # @GHA_GW_LIVE_PRIZE_V5
-          _GW_LIVE_V5 = {"ts": 0.0, "prize": None}
-
-          def _gw_resolve_live_prize():
-              now = _gw_time.time()
-              cached = _GW_LIVE_V5.get("prize")
-              if cached and (now - float(_GW_LIVE_V5.get("ts") or 0)) < 5.0:
-                  return cached
-              picked = None
-              for q_slug in ("chillflame", ""):
-                  try:
-                      page = _gha_fetch_resale_page("", slug=q_slug, offset="", sort_asc=True)
-                      items = (page or {}).get("items") or []
-                      for it in items:
-                          pr = int(it.get("price") or 0)
-                          sl = str(it.get("id") or "").strip().lower()
-                          if 0 < pr <= 600 and sl and sl != "chillflame-27625":
-                              raw_name = str(it.get("name") or sl.split("-")[0].title()).strip()
-                              num = str(it.get("num") or sl.split("-")[-1])
-                              picked = {
-                                  "title": f"{raw_name} #{num}",
-                                  "slug": sl,
-                                  "price_stars": pr,
-                                  "lottie_url": "/api/nft_lottie?id=" + sl,
-                                  "webp_url": "/api/nft_img?id=" + sl,
-                                  "bg1": it.get("bg1") or "#2b5876",
-                                  "bg2": it.get("bg2") or "#14273e",
-                                  "fallback_note": "Обновляется в реальном времени — при покупке лота сразу ставится следующий доступный NFT до 600.",
-                              }
-                              break
-                      if picked:
-                          break
-                  except Exception:
-                      pass
-              if not picked and cached:
-                  picked = cached
-              if not picked:
-                  picked = {
-                      "title": "NFT до 600",
-                      "slug": "",
-                      "price_stars": 500,
-                      "lottie_url": "",
-                      "webp_url": "",
-                      "bg1": "#2b5876",
-                      "bg2": "#14273e",
-                      "fallback_note": "Подбираем актуальный свободный NFT до 600 на маркете Telegram…",
-                  }
-              _GW_LIVE_V5["ts"] = now
-              _GW_LIVE_V5["prize"] = picked
-              return picked
-
-          _gw_prev_lb_v5 = _gw_leaderboard
-          def _gw_leaderboard():
-              res = _gw_prev_lb_v5()
-              res["prize"] = _gw_resolve_live_prize()
-              return res
-          """).strip()
-
-          src = re.sub(r"\n?# @GHA_GW_LIVE_PRIZE_V5[\s\S]*$", "", src).rstrip()
-          src = src + "\n\n" + addon + "\n"
+          src = src.replace('if cached and now - cached["ts"] < 30.0:', 'if cached and now - cached["ts"] < 5.0:')
+          src = src.replace('for q_slug in ("chillflame", ""):', 'for q_slug in ("chillflame", "candycane", "bigyear"):')
           ast.parse(src, filename=str(pyf))
           pyf.write_text(src, encoding="utf-8")
           py_compile.compile(str(pyf), doraise=True)
-          print("OK bot.py v5 live prize")
+          print("OK bot.py 5s live refresh")
 
-      - name: Patch index.html (zero eye-click blink, readable pass text, 5s live prize refresh)
-        shell: python
-        run: |
-          from pathlib import Path
-          import re
-          import subprocess
-          import tempfile
-          import textwrap
-
-          hf = Path("index.html")
-          if not hf.exists():
-              raise SystemExit("index.html not found")
-          html = hf.read_text(encoding="utf-8")
-
-          html = re.sub(
-              r"\n?<!-- @GHA_FIX_V1102:START -->.*?<!-- @GHA_FIX_V1102:END -->\n?",
-              "\n",
-              html,
-              flags=re.DOTALL,
-          )
-
-          close_style = "</" + "style>"
-          close_script = "</" + "script>"
-          close_body = "</" + "body>"
-
-          block = textwrap.dedent("""
-          <!-- @GHA_FIX_V1102:START -->
-          <style id="v1102-fix-css">
-          #v6-menu-root .v960-pass > div > div:first-child {
-            color: #fef9c3 !important;
-            font-size: 15.5px !important;
-            font-weight: 900 !important;
-          }
-          #v6-menu-root .v960-pass > div > div:nth-child(2) {
-            color: #fde68a !important;
-            font-weight: 700 !important;
-          }
-          #mishka-gw-tile,
-          #mishka-gw-tile * {
-            animation: none !important;
-            transition: none !important;
-          }
-          __CLOSE_STYLE__
-          <script id="v1102-fix-js">
-          (() => {
-            "use strict";
-            if (window.__v1102Ready) return;
-            window.__v1102Ready = 1;
-
-            let cachedTile = null;
-            let livePoll = 0;
-
-            function keepGiveawayTilePinned() {
-              const grid = document.querySelector('#v6-menu-root [data-group="grid"]');
-              if (!grid) return;
-              const promoBtn = grid.querySelector('[data-mode="promo"]');
-              const existing = document.getElementById("mishka-gw-tile");
-              if (existing) cachedTile = existing;
-              if (!cachedTile) return;
-              if (cachedTile.parentNode !== grid) {
-                if (promoBtn) grid.insertBefore(cachedTile, promoBtn);
-                else grid.appendChild(cachedTile);
-              }
-            }
-
-            const prevHud = window.updateHUD;
-            window.updateHUD = function () {
-              const out = typeof prevHud === "function" ? prevHud.apply(this, arguments) : undefined;
-              keepGiveawayTilePinned();
-              return out;
-            };
-
-            function pullLivePrize() {
-              const panel = document.getElementById("mishka-gw-panel");
-              if (!panel || !panel.classList.contains("open") || document.hidden) return;
-              fetch("/api/giveaway/leaderboard?t=" + Date.now(), { cache: "no-store" })
-                .then((r) => (r.ok ? r.json() : null))
-                .then((payload) => {
-                  if (!payload || !payload.prize) return;
-                  const p = payload.prize;
-                  const nameEl = document.getElementById("mishka-gw-prize-name");
-                  const noteEl = document.getElementById("mishka-gw-prize-note");
-                  const badgeEl = document.getElementById("mishka-gw-prize-badge");
-                  const stageEl = document.getElementById("mishka-gw-prize-stage");
-                  const slug = String(p.slug || "").toLowerCase();
-                  if (nameEl && p.title) nameEl.textContent = String(p.title);
-                  if (noteEl && p.fallback_note) noteEl.textContent = String(p.fallback_note);
-                  if (badgeEl && p.price_stars) {
-                    const starSvg = badgeEl.querySelector("svg") ? badgeEl.querySelector("svg").outerHTML : "";
-                    badgeEl.innerHTML = "ПРИЗ · " + Number(p.price_stars) + (starSvg ? " " + starSvg : "");
-                  }
-                  if (stageEl && p.bg1 && p.bg2) {
-                    stageEl.style.background = "radial-gradient(circle at 50% 38%, " + p.bg1 + ", " + p.bg2 + ")";
-                  }
-                  if (stageEl && slug && stageEl.dataset.v1102Slug !== slug) {
-                    stageEl.dataset.v1102Slug = slug;
-                    const webp = String(p.webp_url || ("/api/nft_img?id=" + slug));
-                    const lot = String(p.lottie_url || ("/api/nft_lottie?id=" + slug));
-                    const im = document.createElement("img");
-                    im.src = webp;
-                    im.alt = String(p.title || slug);
-                    stageEl.textContent = "";
-                    stageEl.appendChild(im);
-                    fetch(lot, { cache: "no-store" })
-                      .then((r) => (r.ok ? r.json() : null))
-                      .then((data) => {
-                        const lib = window.lottie || window.bodymovin;
-                        if (!data || !Array.isArray(data.layers) || !lib || typeof lib.loadAnimation !== "function") return;
-                        if (stageEl.dataset.v1102Slug !== slug) return;
-                        stageEl.textContent = "";
-                        lib.loadAnimation({
-                          container: stageEl,
-                          renderer: "canvas",
-                          loop: true,
-                          autoplay: true,
-                          animationData: data,
-                          rendererSettings: { preserveAspectRatio: "xMidYMid meet", clearCanvas: true }
-                        });
-                      })
-                      .catch(() => {});
-                  }
-                })
-                .catch(() => {});
-            }
-
-            document.addEventListener("click", (e) => {
-              const t = e.target && e.target.closest ? e.target.closest("#v960-eye-btn") : null;
-              if (t) {
-                keepGiveawayTilePinned();
-                queueMicrotask(keepGiveawayTilePinned);
-              }
-              const openTile = e.target && e.target.closest ? e.target.closest("#mishka-gw-tile") : null;
-              if (openTile) {
-                setTimeout(pullLivePrize, 120);
-                clearInterval(livePoll);
-                livePoll = setInterval(pullLivePrize, 5000);
-              }
-            }, true);
-
-            const panel = document.getElementById("mishka-gw-panel");
-            if (panel && typeof MutationObserver !== "undefined") {
-              new MutationObserver(() => {
-                if (!panel.classList.contains("open")) {
-                  clearInterval(livePoll);
-                  livePoll = 0;
-                }
-              }).observe(panel, { attributes: true, attributeFilter: ["class"] });
-            }
-
-            keepGiveawayTilePinned();
-          })();
-          __CLOSE_SCRIPT__
-          <!-- @GHA_FIX_V1102:END -->
-          """).strip().replace("__CLOSE_STYLE__", close_style).replace("__CLOSE_SCRIPT__", close_script)
-
-          if close_body in html:
-              html = html.replace(close_body, "\n" + block + "\n" + close_body, 1)
-          else:
-              html = html + "\n" + block + "\n"
-
-          script_re = re.compile(
-              r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script),
-              flags=re.DOTALL,
-          )
-          for m in script_re.finditer(html):
-              body = m.group(1).strip()
-              if not body:
-                  continue
-              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
-                  tf.write(body)
-                  jp = tf.name
-              proc = subprocess.run(["node", "--check", jp], capture_output=True, text=True)
-              Path(jp).unlink(missing_ok=True)
-              if proc.returncode != 0:
-                  raise SystemExit(proc.stderr)
-
-          hf.write_text(html, encoding="utf-8")
-          print("OK index.html v1102")
-
-      - name: Commit and push changes
+      - name: Commit and push
         run: |
           if git diff --quiet; then
             echo "No changes to commit."
@@ -293,6 +44,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add bot.py index.html
-          git commit -m "fix: stop giveaway tile blink on eye toggle, brighten pass banner text, refresh live NFT prize"
+          git add bot.py
+          git commit -m "fix: drop resale cache TTL to 5s and use valid fallback NFT collections"
           git push
