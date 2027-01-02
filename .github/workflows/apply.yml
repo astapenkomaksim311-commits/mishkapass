@@ -1,4 +1,4 @@
-name: Fix Market Mount, Keep NFT Pattern & Stop Heating (V13)
+name: Add Buy Modal Click Handler to V12 NFT Cards (V14)
 
 on:
   workflow_dispatch:
@@ -25,37 +25,180 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Patch index.html (mount market in #gifts-container, keep NFT pattern, reduce idle CPU)
+      - name: Add onclick purchase dialog to .v12-nft-card in index.html
         shell: python
         run: |
           from pathlib import Path
           import re
           import subprocess
           import tempfile
+          import textwrap
 
           hf = Path("index.html")
           if not hf.exists():
               raise SystemExit("index.html not found")
           html = hf.read_text(encoding="utf-8")
 
-          html = html.replace(
-              'const host = document.getElementById("gifts-list") || document.querySelector("[data-gifts-market-host]");',
-              'const host = document.getElementById("gha-gm-wrap") || document.getElementById("gifts-container");',
+          marker = '<script id="v12-mkt-cool-js">'
+          pos = html.find(marker)
+          if pos == -1:
+              raise SystemExit("v12-mkt-cool-js block not found")
+
+          head = html[:pos]
+          tail = html[pos:]
+
+          anchor = "            gridEl.appendChild(card);"
+          if anchor not in tail:
+              raise SystemExit("gridEl.appendChild(card) anchor not found")
+
+          click_code = textwrap.dedent("""
+                      card.onclick = () => {
+                        const wrap = document.getElementById("gha-gmodal") || (() => {
+                          const w = document.createElement("div");
+                          w.id = "gha-gmodal";
+                          w.innerHTML = '<div id="gha-gmodal-card"></div>';
+                          w.addEventListener("click", (ev) => {
+                            if (ev.target === w) w.classList.remove("open");
+                          });
+                          document.body.appendChild(w);
+                          return w;
+                        })();
+                        const box = document.getElementById("gha-gmodal-card");
+                        if (!box) return;
+                        const title = String(it.collectionTitle || it.name || it.slug || "NFT") + " #" + String(it.num || "");
+                        const price = Math.max(0, Math.floor(Number(it.price || 0)));
+                        const priceTxt = price.toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, " ");
+                        const imgUrl = String(it.img || ("/api/nft_img?id=" + encodeURIComponent(String(it.id || ""))));
+                        const lotUrl = String(it.lottie || ("/api/nft_lottie?id=" + encodeURIComponent(String(it.id || ""))));
+                        const bgStyle = "background:radial-gradient(circle at 50% 35%," + (it.bg1 || "#1e3a5f") + "," + (it.bg2 || "#0f172a") + ");";
+                        const meta = [];
+                        if (it.owner) meta.push(["Владелец", it.owner, ""]);
+                        if (it.model) meta.push(["Модель", it.model, it.modelPct || ""]);
+                        if (it.symbol) meta.push(["Узор", it.symbol, it.symbolPct || ""]);
+                        if (it.backdrop) meta.push(["Фон", it.backdrop, it.backdropPct || ""]);
+                        if (it.issued) meta.push(["Наличие", it.issued, ""]);
+                        let step = 1;
+
+                        const renderConfirm = () => {
+                          const rowsHtml = meta.length
+                            ? '<div class="gha-meta-tbl">' +
+                                meta.map((rw) =>
+                                  '<div class="gha-meta-row"><span>' + rw[0] + "</span><b>" + rw[1] +
+                                  (rw[2] ? '<em class="gha-meta-pct">' + rw[2] + "</em>" : "") +
+                                  "</b></div>"
+                                ).join("") +
+                              "</div>"
+                            : "";
+                          box.innerHTML =
+                            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+                              '<b style="font-size:15px">' + (step === 1 ? title : "Точно купить?") + "</b>" +
+                              '<button id="v12-cf-x" type="button" style="width:36px!important;height:36px!important;min-height:36px!important;padding:0!important">✕</button>' +
+                            "</div>" +
+                            '<div style="position:relative;width:120px;height:120px;margin:0 auto;border-radius:18px;display:flex;align-items:center;justify-content:center;overflow:hidden;' + bgStyle + '">' +
+                              '<img src="' + imgUrl + '" style="width:104px;height:104px;object-fit:contain" alt="">' +
+                              '<div id="v12-cf-lot" class="gha-gm-lottie"></div>' +
+                            "</div>" +
+                            rowsHtml +
+                            (step === 2
+                              ? '<div style="text-align:center;font-size:13px;font-weight:800;color:#fde047">Точно подтвердить покупку за ' + priceTxt + " ★?</div>"
+                              : "") +
+                            (step === 1
+                              ? '<button id="v12-cf-ok" type="button" class="btn" style="width:100%">Купить за ' + priceTxt + " ★</button>" +
+                                '<button id="v12-cf-no" type="button" class="btn-dark2" style="width:100%">Отменить</button>'
+                              : '<div class="gha-gm-actions">' +
+                                  '<button id="v12-cf-no" type="button" class="btn-dark2">Отменить</button>' +
+                                  '<button id="v12-cf-ok" type="button" class="btn-green">Точно купить</button>' +
+                                "</div>");
+
+                          const lotHost = document.getElementById("v12-cf-lot");
+                          if (lotHost && lotUrl && window.lottie && typeof window.lottie.loadAnimation === "function") {
+                            fetch(lotUrl)
+                              .then((r) => (r.ok ? r.json() : null))
+                              .then((anim) => {
+                                if (!anim || !Array.isArray(anim.layers) || !lotHost.isConnected) return;
+                                lotHost.innerHTML = "";
+                                window.lottie.loadAnimation({
+                                  container: lotHost,
+                                  renderer: "canvas",
+                                  loop: true,
+                                  autoplay: true,
+                                  animationData: anim,
+                                  rendererSettings: { preserveAspectRatio: "xMidYMid meet", clearCanvas: true }
+                                });
+                              })
+                              .catch(() => {});
+                          }
+
+                          document.getElementById("v12-cf-x").onclick = () => wrap.classList.remove("open");
+                          document.getElementById("v12-cf-no").onclick = () => {
+                            if (step === 2) {
+                              step = 1;
+                              renderConfirm();
+                              return;
+                            }
+                            wrap.classList.remove("open");
+                          };
+                          document.getElementById("v12-cf-ok").onclick = async () => {
+                            if (step === 1) {
+                              step = 2;
+                              renderConfirm();
+                              return;
+                            }
+                            wrap.classList.remove("open");
+                            const initData =
+                              (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
+                              (window.tg && window.tg.initData) ||
+                              new URLSearchParams((location.hash || "").replace(/^#/, "")).get("tgWebAppData") ||
+                              "";
+                            if (!initData) {
+                              if (typeof toast === "function") toast("Открой игру через /start", true);
+                              return;
+                            }
+                            const apiBase = typeof API !== "undefined" ? API : "";
+                            try {
+                              const res = await fetch(apiBase + "/api/nft/buy", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json", "X-Init-Data": initData },
+                                body: JSON.stringify({
+                                  initData,
+                                  id: it.id,
+                                  name: String(it.collectionTitle || it.name || it.slug || "NFT"),
+                                  price,
+                                  reqId: "nftv12_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
+                                })
+                              });
+                              const resp = await res.json().catch(() => null);
+                              if (resp && resp.ok) {
+                                if (typeof state !== "undefined" && state) {
+                                  if (resp.stars != null) state.stars = Math.max(0, Math.floor(Number(resp.stars)));
+                                  if (Array.isArray(resp.inv)) state.inv = resp.inv;
+                                  if (typeof saveState === "function") saveState();
+                                  if (typeof updateHUD === "function") updateHUD();
+                                }
+                                if (typeof toast === "function") toast("Куплен " + title + " — добавлен в инвентарь");
+                                loadMarket();
+                              } else if (typeof toast === "function") {
+                                toast((resp && resp.message) || "Не удалось купить NFT", true);
+                              }
+                            } catch (_) {
+                              if (typeof toast === "function") toast("Сервер недоступен", true);
+                            }
+                          };
+                        };
+
+                        wrap.classList.add("open");
+                        renderConfirm();
+                      };
+          """).rstrip()
+
+          indented_click = "\n".join(
+              ("            " + ln) if ln else ""
+              for ln in click_code.splitlines()
           )
-          html = html.replace(
-              'nm.startsWith("bg_") ||\n        nm.includes("pattern")',
-              'nm.startsWith("bg_")',
-          )
-          html = html.replace(
-              'if (nm.includes("backdrop") || nm.includes("background") || nm.includes("pattern") || nm === "bg") {',
-              'if (nm.includes("backdrop") || nm.includes("background") || nm === "bg") {',
-          )
-          html = html.replace(
-              "}.observe(document.documentElement, { childList: true, subtree: true });",
-              "}.observe(document.getElementById(\"v6-quests\") || document.body, { childList: true, subtree: false });",
-          )
-          html = html.replace("setInterval(pollPrize, 5000);", "setInterval(pollPrize, 15000);")
-          html = html.replace("}, 900);\n\n  function mountTelegramMarketBar", "}, 3500);\n\n  function mountTelegramMarketBar")
+          if "card.onclick = () => {" not in tail:
+              tail = tail.replace(anchor, indented_click + "\n" + anchor, 1)
+
+          html = head + tail
 
           close_script = "</" + "script>"
           for m in re.finditer(r"<script(?:\s[^>]*)?>(.*?)" + re.escape(close_script), html, flags=re.DOTALL):
@@ -71,7 +214,7 @@ jobs:
                   raise SystemExit(proc.stderr)
 
           hf.write_text(html, encoding="utf-8")
-          print("OK index.html v13")
+          print("OK index.html v14 card click added")
 
       - name: Commit and push
         run: |
@@ -82,5 +225,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add index.html
-          git commit -m "fix: mount market bar in gifts container, keep NFT pattern layer, reduce idle observers"
+          git commit -m "feat: add two-step buy confirmation modal on click for .v12-nft-card"
           git push
