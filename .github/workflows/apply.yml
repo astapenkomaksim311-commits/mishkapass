@@ -1,4 +1,4 @@
-name: Fix Giveaway Blink, Bright Buttons & Smooth Louder Music
+name: Fix Eye Blink, Pass Banner Contrast & Live NFT Prize
 
 on:
   workflow_dispatch:
@@ -25,7 +25,88 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Patch index.html (no blink, bright buttons, smooth louder music)
+      - name: Update live NFT prize resolver in bot.py (5s TTL, no stale sold lot)
+        shell: python
+        run: |
+          from pathlib import Path
+          import ast
+          import py_compile
+          import re
+          import textwrap
+
+          pyf = Path("bot.py")
+          if not pyf.exists():
+              raise SystemExit("bot.py not found")
+          src = pyf.read_text(encoding="utf-8")
+
+          mark = "# @GHA_GW_LIVE_PRIZE_V5"
+          addon = textwrap.dedent("""
+          # @GHA_GW_LIVE_PRIZE_V5
+          _GW_LIVE_V5 = {"ts": 0.0, "prize": None}
+
+          def _gw_resolve_live_prize():
+              now = _gw_time.time()
+              cached = _GW_LIVE_V5.get("prize")
+              if cached and (now - float(_GW_LIVE_V5.get("ts") or 0)) < 5.0:
+                  return cached
+              picked = None
+              for q_slug in ("chillflame", ""):
+                  try:
+                      page = _gha_fetch_resale_page("", slug=q_slug, offset="", sort_asc=True)
+                      items = (page or {}).get("items") or []
+                      for it in items:
+                          pr = int(it.get("price") or 0)
+                          sl = str(it.get("id") or "").strip().lower()
+                          if 0 < pr <= 600 and sl and sl != "chillflame-27625":
+                              raw_name = str(it.get("name") or sl.split("-")[0].title()).strip()
+                              num = str(it.get("num") or sl.split("-")[-1])
+                              picked = {
+                                  "title": f"{raw_name} #{num}",
+                                  "slug": sl,
+                                  "price_stars": pr,
+                                  "lottie_url": "/api/nft_lottie?id=" + sl,
+                                  "webp_url": "/api/nft_img?id=" + sl,
+                                  "bg1": it.get("bg1") or "#2b5876",
+                                  "bg2": it.get("bg2") or "#14273e",
+                                  "fallback_note": "Обновляется в реальном времени — при покупке лота сразу ставится следующий доступный NFT до 600.",
+                              }
+                              break
+                      if picked:
+                          break
+                  except Exception:
+                      pass
+              if not picked and cached:
+                  picked = cached
+              if not picked:
+                  picked = {
+                      "title": "NFT до 600",
+                      "slug": "",
+                      "price_stars": 500,
+                      "lottie_url": "",
+                      "webp_url": "",
+                      "bg1": "#2b5876",
+                      "bg2": "#14273e",
+                      "fallback_note": "Подбираем актуальный свободный NFT до 600 на маркете Telegram…",
+                  }
+              _GW_LIVE_V5["ts"] = now
+              _GW_LIVE_V5["prize"] = picked
+              return picked
+
+          _gw_prev_lb_v5 = _gw_leaderboard
+          def _gw_leaderboard():
+              res = _gw_prev_lb_v5()
+              res["prize"] = _gw_resolve_live_prize()
+              return res
+          """).strip()
+
+          src = re.sub(r"\n?# @GHA_GW_LIVE_PRIZE_V5[\s\S]*$", "", src).rstrip()
+          src = src + "\n\n" + addon + "\n"
+          ast.parse(src, filename=str(pyf))
+          pyf.write_text(src, encoding="utf-8")
+          py_compile.compile(str(pyf), doraise=True)
+          print("OK bot.py v5 live prize")
+
+      - name: Patch index.html (zero eye-click blink, readable pass text, 5s live prize refresh)
         shell: python
         run: |
           from pathlib import Path
@@ -40,291 +121,144 @@ jobs:
           html = hf.read_text(encoding="utf-8")
 
           html = re.sub(
-              r"\n?<!-- @GHA_POLISH_V1100:START -->.*?<!-- @GHA_POLISH_V1100:END -->\n?",
+              r"\n?<!-- @GHA_FIX_V1102:START -->.*?<!-- @GHA_FIX_V1102:END -->\n?",
               "\n",
               html,
               flags=re.DOTALL,
           )
-          html = re.sub(
-              r"\n?<!-- @GHA_FIX_V1101:START -->.*?<!-- @GHA_FIX_V1101:END -->\n?",
-              "\n",
-              html,
-              flags=re.DOTALL,
-          )
-
-          neon_star_expr = (
-              '\'<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true">'
-              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" '
-              'fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>'
-              '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" '
-              'fill="#fef9c3" fill-opacity=".8"/></svg>\''
-          )
-          html = html.replace(
-              'badgeEl.textContent = "ПРИЗ · " + stars + " ⭐";',
-              'badgeEl.innerHTML = "ПРИЗ · " + stars + " " + ' + neon_star_expr + ';',
-          )
-          html = html.replace(
-              '<span class="mishka-gw-prize-badge" style="margin:0">500 ⭐</span>',
-              '<span class="mishka-gw-prize-badge" style="margin:0">500 \' + ' + neon_star_expr + ' + \'</span>',
-          )
-          html = html.replace("до 600 ⭐.", "до 600.")
 
           close_style = "</" + "style>"
           close_script = "</" + "script>"
           close_body = "</" + "body>"
 
           block = textwrap.dedent("""
-          <!-- @GHA_FIX_V1101:START -->
-          <style id="v1101-fix-css">
-          #v7-pass-body .p26-gift-tag {
-            display: none !important;
-          }
-          #v7-pass-body .p26-lvl.p26-milestone {
-            border-color: rgba(56, 232, 255, 0.42) !important;
-            background: linear-gradient(155deg, rgba(20, 30, 58, 0.9), rgba(10, 15, 32, 0.92)) !important;
-          }
-          #v7-pass[data-p26-track="free"] #v7-pass-body .p26-lvl {
-            border-left: 3px solid rgba(56, 232, 255, 0.55) !important;
-            border-color: rgba(142, 182, 255, 0.22) !important;
-            background: linear-gradient(155deg, rgba(20, 30, 58, 0.9), rgba(10, 15, 32, 0.92)) !important;
-          }
-          #v7-pass[data-p26-track="free"] #v7-pass-body .p26-lvl.p26-done {
-            border-left-color: #34f5b5 !important;
-            border-color: rgba(52, 245, 181, 0.34) !important;
-          }
-          .btn-stars,
-          .v6-act.gold,
-          .p5-btn-pass,
-          .v960-pass,
-          .v960-bal,
-          .v960-adm,
-          .tu52-pay,
-          #tw-cash,
-          #v840-w-btn,
-          #c8-cta.cash,
-          #v7-pass-body button.v6-act.gold,
-          #topup-container .tu52-pay {
-            background-color: #facc15 !important;
-            border: 1.5px solid #fef08a !important;
-            color: #140d02 !important;
-            font-weight: 900 !important;
-          }
-          #v960-theme-btn {
-            display: none !important;
-            visibility: hidden !important;
-            pointer-events: none !important;
-          }
-          #v6-menu-root .v960-actions {
-            grid-template-columns: minmax(0, 1.85fr) repeat(3, minmax(0, 1fr)) !important;
-          }
-          #v6-menu-root .v960-bal b {
-            background: rgba(20, 13, 2, 0.22) !important;
-            color: #140d02 !important;
-          }
+          <!-- @GHA_FIX_V1102:START -->
+          <style id="v1102-fix-css">
           #v6-menu-root .v960-pass > div > div:first-child {
-            color: #140d02 !important;
+            color: #fef9c3 !important;
             font-size: 15.5px !important;
             font-weight: 900 !important;
           }
           #v6-menu-root .v960-pass > div > div:nth-child(2) {
-            color: #2c1d03 !important;
-            font-weight: 800 !important;
-          }
-          .v1100-neon-star {
-            width: 14px;
-            height: 14px;
-            display: inline-block;
-            vertical-align: -2.5px;
-            flex-shrink: 0;
+            color: #fde68a !important;
+            font-weight: 700 !important;
           }
           #mishka-gw-tile,
-          #mishka-gw-panel,
-          #mishka-gw-panel * {
+          #mishka-gw-tile * {
             animation: none !important;
             transition: none !important;
           }
-          #mishka-gw-panel {
-            background: rgba(3, 6, 16, 0.88) !important;
-          }
-          #mishka-gw-panel .mishka-gw-card {
-            background: radial-gradient(circle at 50% 0%, #1d284d 0%, #0a1022 52%, #060913 100%) !important;
-            border-top: 1px solid rgba(125, 211, 252, 0.36) !important;
-            border-radius: 28px 28px 0 0 !important;
-            padding: 12px 16px calc(28px + env(safe-area-inset-bottom)) !important;
-          }
-          #mishka-gw-panel .mgw-showcase {
-            background: linear-gradient(160deg, rgba(22, 34, 68, 0.92), rgba(9, 14, 30, 0.96)) !important;
-            border: 1px solid rgba(125, 211, 252, 0.28) !important;
-            border-radius: 22px !important;
-            padding: 18px 14px 15px !important;
-          }
-          #mishka-gw-panel #mishka-gw-prize-stage {
-            width: 128px !important;
-            height: 128px !important;
-            border-radius: 28px !important;
-            border: 1px solid rgba(255, 255, 255, 0.18) !important;
-          }
-          #mishka-gw-panel .mishka-gw-prize-badge,
-          #mishka-gw-tile .mishka-gw-prize-badge {
-            display: inline-flex !important;
-            align-items: center !important;
-            gap: 4px !important;
-            background: rgba(15, 23, 42, 0.94) !important;
-            border: 1px solid rgba(253, 224, 71, 0.6) !important;
-            color: #fef08a !important;
-            padding: 4px 11px !important;
-            font-size: 11.5px !important;
-          }
           __CLOSE_STYLE__
-          <script id="v1101-fix-js">
+          <script id="v1102-fix-js">
           (() => {
             "use strict";
-            if (window.__v1101Ready) return;
-            window.__v1101Ready = 1;
+            if (window.__v1102Ready) return;
+            window.__v1102Ready = 1;
 
-            const NEON_STAR =
-              '<svg class="v864-i xs v864-s v1100-neon-star" viewBox="0 0 24 24" aria-hidden="true">' +
-              '<polygon points="12,2.2 14.9,8.4 21.7,9.2 16.7,13.9 18,20.6 12,17.3 6,20.6 7.3,13.9 2.3,9.2 9.1,8.4" ' +
-              'fill="#fde047" fill-opacity=".42" stroke="#fef08a" stroke-width="1.75" stroke-linejoin="round"/>' +
-              '<polygon points="12,6.2 13.5,9.6 17.2,10 14.5,12.5 15.2,16.1 12,14.3 8.8,16.1 9.5,12.5 6.8,10 10.5,9.6" ' +
-              'fill="#fef9c3" fill-opacity=".8"/></svg>';
+            let cachedTile = null;
+            let livePoll = 0;
 
-            function replaceStarsOnce(el) {
-              if (!el) return;
-              if (el.innerHTML.indexOf("⭐") !== -1) {
-                el.innerHTML = el.innerHTML.replace(/⭐/g, NEON_STAR);
+            function keepGiveawayTilePinned() {
+              const grid = document.querySelector('#v6-menu-root [data-group="grid"]');
+              if (!grid) return;
+              const promoBtn = grid.querySelector('[data-mode="promo"]');
+              const existing = document.getElementById("mishka-gw-tile");
+              if (existing) cachedTile = existing;
+              if (!cachedTile) return;
+              if (cachedTile.parentNode !== grid) {
+                if (promoBtn) grid.insertBefore(cachedTile, promoBtn);
+                else grid.appendChild(cachedTile);
               }
             }
 
-            function syncStaticGiveawayIcons() {
-              replaceStarsOnce(document.querySelector("#mishka-gw-tile .mishka-gw-prize-badge"));
-              replaceStarsOnce(document.getElementById("mishka-gw-prize-badge"));
-              replaceStarsOnce(document.getElementById("mishka-gw-prize-note"));
-              const tb = document.getElementById("v960-theme-btn");
-              if (tb) tb.remove();
+            const prevHud = window.updateHUD;
+            window.updateHUD = function () {
+              const out = typeof prevHud === "function" ? prevHud.apply(this, arguments) : undefined;
+              keepGiveawayTilePinned();
+              return out;
+            };
+
+            function pullLivePrize() {
+              const panel = document.getElementById("mishka-gw-panel");
+              if (!panel || !panel.classList.contains("open") || document.hidden) return;
+              fetch("/api/giveaway/leaderboard?t=" + Date.now(), { cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((payload) => {
+                  if (!payload || !payload.prize) return;
+                  const p = payload.prize;
+                  const nameEl = document.getElementById("mishka-gw-prize-name");
+                  const noteEl = document.getElementById("mishka-gw-prize-note");
+                  const badgeEl = document.getElementById("mishka-gw-prize-badge");
+                  const stageEl = document.getElementById("mishka-gw-prize-stage");
+                  const slug = String(p.slug || "").toLowerCase();
+                  if (nameEl && p.title) nameEl.textContent = String(p.title);
+                  if (noteEl && p.fallback_note) noteEl.textContent = String(p.fallback_note);
+                  if (badgeEl && p.price_stars) {
+                    const starSvg = badgeEl.querySelector("svg") ? badgeEl.querySelector("svg").outerHTML : "";
+                    badgeEl.innerHTML = "ПРИЗ · " + Number(p.price_stars) + (starSvg ? " " + starSvg : "");
+                  }
+                  if (stageEl && p.bg1 && p.bg2) {
+                    stageEl.style.background = "radial-gradient(circle at 50% 38%, " + p.bg1 + ", " + p.bg2 + ")";
+                  }
+                  if (stageEl && slug && stageEl.dataset.v1102Slug !== slug) {
+                    stageEl.dataset.v1102Slug = slug;
+                    const webp = String(p.webp_url || ("/api/nft_img?id=" + slug));
+                    const lot = String(p.lottie_url || ("/api/nft_lottie?id=" + slug));
+                    const im = document.createElement("img");
+                    im.src = webp;
+                    im.alt = String(p.title || slug);
+                    stageEl.textContent = "";
+                    stageEl.appendChild(im);
+                    fetch(lot, { cache: "no-store" })
+                      .then((r) => (r.ok ? r.json() : null))
+                      .then((data) => {
+                        const lib = window.lottie || window.bodymovin;
+                        if (!data || !Array.isArray(data.layers) || !lib || typeof lib.loadAnimation !== "function") return;
+                        if (stageEl.dataset.v1102Slug !== slug) return;
+                        stageEl.textContent = "";
+                        lib.loadAnimation({
+                          container: stageEl,
+                          renderer: "canvas",
+                          loop: true,
+                          autoplay: true,
+                          animationData: data,
+                          rendererSettings: { preserveAspectRatio: "xMidYMid meet", clearCanvas: true }
+                        });
+                      })
+                      .catch(() => {});
+                  }
+                })
+                .catch(() => {});
             }
 
-            const PREF_KEY = "mishkaPrefsV7";
-            const STEP_KEY = "v982StepMs";
-            const PROG = [
-              { bass: 146.83, pad: [293.66, 349.23, 440.00], lead: [587.33, 523.25, 440.00, 523.25, 659.25, 587.33, 440.00, 349.23] },
-              { bass: 116.54, pad: [233.08, 293.66, 349.23], lead: [466.16, 523.25, 587.33, 523.25, 466.16, 440.00, 349.23, 440.00] },
-              { bass: 174.61, pad: [349.23, 440.00, 523.25], lead: [698.46, 659.25, 587.33, 523.25, 587.33, 659.25, 523.25, 440.00] },
-              { bass: 130.81, pad: [261.63, 329.63, 392.00], lead: [523.25, 587.33, 659.25, 587.33, 523.25, 392.00, 440.00, 523.25] }
-            ];
-
-            let ac = null;
-            let master = null;
-            let lp = null;
-            let schedTimer = 0;
-            let nextTime = 0;
-            let stepIdx = 0;
-
-            function readPrefs() {
-              let raw = {};
-              try { raw = JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}; } catch (_) {}
-              const vol = Number.isFinite(Number(raw.musicVol)) ? Math.max(0, Math.min(100, Number(raw.musicVol))) : 75;
-              const on = raw.musicOn != null ? Boolean(raw.musicOn) : (vol > 0);
-              const ms = Math.max(95, Math.min(165, parseInt(localStorage.getItem(STEP_KEY) || "123", 10) || 123));
-              return { on: Boolean(on && vol > 0), vol, ms };
-            }
-
-            function ensureCtx() {
-              const p = readPrefs();
-              if (!p.on || document.hidden) return false;
-              const AC = window.AudioContext || window.webkitAudioContext;
-              if (!AC) return false;
-              if (!ac) {
-                ac = new AC();
-                lp = ac.createBiquadFilter();
-                lp.type = "lowpass";
-                lp.frequency.value = 2150;
-                lp.Q.value = 0.65;
-                const comp = ac.createDynamicsCompressor();
-                comp.threshold.value = -10;
-                comp.ratio.value = 3;
-                master = ac.createGain();
-                master.gain.value = 0.44 * (p.vol / 100);
-                lp.connect(comp);
-                comp.connect(master);
-                master.connect(ac.destination);
-                nextTime = ac.currentTime + 0.04;
-              }
-              if (ac.state === "suspended") ac.resume().catch(() => {});
-              master.gain.setTargetAtTime(0.44 * (p.vol / 100), ac.currentTime, 0.04);
-              return ac.state === "running";
-            }
-
-            function voice(freq, t, dur, peak, type) {
-              const o = ac.createOscillator();
-              const g = ac.createGain();
-              o.type = type;
-              o.frequency.setValueAtTime(freq, t);
-              g.gain.setValueAtTime(0.0001, t);
-              g.gain.linearRampToValueAtTime(peak, t + 0.012);
-              g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-              o.connect(g);
-              g.connect(lp);
-              o.onended = () => { o.disconnect(); g.disconnect(); };
-              o.start(t);
-              o.stop(t + dur + 0.025);
-            }
-
-            function pumpScheduler() {
-              const p = readPrefs();
-              if (!p.on || document.hidden) {
-                if (master && ac) master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.06);
-                return;
-              }
-              if (!ensureCtx()) return;
-              const stepSec = p.ms / 1000;
-              if (nextTime < ac.currentTime + 0.01) {
-                nextTime = ac.currentTime + 0.03;
-              }
-              while (nextTime < ac.currentTime + 0.42) {
-                const bar = PROG[Math.floor(stepIdx / 16) % PROG.length];
-                const s = stepIdx % 16;
-                if (s === 0) {
-                  bar.pad.forEach((f) => voice(f, nextTime, stepSec * 15.5, 0.068, "sine"));
-                }
-                if (s % 4 === 0 || s === 14) {
-                  voice(bar.bass, nextTime, stepSec * 2.2, 0.25, "triangle");
-                }
-                if (s % 2 === 0) {
-                  const lf = bar.lead[Math.floor(s / 2) % bar.lead.length];
-                  voice(lf, nextTime, stepSec * 1.85, 0.14, "triangle");
-                }
-                nextTime += stepSec;
-                stepIdx = (stepIdx + 1) % 64;
-              }
-            }
-
-            function startScheduler() {
-              if (!schedTimer) {
-                schedTimer = setInterval(pumpScheduler, 60);
-              }
-              pumpScheduler();
-            }
-
-            document.addEventListener("pointerdown", startScheduler, { passive: true });
             document.addEventListener("click", (e) => {
-              const t = e.target && e.target.closest
-                ? e.target.closest("[data-v982-ms], #v980-sw-mus, #v960-mus-btn, #v980-btn-reset")
-                : null;
-              if (t) setTimeout(pumpScheduler, 20);
-            }, { passive: true });
-            document.addEventListener("input", (e) => {
-              if (e.target && e.target.id === "v980-rng-mus") pumpScheduler();
-            }, { passive: true });
-            document.addEventListener("visibilitychange", () => {
-              if (!document.hidden && readPrefs().on) startScheduler();
-            });
+              const t = e.target && e.target.closest ? e.target.closest("#v960-eye-btn") : null;
+              if (t) {
+                keepGiveawayTilePinned();
+                queueMicrotask(keepGiveawayTilePinned);
+              }
+              const openTile = e.target && e.target.closest ? e.target.closest("#mishka-gw-tile") : null;
+              if (openTile) {
+                setTimeout(pullLivePrize, 120);
+                clearInterval(livePoll);
+                livePoll = setInterval(pullLivePrize, 5000);
+              }
+            }, true);
 
-            syncStaticGiveawayIcons();
-            startScheduler();
+            const panel = document.getElementById("mishka-gw-panel");
+            if (panel && typeof MutationObserver !== "undefined") {
+              new MutationObserver(() => {
+                if (!panel.classList.contains("open")) {
+                  clearInterval(livePoll);
+                  livePoll = 0;
+                }
+              }).observe(panel, { attributes: true, attributeFilter: ["class"] });
+            }
+
+            keepGiveawayTilePinned();
           })();
           __CLOSE_SCRIPT__
-          <!-- @GHA_FIX_V1101:END -->
+          <!-- @GHA_FIX_V1102:END -->
           """).strip().replace("__CLOSE_STYLE__", close_style).replace("__CLOSE_SCRIPT__", close_script)
 
           if close_body in html:
@@ -349,7 +283,7 @@ jobs:
                   raise SystemExit(proc.stderr)
 
           hf.write_text(html, encoding="utf-8")
-          print("OK v1101 applied")
+          print("OK index.html v1102")
 
       - name: Commit and push changes
         run: |
@@ -359,6 +293,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add index.html
-          git commit -m "fix: stop giveaway star blink, brighten gold buttons, add continuous lookahead music"
+          git add bot.py index.html
+          git commit -m "fix: stop giveaway tile blink on eye toggle, brighten pass banner text, refresh live NFT prize"
           git push
